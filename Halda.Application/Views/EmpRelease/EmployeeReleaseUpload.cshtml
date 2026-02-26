@@ -1,0 +1,730 @@
+﻿@* Employee Release Upload *@
+<style>
+    .custom-file-upload {
+        border: 2px dashed #4AA147;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        transition: background-color 0.3s ease;
+    }
+
+        .custom-file-upload:hover {
+            background-color: #f0f0f0;
+        }
+
+    .mapping-modal .modal-body {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+
+    .custom-border-file-upload {
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    .custom-border-right {
+        border-right: 1px solid #e0e0e0;
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">Employee Release Upload</h2>
+
+            <!-- File Upload Section -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Upload Resignation Request File</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <!-- Upload Section -->
+                        <div class="col-md-6 d-flex align-items-center gap-2">
+                            <input type="file" id="excel-file" accept=".xlsx, .xls" class="form-control d-none">
+                            <label for="excel-file" class="btn btn-outline-success mb-0">
+                                <i class="fas fa-cloud-upload-alt me-2"></i>Upload Excel File
+                            </label>
+                            <small class="text-muted ms-2">Supported formats: .xlsx, .xls</small>
+                        </div>
+
+                        <!-- Download Button -->
+                        <div class="col-md-6 d-flex justify-content-md-end justify-content-start mt-3 mt-md-0">
+                            <a href="/Dowanload Data/Employee Release Example.xlsx" download class="btn btn-light">
+                                <i class="fas fa-download me-2"></i>Download Sample
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Tabulator Table -->
+            <div id="example-table" class="table-responsive"></div>
+
+            <!-- Action Buttons -->
+            <div id="action-buttons" class="mt-3 d-none">
+                <!-- Buttons will be added dynamically via JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Column Mapping Modal -->
+    <div class="modal fade" id="mapping-modal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">Map Excel Columns</h5>
+                </div>
+                <div class="modal-body">
+                    <div id="mapping-body" class="row g-2"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="button" id="save-mapping" class="btn btn-success">
+                        Confirm Mapping
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let uploadedData = [];
+    let columnMapping = {};
+    let tabulatorTable;
+
+    const mandatoryFields = [
+        "EmployeeCode",
+        "EmployeeName",
+        "ReleaseDate",
+        "SubmitDate",
+        "ReleaseType",
+        "LastPresentDate"
+    ];
+
+    function datePickerEditor(cell, onRendered, success, cancel) {
+        // Create and style the input element
+        const input = document.createElement("input");
+        input.setAttribute("type", "text");
+        input.style.padding = "4px";
+        input.style.width = "100%";
+        input.style.boxSizing = "border-box";
+
+        // Get current cell value
+        let cellValue = cell.getValue();
+
+        // Convert cell value to date object if it exists
+        if (cellValue) {
+            const dateObj = parseAnyDate(cellValue);
+            if (dateObj && !isNaN(dateObj.getTime())) {
+                // Format date for the datepicker (YYYY-MM-DD)
+                const year = dateObj.getFullYear();
+                const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const day = String(dateObj.getDate()).padStart(2, '0');
+                input.value = `${year}-${month}-${day}`;
+            }
+        }
+
+        // Setup flatpickr date picker when the editor is rendered
+        onRendered(function(){
+            // Add the input to the cell
+            cell.getElement().appendChild(input);
+
+            // Initialize flatpickr with timezone fix
+            const fp = flatpickr(input, {
+                dateFormat: "Y-m-d",
+                defaultDate: input.value || null,
+                onClose: function(selectedDates) {
+                    if (selectedDates[0]) {
+                        // Create a new date object that preserves the exact day selected
+                        // by using the local date components rather than UTC
+                        const selectedDate = selectedDates[0];
+
+                        // Create a new date at noon local time to avoid any timezone issues
+                        const correctedDate = new Date(
+                            selectedDate.getFullYear(),
+                            selectedDate.getMonth(),
+                            selectedDate.getDate(),
+                            12, 0, 0
+                        );
+
+                        success(correctedDate);
+                    } else {
+                        cancel();
+                    }
+                }
+            });
+
+            // Open the calendar when the input gets focus
+            input.focus();
+            fp.open();
+        });
+
+        // If user presses escape cancel the edit
+        input.addEventListener("keydown", function(e){
+            if(e.keyCode == 27){
+                cancel();
+            }
+        });
+
+        // Return the input element for Tabulator to track
+        return input;
+    }
+    function parseAnyDate(dateValue) {
+        if (dateValue instanceof Date) {
+            return dateValue;
+        }
+
+        if (typeof dateValue === 'number') {
+            const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+            const days = dateValue;
+            const milliseconds = days * 24 * 60 * 60 * 1000;
+            let date = new Date(excelEpoch.getTime() + milliseconds);
+            if (days >= 60) {
+                date.setUTCDate(date.getUTCDate() - 1);
+            }
+            return date;
+        }
+
+        if (typeof dateValue === 'string') {
+            const isoDate = new Date(dateValue);
+            if (!isNaN(isoDate.getTime())) {
+                return isoDate;
+            }
+
+            const dateMatch = dateValue.match(/(\d+)[-\s]([a-zA-Z]+)[-\s](\d+)/);
+            if (dateMatch) {
+                const day = parseInt(dateMatch[1], 10);
+                const month = getMonthIndex(dateMatch[2]);
+                const year = parseInt(dateMatch[3], 10);
+                if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
+                    return new Date(Date.UTC(year, month, day));
+                }
+            }
+        }
+
+        return null;
+    }
+
+    function dateFormatter(cell) {
+        const dateValue = cell.getValue();
+        if (dateValue) {
+            const dateObj = parseAnyDate(dateValue);
+            if (dateObj && !isNaN(dateObj.getTime())) {
+                const day = dateObj.getDate();
+                const month = dateObj.toLocaleString('en-US', { month: 'short' });
+                const year = dateObj.getFullYear();
+                return `${day} ${month} ${year}`;
+            }
+        }
+        return "";
+    }
+
+    const tabulatorColumns = [
+        {
+            title: "<input type='checkbox' id='select-all-checkbox'>",
+            field: "rowSelection",
+            width: 60,
+            headerHozAlign: "center",
+            hozAlign: "center",
+            headerSort: false,
+            formatter: "rowSelection",
+            titleFormatter: function(cell, formatterParams, onRendered) {
+                // Create select all checkbox
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.id = "select-all-checkbox";
+
+                // Add event listener for select all functionality
+                checkbox.addEventListener("change", function() {
+                    if(this.checked) {
+                        tabulatorTable.selectRow();
+                    } else {
+                        tabulatorTable.deselectRow();
+                    }
+                });
+
+                // Update header checkbox when selection changes
+                onRendered(function(){
+                    tabulatorTable.on("rowSelectionChanged", function(data, rows){
+                        if(data.length === 0){
+                            checkbox.checked = false;
+                            checkbox.indeterminate = false;
+                        } else if(data.length === tabulatorTable.getDataCount()){
+                            checkbox.checked = true;
+                            checkbox.indeterminate = false;
+                        } else {
+                            checkbox.indeterminate = true;
+                        }
+                    });
+                });
+
+                return checkbox;
+            }
+        },
+        {
+            title: "Employee Code",
+            field: "EmployeeCode",
+            headerHozAlign: "center",
+            width: 150,
+            vertAlign: "middle",
+            hozAlign: "center",
+            editor: "input",
+            headerFilter: "input",
+            headerFilterPlaceholder: "Search..."
+        },
+        {
+            title: "Employee Name",
+            field: "EmployeeName",
+            headerHozAlign: "center",
+            width: 200,
+            vertAlign: "middle",
+            hozAlign: "center",
+            editor: "input",
+            headerFilter: "input",
+            headerFilterPlaceholder: "Search..."
+        },
+        {
+            title: "Release Date",
+            field: "ReleaseDate",
+            headerHozAlign: "center",
+            width: 150,
+            vertAlign: "middle",
+            hozAlign: "center",
+            editor: datePickerEditor,  // Using custom date picker editor
+            formatter: dateFormatter,
+            headerFilter: "input",
+            headerFilterPlaceholder: "Search..."
+        },
+        {
+            title: "Submit Date",
+            field: "SubmitDate",
+            headerHozAlign: "center",
+            width: 150,
+            vertAlign: "middle",
+            hozAlign: "center",
+            editor: datePickerEditor,  // Using custom date picker editor
+            formatter: dateFormatter,
+            headerFilter: "input",
+            headerFilterPlaceholder: "Search..."
+        },
+        {
+            title: "Last Present Date",
+            field: "LastPresentDate",
+            headerHozAlign: "center",
+            width: 150,
+            vertAlign: "middle",
+            hozAlign: "center",
+            editor: datePickerEditor,  // Using custom date picker editor
+            formatter: dateFormatter,
+            headerFilter: "input",
+            headerFilterPlaceholder: "Search..."
+        },
+        {
+            title: "Release Type",
+            field: "ReleaseType",
+            headerHozAlign: "center",
+            width: 150,
+            vertAlign: "middle",
+            hozAlign: "center",
+            editor: "input",
+            headerFilter: "input",
+            headerFilterPlaceholder: "Search..."
+        },
+        {
+            title: "Remarks",
+            field: "Remarks",
+            headerHozAlign: "center",
+            width: 250,
+            vertAlign: "middle",
+            hozAlign: "center",
+            editor: "input",
+            headerFilter: "input",
+            headerFilterPlaceholder: "Search..."
+        },
+        {
+            title: "Delete",
+            field: "delete",
+            headerHozAlign: "center",
+            width: 100,
+            vertAlign: "middle",
+            hozAlign: "center",
+            formatter: function () {
+                return `<img alt="delete" src="/User/img/delete.svg" class="halda-delete-icon" style="cursor: pointer;">`;
+            },
+            cellClick: function (e, cell) {
+                tabulatorTable.deleteRow(cell.getRow());
+            }
+        }
+    ];
+
+    // File upload event listener
+    document.getElementById('excel-file').addEventListener('change', function (e) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const data = e.target.result;
+            const workbook = XLSX.read(data, { type: 'binary' });
+            const sheetName = workbook.SheetNames[0];
+            const sheet = workbook.Sheets[sheetName];
+            uploadedData = XLSX.utils.sheet_to_json(sheet);
+
+            const excelHeaders = Object.keys(uploadedData[0]);
+            let mappingHtml = '';
+
+            const initialMapping = {};
+            const mappableColumns = tabulatorColumns.filter(col => col.field !== 'delete' && col.field !== 'rowSelection');
+
+            mappableColumns.forEach(tabCol => {
+                const exactMatch = excelHeaders.find(header => header === tabCol.title);
+                if (exactMatch) {
+                    initialMapping[tabCol.field] = exactMatch;
+                }
+            });
+
+            mappableColumns.forEach(tabCol => {
+                const initialValue = initialMapping[tabCol.field] || '';
+                const isMandatory = mandatoryFields.includes(tabCol.field);
+                mappingHtml += `
+                    <div class="form-group row mb-1 custom-border-file-upload">
+                        <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-1">
+                            <span>${tabCol.title} ${isMandatory ? '<span style="color:red;">*</span>' : ''}</span>
+                        </div>
+                        <div class="col-7 p-1 d-flex justify-content-center align-items-center">
+                            <select class="custom-select mapping-select" id="mapping-${tabCol.field}" ${isMandatory ? 'required' : ''}>
+                                <option value="">Select Excel Column</option>
+                                ${excelHeaders.map(header => `
+                                    <option value="${header}"
+                                        ${header === initialValue ? 'selected' : ''}
+                                        ${Object.values(initialMapping).includes(header) && header !== initialValue ? 'hidden' : ''}>
+                                        ${header}
+                                    </option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    </div>`;
+            });
+
+            document.getElementById('mapping-body').innerHTML = mappingHtml;
+            columnMapping = initialMapping;
+            $('#mapping-modal').modal('show');
+            document.getElementById('action-buttons').classList.remove('d-none');
+        };
+        reader.readAsBinaryString(this.files[0]);
+    });
+
+    // Mapping modal event listeners
+    document.getElementById('mapping-body').addEventListener('change', function (e) {
+        if (e.target.classList.contains('mapping-select')) {
+            const selectedValue = e.target.value;
+            const currentSelectId = e.target.id;
+            const previousValue = columnMapping[currentSelectId.split('-')[1]];
+
+            const tabulatorField = currentSelectId.split('-')[1];
+            columnMapping[tabulatorField] = selectedValue;
+
+            document.querySelectorAll('.mapping-select').forEach(select => {
+                if (previousValue) {
+                    select.querySelectorAll(`option[value="${previousValue}"]`).forEach(option => {
+                        option.hidden = false;
+                    });
+                }
+
+                if (selectedValue && select.id !== currentSelectId) {
+                    select.querySelectorAll(`option[value="${selectedValue}"]`).forEach(option => {
+                        option.hidden = true;
+                    });
+                }
+            });
+        }
+    });
+
+    document.getElementById('save-mapping').addEventListener('click', function () {
+        const unmappedMandatoryFields = mandatoryFields.filter(field => !columnMapping[field]);
+
+        if (unmappedMandatoryFields.length > 0) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Mapping Error',
+                text: `Please map the following mandatory fields: ${unmappedMandatoryFields.join(', ')}`
+            });
+            return;
+        }
+
+        generateTabulatorTable();
+        $('#mapping-modal').modal('hide');
+    });
+
+    function generateTabulatorTable() {
+        const dateFields = ["ReleaseDate", "SubmitDate", "LastPresentDate"];
+
+        const mappedData = uploadedData.map(row => {
+            const mappedRow = {};
+            const mappableColumns = tabulatorColumns.filter(col => col.field !== 'delete' && col.field !== 'rowSelection');
+
+            for (const tabCol of mappableColumns) {
+                const excelColumn = columnMapping[tabCol.field];
+                if (excelColumn && row[excelColumn] !== undefined) {
+                    if (dateFields.includes(tabCol.field)) {
+                        mappedRow[tabCol.field] = parseAnyDate(row[excelColumn]) || "";
+                    } else {
+                        mappedRow[tabCol.field] = row[excelColumn] || "";
+                    }
+                } else {
+                    mappedRow[tabCol.field] = "";
+                }
+            }
+            return mappedRow;
+        });
+
+        tabulatorTable = new Tabulator("#example-table", {
+            data: mappedData,
+            layout: "fitColumns",
+            pagination: true,
+            paginationSize: 10,
+            paginationSizeSelector: [10, 25, 50, 100],
+            columns: tabulatorColumns,
+            selectable: true, // Enable row selection
+            selectableRangeMode: "click", // Allow range selection with shift-click
+        });
+
+        // Add action buttons
+        document.getElementById('action-buttons').innerHTML = `
+            <button id="save-all" class="btn btn-primary me-2">
+                <i class="fas fa-save me-2"></i>Save All Data
+            </button>
+            <button id="save-selected" class="btn btn-success me-2">
+                <i class="fas fa-check-circle me-2"></i>Save Selected Data
+            </button>
+            <button id="delete-selected" class="btn btn-danger me-2">
+                <i class="fas fa-trash me-2"></i>Delete Selected Rows
+            </button>
+        `;
+
+        // Add event listeners for the buttons
+        setupButtonEventListeners();
+    }
+
+    function setupButtonEventListeners() {
+        // Save all data button
+        document.getElementById('save-all').addEventListener('click', function() {
+            saveTableData(tabulatorTable.getData());
+        });
+
+        // Save selected data button
+        document.getElementById('save-selected').addEventListener('click', function() {
+            const selectedData = tabulatorTable.getSelectedData();
+
+            if (selectedData.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'No Selection',
+                    text: 'Please select at least one row to save.'
+                });
+                return;
+            }
+
+            saveTableData(selectedData);
+        });
+
+        // Delete selected rows button
+        document.getElementById('delete-selected').addEventListener('click', function() {
+            const selectedRows = tabulatorTable.getSelectedRows();
+
+            if (selectedRows.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'No Selection',
+                    text: 'Please select at least one row to delete.'
+                });
+                return;
+            }
+
+            Swal.fire({
+                title: 'Are you sure?',
+                text: `You are about to delete ${selectedRows.length} selected row(s). This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete selected'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    tabulatorTable.deleteRow(selectedRows);
+                    Swal.fire(
+                        'Deleted!',
+                        `${selectedRows.length} row(s) have been deleted.`,
+                        'success'
+                    );
+                }
+            });
+        });
+    }
+
+    function saveTableData(dataToSave) {
+        const saveButton = document.querySelector('#action-buttons .btn-primary');
+        saveButton.disabled = true;
+
+        const loadingSwal = Swal.fire({
+            title: 'Saving...',
+            text: 'Please wait while the data is being saved.',
+            didOpen: () => {
+                Swal.showLoading();
+            },
+            allowOutsideClick: false,
+            showConfirmButton: false,
+        });
+
+        // Make sure there's actual data to save
+        if (!dataToSave || dataToSave.length === 0) {
+            loadingSwal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'No Data',
+                text: 'No data available to save. Please check your Excel file.'
+            });
+            saveButton.disabled = false;
+            return;
+        }
+
+        const dateFields = ["ReleaseDate", "SubmitDate", "LastPresentDate"];
+
+        // Format data to exactly match EmpReleaseUploadDto structure
+        const formattedData = dataToSave.map(row => {
+            const formattedRow = {};
+
+            // Ensure EmployeeCode is present (it's mandatory)
+            // Fixed: Check if EmployeeCode exists and is not empty, handling both string and numeric types
+            if (row.EmployeeCode === undefined || row.EmployeeCode === null ||
+                (typeof row.EmployeeCode === 'string' && row.EmployeeCode.trim() === '') ||
+                (typeof row.EmployeeCode === 'number' && row.EmployeeCode === 0)) {
+                return null; // Skip rows without employee code
+            }
+
+            // Convert EmployeeCode to string if it's a number
+            formattedRow.EmployeeCode = String(row.EmployeeCode);
+            formattedRow.EmployeeName = row.EmployeeName ? String(row.EmployeeName) : null;
+            formattedRow.ReleaseType = row.ReleaseType ? String(row.ReleaseType) : null;
+            formattedRow.Remarks = row.Remarks ? String(row.Remarks) : null;
+
+            // Handle dates properly
+            dateFields.forEach(field => {
+                if (row[field]) {
+                    const date = parseAnyDate(row[field]);
+                    if (date && !isNaN(date.getTime())) {
+                        // Format date as ISO string "YYYY-MM-DDT00:00:00.000Z" to match .NET DateTime
+                        const year = date.getFullYear();
+                        const month = String(date.getMonth() + 1).padStart(2, '0');
+                        const day = String(date.getDate()).padStart(2, '0');
+                        formattedRow[field] = `${year}-${month}-${day}T00:00:00.000Z`;
+                    } else {
+                        formattedRow[field] = null;
+                    }
+                } else {
+                    formattedRow[field] = null;
+                }
+            });
+
+            return formattedRow;
+        }).filter(row => row !== null); // Remove any null rows (where EmployeeCode was missing)
+
+        // Check if any valid rows remain after filtering
+        if (formattedData.length === 0) {
+            loadingSwal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Invalid Data',
+                text: 'No valid data found. Please ensure all required fields are filled.'
+            });
+            saveButton.disabled = false;
+            return;
+        }
+
+        console.log('Formatted Release Data:', formattedData);
+        console.log('Data to be sent:', JSON.stringify(formattedData));
+
+        // Add a delay before making the AJAX call
+        setTimeout(function() {
+            $.ajax({
+                url: '/EmpRelease/SaveReleaseUpload',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(formattedData),
+                beforeSend: function(xhr) {
+                    console.log('Starting AJAX request with data', formattedData.length, 'records');
+                },
+                success: function (response) {
+                    console.log('AJAX success:', response);
+                    loadingSwal.close();
+
+                    Swal.fire({
+                        icon: "success",
+                        title: "Success!",
+                        text: `${formattedData.length} release record(s) saved successfully.`,
+                        confirmButtonText: "OK"
+                    }).then(() => {
+                        window.location.href = '/EmpRelease/EmpReleaseIndex';
+                    });
+                },
+                error: function (xhr, status, error) {
+                    console.error('AJAX error:', {
+                        status: status,
+                        error: error,
+                        responseText: xhr.responseText,
+                        statusCode: xhr.status
+                    });
+
+                    loadingSwal.close();
+
+                    let errorMessage = "There was an error saving the release list.";
+                    if (xhr.responseJSON && xhr.responseJSON.Message) {
+                        errorMessage = xhr.responseJSON.Message;
+                    } else if (xhr.responseText) {
+                        try {
+                            const errorObj = JSON.parse(xhr.responseText);
+                            if (errorObj.Message) {
+                                errorMessage = errorObj.Message;
+                            } else {
+                                errorMessage = xhr.responseText;
+                            }
+                        } catch (e) {
+                            // If parsing fails, use the raw response text
+                            errorMessage = xhr.responseText;
+                        }
+                    }
+
+                    Swal.fire({
+                        icon: "error",
+                        title: "Error!",
+                        text: errorMessage,
+                        confirmButtonText: "OK"
+                    });
+                },
+                complete: function () {
+                    console.log('AJAX request completed');
+                    saveButton.disabled = false;
+                }
+            });
+        }, 1000); // 1 second delay before making the AJAX call
+    }
+    // Helper function to convert month name to month index
+    function getMonthIndex(monthName) {
+        const months = {
+            jan: 0, january: 0,
+            feb: 1, february: 1,
+            mar: 2, march: 2,
+            apr: 3, april: 3,
+            may: 4,
+            jun: 5, june: 5,
+            jul: 6, july: 6,
+            aug: 7, august: 7,
+            sep: 8, september: 8,
+            oct: 9, october: 9,
+            nov: 10, november: 10,
+            dec: 11, december: 11
+        };
+        return months[monthName.toLowerCase()];
+    }
+</script>

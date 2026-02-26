@@ -1,0 +1,500 @@
+﻿@{
+    ViewData["Title"] = "Requisition";
+}
+
+<style>
+    /* Tabulator table specific styling - all text 12px */
+    .tabulator {
+        font-size: 12px !important;
+    }
+
+        .tabulator .tabulator-header {
+            font-size: 12px !important;
+        }
+
+            .tabulator .tabulator-header .tabulator-col {
+                font-size: 12px !important;
+            }
+
+                .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+                    padding: 8px !important;
+                }
+
+                .tabulator .tabulator-header .tabulator-col .tabulator-col-title {
+                    font-size: 12px !important;
+                    font-weight: 600 !important;
+                }
+
+        .tabulator .tabulator-row {
+            font-size: 12px !important;
+        }
+
+            .tabulator .tabulator-row .tabulator-cell {
+                font-size: 12px !important;
+                padding: 6px 8px !important;
+            }
+
+        .tabulator .tabulator-footer {
+            font-size: 12px !important;
+        }
+
+            .tabulator .tabulator-footer .tabulator-paginator {
+                font-size: 12px !important;
+            }
+
+            .tabulator .tabulator-footer .tabulator-page-size {
+                font-size: 12px !important;
+            }
+
+            .tabulator .tabulator-footer .tabulator-page {
+                font-size: 12px !important;
+                padding: 4px 8px !important;
+            }
+
+    /* Status badges inside table */
+    .tabulator-cell .status-badge,
+    .tabulator-cell .approval-option-change,
+    .tabulator-cell .btn-sm {
+        font-size: 12px !important;
+        padding: 4px 8px !important;
+        display: inline-block;
+    }
+
+    /* Links inside table */
+    .tabulator-cell a,
+    .tabulator-cell .text-decoration-none {
+        font-size: 12px !important;
+    }
+
+    /* Icons inside table cells */
+    .tabulator-cell i,
+    .tabulator-cell .bi,
+    .tabulator-cell .fas,
+    .tabulator-cell .far,
+    .tabulator-cell .hgi {
+        font-size: 14px !important;
+        width: 14px !important;
+        height: 14px !important;
+        line-height: 14px !important;
+    }
+
+    /* Table header icons */
+    .tabulator .tabulator-header .tabulator-col .tabulator-col-content i {
+        font-size: 14px !important;
+    }
+
+    /* Responsive table adjustments */
+    @@media (max-width: 768px) {
+        .tabulator .tabulator-header .tabulator-col .tabulator-col-content
+
+    {
+        padding: 4px !important;
+    }
+
+    .tabulator .tabulator-row .tabulator-cell {
+        padding: 4px !important;
+    }
+
+    }
+</style>
+
+<div class="card p-2">
+    <div class="row">
+        <h2 class="f-head">Requisition</h2>
+
+        <div class="col-12 my-3">
+            <div class="row align-items-center g-3">
+                <!-- Left: Filter Dropdown -->
+                <div class="col-md-3 col-lg-2">
+                    <select id="approval-filter" class="form-select">
+                        <option value="all">All</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </div>
+
+                <!-- Right: Search + Customize + Create -->
+                <div class="col-md-9 col-lg-10 text-md-end">
+                    <div class="d-flex flex-wrap align-items-center gap-3 justify-content-md-end">
+                        <!-- Search Bar -->
+                        <div class="input-group" style="max-width: 300px;">
+                            <input 
+                                type="text" 
+                                id="approval-search" 
+                                class="form-control search-input-halda" 
+                                placeholder="Search By Department" 
+                            />
+                            <span class="input-group-text search-icon-container-halda bg-white border-start-0">
+                                <i class="hgi hgi-stroke hgi-search-01"></i>
+                            </span>
+                        </div>
+
+                        <!-- Customize Dropdown -->
+                        <div class="dropdown d-inline-block">
+                            <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="hgi hgi-stroke hgi-preference-vertical fs-5 me-2"></i> Customize
+                            </button>
+
+                            <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+                                <div class="p-4">
+                                    <div class="mb-3">
+                                        <span class="fw-bold ms-3">Columns</span>
+                                        <hr class="m-0 w-75 ms-3" />
+                                    </div>
+                                    
+                                    <div id="columnToggleList" class="custom-grid">
+                                        <!-- dynamic column toggles will come here -->
+                                    </div>
+                                </div>
+
+                                <div class="d-flex p-4 gap-3 justify-content-start">
+                                    <button id="saveFilterRequisition" class="btn btn-outline-primary">Save Filter</button>
+                                    <button id="removeFilterRequisition" class="btn btn-outline-danger">Remove Filter</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Create Button -->
+                        <a id="create-button" class="btn btn-outline-primary" asp-controller="Requisition" asp-action="Create">
+                            <i class="fa-solid fa-plus pe-2"></i> Create
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="col-12">
+            <div id="new-requisition-table"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="text/javascript">
+        // Fetch requisition data from backend
+        let new_requisition_table;
+
+        $(document).ready(function () {
+            // Filter the data based on dropdown selection
+            $('#approval-filter').on('change', function () {
+                var filterValue = $(this).val();
+                if (filterValue === "pending") {
+                    new_requisition_table.setFilter("status", "=", "Pending");
+                } else if (filterValue === "approved") {
+                    new_requisition_table.setFilter("status", "=", "Approved");
+                } else if (filterValue === "rejected") {
+                    new_requisition_table.setFilter("status", "=", "Rejected");
+                } else {
+                    new_requisition_table.clearFilter();
+                }
+            });
+
+            // Load the table on page load
+            loadNewRequisitionData();
+            const customizeDropdown = document.querySelector('#dropdownMenuButton1');
+                        if (customizeDropdown) {
+                            customizeDropdown.addEventListener('shown.bs.dropdown', function () {
+                                const columnList = document.getElementById('columnToggleList');
+                                if (columnList && columnList.children.length === 0 && new_requisition_table) {
+                                    createColumnToggles(new_requisition_table);
+                                }
+                            });
+                        }
+                    });
+
+        // Function to load requisition data
+          function loadNewRequisitionData() {
+            $.ajax({
+                url: '/Requisition/GetNewRequisitionData',
+                type: 'GET',
+                success: function (data) {
+            
+                    let columns = [
+                        { title: "Job Title", field: "jobTitle", headerHozAlign: "center" },
+                        { title: "Contract Type", field: "contractType", headerHozAlign: "center" },
+                        { title: "Position", field: "position", headerHozAlign: "center" },
+                        { title: "Department", field: "department", headerHozAlign: "center" },
+                        { title: "Hiring Process", field: "hiringProcess", headerHozAlign: "center" },
+                        { title: "Date", field: "dateRange", headerHozAlign: "center" },
+                        { title: "Salary Range", field: "salaryRange", headerHozAlign: "center" },
+                        { title: "Details", field: "details", headerHozAlign: "center", formatter: detailsFormatter },
+                        { title: "Approval Status", field: "status", headerHozAlign: "center", formatter: approvalProcessingFormatter }
+                    ];
+
+           
+                    const saved = localStorage.getItem(COLUMN_VISIBILITY_KEY);
+                    if (saved) {
+                        try {
+                            const visibility = JSON.parse(saved);
+                            console.log('Applying saved visibility at creation:', visibility);
+
+                    
+                            columns = columns.map(col => {
+                                if (col.field && visibility.hasOwnProperty(col.field)) {
+                                    col.visible = visibility[col.field];
+                                } else {
+                                    col.visible = true; 
+                                }
+                                return col;
+                            });
+                        } catch (e) {
+                            console.error("Failed to parse saved visibility", e);
+                        }
+                    } 
+
+           
+                    new_requisition_table = new Tabulator("#new-requisition-table", {
+                        data: data,
+                        layout: "fitColumns",
+                        columns: columns,              
+                    });
+
+                    $("#saveFilterRequisition").off("click").on("click", function () {
+                        if (new_requisition_table) {
+                            saveColumnVisibility(new_requisition_table);
+                            toastr.success('Filter saved successfully');
+                        }
+                    });
+
+                    $("#removeFilterRequisition").off("click").on("click", function () {
+                        RemoveFilter_Requisition('RequisitionList');
+                    });
+
+                    $('#approval-search').off("keyup").on("keyup", function () {
+                        let searchValue = $(this).val();
+                        if (searchValue === "") {
+                            new_requisition_table.clearFilter();
+                        } else {
+                            new_requisition_table.setFilter("department", "like", searchValue);
+                        }
+                    });
+                },
+                error: function () {
+                    alert("Error fetching requisition data");
+                }
+            });
+        }
+
+        // Custom formatter for Details field
+        function detailsFormatter(cell, formatterParams, onRendered) {
+            const requisitionId = cell.getRow().getData().id;
+            return `<a class="text-decoration-none" onclick="navigateToDetails('${requisitionId}')">View</a>`;
+        }
+
+        // Custom formatter for Approval Status field
+        function approvalProcessingFormatter(cell, formatterParams, onRendered) {
+            const value = cell.getValue();
+            let colorClass = "";
+            let displayText = "";
+
+            switch (value) {
+                case "Approved":
+                    colorClass = "btn btn-sm approval-option-change status-badge bg-light-success";
+                    displayText = "Approved";
+                    break;
+                case "Rejected":
+                    colorClass = "btn btn-sm approval-option-change status-badge bg-reject";
+                    displayText = "Rejected";
+                    break;
+                case "Pending":
+                    colorClass = "btn btn-sm approval-option-change btn-outline-primary";
+                    displayText = "Pending";
+                    break;
+            }
+
+            const chevronIcon = '';
+            return `<span class="${colorClass}" ${false ? '' : 'disabled'}>${displayText}${chevronIcon}</span>`;
+        }
+
+        // Function to update approval status
+        function updateApprovalStatus(cell, newStatus) {
+            const rowData = cell.getRow().getData();
+            const currentStatus = cell.getValue();
+
+            if (currentStatus !== "Pending") {
+                return;
+            }
+
+            cell.setValue(newStatus);
+
+            $.ajax({
+                url: '/Requisition/UpdateApprovalStatus',
+                type: 'POST',
+                data: { id: rowData.id, status: newStatus },
+                success: function (response) {
+                    if (response.success) {
+                        if (newStatus === "Rejected") {
+                            toastr.success(`Deleted ${rowData.jobTitle} requisition`);
+                        } else {
+                            toastr.success(`Created budget for ${rowData.jobTitle} requisition`);
+                        }
+                        loadNewRequisitionData();
+                    }
+                },
+                error: function (xhr) {
+                    cell.setValue(currentStatus);
+                    
+                    toastr.error('Error updating status');
+                }
+            });
+        }
+
+        // Function to delete a requisition
+        function deleteRequisition(cell) {
+            const rowData = cell.getRow().getData();
+            Swal.fire({
+                title: "Are you sure?",
+                text: "You won't be able to revert this!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#3085d6",
+                cancelButtonColor: "#d33",
+                confirmButtonText: "Yes, delete it!"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `@Url.Action("Delete", "Requisition")?id=${rowData.id}`,
+                        type: 'GET',
+                        success: function (response) {
+                            if (response.success) {
+                                loadNewRequisitionData();
+                            } else {
+                                toastr.error('Failed to delete requisition');
+                            }
+                        },
+                        error: function () {
+                            toastr.error('An error occurred while deleting the requisition');
+                        }
+                    });
+                }
+            });
+        }
+
+        // Function to navigate to the details page
+        function navigateToDetails(requisitionId) {
+            const detailsUrl = `@Url.Action("Details", "Requisition")?id=${requisitionId}`;
+            window.location.href = detailsUrl;
+        }
+
+        // CUSTOMIZE COLUMN VISIBILITY FEATURE 
+
+        const COLUMN_VISIBILITY_KEY = "requisition_column_visibility";
+
+        // Create toggle switches in the Customize dropdown
+       function createColumnToggles(table) {
+        const container = document.getElementById("columnToggleList");
+        if (!container) return;
+
+        container.innerHTML = ""; // Clear previous
+
+    
+        const columnsToShow = table.getColumns().filter(column => {
+            const field = column.getField();
+            return field && field !== "status";
+        });
+
+        columnsToShow.forEach(column => {
+            const field = column.getField();
+            const definition = column.getDefinition();
+            const title = definition.title || field;
+            const isVisible = column.isVisible();
+
+        
+            const item = document.createElement("div");
+            item.className = "sortable-item d-flex align-items-center justify-content-between mb-2";
+
+                 item.innerHTML = `
+            <div class="d-flex align-items-center flex-grow-1">
+                <i class="bi bi-grip-vertical me-2 drag-handle" style="cursor: move;"></i>
+                <span class="fw-medium" style="font-size: 0.95rem;">${title}</span>
+            </div>
+    
+            <!-- AdminEmployeeList এর মতো structure + extra safety class -->
+            <div class="form-check form-switch ms-3">
+                <input class="form-check-input column-toggle" 
+                       type="checkbox" 
+                       role="switch"
+                       data-field="${field}"
+                       ${isVisible ? 'checked' : ''}>
+            </div>
+        `;
+
+            container.appendChild(item);
+        });
+
+   
+        new Sortable(container, {
+            animation: 150,
+            handle: '.drag-handle',
+            ghostClass: 'sortable-ghost',
+            chosenClass: 'sortable-chosen',
+            onEnd: function () {
+                updateColumnOrder(table);
+            }
+        });
+
+        // Toggle event
+        document.querySelectorAll(".column-toggle").forEach(checkbox => {
+            checkbox.addEventListener("change", function () {
+                const field = this.getAttribute("data-field");
+                const col = table.getColumn(field);
+                if (col) {
+                    this.checked ? col.show() : col.hide();
+                    saveColumnVisibility(table);
+                }
+            });
+        });
+    }
+        // Save visibility state
+        function saveColumnVisibility(table) {
+            const visibility = {};
+            table.getColumns().forEach(col => {
+                const field = col.getField();
+                if (field) visibility[field] = col.isVisible();
+            });
+            localStorage.setItem(COLUMN_VISIBILITY_KEY, JSON.stringify(visibility));
+        }
+
+
+         // Remove Filter 
+        function RemoveFilter_Requisition(listName) {
+            
+            localStorage.removeItem(COLUMN_VISIBILITY_KEY);          
+            loadNewRequisitionData();
+            setTimeout(() => {
+                const columnList = document.getElementById("columnToggleList");
+                if (columnList && new_requisition_table) {
+                    columnList.innerHTML = "";           
+                    createColumnToggles(new_requisition_table); 
+                    console.log("Toggles refreshed after remove filter");
+                }
+            }, 300);  
+
+            toastr.success('Filter removed & columns reset');
+        }
+    
+
+        // Load saved visibility
+        function loadColumnVisibility(table) {
+            const saved = localStorage.getItem(COLUMN_VISIBILITY_KEY);
+            if (!saved) return;
+
+            try {
+                const visibility = JSON.parse(saved);
+                table.getColumns().forEach(col => {
+                    const field = col.getField();
+                    if (field && visibility.hasOwnProperty(field)) {
+                        visibility[field] ? col.show() : col.hide();
+                    }
+                });
+            } catch (e) {
+                console.error("Failed to load column visibility", e);
+            }
+
+        }
+
+
+    </script>
+}

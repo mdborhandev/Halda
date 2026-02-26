@@ -1,0 +1,486 @@
+﻿@{
+    ViewData["Title"] = "Data Import";
+}
+
+<!-- Import filter script for Data Import page -->
+<script src="~/js/filter.js"></script>
+
+<!-- The main container for the Data Import page -->
+<div class="card">
+    <!-- Header section for the Data Import page -->
+    <div class="row mx-0 mb-2 rounded-2 shadow-sm">
+        <div class="p-2 col-12 d-flex align-items-center gap-2">
+            <h5 class="fs-6 mb-0">
+                @ViewData["Title"]
+            </h5>
+        </div>
+    </div>
+
+    <!-- Main content section for the Data Import page -->
+    <div class="row mx-0">
+        <!-- Date range selection and action buttons for loading data and downloading sample files -->
+        <div class="row mt-3 mb-3">
+            <!-- Date range selection inputs and action buttons -->
+            <div class="col-12 col-md-12 mb-2 mb-md-0 d-flex align-items-center">
+                <label for="leaveBalanceYear" class="custom-label pt-2 me-2 fs-6">From Date:</label>
+                <input type="date" class="form-control form-control-sm me-2 w-auto" id="fromDate">
+
+                <label for="leaveBalanceYear" class="custom-label pt-2 me-2 fs-6">To Date: </label>
+                <input type="date" class="form-control form-control-sm me-2 w-auto" id="toDate">
+                <!-- Small gap between these buttons -->
+                <button type="button" id="loadBtn" class="btn btn-outline-primary btn-sm me-auto"> Load</button>
+                <a id="downloadDropdown" class="btn btn-sm border me-2" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="hgi hgi-stroke hgi-download-02"></i>Download Sample
+                    <i class="bi bi-chevron-down approval-option-change ms-2"></i>
+                </a>
+                <ul class="dropdown-menu" aria-labelledby="downloadDropdown">
+                    <li><a class="dropdown-item" href="/dowanloaddata/attendance&leave/zkteco_iclock_580_sample_raw_data.txt" download>Text File (.txt)</a></li>
+                    <li><a class="dropdown-item" href="/dowanloaddata/attendance&leave/biometric_raw_data_sample.xlsx" download>Excel File (.xlsx)</a></li>
+                </ul>
+                <button id="importDropdown" type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="hgi hgi-stroke hgi-upload-02"></i>Import Data
+                    <i class="bi bi-chevron-down approval-option-change ms-2"></i>
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="importDropdown">
+                    <li><a class="dropdown-item" href="/dowanloaddata/attendance&leave/zkteco_iclock_580_sample_raw_data.txt" data-bs-toggle="modal" data-bs-target="#uploadModal">Text File (.txt)</a></li>
+                    <li><a class="dropdown-item" href="@Url.Action("DataImportExcelUpload", "Attendance")" >Excel File (.xlsx)</a></li>
+                </ul>
+            </div>
+            <!-- Header section with title and search input -->
+            <div class="col-md-8 mb-2 col-12 d-flex align-items-center gap-2">
+                <i class="hgi hgi-stroke hgi-calendar-04 me-2 p-2 border rounded-circle"></i>
+                <h6 class="header-text-4 mb-0 text-nowrap">
+                    @ViewData["Title"]
+                </h6>
+                <!-- Search input for filtering data in the Data Import table -->
+                <div class="input-group input-group-sm mt-2 border" >
+                    <input id="data-import-search" type="text" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search">
+                    <span class="input-group-text border-0" >
+                        <i class="hgi hgi-stroke hgi-search-01"></i>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Settings dropdown for customizing the Data Import table columns -->
+            <div class="col-md-1 justify-content-end mt-2 ms-auto text-nowrap">
+                <div title="Settings" class="dropdown1 custom-grid d-inline-block">
+                    <button class="btn btn-outline-primary btn-sm" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                    </button>
+                    <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+                        <div class="row p-4 main-dropdown-size overflow-hidden">
+                            <div class="col">
+                                <span class="fw-bold ms-3">Columns</span>
+                                <hr class="m-0 w-75 ms-3 w-sm-50 " />
+                                <ul class="list-unstyled">
+                                    <li>
+                                        <div id="POLColumnList" class="custom-grid">
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="d-flex">
+                            <div class=" p-4">
+                                <button id="saveMasterLC" class="btn btn-outline-primary ">Save Filter</button>
+                            </div>
+
+                            <div class="p-4">
+                                <button id="deleteMasterLC" class="btn btn-danger " onclick="DeleteFilter_DataImport('Employee')">Remove Filter</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12" id="DataImport"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadModalLabel">
+                    File Upload <small class="text-muted">(<span id="uploadRangeHint">Loading...</span>)</small>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div class="dropzone border-2 border-dashed border-secondary-subtle p-3 mb-3" id="dropzone">
+                    <p class="text-success">Drag your file here</p>
+                    <p>OR</p>
+                    <!-- Replace the Choose file button with an icon -->
+                    <label for="fileInput" class="btn btn-outline-primary btn-sm py-2 px-3">
+                        <i class="hgi hgi-stroke hgi-upload-02"></i>
+                        Choose File
+                    </label>
+                    <input class="d-none" type="file" id="fileInput" accept=".txt" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Include the filter script for Data Import page -->
+    <script src="~/js/filter.js"></script>
+    <!-- Include necessary scripts for Sortable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        let table;
+        const timezoneOffset = -1 * new Date().getTimezoneOffset() / 60;
+
+        $(document).ready(function () {
+            // Get the current date and timezone offset hours
+            let today = new Date().toISOString().split('T')[0];
+
+            $('#fromDate').val(today);
+            $('#toDate').val(today);
+
+            const dropzone = $('#dropzone');
+            const fileInput = dropzone.find('input[type="file"]');
+
+            let selectedFile = null;
+
+            // Initialize the modal to load the data upload range
+            $('#uploadModal').on('show.bs.modal', function () {
+                $('#uploadRangeHint').text('Loading...');
+
+                $.ajax({
+                    url: `@Url.Action("GetRawDataUploadRange", "Attendance")`,
+                    method: 'GET',
+                    success: function (response) {
+                        console.log(response);
+
+                        var linkHtml = `<a href="@Url.Action("LeaveSetup", "Administration")" class="text-decoration-underline text-success">${response.rawDataRangeValue} ${response.rawDataRangeType.toLowerCase()}</a>`;
+                        $('#uploadRangeHint').html(`Last ${linkHtml} data`);
+                    },
+                    error: function () {
+                        $('#uploadRangeHint').text('Failed to load range');
+                    }
+                });
+            });
+
+            // Drag and Drop Events
+            dropzone.on('dragover', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).css('border-color', '#4AA147');
+            });
+
+            dropzone.on('dragleave', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).css('border-color', '#ddd');
+            });
+
+            dropzone.on('drop', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).css('border-color', '#ddd');
+
+                const files = e.originalEvent.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+
+            // File Input Change Event
+            fileInput.on('change', function () {
+                const files = fileInput[0].files;
+                if (files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+
+            // Handle Selected File
+            function handleFile(file) {
+                if (file.type === 'text/plain') {
+                    selectedFile = file;
+                    dropzone.find('p').text(`Selected File: ${file.name}`);
+                    uploadFile();  // Trigger file upload
+                } else {
+                    toastr.warning('Please upload a valid .txt file.');
+                }
+            }
+
+            // AJAX Upload
+            let isUploading = false; // Flag to track upload status
+
+            // Function to handle file upload
+            function uploadFile() {
+                // Check if an upload is already in progress
+                if (isUploading) {
+                    toastr.warning("Please wait!!");
+                    return; // Prevent the function from executing again
+                }
+
+                // Get the current time zone
+                const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+                if (selectedFile) {
+                    // Set the flag to true to indicate an upload is in progress
+                    isUploading = true;
+
+                    const formData = new FormData();
+                    formData.append('file', selectedFile);
+                    formData.append('timeZoneName', timeZone);
+
+                    $.ajax({
+                        url: '@Url.Action("UploadFiles", "Attendance")', // Replace with your API endpoint
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        success: function (response) {
+                            toastr.success('File uploaded successfully!');
+                            // Reset the file input field
+                            $('#uploadModal input[type="file"]').val(''); // Clears the selected file
+
+                            // Optionally reset the dropzone (if you're using a custom dropzone library)
+                            $('#dropzone').removeClass('dz-started');
+                            console.log(response);
+                            $('#uploadModal').modal('hide'); // Close the modal after successful upload
+                        },
+                        error: function (jqXHR, textStatus, errorThrown) {
+                            toastr.error('Failed to upload file.');
+                            console.error(textStatus, errorThrown);
+                        },
+                        complete: function () {
+                            // Set the flag back to false when the request completes
+                            isUploading = false;
+                        }
+                    });
+                }
+            }
+
+            // Close the modal after upload when hidden
+            $('#uploadModal').on('hidden.bs.modal', function () {
+                selectedFile = null; // Reset selected file when modal is closed
+                // dropzone.find('p').text('Drag your file here OR browse to select'); Reset dropzone text
+            });
+        });
+
+        // Define the columns for the Tabulator table
+        var tableColumns = [
+            { title: "Id", field: "id", visible: false },
+            { title: "EmpId", field: "employeeId", visible: false },
+            { title: "Employee Code", field: "employeeCode", widthGrow: 1 },
+            { title: "Employee Name", field: "employeeName", widthGrow: 1 },
+            { title: "Join Date", field: "joinDate", widthGrow: 1 },
+            { title: "Designation", field: "designationName", widthGrow: 1 },
+            { title: "Department", field: "departmentName", widthGrow: 1 },
+            { title: "Section", field: "sectionName", widthGrow: 1 },
+            { title: "Device No", field: "deviceNo", widthGrow: 1 },
+            { title: "Punch Date", field: "punchDate", widthGrow: 1 },
+            { title: "Time", field: "punchTime", widthGrow: 1 }
+        ];
+
+        $(document).ready(function () {
+            // Initialize on page load
+            loadColumnFilters();
+
+             table = new Tabulator("#DataImport", {
+                layout: "fitColumns",
+                ajaxURL: "@Url.Action("GetRawDataUploads", "Attendance")",
+                ajaxConfig: "GET",
+                paginationSize: 10,
+                totalRecords: 0,
+                paginationSizeSelector: [10, 25, 50, 100, true],
+                pagination: true,
+                paginationMode: "remote",
+                movableColumns: true,
+                ajaxParams: function() {
+                    const currentPageSize = this.getPageSize();
+                    const effectivePageSize = currentPageSize === true ? (this.totalRecords || 10) : currentPageSize;
+
+                    const data = {
+                        from: $("#fromDate").val() || null,
+                        to: $("#toDate").val(),
+                        timezoneOffset: timezoneOffset,
+                        pageSize: effectivePageSize,
+                        pageNumber: this.getPage()
+                    };
+
+                    console.log("Returned Data:", data);
+
+                    return data;
+
+                },
+                ajaxResponse: function (url, params, response) {
+
+                     this.totalRecords = response.totalRecords;
+                    // Validate response
+                    if (!response || !response.data) {
+                        console.error("Invalid server response format", response);
+                        return { data: [] };
+                    }
+
+                    // Transform response data
+                    const mappedData = response.data.map(row => ({
+                        id: row.id || '',
+                        employeeId: row.employeeId || '',
+                        employeeCode: row.employeeCode ? row.employeeCode.trim() : '',
+                        employeeName: row.employeeName || '',
+                        departmentName: row.departmentName || '',
+                        designationName: row.designationName || '',
+                        sectionName: row.sectionName || '', 
+                        deviceNo: row.deviceNo || '',
+                        joinDate: row.joinDate || '',
+                        punchDate: row.punchDate || '',
+                        punchTime: row.punchTime || ''
+                    }));
+
+                    return {
+                        data: mappedData,
+                        last_page: response.last_page || 1,
+                        totalRecords: response.totalRecords || mappedData.length
+                    };
+                },
+                columns: tableColumns
+            });
+
+            // Event to reload data when date range changes
+            $("#loadBtn").on("click", function () {
+                table.setPage(1); // Reset to first page
+                //table.setData();  // This will use the ajaxParams function to get current values
+            });
+
+            // Search functionality
+            $("#data-import-search").on("input", function () {
+                var input = $(this).val();
+                var url = '@Url.Action("GetRawDataUploads", "Attendance")?timezoneOffset=' + encodeURIComponent(timezoneOffset) + '&searchquery=' + encodeURIComponent(input);
+                table.setData(url);
+            });
+        });
+
+        // Fetch saved column filters on page load
+        function loadColumnFilters() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                    data: { type: 'DataImport' },
+                success: function (response) {
+                        console.log("Received response:", response);
+                    if (response.success == 1 && response.data.keyValue) {
+                        const savedColumns = JSON.parse(response.data.keyValue).colDefs;
+
+                        console.log("Loaded saved columns:", savedColumns);
+
+                        // Update tableColumns with saved visibility settings
+                        tableColumns.forEach(col => {
+                            const savedCol = savedColumns.find(sc => sc.field === col.field);
+                            if (savedCol) {
+                                col.visible = savedCol.visible;
+                            }
+                        });
+
+                       console.log("Final tableColumns:", tableColumns);
+
+                        table.setColumns(tableColumns);
+                        populateColumnToggles();
+                    } else {
+                        populateColumnToggles(); // Use default columns if no saved settings
+                    }
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    populateColumnToggles(); // Fallback to default
+                }
+            });
+        }
+
+        // Populate column toggles
+        function populateColumnToggles() {
+            const container = $("#POLColumnList");
+            container.empty();
+
+            tableColumns
+                .filter(col => !['id', 'employeeId'].includes(col.field)) // Exclude hidden columns
+                .forEach((col, index) => {
+                    const checkedAttr = col.visible !== false ? "checked" : "";
+                    const id = `colToggle_${index}`;
+
+                    const toggleHTML = `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1">
+                            <span>${col.title}</span>
+                            <div class="form-check form-switch ms-3">
+                                <input class="form-check-input column-toggle" type="checkbox"
+                                       id="${id}" data-field="${col.field}" ${checkedAttr}
+                                       onclick="showHideColumn('${col.field}')">
+                            </div>
+                        </li>
+                    `;
+
+                    container.append(toggleHTML);
+                });
+        }
+
+        // Toggle column visibility
+        function showHideColumn(colName) {
+            table.toggleColumn(colName);
+            table.redraw();
+        }
+
+        // Save filter settings
+        $("#saveMasterLC").on("click", function () {
+                const colDefs = table.getColumnLayout()
+                .filter(col => !['id', 'employeeId'].includes(col.field)) // Exclude hidden columns
+                .map(col => ({
+                    field: col.field,
+                    title: col.title,
+                    visible: col.visible !== false
+                }));
+
+            const finalData = { colDefs: colDefs };
+            const jsonData = JSON.stringify(finalData);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'DataImport', comid: comid, userid: userid }),
+                success: function (response) {
+                    toastr.success(response.ex || "Filter saved successfully!", "", { "toastClass": "toast-green" });
+                    //loadColumnFilters(); // Refresh table with saved settings
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        // Delete filter settings
+        function DeleteFilter_DataImport(type) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: 'DataImport' },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg || "Filter removed successfully!", "", { "toastClass": "toast-green" });
+                        // Reset to default visibility
+                        tableColumns.forEach(col => {
+                            col.visible = !['id', 'employeeId'].includes(col.field);
+                        });
+                        table.setColumns(tableColumns);
+                        populateColumnToggles();
+                    } else {
+                        toastr.error(response.msg || "Failed to remove filter.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error deleting filter:", error);
+                    toastr.error("Error during filter deletion.");
+                }
+            });
+        }
+    </script>
+}

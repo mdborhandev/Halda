@@ -1,0 +1,205 @@
+﻿@{
+    ViewData["Title"] = "Management Reports";
+    //   Layout = "_LayoutAdmin";
+}
+
+<style>
+  /*   .tabulator .tabulator-header .tabulator-col {
+        background-color: #F9F9F9 !important;
+    } */
+/* 
+    .tabulator-row .tabulator-cell {
+        background: #FBFBFB !important;
+    } */
+
+    .tabulator-row {
+        cursor: pointer;
+    }
+
+    .custom-pills .custom-nav-link {
+        color: #414042;
+        font-weight: 400;
+        font-size: 16px;
+        padding: 6px 12px;
+        background-color: transparent !important;
+    }
+
+        .custom-pills .custom-nav-link:hover {
+            background-color: transparent !important;
+            color: #414042 !important;
+            border-radius: 6px;
+            font-weight: 400;
+            border: 0.8px solid #D0D5DD;
+        }
+
+        .custom-pills .custom-nav-link.active {
+            background-color: #4AA147 !important;
+            color: #FFFFFF !important;
+            border-radius: 6px;
+            font-weight: 400;
+            border: 0.8px solid #D0D5DD;
+        }
+
+    .select2-container--default .select2-selection--single {
+        background-color: #FFFFFF !important;
+        border-radius: 8px !important;
+        border: 1px solid #D0D5DD !important;
+        padding: 20px 54px !important;
+    }
+
+    .select2-selection.select2-selection--single {
+        height: 46px !important;
+        background-color: #FFFFFF !important;
+        border-radius: 8px !important;
+        border: 1px solid #D0D5DD !important;
+    }
+</style>
+
+
+    <div class="card p-2">
+        <div class="row">
+            <div class="col-6 d-flex align-items-center">
+                <div class="d-flex justify-content-start">
+                    <span style="font-weight: 600; font-size: 20px;">Management Reports</span>
+                </div>
+            </div>
+            <div class="col-6 mt-2 d-flex justify-content-end">
+                <div class="input-group" style="border-radius: 8px; border: 1px solid #D0D5DD;box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05); padding: 3px 5px; width: 250px;">
+                    <input id="Searchinput" type="text" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search">
+                    <span class="input-group-text bg-transparent border-0">
+                    <i class="hgi hgi-stroke hgi-search-01"></i>
+                    </span>
+                </div>
+            </div>
+            <div class="col-12 mt-2">
+                <div id="Data-Table"></div>
+            </div>
+        </div>
+    </div>
+
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        var TableFields = [
+            { title: "Report Name", field: "reportName", headerHozAlign: "center", widthGrow: 2, vertAlign: "middle", hozAlign: "center" },
+            {
+                title: "Actions",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                widthGrow: 0.5,
+                formatter: function (cell) {
+                    return `
+                        <button class="viewBtn halda-view-btn p-0 me-2" aria-label="View Report">
+                            <img alt="view" src="/User/img/view.svg" class="halda-view-icon">
+                        </button>
+                        <button class="deleteBtn halda-delete-btn p-0" aria-label="Delete Report">
+                            <img alt="delete" src="/User/img/delete.svg" class="halda-delete-icon">
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var Table;
+
+        function DataList() {
+            var Datalisturl = '@Url.Action("GetManagementReportList", "Report")';
+            Table = new Tabulator("#Data-Table", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                paginationCounter: "rows",
+                ajaxURL: Datalisturl,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                ajaxResponse: function (url, params, response) {
+                    console.log("Data from server:", response.data);
+                    Table.setMaxPage(response.pageCount);
+                    return { data: response.data, last_page: response.pageCount };
+                },
+                columns: TableFields
+            });
+        }
+
+        DataList();
+
+        $("#Searchinput").on("input", function () {
+            var input = $(this).val();
+            var url = '@Url.Action("GetManagementReportList", "Report")?searchquery=' + encodeURIComponent(input);
+            Table.setData(url);
+        });
+
+        function navigateToReport(data) {
+            if (data.reportLink) {
+                window.location.href = data.reportLink;
+            } else {
+                toastr.warning("No report link available.");
+            }
+        }
+
+        $("#Data-Table").on("rowDblClick", function (e, row) {
+            // Prevent navigation if the double-click is on the delete or view button
+            if (!$(e.target).closest('.deleteBtn, .viewBtn').length) {
+                var data = row.getData();
+                navigateToReport(data);
+            }
+        });
+
+        $("#Data-Table").on("click", ".viewBtn", function (e) {
+            e.stopPropagation(); // Prevent row double-click event
+            var row = Table.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+            navigateToReport(data);
+        });
+
+        $("#Data-Table").on("click", ".deleteBtn", function (e) {
+            e.stopPropagation(); // Prevent row double-click event
+            var row = Table.getRow(this.closest(".tabulator-row"));
+            var reportId = row.getData().id;
+
+            if (reportId) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this report?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/Report/DeleteManagementReport',
+                            type: 'GET',
+                            data: { reportId: reportId },
+                            success: function (response) {
+                                if (response.success) {
+                                    toastr.success("Report deleted successfully.");
+                                    row.delete();
+                                } else {
+                                    toastr.error("Error: " + response.message);
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the report.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No report found to delete.");
+            }
+        });
+    </script>
+}

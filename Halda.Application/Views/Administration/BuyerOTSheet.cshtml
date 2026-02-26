@@ -1,0 +1,998 @@
+﻿@{
+    ViewData["Title"] = "Buyer OT Sheet";
+}
+<div class="card p-2">
+    <div class="row mb-3">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>Buyer OT Sheet Settings</span>
+        </div>
+    </div>
+
+
+    <!-- Configuration Section -->
+    <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">OT Sheet Configuration</h5>
+            <div>
+                <button type="button" class="btn btn-outline-dark" id="resetConfigBtn">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Reset to Default
+                </button>
+            </div>
+        </div>
+        <div>
+            <form id="otSheetConfigForm" class="needs-validation" novalidate>
+                <input type="hidden" id="buyerOTSettingId" name="Id">
+
+                <!-- Deductions Section -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="includeAllDeductions" checked>
+                                <label class="form-check-label" for="includeAllDeductions">
+                                    Include All Deductions
+                                </label>
+                            </div>
+                        </h6>
+
+                        <!-- Deductions Container -->
+                        <div id="deductionsContainer" class="border rounded p-3">
+                            <div class="row" id="deductionCheckboxes">
+                                <!-- Dynamically populated checkboxes will go here -->
+                            </div>
+                            <div class="spinner-border spinner-border-sm text-primary" role="status"
+                                 id="deductionsLoader">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additions Section -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="includeAllAdditions" checked>
+                                <label class="form-check-label" for="includeAllAdditions">
+                                    Include All Additions
+                                </label>
+                            </div>
+                        </h6>
+
+                        <!-- Additions Container -->
+                        <div id="additionsContainer" class="border rounded p-3">
+                            <div class="row" id="additionCheckboxes">
+                                <!-- Dynamically populated checkboxes will go here -->
+                            </div>
+                            <div class="spinner-border spinner-border-sm text-primary" role="status"
+                                 id="additionsLoader">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Overtime Hours Section -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <label for="overtimeHours" class="form-label">Overtime Hours <span
+                            class="text-danger">*</span></label>
+                            <select class="form-select" id="overtimeHours" name="overtimeHours" required>
+                                <option value="" disabled>Select Overtime Hours</option>
+                                <option value="2">2 Hours</option>
+                                <option value="3">3 Hours</option>
+                                <option value="4">4 Hours</option>
+                                <option value="5">5 Hours</option>
+                                <option value="6">6 Hours</option>
+                            </select>
+                            <div class="invalid-feedback">Please select overtime hours.</div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="row">
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-outline-primary">
+                                <i class="bi bi-check-lg me-2"></i>Save Configuration
+                            </button>
+                            <button type="button" class="btn btn-outline-primary d-none" id="deleteConfigBtn">
+                                <i class="bi bi-trash me-2"></i>Delete Configuration
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Current Configuration Display -->
+        <div class="d-none" id="currentConfigSection">
+            <div class="mb-3">
+                <h5 class="mb-0">Current Configuration</h5>
+            </div>
+            <div>
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>Overtime Hours:</strong>
+                        <p id="currentOTHours" class="mb-0">-</p>
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Included Columns:</strong>
+                        <p id="currentIncludedDeductions" class="mb-0">-</p>
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Excluded Columns:</strong>
+                        <p id="currentExcludedDeductions" class="mb-0">-</p>
+                    </div>
+                    @* <div class="col-md-3">
+                    <strong>Included Additions:</strong>
+                    <p id="currentIncludedAdditions" class="mb-0">-</p>
+                </div> *@
+                </div>
+                @* <div class="row mt-2">
+                <div class="col-md-3">
+                    <strong>Excluded Additions:</strong>
+                    <p id="currentExcludedAdditions" class="mb-0">-</p>
+                </div>
+            </div> *@
+            </div>
+        </div>
+    </div>
+
+    @section Scripts {
+        <script>
+            $(document).ready(function () {
+                // Initialize the OT Sheet interface
+                initializeBuyerOTSheet();
+            });
+
+            // Global variables
+            let salaryComponents = [];
+            let deductionAllowances = [];
+            let additionAllowances = [];
+            let allDeductions = [];
+            let allAdditions = [];
+            let selectedDeductions = [];
+            let selectedAdditions = [];
+            let currentSetting = null;
+
+            function initializeBuyerOTSheet() {
+                console.log('Initializing Buyer OT Sheet interface');
+
+                // Set up event listeners first
+                setupEventListeners();
+
+                // Load current configuration and then load options
+                loadCurrentConfiguration()
+                    .then(() => {
+                        // After current config is loaded, load the options
+                        return Promise.all([
+                            loadDeductionOptions(),
+                            loadAdditionOptions()
+                        ]);
+                    })
+                    .then(() => {
+                        // After both options are loaded, load the configuration
+                        requestAnimationFrame(() => {
+                            loadConfigurationIntoForm(); // Single call instead of two separate calls
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Failed to initialize:', error);
+                        // Even if config loading fails, still load the options
+                        loadDeductionOptions();
+                        loadAdditionOptions();
+                    });
+            }
+
+            function setupEventListeners() {
+                // Include All Deductions toggle
+                $('#includeAllDeductions').on('change', function () {
+                    const isChecked = $(this).is(':checked');
+                    $('#deductionCheckboxes input[type="checkbox"]').prop('checked', isChecked);
+                    updateSelectedDeductions();
+                });
+
+                // Include All Additions toggle
+                $('#includeAllAdditions').on('change', function () {
+                    const isChecked = $(this).is(':checked');
+                    $('#additionCheckboxes input[type="checkbox"]').prop('checked', isChecked);
+                    updateSelectedAdditions();
+                });
+
+                // Individual deduction checkbox change
+                $(document).on('change', '#deductionCheckboxes input[type="checkbox"]', function () {
+                    updateIncludeAllDeductionState();
+                    updateSelectedDeductions();
+                });
+
+                // Individual addition checkbox change
+                $(document).on('change', '#additionCheckboxes input[type="checkbox"]', function () {
+                    updateIncludeAllAdditionState();
+                    updateSelectedAdditions();
+                });
+
+                // Form submission
+                $('#otSheetConfigForm').on('submit', function (e) {
+                    e.preventDefault();
+                    if (!this.checkValidity()) {
+                        e.stopPropagation();
+                        $(this).addClass('was-validated');
+                        return;
+                    }
+                    saveBuyerOTSetting();
+                });
+
+                // Reset Configuration button
+                $('#resetConfigBtn').on('click', function () {
+                    resetConfiguration();
+                });
+
+                // Delete Configuration button
+                $('#deleteConfigBtn').on('click', function () {
+                    if (confirm('Are you sure you want to delete this configuration?')) {
+                        deleteBuyerOTSetting();
+                    }
+                });
+            }
+
+            function loadCurrentConfiguration() {
+                console.log('Loading current Buyer OT Setting...');
+
+                return new Promise((resolve, reject) => {
+                    $.ajax({
+                        url: '/Administration/GetBuyerOTSetting',
+                        type: 'GET',
+                        dataType: 'json',
+                        success: function (data) {
+                            console.log('Current setting loaded:', data);
+                            currentSetting = data;
+
+                            if (data && data.id) {
+                                // Configuration exists
+                                $('#buyerOTSettingId').val(data.id);
+                                $('#deleteConfigBtn').show();
+                                displayCurrentConfiguration(data);
+                            } else {
+                                // No configuration exists
+                                $('#buyerOTSettingId').val('');
+                                $('#deleteConfigBtn').hide();
+                                $('#currentConfigSection').hide();
+                            }
+                            resolve(data);
+                        },
+                        error: function (error) {
+                            console.error('Failed to load current configuration:', error);
+                            currentSetting = null;
+                            $('#deleteConfigBtn').hide();
+                            $('#currentConfigSection').hide();
+                            reject(error);
+                        }
+                    });
+                });
+            }
+
+
+            function displayCurrentConfiguration(setting) {
+                $('#currentConfigSection').show();
+                $('#currentOTHours').text(setting.otHours ? `${setting.otHours} Hours` : 'Not set');
+
+                // Parse excluded deduction names
+                const excludedDeductionNames = setting.excludedNames ? setting.excludedNames.split(',').map(s => s.trim()) : [];
+
+                if (excludedDeductionNames.length > 0) {
+                    $('#currentExcludedDeductions').text(excludedDeductionNames.join(', '));
+                    $('#currentIncludedDeductions').text('All except excluded ones');
+                } else {
+                    $('#currentExcludedDeductions').text('None');
+                    $('#currentIncludedDeductions').text('All deductions');
+                }
+
+                // Parse excluded addition names
+                // const excludedAdditionNames = setting.excludedAdditionNames ? setting.excludedAdditionNames.split(',').map(s => s.trim()) : [];
+
+                // if (excludedAdditionNames.length > 0) {
+                //     $('#currentExcludedAdditions').text(excludedAdditionNames.join(', '));
+                //     $('#currentIncludedAdditions').text('All except excluded ones');
+                // } else {
+                //     $('#currentExcludedAdditions').text('None');
+                //     $('#currentIncludedAdditions').text('All additions');
+                // }
+            }
+
+            function loadDeductionOptions() {
+                console.log('Loading deduction options...');
+                $('#deductionsLoader').show();
+
+                return new Promise((resolve, reject) => {
+                    // Load salary components with deduction type
+                    const salaryComponentsPromise = $.ajax({
+                        url: '/Salary/GetSalaryComponents',
+                        type: 'GET',
+                        data: { componentType: 'deduction' },
+                        dataType: 'json'
+                    });
+
+                    // Load deduction allowances
+                    const deductionAllowancesPromise = $.ajax({
+                        url: '/Administration/GetDeductionAllowance',
+                        type: 'GET',
+                        dataType: 'json'
+                    });
+
+                    // Process both requests
+                    Promise.all([salaryComponentsPromise, deductionAllowancesPromise])
+                        .then(function ([salaryResponse, allowanceResponse]) {
+                            console.log('Deduction salary components response:', salaryResponse);
+                            console.log('Deduction allowances response:', allowanceResponse);
+
+                            // Process salary components
+                            const deductionSalaryComponents = salaryResponse || [];
+
+                            // Process deduction allowances
+                            let processedDeductionAllowances = [];
+                            if (allowanceResponse && allowanceResponse.success) {
+                                processedDeductionAllowances = allowanceResponse.data || [];
+                            } else {
+                                console.warn('Failed to load deduction allowances:', allowanceResponse?.message);
+                            }
+
+                            // Combine all deductions
+                            combineAllDeductions(deductionSalaryComponents, processedDeductionAllowances);
+                            renderDeductionCheckboxes();
+
+                            // Load existing configuration into form AFTER checkboxes are rendered
+                            // Use requestAnimationFrame to ensure DOM is fully updated
+                            resolve();
+                        })
+                        .catch(function (error) {
+                            console.error('Failed to load deduction options:', error);
+
+                            // Show error message
+                            $('#deductionCheckboxes').html(`
+                                                                                                    <div class="col-12">
+                                                                                                        <div class="alert alert-warning" role="alert">
+                                                                                                            <i class="bi bi-exclamation-triangle me-2"></i>
+                                                                                                            Failed to load deduction options. Please refresh the page and try again.
+                                                                                                        </div>
+                                                                                                    </div>
+                                                                                                `);
+                            reject(error);
+                        })
+                        .finally(function () {
+                            $('#deductionsLoader').hide();
+                        });
+                });
+            }
+
+            function loadAdditionOptions() {
+                console.log('Loading addition options...');
+                $('#additionsLoader').show();
+
+                return new Promise((resolve, reject) => {
+                    // Load salary components with addition type
+                    const salaryComponentsPromise = $.ajax({
+                        url: '/Salary/GetSalaryComponents',
+                        type: 'GET',
+                        data: { componentType: 'addition' },
+                        dataType: 'json'
+                    });
+
+                    // Load addition allowances
+                    const additionAllowancesPromise = $.ajax({
+                        url: '/Administration/GetAdditionAllowance',
+                        type: 'GET',
+                        dataType: 'json'
+                    });
+
+                    // Process both requests
+                    Promise.all([salaryComponentsPromise, additionAllowancesPromise])
+                        .then(function ([salaryResponse, allowanceResponse]) {
+                            console.log('Addition salary components response:', salaryResponse);
+                            console.log('Addition allowances response:', allowanceResponse);
+
+                            // Process salary components
+                            const additionSalaryComponents = salaryResponse || [];
+
+                            // Process addition allowances
+                            let processedAdditionAllowances = [];
+                            if (allowanceResponse && allowanceResponse.success) {
+                                processedAdditionAllowances = allowanceResponse.data || [];
+                            } else {
+                                console.warn('Failed to load addition allowances:', allowanceResponse?.message);
+                            }
+
+                            // Combine all additions
+                            combineAllAdditions(additionSalaryComponents, processedAdditionAllowances);
+                            renderAdditionCheckboxes();
+
+                            // Load existing configuration into form AFTER checkboxes are rendered
+                            // Use requestAnimationFrame to ensure DOM is fully updated
+                            resolve();
+                        })
+                        .catch(function (error) {
+                            console.error('Failed to load addition options:', error);
+
+                            // Show error message
+                            $('#additionCheckboxes').html(`
+                                                                                                    <div class="col-12">
+                                                                                                        <div class="alert alert-warning" role="alert">
+                                                                                                            <i class="bi bi-exclamation-triangle me-2"></i>
+                                                                                                            Failed to load addition options. Please refresh the page and try again.
+                                                                                                        </div>
+                                                                                                    </div>
+                                                                                                `);
+                            reject(error);
+                        })
+                        .finally(function () {
+                            $('#additionsLoader').hide();
+                        });
+                });
+            }
+
+            function combineAllDeductions(deductionSalaryComponents, processedDeductionAllowances) {
+                allDeductions = [];
+
+                // Add salary components
+                deductionSalaryComponents.forEach(component => {
+                    allDeductions.push({
+                        id: `sal_${component.id}`,
+                        name: component.salaryComponentName,
+                        shortName: component.salaryComponentShortName,
+                        type: 'salary_component',
+                        column: component.columnName
+                    });
+                });
+
+                // Add deduction allowances
+                processedDeductionAllowances.forEach(allowance => {
+                    allDeductions.push({
+                        id: `all_${allowance.name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '')}`,
+                        name: allowance.name,
+                        shortName: allowance.shortName,
+                        type: 'allowance',
+                        column: allowance.column
+                    });
+                });
+
+                // Add fixed deductions
+                allDeductions.push({
+                    id: 'absent_deduction',
+                    name: 'Absent Deduction',
+                    shortName: 'Absent Deduction',
+                    type: 'absent_deduction',
+                    column: 'absentdeduction'
+                });
+
+                allDeductions.push({
+                    id: 'late_deduction',
+                    name: 'Late Deduction',
+                    shortName: 'Late Deduction',
+                    type: 'late_deduction',
+                    column: 'latededuction'
+                });
+
+                allDeductions.push({
+                    id: 'loan_deduction',
+                    name: 'Loan Deduction',
+                    shortName: 'Loan Deduction',
+                    type: 'loan_deduction',
+                    column: 'loan'
+                });
+
+                console.log('Combined all deductions:', allDeductions);
+            }
+
+            function combineAllAdditions(additionSalaryComponents, processedAdditionAllowances) {
+                allAdditions = [];
+
+                // Add salary components
+                additionSalaryComponents.forEach(component => {
+                    allAdditions.push({
+                        id: `sal_${component.id}`,
+                        name: component.salaryComponentName,
+                        shortName: component.salaryComponentShortName,
+                        type: 'salary_component',
+                        column: component.columnName
+                    });
+                });
+
+                // Add addition allowances
+                processedAdditionAllowances.forEach(allowance => {
+                    allAdditions.push({
+                        id: `all_${allowance.name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '')}`,
+                        name: allowance.name,
+                        shortName: allowance.shortName,
+                        type: 'allowance',
+                        column: allowance.column
+                    });
+                });
+
+                // Add attendance bonus
+                allAdditions.push({
+                    id: 'attendance_bonus',
+                    name: 'Attendance Bonus',
+                    shortName: 'Attendance Bonus',
+                    type: 'attendance_bonus',
+                    column: 'attendancebonus'
+                });
+
+                console.log('Combined all additions:', allAdditions);
+            }
+
+            function renderDeductionCheckboxes() {
+                const container = $('#deductionCheckboxes');
+                container.empty();
+
+                if (allDeductions.length === 0) {
+                    container.html(`
+                                                                                            <div class="col-12">
+                                                                                                <div class="alert alert-info" role="alert">
+                                                                                                    <i class="bi bi-info-circle me-2"></i>
+                                                                                                    No deduction options found.
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        `);
+                    return;
+                }
+
+                // Create checkboxes in a responsive grid
+                allDeductions.forEach(deduction => {
+                    const checkboxHtml = `
+                                                                                            <div class="col-md-4 col-lg-3 mb-2">
+                                                                                                <div class="form-check">
+                                                                                                    <input class="form-check-input deduction-checkbox"
+                                                                                                           type="checkbox"
+                                                                                                           id="deduction_${deduction.id}"
+                                                                                                           value="${deduction.id}"
+                                                                                                           checked
+                                                                                                           data-name="${deduction.name}"
+                                                                                                           data-shortname="${deduction.shortName}"
+                                                                                                           data-column="${deduction.column}">
+                                                                                                    <label class="form-check-label" for="deduction_${deduction.id}" title="${deduction.name}">
+                                                                                                        ${deduction.shortName || deduction.name}
+                                                                                                    </label>
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        `;
+                    container.append(checkboxHtml);
+                });
+
+                // Initialize selected deductions
+                updateSelectedDeductions();
+            }
+
+            function renderAdditionCheckboxes() {
+                const container = $('#additionCheckboxes');
+                container.empty();
+
+                if (allAdditions.length === 0) {
+                    container.html(`
+                                                                                            <div class="col-12">
+                                                                                                <div class="alert alert-info" role="alert">
+                                                                                                    <i class="bi bi-info-circle me-2"></i>
+                                                                                                    No addition options found.
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        `);
+                    return;
+                }
+
+                // Create checkboxes in a responsive grid
+                allAdditions.forEach(addition => {
+                    const checkboxHtml = `
+                                                                                            <div class="col-md-4 col-lg-3 mb-2">
+                                                                                                <div class="form-check">
+                                                                                                    <input class="form-check-input addition-checkbox"
+                                                                                                           type="checkbox"
+                                                                                                           id="addition_${addition.id}"
+                                                                                                           value="${addition.id}"
+                                                                                                           checked
+                                                                                                           data-name="${addition.name}"
+                                                                                                           data-shortname="${addition.shortName}"
+                                                                                                           data-column="${addition.column}">
+                                                                                                    <label class="form-check-label" for="addition_${addition.id}" title="${addition.name}">
+                                                                                                        ${addition.shortName || addition.name}
+                                                                                                    </label>
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        `;
+                    container.append(checkboxHtml);
+                });
+
+                // Initialize selected additions
+                updateSelectedAdditions();
+            }
+
+            function loadDeductionConfigurationIntoForm() {
+                console.log('Loading deduction configuration into form, currentSetting:', currentSetting);
+
+                if (!currentSetting) {
+                    console.log('No current setting found, skipping deduction configuration load');
+                    return;
+                }
+
+                // Handle excluded items by checking column names
+                if (currentSetting.excludedNames && currentSetting.excludedColumns) {
+                    console.log('Processing excluded names:', currentSetting.excludedNames);
+                    console.log('Processing excluded columns:', currentSetting.excludedColumns);
+
+                    const excludedNames = currentSetting.excludedNames.split(',').map(s => s.trim());
+                    const excludedColumns = currentSetting.excludedColumns.split(',').map(s => s.trim());
+
+                    // First, check all deductions (reset to default)
+                    $('#deductionCheckboxes input[type="checkbox"]').prop('checked', true);
+
+                    // Then uncheck excluded deductions by matching either name or column
+                    excludedNames.forEach((excludedName, index) => {
+                        const excludedColumn = excludedColumns[index];
+
+                        const matchingDeduction = allDeductions.find(d =>
+                            d.name === excludedName || d.column === excludedColumn
+                        );
+
+                        if (matchingDeduction) {
+                            console.log(`Unchecking deduction: ${excludedName} (${matchingDeduction.id})`);
+                            $(`#deduction_${matchingDeduction.id}`).prop('checked', false);
+                        }
+                    });
+
+                    updateIncludeAllDeductionState();
+                    updateSelectedDeductions();
+                } else {
+                    console.log('No excluded names found, keeping all deductions checked');
+                }
+            }
+
+            function loadAdditionConfigurationIntoForm() {
+                console.log('Loading addition configuration into form, currentSetting:', currentSetting);
+
+                if (!currentSetting) {
+                    console.log('No current setting found, skipping addition configuration load');
+                    return;
+                }
+
+                // Handle excluded items by checking column names
+                if (currentSetting.excludedNames && currentSetting.excludedColumns) {
+                    console.log('Processing excluded names:', currentSetting.excludedNames);
+                    console.log('Processing excluded columns:', currentSetting.excludedColumns);
+
+                    const excludedNames = currentSetting.excludedNames.split(',').map(s => s.trim());
+                    const excludedColumns = currentSetting.excludedColumns.split(',').map(s => s.trim());
+
+                    // First, check all additions (reset to default)
+                    $('#additionCheckboxes input[type="checkbox"]').prop('checked', true);
+
+                    // Then uncheck excluded additions by matching either name or column
+                    excludedNames.forEach((excludedName, index) => {
+                        const excludedColumn = excludedColumns[index];
+
+                        const matchingAddition = allAdditions.find(d =>
+                            d.name === excludedName || d.column === excludedColumn
+                        );
+
+                        if (matchingAddition) {
+                            console.log(`Unchecking addition: ${excludedName} (${matchingAddition.id})`);
+                            $(`#addition_${matchingAddition.id}`).prop('checked', false);
+                        }
+                    });
+
+                    updateIncludeAllAdditionState();
+                    updateSelectedAdditions();
+                } else {
+                    console.log('No excluded addition names found, keeping all additions checked');
+                }
+
+                // Set overtime hours
+                if (currentSetting.otHours) {
+                    console.log('Setting overtime hours to:', currentSetting.otHours);
+                    $('#overtimeHours').val(currentSetting.otHours);
+                }
+            }
+            function loadConfigurationIntoForm() {
+                console.log('Loading configuration into form, currentSetting:', currentSetting);
+
+                if (!currentSetting) {
+                    console.log('No current setting found, skipping configuration load');
+                    return;
+                }
+
+                // Handle excluded items
+                if (currentSetting.excludedNames && currentSetting.excludedColumns) {
+                    console.log('Processing excluded names:', currentSetting.excludedNames);
+                    console.log('Processing excluded columns:', currentSetting.excludedColumns);
+
+                    const excludedNames = currentSetting.excludedNames.split(',').map(s => s.trim()).filter(s => s);
+                    const excludedColumns = currentSetting.excludedColumns.split(',').map(s => s.trim()).filter(s => s);
+
+                    // First, check all checkboxes (reset to default)
+                    $('#deductionCheckboxes input[type="checkbox"]').prop('checked', true);
+                    $('#additionCheckboxes input[type="checkbox"]').prop('checked', true);
+
+                    // Process excluded items
+                    excludedNames.forEach((excludedName, index) => {
+                        const excludedColumn = excludedColumns[index];
+
+                        console.log(`Processing excluded item: ${excludedName} with column: ${excludedColumn}`);
+
+                        // Check in deductions first
+                        const matchingDeduction = allDeductions.find(d =>
+                            d.name === excludedName || d.column === excludedColumn
+                        );
+
+                        if (matchingDeduction) {
+                            console.log(`Found in deductions - unchecking: ${excludedName} (${matchingDeduction.id})`);
+                            const checkbox = $(`#deduction_${matchingDeduction.id}`);
+                            if (checkbox.length > 0) {
+                                checkbox.prop('checked', false);
+                                console.log(`Successfully unchecked deduction checkbox for: ${excludedName}`);
+                            } else {
+                                console.warn(`Deduction checkbox not found: #deduction_${matchingDeduction.id}`);
+                            }
+                        } else {
+                            // Check in additions
+                            const matchingAddition = allAdditions.find(d =>
+                                d.name === excludedName || d.column === excludedColumn
+                            );
+
+                            if (matchingAddition) {
+                                console.log(`Found in additions - unchecking: ${excludedName} (${matchingAddition.id})`);
+                                const checkbox = $(`#addition_${matchingAddition.id}`);
+                                if (checkbox.length > 0) {
+                                    checkbox.prop('checked', false);
+                                    console.log(`Successfully unchecked addition checkbox for: ${excludedName}`);
+                                } else {
+                                    console.warn(`Addition checkbox not found: #addition_${matchingAddition.id}`);
+                                }
+                            } else {
+                                console.warn(`No matching item found for: ${excludedName} with column: ${excludedColumn}`);
+                            }
+                        }
+                    });
+
+                    // Update states
+                    updateIncludeAllDeductionState();
+                    updateIncludeAllAdditionState();
+                    updateSelectedDeductions();
+                    updateSelectedAdditions();
+                }
+
+                // Set overtime hours
+                if (currentSetting.otHours) {
+                    console.log('Setting overtime hours to:', currentSetting.otHours);
+                    $('#overtimeHours').val(currentSetting.otHours);
+                }
+            }
+
+            function updateIncludeAllDeductionState() {
+                const totalCheckboxes = $('#deductionCheckboxes input[type="checkbox"]').length;
+                const checkedCheckboxes = $('#deductionCheckboxes input[type="checkbox"]:checked').length;
+
+                if (checkedCheckboxes === totalCheckboxes) {
+                    $('#includeAllDeductions').prop('checked', true).prop('indeterminate', false);
+                } else if (checkedCheckboxes === 0) {
+                    $('#includeAllDeductions').prop('checked', false).prop('indeterminate', false);
+                } else {
+                    $('#includeAllDeductions').prop('indeterminate', true);
+                }
+            }
+
+            function updateIncludeAllAdditionState() {
+                const totalCheckboxes = $('#additionCheckboxes input[type="checkbox"]').length;
+                const checkedCheckboxes = $('#additionCheckboxes input[type="checkbox"]:checked').length;
+
+                if (checkedCheckboxes === totalCheckboxes) {
+                    $('#includeAllAdditions').prop('checked', true).prop('indeterminate', false);
+                } else if (checkedCheckboxes === 0) {
+                    $('#includeAllAdditions').prop('checked', false).prop('indeterminate', false);
+                } else {
+                    $('#includeAllAdditions').prop('indeterminate', true);
+                }
+            }
+
+            function updateSelectedDeductions() {
+                selectedDeductions = [];
+                $('#deductionCheckboxes input[type="checkbox"]:checked').each(function () {
+                    const checkbox = $(this);
+                    selectedDeductions.push({
+                        id: checkbox.val(),
+                        name: checkbox.data('name'),
+                        shortName: checkbox.data('shortname'),
+                        column: checkbox.data('column')
+                    });
+                });
+
+                console.log('Selected deductions updated:', selectedDeductions);
+            }
+
+            function updateSelectedAdditions() {
+                selectedAdditions = [];
+                $('#additionCheckboxes input[type="checkbox"]:checked').each(function () {
+                    const checkbox = $(this);
+                    selectedAdditions.push({
+                        id: checkbox.val(),
+                        name: checkbox.data('name'),
+                        shortName: checkbox.data('shortname'),
+                        column: checkbox.data('column')
+                    });
+                });
+
+                console.log('Selected additions updated:', selectedAdditions);
+            }
+
+            function saveBuyerOTSetting() {
+                const overtimeHours = $('#overtimeHours').val();
+
+                if (!overtimeHours) {
+                    alert('Please select overtime hours.');
+                    return;
+                }
+
+                // Get excluded (unchecked) deductions
+                const excludedDeductions = [];
+                const excludedDeductionColumns = [];
+
+                $('#deductionCheckboxes input[type="checkbox"]:not(:checked)').each(function () {
+                    const checkbox = $(this);
+                    excludedDeductions.push(checkbox.data('name'));
+                    excludedDeductionColumns.push(checkbox.data('column'));
+                });
+
+                // Get excluded (unchecked) additions
+                const excludedAdditions = [];
+                const excludedAdditionColumns = [];
+
+                $('#additionCheckboxes input[type="checkbox"]:not(:checked)').each(function () {
+                    const checkbox = $(this);
+                    excludedAdditions.push(checkbox.data('name'));
+                    excludedAdditionColumns.push(checkbox.data('column'));
+                });
+                const allExcludedColumns = [...excludedDeductionColumns, ...excludedAdditionColumns];
+                const allExcludedNames = [...excludedDeductions, ...excludedAdditions];
+                const formData = {
+                    id: $('#buyerOTSettingId').val() || '',
+                    excludedNames: allExcludedNames.join(','),
+                    excludedColumns: allExcludedColumns.join(','),
+                    //excludedAdditionNames: excludedAdditions.join(','),
+                    //excludedAdditionColumns: excludedAdditionColumns.join(','),
+                    otHours: overtimeHours
+                };
+
+                console.log('Saving Buyer OT Setting:', formData);
+
+                // Show loading state
+                const submitBtn = $('#otSheetConfigForm button[type="submit"]');
+                const originalText = submitBtn.html();
+                submitBtn.prop('disabled', true).html('<i class="spinner-border spinner-border-sm me-2"></i>Saving...');
+
+                $.ajax({
+                    url: '/Administration/SaveBuyerOTSetting',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(formData),
+                    success: function (result) {
+                        console.log('Buyer OT Setting saved successfully:', result);
+
+                        // Update current setting
+                        currentSetting = result.data;
+                        $('#buyerOTSettingId').val(result.data.id);
+                        $('#deleteConfigBtn').show();
+
+                        // Display success message
+                        showSuccessMessage('Configuration saved successfully!');
+
+                        // Update current configuration display
+                        displayCurrentConfiguration(result.data);
+
+                        // Reset form validation state
+                        $('#otSheetConfigForm').removeClass('was-validated');
+                    },
+                    error: function (error) {
+                        console.error('Failed to save Buyer OT Setting:', error);
+
+                        let errorMessage = 'Failed to save configuration. Please try again.';
+                        if (error.responseJSON && error.responseJSON.message) {
+                            errorMessage = error.responseJSON.message;
+                        }
+
+                        showErrorMessage(errorMessage);
+                    },
+                    complete: function () {
+                        // Reset button state
+                        submitBtn.prop('disabled', false).html(originalText);
+                    }
+                });
+            }
+
+            function deleteBuyerOTSetting() {
+                const settingId = $('#buyerOTSettingId').val();
+
+                if (!settingId) {
+                    alert('No configuration to delete.');
+                    return;
+                }
+
+                $.ajax({
+                    url: '/Administration/DeleteBuyerOTSetting',
+                    type: 'POST',
+                    data: { id: settingId },
+                    success: function (result) {
+                        console.log('Buyer OT Setting deleted successfully:', result);
+
+                        // Reset form
+                        resetConfiguration();
+
+                        // Clear current setting
+                        currentSetting = null;
+                        $('#buyerOTSettingId').val('');
+                        $('#deleteConfigBtn').hide();
+                        $('#currentConfigSection').hide();
+
+                        showSuccessMessage('Configuration deleted successfully!');
+                    },
+                    error: function (error) {
+                        console.error('Failed to delete Buyer OT Setting:', error);
+
+                        let errorMessage = 'Failed to delete configuration. Please try again.';
+                        if (error.responseJSON && error.responseJSON.message) {
+                            errorMessage = error.responseJSON.message;
+                        }
+
+                        showErrorMessage(errorMessage);
+                    }
+                });
+            }
+
+            function resetConfiguration() {
+                // Reset to default state
+                $('#includeAllDeductions').prop('checked', true);
+                $('#includeAllAdditions').prop('checked', true);
+                $('#deductionCheckboxes input[type="checkbox"]').prop('checked', true);
+                $('#additionCheckboxes input[type="checkbox"]').prop('checked', true);
+                $('#overtimeHours').val('');
+                updateSelectedDeductions();
+                updateSelectedAdditions();
+
+                // Reset form validation
+                $('#otSheetConfigForm').removeClass('was-validated');
+            }
+
+            function showSuccessMessage(message) {
+                Swal.fire({
+                    title: 'Success!',
+                    text: message,
+                    icon: 'success',
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#28a745',
+                    timer: 3000,
+                    timerProgressBar: true,
+                    showClass: {
+                        popup: 'animate__animated animate__fadeInDown'
+                    },
+                    hideClass: {
+                        popup: 'animate__animated animate__fadeOutUp'
+                    }
+                });
+            }
+
+            function showErrorMessage(message) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: message,
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#dc3545',
+                    showClass: {
+                        popup: 'animate__animated animate__fadeInDown'
+                    },
+                    hideClass: {
+                        popup: 'animate__animated animate__fadeOutUp'
+                    }
+                });
+            }
+        </script>
+    }

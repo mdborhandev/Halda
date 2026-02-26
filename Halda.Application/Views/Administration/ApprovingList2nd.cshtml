@@ -1,0 +1,2628 @@
+﻿@{
+    ViewData["Title"] = "Approving List";
+    //   Layout = "_LayoutAdmin";
+}
+
+<style>
+    .custom-box {
+        background-color: #f8f9fa; /* Light background color (adjust as needed) */
+        border: 1px solid #ccc; /* Border color */
+        border-radius: 8px; /* Rounded corners */
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Light shadow */
+    }
+
+    .custom-container-box {
+        min-height: auto;
+    }
+
+    .spinner-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.3);
+        display: none; /* Hidden by default */
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+    }
+</style>
+
+<!-- Spinner Overlay -->
+<div class="spinner-overlay" id="loadingSpinner">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+</div>
+
+
+<div class="row custom-container-box mt-2 p-2">
+    <!-- Back link with icon -->
+    <div class="row align-items-center">
+        <div class="col-6">
+            <a href="@Url.Action("generalsetting", "Administration")" class="text-decoration-none text-dark d-flex align-items-center">
+                <i style="font-weight: 600; font-size: 20px;" class="hgi hgi-stroke hgi-arrow-left-double me-2"></i>
+                <span style="font-weight: 600; font-size: 20px;">Approval Type</span>
+            </a>
+        </div>
+
+        <div class="col-6 d-flex justify-content-end">
+            <!-- Icon button to trigger Offcanvas -->
+            <button class="" type="button" data-bs-toggle="offcanvas" data-bs-target="#approvalOffcanvas" aria-label="Help">
+                <i class="hgi hgi-stroke hgi-information-circle fs-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Offcanvas -->
+    <div class="offcanvas offcanvas-end my-3 mx-2" tabindex="-1" id="approvalOffcanvas" aria-labelledby="approvalOffcanvasLabel" style="width: 400px; border-radius: 8px;">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="approvalOffcanvasLabel">Approval Management Help</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body">
+            <p><strong>Overview:</strong> Use this page to manage approvals for Leave Requests, Recruitment, Employee Courses, Career Path Tasks, Resignation Requests, Loan Request, Loan Halt Request etc.</p>
+            <p><strong>Steps:</strong></p>
+            <ul>
+                <li>Select an <strong>Approval Type</strong> from the dropdown.</li>
+                <li>Choose an <strong>Associated Type</strong> and, if prompted, an <strong>Associated Name</strong>.</li>
+                <li>Click the <strong>Load</strong> button to view data.</li>
+                <li>Use the table to approve/reject requests individually or in bulk.</li>
+                <li>Download documents for Leave Requests if available.</li>
+            </ul>
+            <p><strong>Need Help?</strong> Contact the administrator for assistance.</p>
+        </div>
+    </div>
+
+    <!-- Dropdowns and Buttons Row -->
+    <div class="row align-items-end">
+        <!-- Approval Type Dropdown -->
+        <div class="col-md-2">
+            <div class="mb-0">
+                <label for="approvalTypeInput" class="form-label">Approval Type</label>
+                <select class="form-select w-100" id="approvalTypeInput"></select>
+            </div>
+        </div>
+
+        <!-- Associated Type Dropdown -->
+        <div class="col-md-2">
+            <div class="mb-0" id="associatedTypeContainer">
+                <label for="associatedTypeInput" class="form-label">Associated Type</label>
+                <select class="form-select w-100" id="associatedTypeInput"></select>
+            </div>
+        </div>
+
+        <!-- Associated Name Dropdown -->
+        <div class="col-md-2">
+            <div class="mb-0" id="associatedNameContainer">
+                <label for="associatedNameInput" class="form-label">Associated Name</label>
+                <select class="form-select w-100" id="associatedNameInput"></select>
+            </div>
+        </div>
+
+        <!-- Load Button -->
+        <div class="col-md-1">
+            <button type="button" id="loadButton" class="btn btn-soft-light"><i class="hgi hgi-stroke hgi-loading-03"></i> Load</button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="col-md-5 d-flex justify-content-end gap-2">
+            <button class="btn btn-light d-flex align-items-center d-none" id="selectAllBtn">
+                <input type="checkbox" id="selectAllCheckbox" class="me-1"> Select All
+            </button>
+
+            <!-- Leave Request Buttons -->
+            <div id="leaveButtons" class="d-flex gap-2 d-none">
+                <button type="button" id="approveBtn" class="btn btn-primary">
+                    <i class="hgi hgi-stroke hgi-tick-01"></i> Approve Leave
+                </button>
+                <button type="button" id="rejectBtn" class="btn btn-soft-danger">
+                    <i class="hgi hgi-stroke hgi-cancel-01"></i> Reject Leave
+                </button>
+            </div>
+
+            <!-- Recruitment Buttons -->
+            <div id="recruitmentButtons" class="d-flex gap-2 d-none">
+                <button type="button" id="approveBtnRecruitment" class="btn btn-primary">
+                    <i class="hgi hgi-stroke hgi-tick-01"></i> Approve Recruitment
+                </button>
+                <button type="button" id="rejectBtnRecruitment" class="btn btn-soft-danger">
+                    <i class="hgi hgi-stroke hgi-cancel-01"></i> Reject Recruitment
+                </button>
+            </div>
+
+            <!-- Employee Course Buttons -->
+            <div id="employeeCourseButtons" class="d-flex gap-2 d-none">
+                <button type="button" id="approveBtn" class="btn btn-primary">
+                    <i class="hgi hgi-stroke hgi-tick-01"></i> Approve Course
+                </button>
+                <button type="button" id="rejectBtn" class="btn btn-soft-danger">
+                    <i class="hgi hgi-stroke hgi-cancel-01"></i> Reject Course
+                </button>
+            </div>
+
+            <!-- CareerPath Task Request Buttons -->
+            <div id="careerPathButtons" class="d-flex gap-2 d-none">
+                <button type="button" id="approveBtn" class="btn btn-primary">
+                    <i class="hgi hgi-stroke hgi-tick-01"></i> Approve Task
+                </button>
+                <button type="button" id="rejectBtn" class="btn btn-soft-danger">
+                    <i class="hgi hgi-stroke hgi-cancel-01"></i> Reject Task
+                </button>
+            </div>
+
+            <!-- Resignation Request Buttons -->
+            <div id="resignationButtons" class="d-flex gap-2 d-none">
+                <button type="button" id="approveBtnResignation" class="btn btn-primary">
+                    <i class="hgi hgi-stroke hgi-tick-01"></i> Approve Resignation
+                </button>
+                <button type="button" id="rejectBtnResignation" class="btn btn-soft-danger">
+                    <i class="hgi hgi-stroke hgi-cancel-01"></i> Reject Resignation
+                </button>
+            </div>
+
+            <!-- Forecasting Request Buttons -->
+            <div id="forecastingButtons" class="d-flex gap-2 d-none">
+                <button type="button" id="approveBtn" class="btn btn-primary">
+                    <i class="hgi hgi-stroke hgi-tick-01"></i> Approve Forecasting
+                </button>
+                <button type="button" id="rejectBtn" class="btn btn-soft-danger">
+                    <i class="hgi hgi-stroke hgi-cancel-01"></i> Reject Forecasting
+                </button>
+            </div>
+            <div id="loanButtons" class="d-flex gap-2 d-none">
+                <button type="button" id="approveBtnLoan" class="btn btn-primary">
+                    <i class="hgi hgi-stroke hgi-tick-01"></i> Approve Loan
+                </button>
+                <button type="button" id="rejectBtnLoan" class="btn btn-soft-danger">
+                    <i class="hgi hgi-stroke hgi-cancel-01"></i> Reject Loan
+                </button>
+            </div>
+            <!-- Add Loan Halt Request Buttons in the Action Buttons section -->
+            <div id="loanHaltButtons" class="d-flex gap-2 d-none">
+                <button type="button" id="approveBtnLoanHalt" class="btn btn-primary">
+                    <i class="hgi hgi-stroke hgi-tick-01"></i> Approve Loan Halt
+                </button>
+                <button type="button" id="rejectBtnLoanHalt" class="btn btn-soft-danger">
+                    <i class="hgi hgi-stroke hgi-cancel-01"></i> Reject Loan Halt
+                </button>
+            </div>
+
+            <!-- Requisition Request Buttons -->
+            <div id="requisitionButtons" class="d-flex gap-2 d-none">
+                <button type="button" id="approveRequisitionBtn" class="btn btn-primary">
+                    <i class="hgi hgi-stroke hgi-tick-01"></i> Approve Requisition
+                </button>
+                <button type="button" id="rejectRequisitionBtn" class="btn btn-soft-danger">
+                    <i class="hgi hgi-stroke hgi-cancel-01"></i> Reject Requisition
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="row">
+        <div class="col-12 mt-2">
+            <div id="Data-Table"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var approverID = "@ViewBag.EmployeeId";
+
+                function getFileIcon(fileExtension) {
+            switch (fileExtension.toLowerCase()) {
+                case 'pdf':
+                    return 'bi bi-file-earmark-pdf';
+                case 'doc':
+                case 'docx':
+                    return 'bi bi-file-earmark-word';
+                case 'jpg':
+                case 'jpeg':
+                case 'png':
+                    return 'bi bi-file-earmark-image';
+                case 'txt':
+                    return 'bi bi-file-earmark-text';
+                default:
+                    return 'bi bi-file-earmark';
+            }
+        }
+
+        $('#loadButton').click(function () {
+            var approvalTypeText = $('#approvalTypeInput option:selected').text().trim();
+
+            // Hide all button groups first
+            $('#leaveButtons, #recruitmentButtons, #employeeCourseButtons, #careerPathButtons, #resignationButtons, #loanButtons, #loanHaltButtons, #forecastingButtons, #requisitionButtons').addClass('d-none');
+
+            // Show based on selection
+            switch (approvalTypeText) {
+                case 'Leave Request':
+                    $('#leaveButtons').removeClass('d-none');
+                    $('#selectAllBtn').removeClass('d-none');
+                    break;
+                case 'Recruitment':
+                    $('#recruitmentButtons').removeClass('d-none');
+                    $('#selectAllBtn').removeClass('d-none');
+                    break;
+                case 'Employee Course':
+                    $('#employeeCourseButtons').removeClass('d-none');
+                    $('#selectAllBtn').removeClass('d-none');
+                    break;
+                case 'CareerPath Task Request':
+                    $('#careerPathButtons').removeClass('d-none');
+                    $('#selectAllBtn').removeClass('d-none');
+                    break;
+                case 'Resign Request':
+                    $('#resignationButtons').removeClass('d-none');
+                    $('#selectAllBtn').removeClass('d-none');
+                    break;
+
+                case 'Loan Request':
+                    $('#loanButtons').removeClass('d-none');
+                    $('#selectAllBtn').removeClass('d-none');
+                    loadTableData('Loan Request', LoanRequestTable);
+                    break;
+
+                case 'Loan Halt Request':
+                    $('#loanHaltButtons').removeClass('d-none');
+                    $('#selectAllBtn').removeClass('d-none');
+                    // loadTableData('Loan Halt Request', LoanHaltRequestTable);
+                    break;
+
+                case 'Forecasting':
+                    $('#forecastingButtons').removeClass('d-none');
+                    $('#selectAllBtn').removeClass('d-none');
+                    break;
+                case 'Requisition':
+                    $('#requisitionButtons').removeClass('d-none');
+                    $('#selectAllBtn').removeClass('d-none');
+                    break;
+            }
+        });
+
+        var ResignationRequestTable = [
+            {
+                formatter: "rowSelection",
+                titleFormatter: "rowSelection",
+                titleFormatterParams: {
+                    selectAll: true,
+                    rowSelector: function(checked) {
+                        console.log("Select all checkbox toggled:", checked);
+                        this.table.getRows().forEach(row => {
+                            checked ? row.select() : row.deselect();
+                        });
+                    }
+                },
+                field: "_actions",
+                hozAlign: "center",
+                headerSort: false,
+                width: 60,
+                visible: true
+            },
+            {
+                title: "Employee Code",
+                field: "employeeCode",
+                headerHozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    return cell.getValue() || "N/A";
+                }
+            },
+            {
+                title: "Employee",
+                field: "employeeName",
+                headerHozAlign: "center",
+                hozAlign: "left",
+                minWidth: 200,
+                cssClass: "text-wrap",
+                formatter: function(cell) {
+                    var data = cell.getData();
+                    var imageUrl = data.photoPath
+                        ? `/Home/GetPhoto?photoPath=${encodeURIComponent(data.photoPath)}`
+                        : '/Media/Photos/Product_1d3795ce-fff8-47d9-889a-d2c8efdff3c0.jpg';
+                    return `<div class="employee-info d-grid align-items-center gap-1 justify-content-between">
+                        <a href="/ResignRequestDocs/EmployeeProfileResign/${data.id}" class="text-decoration-none">
+                            <div class="d-flex align-items-center gap-1">
+                                <img src="${imageUrl}"
+                                     class="profile-image rounded-circle"
+                                     alt="${data.employeeName || 'N/A'}"
+                                     style="width: 40px; height: 40px; object-fit: cover;"
+                                     onerror="handleImageError(this)" />
+                                <div>
+                                    <p class="mb-0 fw-medium" style="font-size: 12px;">${data.employeeName || 'N/A'}</p>
+                                    <p class="mb-0 px-1" style="font-size: 10px; background-color: #FAF6FF; border-radius: 2px; display: inline-block; color: #555555 !important;">${data.designationName || 'N/A'}</p>
+                                    <p class="mb-0" style="font-size: 10px; color: #555555 !important;">${data.departmentName || 'N/A'}</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>`;
+                }
+            },
+            {
+                title: "Resignation Date",
+                field: "resignDate",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    const dateValue = cell.getValue();
+                    if (!dateValue) return "Invalid Date";
+                    const date = new Date(dateValue);
+                    return date.toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                }
+            },
+            {
+                title: "Submit Date",
+                field: "submitDate",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    if (!cell.getValue()) return "N/A";
+                    const date = new Date(cell.getValue());
+                    return date.toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        timeZone: 'UTC'
+                    });
+                }
+            },
+            {
+                title: "Last Working Day",
+                field: "lastWorkDay",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    const dateValue = cell.getValue();
+                    if (!dateValue) return "Invalid Date";
+                    const date = new Date(dateValue);
+                    return date.toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                }
+            },
+            {
+                title: "Resignation Reason",
+                field: "resignationReason",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    return cell.getValue() || "N/A";
+                }
+            },
+            {
+                title: "Resign Letter",
+                field: "resignLetters",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                formatter: function(cell) {
+                    var data = cell.getData();
+                    var resignLetters = data.resignLetters || [];
+                    if (resignLetters.length === 0) return 'N/A';
+                    return `<div style="display: flex; flex-direction: column; gap: 8px;">
+                        ${resignLetters.map(filePath => {
+                            const fileName = filePath.split('/').pop();
+                            const fileExtension = fileName.split('.').pop().toLowerCase();
+                            const iconClass = getFileIcon(fileExtension);
+                            return `
+                            <div class="btn-group btn-group-sm" role="group" style="width: 100%;">
+                                <a href="/ResignRequestDocs/ViewFile?filePath=${encodeURIComponent(filePath)}"
+                                   class="btn btn-outline-primary view-btn"
+                                   target="_blank"
+                                   title="View ${fileName}">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="/ResignRequestDocs/DownloadFile?filePath=${encodeURIComponent(filePath)}"
+                                   class="btn btn-outline-secondary download-btn"
+                                   title="Download">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </div>`;
+                        }).join('')}
+                    </div>`;
+                },
+                headerSort: false
+            },
+            {
+                title: "Document",
+                field: "supportingDocuments",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                formatter: function(cell) {
+                    var data = cell.getData();
+                    var supportingDocuments = data.supportingDocuments || [];
+                    if (supportingDocuments.length === 0) return 'N/A';
+                    return `<div style="display: flex; flex-direction: column; gap: 8px;">
+                        ${supportingDocuments.map(filePath => {
+                            const fileName = filePath.split('/').pop();
+                            const fileExtension = fileName.split('.').pop().toLowerCase();
+                            const iconClass = getFileIcon(fileExtension);
+                            return `
+                            <div class="btn-group btn-group-sm" role="group" style="width: 100%;">
+                                <a href="/ResignRequestDocs/ViewFile?filePath=${encodeURIComponent(filePath)}"
+                                   class="btn btn-outline-primary view-btn"
+                                   target="_blank"
+                                   title="View ${fileName}">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="/ResignRequestDocs/DownloadFile?filePath=${encodeURIComponent(filePath)}"
+                                   class="btn btn-outline-secondary download-btn"
+                                   title="Download">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </div>`;
+                        }).join('')}
+                    </div>`;
+                },
+                headerSort: false
+            },
+             {   title: "Remarks",
+                field: "remarks",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: true,
+                formatter: function (cell) {
+                    var data = cell.getData();
+                    var value = data.remarks || "";
+
+                    return `<textarea id="remarks-${data.id}"
+                                      class="form-control remarks-input"
+                                      placeholder="Add remarks before approval"
+                                      style="min-width: 150px; min-height: 40px;">${value}</textarea>`;
+                },
+                headerSort: false
+            },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                minWidth: 100,
+                frozen: "right",
+                formatter: function(cell) {
+                    const data = cell.getData();
+                    return `
+                        <div style="display: flex; justify-content: center; gap: 10px;">
+                            <button onclick="approveResignation('${data.id}')"
+                                    class="btn btn-success btn-sm" style="border-radius: 50%;" title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button onclick="rejectResignation('${data.id}')"
+                                    class="btn btn-danger btn-sm" style="border-radius: 50%;" title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>`;
+                },
+                headerSort: false
+            }
+        ];
+
+        var LoanRequestTable = [
+            {
+                formatter: "rowSelection",
+                titleFormatter: "rowSelection",
+                titleFormatterParams: {
+                    selectAll: true,
+                    rowSelector: function(checked) {
+                        console.log("Select all checkbox toggled:", checked);
+                        this.table.getRows().forEach(row => {
+                            checked ? row.select() : row.deselect();
+                        });
+                    }
+                },
+                field: "_actions",
+                hozAlign: "center",
+                headerSort: false,
+                width: 60,
+                visible: true
+            },
+            {
+                title: "Employee Code",
+                field: "employeeCode",
+                headerHozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    return cell.getValue() || "N/A";
+                }
+            },
+            {
+                title: "Employee",
+                field: "employeeName",
+                headerHozAlign: "center",
+                hozAlign: "left",
+                minWidth: 200,
+                cssClass: "text-wrap",
+                formatter: function(cell) {
+                    var data = cell.getData();
+                    var imageUrl = data.photoPath
+                        ? `/Home/GetPhoto?photoPath=${encodeURIComponent(data.photoPath)}`
+                        : '/Media/Photos/Product_1d3795ce-fff8-47d9-889a-d2c8efdff3c0.jpg';
+                    return `<div class="employee-info d-grid align-items-center gap-1 justify-content-between">
+                        <a href="/LoanRequestDocs/EmployeeProfileLoan/${data.id}" class="text-decoration-none">
+                            <div class="d-flex align-items-center gap-1">
+                                <img src="${imageUrl}"
+                                     class="profile-image rounded-circle"
+                                     alt="${data.employeeName || 'N/A'}"
+                                     style="width: 40px; height: 40px; object-fit: cover;"
+                                     onerror="handleImageError(this)" />
+                                <div>
+                                    <p class="mb-0 fw-medium" style="font-size: 12px;">${data.employeeName || 'N/A'}</p>
+                                    <p class="mb-0 px-1" style="font-size: 10px; background-color: #FAF6FF; border-radius: 2px; display: inline-block; color: #555555 !important;">${data.designation || 'N/A'}</p>
+                                    <p class="mb-0" style="font-size: 10px; color: #555555 !important;">${data.department || 'N/A'}</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>`;
+                }
+            },
+
+            {
+                title: "Loan Type",
+                field: "loanType",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    return cell.getValue() || "N/A";
+                }
+            },
+            {
+                title: "Total Loan",
+                field: "totalLoan",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    const value = cell.getValue();
+                    if (value !== null && value !== undefined && !isNaN(value)) {
+                        return parseFloat(value).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+                    }
+                    return "N/A";
+                }
+            },
+            {
+                title: "Installments",
+                field: "installments",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 100
+            },
+            {
+                title: "Loan Duration",
+                field: "startDate",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 200,
+                formatter: function(cell) {
+                    var data = cell.getRow().getData();
+                    var startDate = data.startDate ? new Date(data.startDate).toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    }) : 'N/A';
+                    var endDate = data.endDate ? new Date(data.endDate).toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    }) : 'N/A';
+                    return `${startDate} - ${endDate}`;
+                }
+            },
+            {
+                title: "Pay Back",
+                field: "payback",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    var payback = cell.getValue();
+                    switch (payback) {
+                        case 0: return "Every Month";
+                        case 1: return "Every 3 Months";
+                        case 2: return "Every 6 Months";
+                        default: return "N/A";
+                    }
+                }
+            },
+            {
+                title: "Payment Method",
+                field: "insPaymentMethod",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    var insPaymentMethod = cell.getValue();
+                    return insPaymentMethod === 0 ? "With Salary" : insPaymentMethod === 1 ? "Without Salary" : "N/A";
+                }
+            },
+            {
+                title: "Documents",
+                field: "documents",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                formatter: function(cell) {
+                    var data = cell.getData();
+                    var documents = data.documents || [];
+                    if (documents.length === 0) return 'N/A';
+                    return `<div style="display: flex; justify-content: center;">
+                        <button onclick="downloadLoanRequestFiles('${data.id}')"
+                                class="btn btn-lg"
+                                title="Download All Documents as Zip">
+                            <i class="bi bi-file-zip"></i>
+                        </button>
+                    </div>`;
+                },
+                headerSort: false
+            },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                minWidth: 100,
+                frozen: "right",
+                formatter: function(cell) {
+                    const data = cell.getData();
+                    return `
+                        <div style="display: flex; justify-content: center; gap: 10px;">
+                            <button onclick="approveLoan('${data.id}')"
+                                    class="btn btn-success btn-sm" style="border-radius: 50%;" title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button onclick="rejectLoan('${data.id}')"
+                                    class="btn btn-danger btn-sm" style="border-radius: 50%;" title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>`;
+                },
+                headerSort: false
+            }
+        ];
+
+        var LeaveRequestTable = [
+            {
+                title: "Sl",
+                field: "id",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    return `<input type='checkbox' class='select-row-checkbox' name='selectShiftAdjust' value='${cell.getValue()}' />`;
+                },
+                width: 50,
+                headerSort: false
+            },
+            {
+                title: "Employee Details",
+                field: "employeeDetails",
+                headerHozAlign: "center",
+                minWidth: 200,
+                formatter: function(cell) {
+                    const data = cell.getData();
+                    const designationName = data.designationName || "N/A";
+                    const employeeCode = data.employeeCode || "N/A";
+                    const employeeName = data.employeeName || "N/A";
+
+                    return `
+                        <div>
+                            <strong>${employeeName} (Code: ${employeeCode})</strong><br>
+                            <small style="text-align: left;">${designationName}</small>
+                        </div>
+                    `;
+                }
+            },
+            {
+                title: "Department",
+                field: "departmentName",
+                headerHozAlign: "center",
+                minWidth: 150
+            },
+            {
+                title: "From Date",
+                field: "fromDate",
+                headerHozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    const dateValue = cell.getValue();
+                    if (!dateValue) return "Invalid Date";
+
+                    const date = new Date(dateValue);
+                    return date.toLocaleDateString('en-GB', {
+                        weekday: 'long',
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                }
+            },
+            {
+                title: "To Date",
+                field: "toDate",
+                headerHozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    const dateValue = cell.getValue();
+                    if (!dateValue) return "Invalid Date";
+
+                    const date = new Date(dateValue);
+                    return date.toLocaleDateString('en-GB', {
+                        weekday: 'long',
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                }
+            },
+            {
+                title: "Leave Type",
+                field: "leaveName",
+                hozAlign: "center",
+                vertAlign: "middle",
+                headerHozAlign: "center",
+                width: 140,
+                minWidth: 120,
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.leaveName?.trim() || 'N/A';
+                }
+            },
+            {
+                title: "Total Days",
+                field: "totalDays",
+                hozAlign: "center",
+                vertAlign: "middle",
+                headerHozAlign: "center",
+                width: 100,
+                minWidth: 80
+            },
+            {
+                title: "Remarks",
+                field: "remarks",
+                hozAlign: "center",
+                vertAlign: "middle",
+                headerHozAlign: "center",
+                width: 150,
+                minWidth: 130
+            },
+            {
+                title: "Document",
+                formatter: function (cell) {
+                    const attachDocument = cell.getRow().getData().attachDocument;
+                    if (attachDocument) {
+                        return `
+                            <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
+                                <button style="background: none; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;"
+                                    onclick="downloadFile('${attachDocument}')">
+                                    <img alt="Download" src="/User/img/dowload-009.svg" width="24" style="height: auto;">
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        return "N/A";
+                    }
+                },
+                headerHozAlign: "center",
+                hozAlign: "center",
+                width: 70,
+                minWidth: 60,
+                headerSort: false
+            },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                minWidth: 100,
+                frozen: "right",
+                formatter: function(cell) {
+                    const data = cell.getData();
+                    return `
+                        <div style="display: flex; justify-content: center; gap: 10px;">
+                            <button onclick="approveLeave('${data.id}')"
+                                class="btn btn-success btn-sm" style="border-radius: 50%;" title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button onclick="rejectLeave('${data.id}')"
+                                class="btn btn-danger btn-sm" style="border-radius: 50%;" title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+        ];
+
+        var RecruitmentTable = [
+            {
+                title: "Sl",
+                field: "id",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    return `<input type='checkbox' class='select-row-checkbox' name='selectApplicant' value='${cell.getValue()}' />`;
+                },
+                width: 50,
+                headerSort: false
+            },
+            {
+                title: "Applicant Name",
+                field: "name",
+                headerHozAlign: "center",
+                minWidth: 200
+            },
+            {
+                title: "Job Title",
+                field: "applyingPosition",
+                headerHozAlign: "center",
+                minWidth: 200
+            },
+            {
+                title: "Date of Acceptance",
+                field: "anySuggestion",
+                headerHozAlign: "center",
+                minWidth: 200
+            },
+            {
+                title: "Date of Joining",
+                field: "offerLetter",
+                headerHozAlign: "center",
+                minWidth: 200
+            },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                minWidth: 100,
+                frozen: "right",
+                formatter: function(cell) {
+                    const data = cell.getData();
+                    return `
+                        <div style="display: flex; justify-content: center; gap: 10px;">
+                            <button onclick="handleRecruitmentAction('${data.id}', 2)"
+                                class="btn btn-success btn-sm" style="border-radius: 50%;" title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button onclick="handleRecruitmentAction('${data.id}', 3)"
+                                class="btn btn-danger btn-sm" style="border-radius: 50%;" title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+        ];
+
+        var EmployeeCourseTable = [
+            {
+                title: "Sl",
+                field: "id",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    return `<input type='checkbox' class='select-row-checkbox' name='selectShiftAdjust' value='${cell.getValue()}' />`;
+                },
+                width: 50,
+                headerSort: false
+            },
+            {
+                title: "Employee Name",
+                headerHozAlign: "center",
+                field: "name",
+                formatter: function (cell) {
+                    var data = cell.getData();
+                    var name = data.employee.firstName + " " + data.employee.lastName || "N/A";
+                    var firstLetter = data.employee.firstName ? data.employee.firstName.charAt(0).toUpperCase() : 'N';
+                    var designation = data.designation || "N/A";
+                    var imageUrl = data.employee.photoPath ? `/${data.employee.photoPath}` : null;
+
+                    var imageElement = imageUrl
+                        ? `<img src="${imageUrl}" class="employee-image" alt="${name}"
+                            style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;"
+                            onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                        : '';
+
+                    var letterAvatar = `<div class="employee-avatar" style="width: 40px; height: 40px; border-radius: 50%;
+                        background-color: #D4D4D4; display: ${imageUrl ? 'none' : 'flex'}; align-items: center;
+                        justify-content: center; font-size: 16px; color: #414042; font-weight: bold;">
+                        ${firstLetter}
+                    </div>`;
+
+                    return `<div style="display: flex; align-items: center;">
+                        <div style="position: relative;">
+                            ${imageElement}
+                            ${letterAvatar}
+                        </div>
+                        <div style="margin-left: 10px;">
+                            <div>${name}</div>
+                            <small class="text-muted">${designation}</small>
+                        </div>
+                    </div>`;
+                }
+            },
+            {
+                title: "Course",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                vertAlign: "middle",
+                field: "course.title"
+            },
+            {
+                title: "Final Result",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                vertAlign: "middle",
+                field: "employeeCourse.final_assessment_result"
+            },
+            {
+                title: "Duration",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                vertAlign: "middle",
+                field: "duration",
+                formatter: function (cell) {
+                    var data = cell.getData();
+                    var duration = data.course.duration || "N/A";
+                    var duration_unit = data.course.duration_unit || "N/A";
+                    var courseType = data.course.platform_type || "Offline";
+
+                    return `
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+                            <p style="display: none;" class="course-id">${data.courseId}</p>
+                            <p style="display: none;" class="employee-id">${data.employeeId}</p>
+                            <span>${duration} ${duration_unit}</span>
+                            <span style="padding: 5px 10px; background-color: #e0e0e0; color: #333; border-radius: 4px; font-size: 12px; font-weight: bold;">
+                                Internal
+                            </span>
+                        </div>
+                    `;
+                }
+            },
+            {
+                title: "Modules",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                vertAlign: "middle",
+                field: "course.number_of_module"
+            },
+            {
+                title: "Assessments",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                vertAlign: "middle",
+                field: "course.number_of_assessment"
+            },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                minWidth: 100,
+                frozen: "right",
+                formatter: function(cell) {
+                    const data = cell.getData();
+                    return `
+                        <div style="display: flex; justify-content: center; gap: 10px;">
+                            <button onclick="processCourseRequest('${data.employeeCourse.id}', 2)"
+                                class="btn btn-success btn-sm" style="border-radius: 50%;" title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button onclick="processCourseRequest('${data.employeeCourse.id}', 3)"
+                                class="btn btn-danger btn-sm" style="border-radius: 50%;" title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+        ];
+
+        var LoanHaltRequestTable = [
+            {
+                formatter: "rowSelection",
+                titleFormatter: "rowSelection",
+                titleFormatterParams: {
+                    selectAll: true,
+                    rowSelector: function(checked) {
+                        console.log("Select all checkbox toggled:", checked);
+                        this.table.getRows().forEach(row => {
+                            checked ? row.select() : row.deselect();
+                        });
+                    }
+                },
+                field: "_actions",
+                hozAlign: "center",
+                headerSort: false,
+                width: 60,
+                visible: true
+            },
+            {
+                title: "Employee Code",
+                field: "empCode",
+                headerHozAlign: "center",
+                headerFilter: true,
+                minWidth: 150,
+                formatter: function(cell) {
+                    return cell.getValue() || "N/A";
+                }
+            },
+            {
+                title: "Employee Name",
+                field: "empName",
+                headerHozAlign: "center",
+                hozAlign: "left",
+                minWidth: 200,
+                cssClass: "text-wrap",
+                formatter: function(cell) {
+                    var data = cell.getData();
+                    var imageUrl = data.photoPath
+                        ? `/Home/GetPhoto?photoPath=${encodeURIComponent(data.photoPath)}`
+                        : '/Media/Photos/default-avatar.png';
+                    var empName = data.empName || "N/A";
+                    var designation = data.designation || "N/A";
+                    var department = data.department || "N/A";
+                    return `
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <img src="${imageUrl}"
+                                 class="profile-image rounded-circle"
+                                 alt="${data.empName || 'N/A'}"
+                                 style="width: 40px; height: 40px; object-fit: cover;"
+                                 onerror="handleImageError(this)" />
+                            <div>
+                                <div style="font-weight: 600; font-size: 12px;">${empName}</div>
+                                <div style="background-color: #FAF6FF; padding: 3px 6px; border-radius: 4px; font-size: 10px; color: #999;">${designation}</div>
+                                <div style="font-size: 10px; color: #999;">${department}</div>
+                            </div>
+                        </div>`;
+                }
+            },
+            {
+                title: "Loan Name",
+                field: "loanName",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    return cell.getValue() || "N/A";
+                }
+            },
+            {
+                title: "Loan Amount",
+                field: "loanAmount",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    const value = cell.getValue();
+                    if (value !== null && value !== undefined && !isNaN(value)) {
+                        return parseFloat(value).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+                    }
+                    return "N/A";
+                }
+            },
+            {
+                title: "Installment Month",
+                field: "loanProcessDate",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                minWidth: 150,
+                formatter: function(cell) {
+                    const rawDate = cell.getValue();
+                    if (!rawDate) return "N/A";
+                    const date = new Date(rawDate);
+                    return date.toLocaleDateString('en-GB', { year: 'numeric', month: 'long' });
+                }
+            },
+            {
+                title: "Documents",
+                field: "docPath",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                formatter: function(cell) {
+                    var data = cell.getData();
+                    var docPath = data.docPath || '';
+                    if (!docPath || docPath.trim() === '') return 'N/A';
+                    return `<div style="display: flex; justify-content: center;">
+                        <button onclick="downloadLoanHaltFiles('${data.id}')"
+                                class="btn btn-lg"
+                                title="Download All Documents as Zip">
+                            <i class="bi bi-file-zip"></i>
+                        </button>
+                    </div>`;
+                },
+                headerSort: false
+            },
+            // {
+            //     title: "Remarks",
+            //     field: "remarks",
+            //     headerHozAlign: "center",
+            //     vertAlign: "middle",
+            //     hozAlign: "center",
+            //     visible: true,
+            //     formatter: function(cell) {
+            //         var data = cell.getData();
+            //         var value = data.remarks || "";
+            //         return `<textarea id="remarks-${data.id}"
+            //                          class="form-control remarks-input"
+            //                          placeholder="Add remarks before approval"
+            //                          style="min-width: 150px; min-height: 40px;">${value}</textarea>`;
+            //     },
+            //     headerSort: false
+            // },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                minWidth: 100,
+                frozen: "right",
+                formatter: function(cell) {
+                    const data = cell.getData();
+                    return `
+                        <div style="display: flex; justify-content: center; gap: 10px;">
+                            <button onclick="approveLoanHalt('${data.id}')"
+                                    class="btn btn-success btn-sm" style="border-radius: 50%;" title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button onclick="rejectLoanHalt('${data.id}')"
+                                    class="btn btn-danger btn-sm" style="border-radius: 50%;" title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>`;
+                },
+                headerSort: false
+            }
+        ];
+
+
+        var CareerPathTable = [
+            {
+                title: "Sl",
+                field: "id",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    return `<input type='checkbox' class='select-row-checkbox' name='selectShiftAdjust' value='${cell.getValue()}' />`;
+                },
+                width: 50,
+                headerSort: false
+            },
+            {
+                title: "Employee Name",
+                headerHozAlign: "center",
+                field: "name",
+                formatter: function (cell) {
+                    var data = cell.getData();
+                    var name = data.employee.firstName + " " + data.employee.lastName || "N/A";
+                    var firstLetter = data.employee.firstName ? data.employee.firstName.charAt(0).toUpperCase() : 'N';
+                    var designation = data.designation || "N/A";
+                    var imageUrl = data.employee.photoPath ? `/${data.employee.photoPath}` : null;
+
+                    var imageElement = imageUrl
+                        ? `<img src="${imageUrl}" class="employee-image" alt="${name}"
+                            style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;"
+                            onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                        : '';
+
+                    var letterAvatar = `<div class="employee-avatar" style="width: 40px; height: 40px; border-radius: 50%;
+                        background-color: #D4D4D4; display: ${imageUrl ? 'none' : 'flex'}; align-items: center;
+                        justify-content: center; font-size: 16px; color: #414042; font-weight: bold;">
+                        ${firstLetter}
+                    </div>`;
+
+                    return `<div style="display: flex; align-items: center;">
+                        <div style="position: relative;">
+                            ${imageElement}
+                            ${letterAvatar}
+                        </div>
+                        <div style="margin-left: 10px;">
+                            <div>${name}</div>
+                            <small class="text-muted">${designation}</small>
+                        </div>
+                    </div>`;
+                }
+            },
+            {
+                title: "Path Name",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                vertAlign: "middle",
+                field: "path.pathName"
+            },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                minWidth: 100,
+                frozen: "right",
+                formatter: function(cell) {
+                    const data = cell.getData();
+                    let data_id = data.careerProgress.id.substring(0, data.careerProgress.id.length / 2) + data.path.id.substring(data.path.id.length / 2);
+                    return `
+                        <div style="display: flex; justify-content: center; gap: 10px;">
+                            <button onclick="processCareerpathRequest('${data_id}',2)"
+                                class="btn btn-success btn-sm" style="border-radius: 50%;" title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button onclick="processCareerpathRequest('${data_id}',3)"
+                                class="btn btn-danger btn-sm" style="border-radius: 50%;" title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+        ];
+
+        var ForecastingRequestTable = [
+            {
+                title: "Sl",
+                field: "batchId",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    return `<input type='checkbox' class='select-row-checkbox' name='selectShiftAdjust' value='${cell.getValue()}' />`;
+                },
+                width: 50,
+                headerSort: false
+            },
+                     {
+                            title: "Fiscal Year",
+                            field: "fiscalYear",
+                            headerHozAlign: "center",
+                            hozAlign: "center"
+                        },
+                        {
+                            title: "Duration",
+                            field: "duration",
+                            headerHozAlign: "center",
+                            hozAlign: "center",
+                            formatter: function (cell) {
+                                const data = cell.getRow().getData();
+                                if (data.startDate && data.endDate) {
+                                    const startDate = new Date(data.startDate);
+                                    const endDate = new Date(data.endDate);
+                                    const startMonth = startDate.toLocaleString('en-US', { month: 'long' });
+                                    const endMonth = endDate.toLocaleString('en-US', { month: 'long' });
+                                    if (startMonth != endMonth) {
+                                        return `${startMonth}-${endMonth}`;
+                                    }
+                                    else {
+                                        return `${startMonth}`;
+                                    }
+                                }
+                                return "N/A";
+                            }
+                        },
+                        {
+                            title: "Create Date",
+                            field: "dateAdded",
+                            headerHozAlign: "center",
+                            hozAlign: "center"
+                        },
+                        // {
+                        //     title: "Forecast Count",
+                        //     field: "forecastCount",
+                        //     headerHozAlign: "center",
+                        //     hozAlign: "center",
+                        //     formatter: function (cell) {
+                        //         return `<span class="badge bg-secondary">${cell.getValue()} forecasts</span>`;
+                        //     }
+                        // },
+                       {
+             title: "Status",
+             field: "status",
+             headerHozAlign: "center",
+             hozAlign: "center",
+             formatter: function(cell) {
+                 const status = cell.getValue();
+                 let actions = '';
+                 // For numeric enum values
+                 switch(status) {
+                     case 0: // NotStarted
+                         actions = '<button class="btn btn-sm btn-primary start-btn">Start</button>';
+                         break;
+                     case 1: // Started
+                         actions = '<button class="btn btn-sm btn-success complete-btn">Complete</button>';
+                         break;
+                     case 2: // Completed
+                         actions = '<button class="btn btn-sm btn-warning request-btn">Request Approval</button>';
+                         break;
+                     case 5: // Pending
+                         actions = `
+                             <button class="btn btn-sm btn-success approve-btn">Approve</button>
+                             <button class="btn btn-sm btn-danger reject-btn">Reject</button>
+                         `;
+                         break;
+                     case 6: // Request
+                         actions = `
+                             <button class="btn btn-sm btn-success approve-btn">Approve</button>
+                             <button class="btn btn-sm btn-danger reject-btn">Reject</button>
+                         `;
+                         break;
+                     case 3: // Rejected
+                         actions = '<button class="btn btn-sm btn-primary revise-btn">Revise</button>';
+                         break;
+                     case 4: // Approved
+                         actions = '<span class="badge bg-success">Approved</span>';
+                         break;
+                     case 7: // Opened
+                         actions = '<button class="btn btn-sm btn-danger close-btn">Close</button>';
+                         break;
+                     case 8: // Closed
+                         actions = '<button class="btn btn-sm btn-primary reopen-btn">Reopen</button>';
+                         break;
+                     default:
+                         actions = '<span class="badge bg-secondary">No Action</span>';
+                 }
+                 return actions;
+             }
+        },
+
+           {
+            title: "Actions",
+            headerHozAlign: "center",
+            hozAlign: "center",
+            minWidth: 150,
+            frozen: "right",
+            formatter: function (cell) {
+                const row = cell.getRow().getData();
+                return `
+                    <div style="display: flex; justify-content: center; gap: 10px;">
+                        <button class="btn btn-tbu btn-sm view-forecast" data-id="${row.batchId}" title="View">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <button class="btn btn-success btn-sm approve-forecast" data-id="${row.batchId}" title="Approve">
+                            <i class="bi bi-check-lg"></i>
+                        </button>
+                        <button class="btn btn-danger btn-sm reject-forecast" data-id="${row.batchId}" title="Reject">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                `;
+            },
+            cellClick: function (e, cell) {
+                const row = cell.getRow().getData();
+                const element = e.target.closest('button');
+
+                if (element) {
+                    if (element.classList.contains('view-forecast')) {
+                        e.preventDefault();
+                        const url = `/Forecasting/Simulation?batchId=${encodeURIComponent(row.batchId)}`;
+                        window.open(url, '_blank');
+                    } else if (element.classList.contains('approve-forecast')) {
+                        e.preventDefault();
+                        approveForecasting(row.batchId);
+                    } else if (element.classList.contains('reject-forecast')) {
+                        e.preventDefault();
+                        rejectForecasting(row.batchId);
+                    }
+                }
+            }
+        }
+
+        ];
+
+
+        var RequisitionRequestTable = [
+            {
+                title: "Sl",
+                field: "id",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    return `<input type='checkbox' class='select-row-checkbox' name='selectShiftAdjust' value='${cell.getValue()}' />`;
+                },
+                width: 50,
+                headerSort: false
+            },
+            { title: "Job Title", field: "jobTitle" },// editor: "input" },
+            { title: "Department", field: "department" },// editor: "input" },
+            { title: "Hiring Process", field: "hiringProcess" },// editor: "input" },
+            // { title: "Details", field: "details", formatter: "html", formatterParams: { htmlElement: "<a href='#'>View</a>" } },
+            { title: "Details", field: "details", formatter: detailsFormatter },
+            {
+                title: "Approval Processing", field: "status",
+                formatter: approvalProcessingFormatter,
+                cellClick: function (e, cell) {
+                    const $target = $(e.target);
+
+                    if ($target.hasClass("approval-option-change")) {
+                        showApprovalDropdown(e, cell);
+                    }
+                }
+            },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                minWidth: 100,
+                frozen: "right",
+                formatter: function(cell) {
+                    const data = cell.getData();
+                    return `
+                        <div style="display: flex; justify-content: center; gap: 10px;">
+                            <button onclick="approveRequisition('${data.id}')"
+                                class="btn btn-success btn-sm" style="border-radius: 50%;" title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button onclick="rejectRequisition('${data.id}')"
+                                class="btn btn-danger btn-sm" style="border-radius: 50%;" title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+        ];
+
+        // Custom formatter for Details field
+        function detailsFormatter(cell, formatterParams, onRendered) {
+            const requisitionId = cell.getRow().getData().id; // Retrieve requisition ID from row data
+            return `<a class="text-hldagreen" onclick="navigateToDetails('${requisitionId}')"><u>View</u></a>`;
+            //Requisition/Details?id=
+        }
+        // Custom formatter for Approval Processing field
+        function approvalProcessingFormatter(cell, formatterParams, onRendered) {
+            const value = cell.getValue();
+            let colorClass = "";
+            let displayText = "";
+            //let bgClass = ""; // To hold the additional status badge classes
+
+            switch (value) {
+                case "Approved":
+                    colorClass = "btn btn-sm approval-option-change status-badge bg-light-success"; // General button classes
+                    displayText = "Approved";
+                   // bgClass = "status-badge bg-light-success"; // Green background
+                    break;
+                case "Rejected":
+                    colorClass = "btn btn-sm approval-option-change status-badge bg-reject"; // General button classes
+                    displayText = "Rejected";
+                    // bgClass = "status-badge bg-reject"; // Green background
+                    break;
+                case "Pending":
+                    colorClass = "btn btn-sm approval-option-change btn-success"; // General button classes
+                    displayText = "Pending";
+                     //bgClass = "status-badge bg-light-success"; // Green background
+                    break;
+            }
+
+            // Add the chevron-down icon for "Pending" status
+            const chevronIcon = value === "Pending"
+                ? `<i class="bi bi-chevron-down approval-option-change ms-2"></i>`
+                : '';
+
+            // Render the button with inline styles
+            return `<span class="${colorClass}" ${value === "Pending" ? '' : 'disabled'}>${displayText}${chevronIcon}</span>`;
+        }
+
+        function approveResignation(tableValueId) {
+            const remarks = $(`#remarks-${tableValueId}`).val() || "";
+            const requests = [{
+                TableValueId: tableValueId,
+                Status: 2,
+                Remarks: remarks // Add remarks to the request
+            }];
+
+            $.ajax({
+                url: '/Administration/ApproveOrRejectResignation',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requests),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success('Resignation approved successfully');
+                        DataList('Resign Request', ResignationRequestTable);
+                    } else {
+                        toastr.error('Error: ' + (response.results[0]?.message || response.message));
+                    }
+                },
+                error: function(error) {
+                    toastr.error('An error occurred while approving the resignation.');
+                }
+            });
+        }
+
+        function rejectResignation(tableValueId) {
+            const remarks = $(`#remarks-${tableValueId}`).val() || "";
+            const requests = [{
+                TableValueId: tableValueId,
+                Status: 3,
+                Remarks: remarks // Add remarks to the request
+            }];
+
+            $.ajax({
+                url: '/Administration/ApproveOrRejectResignation',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requests),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success('Resignation rejected successfully');
+                        DataList('Resign Request', ResignationRequestTable);
+                    } else {
+                        toastr.error('Error: ' + (response.results[0]?.message || response.message));
+                    }
+                },
+                error: function(error) {
+                    toastr.error('An error occurred while rejecting the resignation.');
+                }
+            });
+        }
+
+        function sendBulkResignationAction(status) {
+            const selectedIds = getSelectedResignationIds();
+
+            if (selectedIds.length === 0) {
+                toastr.info("Please select at least one resignation request.");
+                return;
+            }
+
+            const requests = selectedIds.map(id => ({
+                TableValueId: id,
+                Status: status,
+                Remarks: $(`#remarks-${id}`).val() || "" // Add remarks for each selected row
+            }));
+
+            $.ajax({
+                url: "/Administration/ApproveOrRejectResignation",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(requests),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success(`Resignation ${status === 2 ? 'approved' : 'rejected'} successfully`);
+                        DataList('Resign Request', ResignationRequestTable);
+                    } else {
+                        toastr.error("Error: " + (response.results[0]?.message || response.message));
+                    }
+                },
+                error: function(err) {
+                    toastr.error("An error occurred while processing the request.");
+                }
+            });
+        }
+
+        // Function for handling status dropdown changes
+        function handleStatusChange(rowId, status) {
+            if (status === 'Approved') {
+                approveResignation(rowId);
+            } else if (status === 'Rejected') {
+                rejectResignation(rowId);
+            }
+        }
+
+        // Function for approving a requisition request
+        function approveRequisition(tableValueId) {
+            const requestData = {
+                TableValueId: tableValueId,
+                Status: 2
+            };
+
+            $.ajax({
+                url: '/Administration/ApproveOrRejectRequisition',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success('Requisition approved successfully');
+                        DataList('Requisition', RequisitionRequestTable);
+                    } else {
+                        toastr.error('Error: ' + response.message);
+                    }
+                },
+                error: function(error) {
+                    toastr.error('An error occurred while approving the Requisition.');
+                }
+            });
+        }
+
+        // Function for rejecting a requisition request
+        function rejectRequisition(tableValueId) {
+            Swal.fire({
+                title: 'Reject Requisition Request',
+                input: 'textarea',
+                inputLabel: 'Please provide a reason for rejection',
+                inputPlaceholder: 'Enter your remarks here...',
+                showCancelButton: true,
+                confirmButtonText: 'Reject',
+                cancelButtonText: 'Cancel',
+                inputValidator: (value) => {
+                    if (!value) {
+                        return 'You need to provide a reason for rejection!';
+                    }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const requestData = {
+                        TableValueId: tableValueId,
+                        Status: 3,
+                        Remarks: result.value // Include remarks from Swal input
+                    };
+
+                    $.ajax({
+                        url: '/Administration/ApproveOrRejectRequisition',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(requestData),
+                        success: function(response) {
+                            if (response.success) {
+                                toastr.success('Requisition rejected successfully');
+                                DataList('Requisition', RequisitionRequestTable);
+                            } else {
+                                toastr.error('Error: ' + response.message);
+                            }
+                        },
+                        error: function(error) {
+                            toastr.error('An error occurred while rejecting the requisition.');
+                        }
+                    });
+                }
+            });
+        }
+
+        // Function for approving a leave request
+        function approveLeave(tableValueId) {
+            const requestData = {
+                TableValueId: tableValueId,
+                Status: 2
+            };
+
+            $.ajax({
+                url: '/Administration/ApproveOrReject',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success('Leave approved successfully');
+                        DataList('Leave Request', LeaveRequestTable);
+                    } else {
+                        toastr.error('Error: ' + response.message);
+                    }
+                },
+                error: function(error) {
+                    toastr.error('An error occurred while approving the leave.');
+                }
+            });
+        }
+
+        function rejectLeave(tableValueId) {
+            Swal.fire({
+                title: 'Reject Leave Request',
+                input: 'textarea',
+                inputLabel: 'Please provide a reason for rejection',
+                inputPlaceholder: 'Enter your remarks here...',
+                showCancelButton: true,
+                confirmButtonText: 'Reject',
+                cancelButtonText: 'Cancel',
+                inputValidator: (value) => {
+                    if (!value) {
+                        return 'You need to provide a reason for rejection!';
+                    }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const requestData = {
+                        TableValueId: tableValueId,
+                        Status: 3,
+                        Remarks: result.value // Include remarks from Swal input
+                    };
+
+                    $.ajax({
+                        url: '/Administration/ApproveOrReject',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(requestData),
+                        success: function(response) {
+                            if (response.success) {
+                                toastr.success('Leave rejected successfully');
+                                DataList('Leave Request', LeaveRequestTable);
+                            } else {
+                                toastr.error('Error: ' + response.message);
+                            }
+                        },
+                        error: function(error) {
+                            toastr.error('An error occurred while rejecting the leave.');
+                        }
+                    });
+                }
+            });
+        }
+
+        function approveForecasting(tableValueId) {
+            const requestData = [{
+                TableValueId: tableValueId,
+                Status: 2
+            }];
+
+            $.ajax({
+                url: '/Administration/ForecastingApproveOrReject',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    if (response.success) {
+                        const result = response.results[0];
+                        if (result.success) {
+                            toastr.success('Forecasting request approved successfully');
+                            DataList('Forecasting', ForecastingTable);
+                        } else {
+                            toastr.error('Error: ' + result.message);
+                        }
+                    } else {
+                        toastr.error('Error: ' + response.message);
+                    }
+                },
+                error: function(error) {
+                    toastr.error('An error occurred while approving the forecasting request.');
+                }
+            });
+        }
+
+        function rejectForecasting(tableValueId) {
+            const requestData = [{
+                TableValueId: tableValueId,
+                Status: 3
+            }];
+
+            $.ajax({
+                url: '/Administration/ForecastingApproveOrReject',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    if (response.success) {
+                        const result = response.results[0];
+                        if (result.success) {
+                            toastr.success('Forecasting request rejected successfully');
+                            DataList('Forecasting', ForecastingTable);
+                        } else {
+                            toastr.error('Error: ' + result.message);
+                        }
+                    } else {
+                        toastr.error('Error: ' + response.message);
+                    }
+                },
+                error: function(error) {
+                    toastr.error('An error occurred while rejecting the forecasting request.');
+                }
+            });
+        }
+
+
+        function processCourseRequest(tableValueId, status) {
+            const requestData = {
+                TableValueId: tableValueId,
+                Status: status
+            };
+
+            $.ajax({
+                url: '/Administration/ApproveOrRejectCourse',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    if (response.success) {
+                        const actionText = status === 2 ? 'approved' : 'rejected';
+                        toastr.success(`Employee Course ${actionText} successfully`);
+                        DataList('Employee Course', EmployeeCourseTable);
+                    } else {
+                        toastr.error('Error: ' + response.message);
+                    }
+                },
+                error: function(error) {
+                    const actionText = status === 2 ? 'approving' : 'rejecting';
+                    toastr.error(`An error occurred while ${actionText} the course.`);
+                }
+            });
+        }
+
+        function processCareerpathRequest(tableValueId, status) {
+            const requestData = {
+                TableValueId: tableValueId,
+                Status: status
+            };
+
+            $.ajax({
+                url: '/Administration/ApproveOrRejectCareerPathTask',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    if (response.success) {
+                        const actionText = status === 2 ? 'approved' : 'rejected';
+                        toastr.success(`CareerPath Task ${actionText} successfully`);
+                        DataList('CareerPath Task Request', CareerPathTable);
+                    } else {
+                        toastr.error('Error: ' + response.message);
+                    }
+                },
+                error: function(error) {
+                    const actionText = status === 2 ? 'approving' : 'rejecting';
+                    toastr.error(`An error occurred while ${actionText} the task.`);
+                }
+            });
+        }
+
+        function getSelectedResignationIds() {
+            const selectedIds = [];
+            document.querySelectorAll(".select-row-checkbox:checked").forEach(checkbox => {
+                selectedIds.push(checkbox.value);
+            });
+            return selectedIds;
+        }
+
+        var EmployeeTable = [
+            { title: "Employee ID", field: "employeeId", headerHozAlign: "center" },
+            { title: "Employee Name", field: "employeeName", headerHozAlign: "center" },
+            { title: "Designation", field: "designation", headerHozAlign: "center" },
+            { title: "Joining Date", field: "joiningDate", headerHozAlign: "center" }
+        ];
+
+        var JobPostTable = [
+            { title: "Job ID", field: "jobId", headerHozAlign: "center" },
+            { title: "Job Title", field: "jobTitle", headerHozAlign: "center" },
+            { title: "Department", field: "department", headerHozAlign: "center" },
+            { title: "Posted Date", field: "postedDate", headerHozAlign: "center" }
+        ];
+
+        function getDemoData(approvalType) {
+            if (approvalType === "Employee Create") {
+                return [
+                    { employeeId: "E001", employeeName: "John Doe", designation: "Software Engineer", joiningDate: "2023-01-15" },
+                    { employeeId: "E002", employeeName: "Jane Smith", designation: "Project Manager", joiningDate: "2022-11-10" }
+                ];
+            } else if (approvalType === "Job Post Create") {
+                return [
+                    { jobId: "J001", jobTitle: "Frontend Developer", department: "IT", postedDate: "2023-02-01" },
+                    { jobId: "J002", jobTitle: "HR Manager", department: "Human Resources", postedDate: "2023-01-20" }
+                ];
+            }
+            return [];
+        }
+
+        $(document).ready(function () {
+            $('#associatedTypeContainer').hide();
+            $('#associatedNameContainer').hide();
+
+            select2Initializer("#approvalTypeInput", "@Url.Action("SearchApprovalType", "Administration")", "", "#CreateOffcanvas");
+            select2Initializer("#associatedTypeInput", "", "", "#CreateOffcanvas");
+            select2Initializer("#associatedNameInput", "", "", "#CreateOffcanvas");
+
+            $('#approvalTypeInput').on('change', function () {
+                var approvalTypeValue = $(this).val();
+                $('#associatedTypeInput').val(null).trigger('change');
+                $('#associatedTypeContainer').hide();
+                $('#associatedNameInput').val(null).trigger('change');
+                $('#associatedNameContainer').hide();
+
+                if (approvalTypeValue) {
+                    $('#associatedTypeContainer').show();
+                    var approvalTypeText = $('#approvalTypeInput option:selected').text().trim();
+
+                    select2Initializer(
+                        "#associatedTypeInput",
+                        "@Url.Action("SearchAssociatedType", "Administration")?approvalType=" + encodeURIComponent(approvalTypeText),
+                        "",
+                        "#CreateOffcanvas"
+                    );
+                }
+            });
+
+            $('#associatedTypeInput').on('change', function () {
+                var associatedTypeValue = $(this).find('option:selected').text().trim();
+                var associatedTypeText = associatedTypeValue.toLowerCase();
+
+                if (!associatedTypeValue) {
+                    $('#associatedNameContainer').hide();
+                    $('#associatedNameInput').val(null).trigger('change');
+                    return;
+                }
+
+                if (associatedTypeText === 'all') {
+                    $('#associatedNameContainer').hide();
+                    $('#associatedNameInput').val(null).trigger('change');
+                } else {
+                    $('#associatedNameContainer').show();
+                    var approvalTypeText = $('#approvalTypeInput option:selected').text().trim();
+
+                    select2Initializer(
+                        "#associatedNameInput",
+                        "@Url.Action("SearchAssociatedName", "Administration")?approvalType=" + encodeURIComponent(approvalTypeText) + "&associatedType=" + encodeURIComponent(associatedTypeValue),
+                        "",
+                        "#CreateOffcanvas"
+                    );
+                }
+            });
+        });
+
+        document.getElementById("loadButton").addEventListener("click", function() {
+            var selectedText = $("#approvalTypeInput option:selected").text().trim();
+            var associatedType = $("#associatedTypeInput option:selected").text().trim();
+
+            if (!selectedText) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Please select an Approval Type.',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            if (!associatedType) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Please select an Associated Type.',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            if (selectedText === 'Leave Request') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, LeaveRequestTable);
+            } else if (selectedText === 'Employee Create') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, EmployeeTable);
+            } else if (selectedText === 'Job Post Create') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, JobPostTable);
+            } else if (selectedText === 'Recruitment') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, RecruitmentTable);
+            } else if (selectedText === 'Employee Course') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, EmployeeCourseTable);
+            } else if (selectedText === 'CareerPath Task Request') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, CareerPathTable);
+            } else if (selectedText === 'Resign Request') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, ResignationRequestTable);
+            } else if (selectedText === 'Forecasting') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, ForecastingRequestTable);
+            } else if (selectedText === 'Loan Request') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, LoanRequestTable);
+            } else if (selectedText === 'Loan Halt Request') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, LoanHaltRequestTable);
+            } else if (selectedText === 'Requisition') {
+                $("#message-container").hide();
+                $("#Data-Table").show();
+                DataList(selectedText, RequisitionRequestTable);
+            } else {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Not Available',
+                    text: `Data for '${selectedText}' is not developed yet.`,
+                    confirmButtonText: 'OK'
+                });
+            }
+        });
+
+        function DataList(approvalType = '', tableType = LeaveRequestTable) {
+            var associatedType = $('#associatedTypeInput option:selected').text().trim() || '';
+            var associatedId = $('#associatedNameInput').val() || '';
+            var searchquery = '';
+
+            if (approvalType === 'Leave Request' || approvalType === 'Employee Course' || approvalType === 'CareerPath Task Request' || approvalType === 'Recruitment' || approvalType === 'Resign Request' || approvalType === 'Loan Request' || approvalType === 'Loan Halt Request' || approvalType === 'Forecasting' || approvalType === 'Requisition') {
+                var Datalisturl = '@Url.Action("GetApprvaerDataList", "Administration")';
+                Table = new Tabulator("#Data-Table", {
+                    layout: "fitColumns",
+                    pagination: true,
+                    paginationMode: "remote",
+                    paginationSize: 10,
+                    ajaxURL: Datalisturl,
+                    ajaxParams: {
+                        approvalType: approvalType,
+                        associatedType: associatedType,
+                        associatedId: associatedId,
+                        searchquery: searchquery
+                    },
+                    ajaxResponse: function(url, params, response) {
+                        Table.setMaxPage(response.pageCount);
+                        return { data: response.data, last_page: response.pageCount };
+                    },
+                    columns: tableType
+                });
+            } else {
+                Table = new Tabulator("#Data-Table", {
+                    layout: "fitColumns",
+                    pagination: false,
+                    columns: tableType,
+                    data: getDemoData(approvalType)
+                });
+            }
+        }
+
+        // $("#selectAllBtn").click(function () {
+        //     let isChecked = $("#selectAllCheckbox").prop("checked");
+        //     $("#selectAllCheckbox").prop("checked", !isChecked);
+        //     $(".select-row-checkbox").prop("checked", !isChecked);
+        // });
+        $("#selectAllBtn").click(function () {
+            let isChecked = $("#selectAllCheckbox").prop("checked");
+            $("#selectAllCheckbox").prop("checked", !isChecked);
+            if ($('#approvalTypeInput option:selected').text().trim() === 'Loan Halt Request' || $('#approvalTypeInput option:selected').text().trim() === 'Loan Request') {
+                if (!Table) {
+                    toastr.error('Table is not initialized. Please load the data first.');
+                    return;
+                }
+                Table.getRows().forEach(row => {
+                    !isChecked ? row.select() : row.deselect();
+                });
+            } else {
+                $(".select-row-checkbox").prop("checked", !isChecked);
+            }
+        });
+
+
+        $("#approveBtn").click(function () {
+            $(".select-row-checkbox:checked").each(function () {
+                const tableValueId = $(this).val();
+                if ($('#approvalTypeInput option:selected').text().trim() === 'Leave Request') {
+                    approveLeave(tableValueId);
+                } else if ($('#approvalTypeInput option:selected').text().trim() === 'Employee Course') {
+                    processCourseRequest(tableValueId, 2);
+                } else if ($('#approvalTypeInput option:selected').text().trim() === 'CareerPath Task Request') {
+                    processCareerpathRequest(tableValueId, 2);
+                } else if ($('#approvalTypeInput option:selected').text().trim() === 'Forecasting') {
+                    approveForecasting(tableValueId);
+                } else if ($('#approvalTypeInput option:selected').text().trim() === 'Requisition') {
+                    approveRequisition(tableValueId);
+                }
+            });
+        });
+
+        $("#rejectBtn").click(function () {
+            $(".select-row-checkbox:checked").each(function () {
+                const tableValueId = $(this).val();
+                if ($('#approvalTypeInput option:selected').text().trim() === 'Leave Request') {
+                    rejectLeave(tableValueId);
+                } else if ($('#approvalTypeInput option:selected').text().trim() === 'Employee Course') {
+                    processCourseRequest(tableValueId, 3);
+                } else if ($('#approvalTypeInput option:selected').text().trim() === 'CareerPath Task Request') {
+                    processCareerpathRequest(tableValueId, 3);
+                } else if ($('#approvalTypeInput option:selected').text().trim() === 'Forecasting') {
+                    rejectForecasting(tableValueId);
+                } else if ($('#approvalTypeInput option:selected').text().trim() === 'Requisition') {
+                    rejectRequisition(tableValueId);
+                }
+            });
+        });
+
+        $("#approveBtnResignation").click(function () {
+            sendBulkResignationAction(2);
+        });
+
+        $("#rejectBtnResignation").click(function () {
+            sendBulkResignationAction(3);
+        });
+
+        function downloadFile(filePath) {
+            fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`, {
+                method: 'GET',
+                headers: {
+                    'Accept': '*/*'
+                }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const contentType = response.headers.get('content-type') || 'application/octet-stream';
+                    const contentDisposition = response.headers.get('content-disposition');
+                    let filename = filePath.split('/').pop();
+                    if (contentDisposition) {
+                        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                        if (filenameMatch && filenameMatch[1]) {
+                            filename = filenameMatch[1].replace(/['"]/g, '');
+                        }
+                    }
+                    return response.blob().then(blob => ({
+                        blob: new Blob([blob], { type: contentType }),
+                        filename: filename
+                    }));
+                })
+                .then(({ blob, filename }) => {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => {
+                        URL.revokeObjectURL(link.href);
+                    }, 100);
+                })
+                .catch(error => {
+                    console.error('Error downloading file:', error);
+                    alert('Error downloading the file. Please try again later.');
+                });
+        }
+
+        function handleRecruitmentAction(tableValueId, status) {
+            $.ajax({
+                url: "/Administration/RecruitmentApproveOrReject",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify([{ tableValueId: tableValueId, status: status }]),
+                success: function (response) {
+                    if (response.success) {
+                        const result = response.results[0];
+                        if (result.success) {
+                            toastr.success(result.message);
+                            DataList('Recruitment', RecruitmentTable);
+                        } else {
+                            toastr.error("Failed: " + result.message);
+                        }
+                    } else {
+                        toastr.error("Something went wrong with the request.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", error);
+                    toastr.error("An error occurred while processing the request.");
+                }
+            });
+        }
+
+        function sendBulkAction(status) {
+            const selectedIds = getSelectedRecruitmentIds();
+
+            if (selectedIds.length === 0) {
+                toastr.info("Please select at least one applicant.");
+                return;
+            }
+
+            const requests = selectedIds.map(id => ({
+                tableValueId: id,
+                status: status
+            }));
+
+            $.ajax({
+                url: "/Administration/RecruitmentApproveOrReject",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(requests),
+                success: function (res) {
+                    if (res.success) {
+                        toastr.success("Operation successful!");
+                        DataList('Recruitment', RecruitmentTable);
+                    } else {
+                        toastr.error("Some requests failed.");
+                        console.log(res.results);
+                    }
+                },
+                error: function (err) {
+                    console.error("API Error:", err);
+                    toastr.error("An error occurred while processing the request.");
+                }
+            });
+        }
+
+        $("#approveBtnRecruitment").click(() => sendBulkAction(2));
+        $("#rejectBtnRecruitment").click(() => sendBulkAction(3));
+
+        document.addEventListener("DOMContentLoaded", function() {
+            const type = '@(ViewBag.Type ?? "")';
+            const associateName = '@(ViewBag.AssociateName ?? "")';
+            const associateId = '@(ViewBag.AssociateId ?? "")';
+            const associateType = '@(ViewBag.AssociateType ?? "")';
+
+            if (type || associateName || associateId || associateType) {
+                console.log("Auto-select script initialized");
+
+                function addAndSelectOption(selectId, optionValue, optionText) {
+                    const selectElement = document.querySelector(selectId);
+                    const newOption = new Option(optionText, optionValue, true, true);
+                    selectElement.appendChild(newOption);
+
+                    if ($(selectId).hasClass('select2-hidden-accessible')) {
+                        $(selectId).val(optionValue).trigger('change');
+                    } else {
+                        selectElement.value = optionValue;
+                        selectElement.dispatchEvent(new Event('change'));
+                    }
+                    console.log(`Set ${selectId} to ${optionText}`);
+                }
+
+                function executeSelections() {
+                    addAndSelectOption("#approvalTypeInput", type, type);
+                    setTimeout(() => {
+                        addAndSelectOption("#associatedTypeInput", associateType, associateType);
+                        setTimeout(() => {
+                            addAndSelectOption("#associatedNameInput", associateId, associateName);
+                            setTimeout(() => {
+                                console.log("Clicking load button");
+                                document.getElementById("loadButton").click();
+                            }, 300);
+                        }, 300);
+                    }, 300);
+                }
+
+                setTimeout(executeSelections, 500);
+            } else {
+                console.log("Option is null.");
+            }
+        });
+
+        function showSpinner() {
+            $('#loadingSpinner').css('display', 'flex'); // Explicitly set to flex for centering
+        }
+
+        function hideSpinner() {
+            $('#loadingSpinner').css('display', 'none'); // Hide spinner
+        }
+
+        function approveLoan(tableValueId) {
+            showSpinner();
+            const requests = [{
+                TableValueId: tableValueId,
+                Status: 4
+            }];
+
+            $.ajax({
+                url: '/Administration/ApproveOrRejectLoan',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requests),
+                success: function(response) {
+                    hideSpinner();
+                    if (response.success) {
+                        toastr.success('Loan approved successfully');
+                        DataList('Loan Request', LoanRequestTable); // Auto-refresh table
+                    } else {
+                        toastr.error('Error: ' + (response.results[0]?.message || response.message));
+                    }
+                },
+                error: function(error) {
+                    hideSpinner();
+                    toastr.error('An error occurred while approving the loan.');
+                }
+            });
+        }
+
+        function rejectLoan(tableValueId) {
+            showSpinner();
+            const requests = [{
+                TableValueId: tableValueId,
+                Status: 3
+            }];
+
+            $.ajax({
+                url: '/Administration/ApproveOrRejectLoan',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requests),
+                success: function(response) {
+                    hideSpinner();
+                    if (response.success) {
+                        toastr.success('Loan rejected successfully');
+                        DataList('Loan Request', LoanRequestTable); // Auto-refresh table
+                    } else {
+                        toastr.error('Error: ' + (response.results[0]?.message || response.message));
+                    }
+                },
+                error: function(error) {
+                    hideSpinner();
+                    toastr.error('An error occurred while rejecting the loan.');
+                }
+            });
+        }
+
+
+        function sendBulkLoanAction(status) {
+            const selectedIds = getSelectedLoanIds();
+            if (selectedIds.length === 0) {
+                toastr.info("Please select at least one loan request.");
+                return;
+            }
+
+            showSpinner();
+            const requests = selectedIds.map(id => ({
+                TableValueId: id,
+                Status: status
+            }));
+
+            $.ajax({
+                url: "/Administration/ApproveOrRejectLoan",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(requests),
+                success: function(response) {
+                    hideSpinner();
+                    if (response.success) {
+                        toastr.success(`Loan ${status === 4 ? 'approved' : 'rejected'} successfully`);
+                        DataList('Loan Request', LoanRequestTable);
+                    } else {
+                        toastr.error("Error: " + (response.results[0]?.message || response.message));
+                    }
+                },
+                error: function(err) {
+                    hideSpinner();
+                    toastr.error("An error occurred while processing the request.");
+                }
+            });
+        }
+
+        function getSelectedLoanIds() {
+            if (!Table) {
+                toastr.error('Table is not initialized. Please load the data first.');
+                return [];
+            }
+            const selectedRows = Table.getSelectedRows();
+            return selectedRows.map(row => row.getData().id);
+        }
+
+        $("#approveBtnLoan").click(function () {
+            sendBulkLoanAction(4);
+        });
+
+        $("#rejectBtnLoan").click(function () {
+            sendBulkLoanAction(3);
+        });
+
+
+        // Function to approve a loan halt request
+        function approveLoanHalt(tableValueId) {
+             showSpinner();
+             const remarks = $(`#remarks-${tableValueId}`).val() || "";
+             const requests = [{
+                 TableValueId: tableValueId,
+                 Status: 4,
+                 Remarks: remarks
+             }];
+
+             $.ajax({
+                 url: '/Administration/ApproveOrRejectLoanHalt',
+                 type: 'POST',
+                 contentType: 'application/json',
+                 data: JSON.stringify(requests),
+                 success: function(response) {
+                     hideSpinner();
+                     if (response.success) {
+                         toastr.success('Loan halt approved successfully');
+                         DataList('Loan Halt Request', LoanHaltRequestTable); // Auto-refresh table
+                     } else {
+                         toastr.error('Error: ' + (response.results[0]?.message || response.message));
+                     }
+                 },
+                 error: function(error) {
+                     hideSpinner();
+                     toastr.error('An error occurred while approving the loan halt.');
+                 }
+             });
+         }
+
+         function rejectLoanHalt(tableValueId) {
+             showSpinner();
+             const remarks = $(`#remarks-${tableValueId}`).val() || "";
+             const requests = [{
+                 TableValueId: tableValueId,
+                 Status: 3,
+                 Remarks: remarks
+             }];
+
+             $.ajax({
+                 url: '/Administration/ApproveOrRejectLoanHalt',
+                 type: 'POST',
+                 contentType: 'application/json',
+                 data: JSON.stringify(requests),
+                 success: function(response) {
+                     hideSpinner();
+                     if (response.success) {
+                         toastr.success('Loan halt rejected successfully');
+                         DataList('Loan Halt Request', LoanHaltRequestTable); // Auto-refresh table
+                     } else {
+                         toastr.error('Error: ' + (response.results[0]?.message || response.message));
+                     }
+                 },
+                 error: function(error) {
+                     hideSpinner();
+                     toastr.error('An error occurred while rejecting the loan halt.');
+                 }
+             });
+         }
+
+        // Function for bulk loan halt actions
+        function sendBulkLoanHaltAction(status) {
+            if (!Table) {
+                toastr.error('Table is not initialized. Please load the data first.');
+                return;
+            }
+            const selectedRows = Table.getSelectedRows();
+            if (selectedRows.length === 0) {
+                toastr.info("Please select at least one loan halt request.");
+                return;
+            }
+
+            showSpinner();
+            const requests = selectedRows.map(row => ({
+                TableValueId: row.getData().id,
+                Status: status
+            }));
+
+            $.ajax({
+                url: "/Administration/ApproveOrRejectLoanHalt",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(requests),
+                success: function(response) {
+                    hideSpinner();
+                    if (response.success) {
+                        toastr.success(`Loan halt ${status === 4 ? 'approved' : 'rejected'} successfully`);
+                        DataList('Loan Halt Request', LoanHnHaltRequestTable);
+                    } else {
+                        toastr.error("Error: " + (response.results[0]?.message || response.message));
+                    }
+                },
+                error: function(err) {
+                    hideSpinner();
+                    toastr.error("An error occurred while processing the request.");
+                }
+            });
+        }
+
+        $('#approveBtnLoanHalt').click(function() {
+            sendBulkLoanHaltAction(4);
+        });
+
+        $('#rejectBtnLoanHalt').click(function() {
+            sendBulkLoanHaltAction(3);
+        });
+
+        // Update the existing approveBtn and rejectBtn click handlers to include Loan Request
+        $("#approveBtn").click(function () {
+            $(".select-row-checkbox:checked").each(function () {
+                const tableValueId = $(this).val();
+                const approvalType = $('#approvalTypeInput option:selected').text().trim();
+                if (approvalType === 'Leave Request') {
+                    approveLeave(tableValueId);
+                } else if (approvalType === 'Employee Course') {
+                    processCourseRequest(tableValueId, 4);
+                } else if (approvalType === 'CareerPath Task Request') {
+                    processCareerpathRequest(tableValueId, 4);
+                } else if (approvalType === 'Forecasting') {
+                    approveForecasting(tableValueId);
+                } else if (approvalType === 'Loan Request') {
+                    approveLoan(tableValueId);
+                } else if (approvalType === 'Loan Halt Request') {
+                    approveLoanHalt(tableValueId);
+                    DataList('Loan Halt Request', LoanHaltRequestTable);
+                } else if (approvalType === 'Requisition') {
+                    approveRequisition(tableValueId);
+                }
+            });
+        });
+
+        $("#rejectBtn").click(function () {
+            $(".select-row-checkbox:checked").each(function () {
+                const tableValueId = $(this).val();
+                const approvalType = $('#approvalTypeInput option:selected').text().trim();
+                if (approvalType === 'Leave Request') {
+                    rejectLeave(tableValueId);
+                } else if (approvalType === 'Employee Course') {
+                    processCourseRequest(tableValueId, 3);
+                } else if (approvalType === 'CareerPath Task Request') {
+                    processCareerpathRequest(tableValueId, 3);
+                } else if (approvalType === 'Forecasting') {
+                    rejectForecasting(tableValueId);
+                } else if (approvalType === 'Loan Request') {
+                    rejectLoan(tableValueId);
+                }
+                else if (approvalType === 'Loan Halt Request') {
+                    rejectLoanHalt(tableValueId);
+                } else if (approvalType === 'Requisition') {
+                    rejectRequisition(tableValueId);
+                }
+            });
+        });
+
+        function downloadLoanRequestFiles(loanRequestId) {
+            showSpinner();
+            const url = `/LoanManagement/DownloadLoanRequestFiles?loanRequestId=${encodeURIComponent(loanRequestId)}`;
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/zip'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = 'loan_request_documents.zip';
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+                return response.blob().then(blob => ({
+                    blob: new Blob([blob], { type: 'application/zip' }),
+                    filename: filename
+                }));
+            })
+            .then(({ blob, filename }) => {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href);
+                hideSpinner();
+            })
+            .catch(error => {
+                hideSpinner();
+                console.error('Error downloading zip file:', error);
+                toastr.error('Error downloading the zip file. Please try again later.');
+            });
+        }
+
+         function downloadLoanHaltFiles(loanHaltRequestId) {
+            showSpinner();
+            const url = `/LoanManagement/DownloadLoanHaltFiles?loanHaltId=${encodeURIComponent(loanHaltRequestId)}`;
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/zip'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = 'loan_halt_documents.zip';
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+                return response.blob().then(blob => ({
+                    blob: new Blob([blob], { type: 'application/zip' }),
+                    filename: filename
+                }));
+            })
+            .then(({ blob, filename }) => {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href);
+                hideSpinner();
+            })
+            .catch(error => {
+                hideSpinner();
+                console.error('Error downloading zip file:', error);
+                toastr.error('Error downloading the zip file. Please try again later.');
+            });
+        }
+
+
+    </script>
+}

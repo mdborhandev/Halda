@@ -1,0 +1,2401 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    // Layout = "_LayoutAdmin";
+}
+
+<div class="card p-2">
+    <div class="row">
+        <div class="pb-2 d-flex justify-content-between align-items-center">
+            <div class="d-flex justify-content-center mt-2">
+                <a href="@Url.Action("Leaves", "Attendance")" class="text-decoration-none text-reset d-flex align-items-center">
+                    @* <img class="me-2" alt="back" width="25" height="25" src="/User/img/ep_back.svg"> *@
+                    <i class="hgi hgi-stroke hgi-arrow-left-02 fs-4"></i>
+                    <span class="fw-semibold fs-5">Leave Policies</span>
+                </a>
+            </div>
+            <button class="btn btn-success d-flex align-items-center gap-2" 
+                    data-bs-toggle="offcanvas" 
+                    data-bs-target="#offcanvasForm" 
+                    aria-controls="offcanvasForm" 
+                    id="createNewButton">
+                <i class="fas fa-plus"></i> Create New
+            </button>
+        </div>
+        <div id="leaveTable" class="pt-2"></div>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end w-50" tabindex="-1" id="offcanvasForm" aria-labelledby="offcanvasFormLabel">
+     <div class="offcanvas-header">
+        <h5 id="offcanvasFormLabel" class="fw-bold">Leave Rules And Policy</h5>
+        <button type="button" class="btn-close" id="closeButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form id="leaveForm">
+            <input type="hidden" id="isElType" name="IsElType" value="false">
+            <input type="hidden" id="isParentalType" name="IsParentalType" value="false">
+
+            <!-- Basic Information Section -->
+            <div class="row mb-2">
+                <div class="col-md-12">
+                    <h6>Basic Information</h6>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="leaveName" class="form-label">Leave Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="leaveName" name="LeaveName" placeholder="Enter Leave Name" required>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="displayName" class="form-label">Display Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="displayName" name="DisplayName" placeholder="Enter Display Name" required>
+                </div>
+                <div class="col-12 mb-2">
+                    <label for="definition" class="form-label">Definition</label>
+                    <textarea class="form-control" id="definition" name="Definition" rows="2" placeholder="Enter Definition"></textarea>
+                </div>
+                @*                         <div class="col-12">
+                            <label class="form-label">Leave Type <span style="color: red;">*</span></label>
+                            <div class="horizontal-checkboxes">
+                                <div class="form-check">
+                                    <input class="form-check-input leaveTypeCheckbox" type="radio" name="leaveType" id="generalType" value="General" checked>
+                                    <label class="form-check-label" for="generalType">General</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input leaveTypeCheckbox" type="radio" name="leaveType" id="isElTypeRadio" value="ELType">
+                                    <label class="form-check-label" for="isElTypeRadio">Earned Leave (EL)</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input leaveTypeCheckbox" type="radio" name="leaveType" id="isParentalTypeRadio" value="PLType">
+                                    <label class="form-check-label" for="isParentalTypeRadio">Parental Leave (PL)</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input leaveTypeCheckbox" type="radio" name="leaveType" id="isLieuType" value="LieuType">
+                                    <label class="form-check-label" for="isLieuType">Lieu Leave</label>
+                                </div>
+                            </div>
+                        </div>
+ *@                    </div>
+
+
+            <!-- Eligibility Section -->
+            <div class="row border-top my-2">
+                <div class="col-md-12 mt-2">
+                    <h6>Eligibility</h6>
+                </div>
+                <div class="col-md-4 mb-2">
+                    <label class="form-label">Eligible Employee Types <span class="text-danger">*</span></label>
+                    <div class="vertical-checkboxes" id="employeeTypesContainer">
+                        @foreach (var value in ViewBag.EmployeeTypes as List<string>)
+                        {
+                            var safeId = value.Replace(" ", "_");
+                            <div class="form-check">
+                                <input class="form-check-input employeeTypeCheckbox" type="checkbox" id="empType_@safeId" name="EligibleEmployeeTypes" value="@value">
+                                <label class="form-check-label" for="empType_@safeId">@value</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-4 mb-2">
+                    <label class="form-label">Eligible Employee Statuses <span class="text-danger">*</span></label>
+                    <div class="vertical-checkboxes" id="employeeStatusesContainer">
+                        @foreach (var empst in ViewBag.EmployeeStatus as List<string>)
+                        {
+                            var safeEmpStId = empst.Replace(" ", "_");
+                            <div class="form-check">
+                                <input class="form-check-input empstCheckbox" type="checkbox" id="empst_@safeEmpStId" name="EligibleEmployeeStatuses" value="@empst">
+                                <label class="form-check-label" for="empst_@safeEmpStId">@empst</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-4 mb-2">
+                    <label class="form-label">Eligible Genders <span class="text-danger">*</span></label>
+                    <div class="vertical-checkboxes" id="gendersContainer">
+                        @foreach (var gender in ViewBag.Gender as List<string>)
+                        {
+                            var safeGenderId = gender.Replace(" ", "_");
+                            <div class="form-check">
+                                <input class="form-check-input genderCheckbox" type="checkbox" id="gender_@safeGenderId" name="EligibleGenders" value="@gender">
+                                <label class="form-check-label" for="gender_@safeGenderId">@gender</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="isActive" class="form-label">Is Active</label>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input example-toggle-switch" type="checkbox" id="isActive" name="isActive" checked>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-2">
+                    <label for="eligibleAfterConfirmation" class="form-label">Eligible After Confirmation</label>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input example-toggle-switch" type="checkbox" id="eligibleAfterConfirmation" name="EligibleAfterConfirmation" checked>
+                    </div>
+                </div>
+                <div class="col-md-6 d-none" id="daysForEligibilityContainer">
+                    <label for="daysForEligibility" class="form-label">Days For Eligibility After Joining</label>
+                    <input type="number" class="form-control" id="daysForEligibility" name="DaysForEligibility" min="0" value="0">
+                </div>
+            </div>
+      
+
+            <!-- Leave Settings Section -->
+            <div class="row border-top my-2">
+                <div class="col-md-12 mt-2">
+                    <h6>Leave Settings</h6>
+                </div>
+                <div class="col-md-6">
+                    <label for="leavePerPeriod" class="form-label">Leave Per Period</label>
+                    <input type="number" class="form-control" id="leavePerPeriod" name="LeavePerPeriod" required min="0">
+                </div>
+                <div class="col-md-6">
+                    <label for="maximumDays" class="form-label">Maximum Days</label>
+                    <input type="number" class="form-control" id="maximumDays" name="MaximumDays" required min="0">
+                </div>
+
+                <div class="col-md-6 d-flex flex-column">
+                    <label for="color" class="form-label">Color</label>
+                    <input type="color" class="form-control form-control-color h-38px w-20" id="color" name="Color" title="Choose a color" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Leave Options <span class="text-danger">*</span></label>
+                    <div id="leaveOptionsContainer">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isFullday" name="IsFullday">
+                            <label class="form-check-label" for="isFullday">Full Day</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isHalfday" name="IsHalfday">
+                            <label class="form-check-label" for="isHalfday">Half Day</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isHourly" name="IsHourly">
+                            <label class="form-check-label" for="isHourly">Hourly</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6" id="maximumHoursContainer">
+                    <label for="maximumHours" class="form-label">Maximum Hours</label>
+                    <input type="number" class="form-control" id="maximumHours" name="MaximumHours" min="0">
+                </div>
+            </div>
+        
+
+            <!-- Advanced Settings Section -->
+            <div class="row border-top my-2">
+                <div class="col-md-12 mt-2">
+                    <h6>Advanced Settings</h6>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="employeePreApply" class="form-label">Employee Pre Apply</label>
+                    <select class="form-select" id="employeePreApply" name="EmployeePreApply" required>
+                        <option value="true" selected>Yes</option>
+                        <option value="false">No</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="futureAdjustable" class="form-label">Future Adjustable</label>
+                    <select class="form-select" id="futureAdjustable" name="FutureAdjustable" required>
+                        <option value="true">Yes</option>
+                        <option value="false" selected>No</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="percentageLeave" class="form-label">Leave Carried Forward (%)</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control" id="percentageLeave" name="PercentageLeave" value="0" min="0" max="100" step="1" required>
+                        <span class="input-group-text">%</span>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-2" id="withinDaysContainer">
+                    <label for="withinDays" class="form-label">Within Days</label>
+                    <input type="number" class="form-control" id="withinDays" name="WithinDays" min="0" value="0">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="flexSwitchCheckDefault" class="form-label">Proportionately</label>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input example-toggle-switch" type="checkbox" role="switch" id="flexSwitchCheckDefault" name="Proportionately">
+                    </div>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="adminAssignToEmployee" class="form-label">Admin Assign to Employee</label>
+                    <select class="form-select" id="adminAssignToEmployee" name="AdminAssignToEmployee" required>
+                        <option value="true" selected>Yes</option>
+                        <option value="false">No</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="paidTimeOff" class="form-label">Paid Time Off (PTO)</label>
+                    <select class="form-select" id="paidTimeOff" name="PaidTimeOff" required>
+                        <option value="true" selected>Yes</option>
+                        <option value="false">No</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="hasSeparatePayment" class="form-label">Has Separate Payment</label>
+                    <select class="form-select" id="hasSeparatePayment" name="HasSeparatePayment" required>
+                        <option value="true">Yes</option>
+                        <option value="false" selected>No</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label for="hasProbationSetup" class="form-label">Has Probation Setup</label>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input example-toggle-switch" type="checkbox" role="switch" id="hasProbationSetup" name="HasProbationSetup">
+                    </div>
+                </div>
+                <div class="col-md-6 probation-fields">
+                    <label for="proportionately2" class="form-label">Proportionately for Probation</label>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input example-toggle-switch" type="checkbox" role="switch" id="proportionately2" name="Proportionately2">
+                    </div>
+                </div>
+                <div class="col-md-6 probation-fields">
+                    <label for="leavePerPeriod2" class="form-label">Leave Per Period for Probation</label>
+                    <input type="number" class="form-control" id="leavePerPeriod2" name="LeavePerPeriod2" min="0">
+                </div>
+                <div class="col-md-6 probation-fields">
+                    <label for="autoProbationBalance" class="form-label">Auto Probation Balance</label>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input example-toggle-switch" type="checkbox" role="switch" id="autoProbationBalance" name="AutoProbationBalance">
+                    </div>
+                </div>
+                <div class="col-md-6 probation-fields" id="probationDaysPerBalanceContainer">
+                    <label for="probationDaysPerBalance" class="form-label">Probation Days Per Balance</label>
+                    <input type="number" class="form-control" id="probationDaysPerBalance" name="ProbationDaysPerBalance" min="0" step="0.1">
+                </div>
+                <div class="col-md-6 probation-fields" id="balanceToAssignContainer">
+                    <label for="balanceToAssign" class="form-label">Balance to Assign for Probation</label>
+                    <input type="number" class="form-control" id="balanceToAssign" name="BalanceToAssign" min="0" step="0.1">
+                </div>
+                <div class="col-md-6 probation-fields" id="probationDaysForEligibilityContainer">
+                    <label for="probationDaysForEligibility" class="form-label">Probation Days for Eligibility</label>
+                    <input type="number" class="form-control" id="probationDaysForEligibility" name="ProbationDaysForEligibility" min="0">
+                </div>
+            </div>
+      
+
+            <!-- EL Parameters Section -->
+            <div class="card mb-4 el-fields">
+                <div class="card-header">
+                    <h6 class="mb-0">Earned Leave (EL) Parameters</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="isELAfterConfirmation" class="form-label">Count After Confirmation</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input example-toggle-switch" type="checkbox" role="switch" id="isELAfterConfirmation" name="IsAfterConfirmation">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="isElAmountFixedPerDay" class="form-label">Fixed Amount Per Day</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input example-toggle-switch" type="checkbox" role="switch" id="isElAmountFixedPerDay" name="IsFixedElPayment">
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="elFixedAmountContainer" >
+                            <label for="elFixedAmount" class="form-label">EL Fixed Amount</label>
+                            <input type="number" class="form-control" id="elFixedAmount" name="ElFixedAmount" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-6 suggestions-container" id="elSalaryFormulaContainer" >
+                            <label for="elSalaryFormula" class="form-label">EL Salary Formula</label>
+                            <input type="text" class="form-control" id="elSalaryFormula" name="ElSalaryFormula" placeholder="Enter salary formula">
+                            <input type="hidden" id="elColumnFormula" name="ElSalaryColumnFormula">
+                            <div id="componentSuggestions" class="list-group" ></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="autoAssignBalance" class="form-label">Auto Assign Balance</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input example-toggle-switch" type="checkbox" id="autoAssignBalance" name="AutoAssignBalance">
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="daysPerBalanceContainer" >
+                            <label for="daysPerBalance" class="form-label">Days Per Balance</label>
+                            <input type="number" class="form-control" id="daysPerBalance" name="ActiveDays" min="0">
+                        </div>
+                        <div class="col-md-6" id="elBalanceContainer" >
+                            <label for="elBalance" class="form-label">Balance to Assign</label>
+                            <input type="number" class="form-control" id="elBalance" name="ElBalance" min="0" step="0.1">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="countActiveDays" class="form-label">Count Active Days</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input example-toggle-switch" type="checkbox" role="switch" id="countActiveDays" name="CountActiveDays">
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="attendanceStatusesContainer">
+                            <label class="form-label">Attendance Statuses To be counted</label>
+                            <div class="vertical-checkboxes border rounded p-3 h-max-200 overflow-y-auto">
+                                @foreach (var attst in ViewBag.AttendanceStatuses as List<string>)
+                                {
+                                    var safeattstId = attst.Replace(" ", "_").Replace("/", "_").Replace("-", "_");
+                                    <div class="form-check">
+                                        <input class="form-check-input attstCheckbox"
+                                               type="checkbox"
+                                               id="attst_@safeattstId"
+                                               name="AttendanceStatuses"
+                                               value="@attst.Trim()"
+                                               data-original-value="@attst" />
+                                        <label class="form-check-label" for="attst_@safeattstId">@attst</label>
+                                    </div>
+                                }
+                            </div>
+                            <div class="invalid-feedback"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="calculateFromJoiningYear" class="form-label">Calculate from Joining Year</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input example-toggle-switch" type="checkbox" id="calculateFromJoiningYear" name="CalculateFromJoiningYear">
+                            </div>
+                        </div>
+                        <div class="col-md-6 el-fields" id="applicableYearContainer" >
+                            <label for="applicableYearForEl" class="form-label">Applicable Year for EL</label>
+                            <select class="form-select" id="applicableYearForEl" name="ApplicableYearForEl">
+                                <option value="" disabled selected>Select Year</option>
+                                <option value="1">2nd Calendar Year</option>
+                                <option value="2">3rd Calendar Year</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 el-fields" id="elEligibilityYearContainer" >
+                            <label for="elEligibilityYear" class="form-label">EL Eligibility Year</label>
+                            <select class="form-select" id="elEligibilityYear" name="EligibilityTimeFrame">
+                                <option value="" disabled selected>Select Year</option>
+                                <option value="0">1st Calendar Year</option>
+                                <option value="1">2nd Calendar Year</option>
+                                <option value="2">3rd Calendar Year</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="calculateFromFiscalYear" class="form-label">Has Fixed Fiscal Year Calculation?</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input example-toggle-switch" type="checkbox" id="calculateFromFiscalYear" name="HasFixedFiscalYearCalculation">
+                            </div>
+                        </div>
+                        <div class="col-md-12" id="fiscalYearBalanceContainer">
+                            <label class="form-label">Fiscal Year Balance Allocation</label>
+                            <div id="fiscalYearRows">
+                                <div class="fiscal-year-row row g-3 mb-3 align-items-end">
+                                    <div>
+                                        <label class="form-label small">From Month</label>
+                                        <select class="form-select fiscal-from-month" name="FiscalFromMonths[]" required>
+                                            <option value="" disabled selected>From Month</option>
+                                            <option value="1">January</option>
+                                            <option value="2">February</option>
+                                            <option value="3">March</option>
+                                            <option value="4">April</option>
+                                            <option value="5">May</option>
+                                            <option value="6">June</option>
+                                            <option value="7">July</option>
+                                            <option value="8">August</option>
+                                            <option value="9">September</option>
+                                            <option value="10">October</option>
+                                            <option value="11">November</option>
+                                            <option value="12">December</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="form-label small">To Month</label>
+                                        <select class="form-select fiscal-to-month" name="FiscalToMonths[]" required>
+                                            <option value="" disabled selected>To Month</option>
+                                            <option value="1">January</option>
+                                            <option value="2">February</option>
+                                            <option value="3">March</option>
+                                            <option value="4">April</option>
+                                            <option value="5">May</option>
+                                            <option value="6">June</option>
+                                            <option value="7">July</option>
+                                            <option value="8">August</option>
+                                            <option value="9">September</option>
+                                            <option value="10">October</option>
+                                            <option value="11">November</option>
+                                            <option value="12">December</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="form-label small">Balance</label>
+                                        <input type="number" class="form-control fiscal-balance" name="FiscalBalances[]" min="1" placeholder="Balance" required>
+                                    </div>
+                                    <div>
+                                        <button type="button" class="btn btn-danger btn-remove d-flex align-items-center justify-content-center" style="">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-success mt-2" id="addFiscalYearRow">
+                                <i class="fas fa-plus"></i> Add Row
+                            </button>
+                            <div class="invalid-feedback" ></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PL Parameters Section -->
+            <div class="card mb-4 pl-fields">
+                <div class="card-header">
+                    <h6 class="mb-0">Parental Leave (PL) Parameters</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="isFestiveBonusAllowed" class="form-label">Festive Bonus Allowed</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input example-toggle-switch" type="checkbox" role="switch" id="isFestiveBonusAllowed" name="IsFestiveBonusAllowed">
+                            </div>
+                        </div>
+                        <div class="col-md-6 payment-related">
+                            <label for="isPlAmountFixedPerDay" class="form-label">Fixed Amount Per Day</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input example-toggle-switch" type="checkbox" role="switch" id="isPlAmountFixedPerDay" name="IsFixedPLPayment">
+                            </div>
+                        </div>
+                        <div class="col-md-6 payment-related" id="plFixedAmountContainer" >
+                            <label for="plFixedAmount" class="form-label">PL Fixed Amount</label>
+                            <input type="number" class="form-control" id="plFixedAmount" name="PlFixedAmount" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-6 payment-related suggestions-container" id="plSalaryFormulaContainer">
+                            <label for="plSalaryFormula" class="form-label">PL Salary Formula</label>
+                            <input type="text" class="form-control" id="plSalaryFormula" name="PlSalaryFormula" placeholder="Enter salary formula">
+                            <input type="hidden" id="plColumnFormula" name="PlSalaryColumnFormula">
+                            <div id="componentSuggestions" class="list-group" ></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-secondary" id="cancelButton" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="submit" class="btn btn-success" id="createLeaveButton">Create</button>
+                <button type="button" class="btn btn-success d-none" id="updateLeaveButton">Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="https://unpkg.com/tabulator-tables@5.5.2/dist/js/tabulator.min.js"></script>
+@section Scripts {
+    <script>
+
+                              $(document).ready(function () {
+                            let salaryComponentsData = [];
+                            let autocompleteSuggestions = [];
+                            let columnMapping = {};
+                            let selectedSuggestionIndex = -1;
+                            let activeInputField = null;
+                            let editingLeaveId = null;
+                            let offcanvasInstance = null;
+
+                            var comid = '@ViewBag.CompanyId';
+                            var userid = '@ViewBag.UserId';
+
+                            // Initialize offcanvas
+                            const offcanvasElement = document.getElementById('offcanvasForm');
+                            offcanvasInstance = new bootstrap.Offcanvas(offcanvasElement);
+                            const AttendanceStatuses = @Html.Raw(Json.Serialize(ViewBag.AttendanceStatuses));
+                            console.log("AttendanceStatuses", AttendanceStatuses);
+
+                            // Initialize form and table
+                            initializeForm();
+
+                            // Event handlers for dynamic form behavior
+                            $(".leaveTypeCheckbox").change(function() {
+                                toggleLeaveTypeFields();
+                                toggleFiscalYearBalanceContainer();
+                            });
+                            $("#countActiveDays").change(toggleAttendanceStatusesContainer);
+                            $("#isElAmountFixedPerDay").change(toggleElAmountFields);
+                            $("#isELAfterConfirmation").change(toggleELAfterConfirmationField);
+                            $("#isPlAmountFixedPerDay").change(togglePlAmountFields);
+                            $("#eligibleAfterConfirmation").change(toggleEligibilityDaysField);
+                            $("#hasProbationSetup").change(toggleProbationFields);
+                            $("#autoProbationBalance").change(toggleProbationBalanceFields);
+                            $("#autoAssignBalance").change(function() {
+                                toggleDaysPerBalanceField();
+                                toggleFiscalYearBalanceContainer();
+                                if (!$(this).is(":checked")) {
+                                    $("#countActiveDays").prop("checked", false);
+                                }
+                            });
+                            $("#isHourly").change(toggleMaximumHoursField);
+                            $("#calculateFromFiscalYear").change(toggleFiscalYearBalanceContainer);
+                            $("#calculateFromJoiningYear, #flexSwitchCheckDefault").change(function() {
+                                toggleApplicableYearField();
+                                toggleFiscalYearBalanceContainer();
+                            });
+                            $("#paidTimeOff, #hasSeparatePayment").change(togglePaymentRelatedFields);
+
+                            // Handle click outside suggestions to close them
+                            $(document).on('click', function (e) {
+                                if (!$(e.target).closest('.suggestions-container, #componentSuggestions').length) {
+                                    toggleSuggestionsList(false);
+                                    selectedSuggestionIndex = -1;
+                                }
+                            });
+
+                            // Add fiscal year row (limit to 6)
+                            $("#addFiscalYearRow").click(function () {
+                                if ($(".fiscal-year-row").length >= 6) {
+                                    toastr.warning("Cannot add more than 6 fiscal year rows.");
+                                    return;
+                                }
+                                const newRow = `
+                                    <div class="fiscal-year-row d-grid gap-3 mb-3 align-items-end">
+                                        <div>
+                                            <label class="form-label small">From Month</label>
+                                            <select class="form-select fiscal-from-month" name="FiscalFromMonths[]" required>
+                                                <option value="" disabled selected>From Month</option>
+                                                <option value="1">January</option>
+                                                <option value="2">February</option>
+                                                <option value="3">March</option>
+                                                <option value="4">April</option>
+                                                <option value="5">May</option>
+                                                <option value="6">June</option>
+                                                <option value="7">July</option>
+                                                <option value="8">August</option>
+                                                <option value="9">September</option>
+                                                <option value="10">October</option>
+                                                <option value="11">November</option>
+                                                <option value="12">December</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="form-label small">To Month</label>
+                                            <select class="form-select fiscal-to-month" name="FiscalToMonths[]" required>
+                                                <option value="" disabled selected>To Month</option>
+                                                <option value="1">January</option>
+                                                <option value="2">February</option>
+                                                <option value="3">March</option>
+                                                <option value="4">April</option>
+                                                <option value="5">May</option>
+                                                <option value="6">June</option>
+                                                <option value="7">July</option>
+                                                <option value="8">August</option>
+                                                <option value="9">September</option>
+                                                <option value="10">October</option>
+                                                <option value="11">November</option>
+                                                <option value="12">December</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="form-label small">Balance</label>
+                                            <input type="number" class="form-control fiscal-balance" name="FiscalBalances[]" min="1" placeholder="Balance" required>
+                                        </div>
+                                        <div>
+                                           <button type="button" class="btn btn-danger btn-remove h-38px">Remove</button>
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>`;
+                                $("#fiscalYearRows").append(newRow);
+                            });
+
+                            // Remove fiscal year row
+                            $(document).on("click", ".btn-remove", function () {
+                                if ($(".fiscal-year-row").length > 1) {
+                                    $(this).closest(".fiscal-year-row").remove();
+                                } else {
+                                    toastr.warning("At least one fiscal year row is required.");
+                                }
+                            });
+                                    // Listen for when the offcanvas is about to be shown
+                            document.getElementById('offcanvasForm').addEventListener('show.bs.offcanvas', function () {
+                                // Only reset if this was triggered by the "Create New" button
+                                if (document.activeElement.id === 'createNewButton') {
+                                    resetForm();
+                                }
+                            });
+                           function toggleELAfterConfirmationField() {
+                            const isAfterConfirmation = $("#isELAfterConfirmation").is(":checked");
+                            $("#elDaysForEligibilityContainer").toggleClass('d-none', isAfterConfirmation);
+                            $("#elDaysForEligibility").prop("required", !isAfterConfirmation);
+                            if (isAfterConfirmation) {
+                                $("#elDaysForEligibility").val("");
+                            }
+}
+                       // Toggle functions for the offcanvas form
+                            function toggleLeaveTypeFields() {
+                                const leaveType = $("input[name='leaveType']:checked").val() || "General";
+                                console.log("Toggling leave type:", leaveType);
+
+                                // Reset all fields
+                                $(".el-fields, .pl-fields").hide();
+                                $(".el-fields input, .pl-fields input").val("");
+                                $(".el-fields select, .pl-fields select").val("");
+
+                                if (leaveType === "ELType") {
+                                    $(".el-fields").show();
+                                    toggleElAmountFields();
+                                    toggleDaysPerBalanceField();
+                                    toggleApplicableYearField();
+                                    toggleFiscalYearBalanceContainer();
+                                } else if (leaveType === "PLType") {
+                                    $(".pl-fields").show();
+                                    togglePlAmountFields();
+                                }
+                                $("#elEligibilityYearContainer").toggle(leaveType === "ELType");
+                                $("#elEligibilityYear").prop("required", leaveType === "ELType");
+                                $("#isElType").val(leaveType === "ELType" ? "true" : "false");
+                                $("#isParentalType").val(leaveType === "PLType" ? "true" : "false");
+                                togglePaymentRelatedFields();
+                                toggleAttendanceStatusesContainer();
+                                toggleWithinDaysField();
+                                togglePlAmountFields();
+                            }
+                                      function toggleProbationFields() {
+                                const hasProbationSetup = $("#hasProbationSetup").is(":checked");
+                                $(".probation-fields").toggle(hasProbationSetup);
+                                $("#leavePerPeriod2").prop("required", hasProbationSetup);
+                                $("#proportionately2").prop("required", hasProbationSetup);
+                                $("#autoProbationBalance").prop("required", hasProbationSetup);
+                                toggleProbationBalanceFields();
+                                if (!hasProbationSetup) {
+                                    $("#proportionately2").prop("checked", false);
+                                    $("#leavePerPeriod2").val("");
+                                    $("#autoProbationBalance").prop("checked", false);
+                                    $("#probationDaysPerBalance").val("");
+                                    $("#balanceToAssign").val("");
+                                    $("#probationDaysForEligibility").val("");
+                                }
+                            }
+
+                            function toggleProbationBalanceFields() {
+                                const hasProbationSetup = $("#hasProbationSetup").is(":checked");
+                                const autoProbationBalance = $("#autoProbationBalance").is(":checked");
+                                $("#probationDaysPerBalanceContainer").toggle(hasProbationSetup && autoProbationBalance);
+                                $("#balanceToAssignContainer").toggle(hasProbationSetup && autoProbationBalance);
+                                $("#probationDaysPerBalance").prop("required", hasProbationSetup && autoProbationBalance);
+                                $("#balanceToAssign").prop("required", hasProbationSetup && autoProbationBalance);
+                                if (!hasProbationSetup || !autoProbationBalance) {
+                                    $("#probationDaysPerBalance").val("");
+                                    $("#balanceToAssign").val("");
+                                }
+                            }
+                            function toggleElAmountFields() {
+                                const isElType = $("input[name='leaveType']:checked").val() === "ELType";
+                                const hasSeparatePayment = $("#hasSeparatePayment").val() === "true";
+                                const isFixed = $("#isElAmountFixedPerDay").is(":checked");
+
+                                $("#isElAmountFixedPerDay").closest('.form-check').toggle(isElType && hasSeparatePayment);
+
+                                if (isElType && hasSeparatePayment) {
+                                    $("#elFixedAmountContainer").toggle(isFixed);
+                                    $("#elSalaryFormulaContainer").toggle(!isFixed);
+                                } else {
+                                    $("#elFixedAmountContainer, #elSalaryFormulaContainer").hide();
+                                }
+
+                                if (!(isElType && hasSeparatePayment)) {
+                                    $("#isElAmountFixedPerDay").prop("checked", false);
+                                    $("#elFixedAmount, #elSalaryFormula, #elColumnFormula").val("");
+                                } else if (isFixed) {
+                                    $("#elSalaryFormula, #elColumnFormula").val("");
+                                } else {
+                                    $("#elFixedAmount").val("");
+                                }
+                            }
+
+                            function togglePlAmountFields() {
+                                const isPlType = $("input[name='leaveType']:checked").val() === "PLType";
+                                const hasSeparatePayment = $("#hasSeparatePayment").val() === "true";
+                                const isFixed = $("#isPlAmountFixedPerDay").is(":checked");
+
+                                const shouldShowPlAmountFields = isPlType && hasSeparatePayment;
+                                $("#isPlAmountFixedPerDay").closest('.form-check').toggle(shouldShowPlAmountFields);
+
+                                if (shouldShowPlAmountFields) {
+                                    $("#plFixedAmountContainer").toggle(isFixed);
+                                    $("#plSalaryFormulaContainer").toggle(!isFixed);
+
+                                    if (isFixed) {
+                                        $("#plSalaryFormula, #plColumnFormula").val("");
+                                    } else {
+                                        $("#plFixedAmount").val("");
+                                    }
+                                } else {
+                                    $("#plFixedAmountContainer, #plSalaryFormulaContainer").hide();
+                                    $("#isPlAmountFixedPerDay").prop("checked", false);
+                                    $("#plFixedAmount, #plSalaryFormula, #plColumnFormula").val("");
+                                }
+                            }
+
+                            function toggleDaysPerBalanceField() {
+                                const autoAssignBalance = $("#autoAssignBalance").is(":checked");
+                                const isElType = $("input[name='leaveType']:checked").val() === "ELType";
+
+                                $("#countActiveDays").closest('.form-check').toggle(autoAssignBalance && isElType);
+                                $("#daysPerBalanceContainer").toggle(autoAssignBalance && isElType);
+                                $("#elBalanceContainer").toggle(autoAssignBalance && isElType);
+
+                                $("#calculateFromFiscalYear").closest('.col-md-6').toggle(isElType && !autoAssignBalance && !$("#flexSwitchCheckDefault").is(":checked"));
+
+                                $("#daysPerBalance").prop("required", autoAssignBalance);
+                                $("#countActiveDays").prop("required", autoAssignBalance);
+                               $("#elBalance").prop("required", autoAssignBalance);
+
+                                if (!autoAssignBalance) {
+                                    $("#countActiveDays").prop("checked", false);
+                                    $("#daysPerBalance").val("");
+                                   $("#elBalance").val("");
+                                }
+                            }
+
+                            function toggleApplicableYearField() {
+                                const isElType = $("input[name='leaveType']:checked").val() === "ELType";
+                                const calculateFromJoiningYear = $("#calculateFromJoiningYear").is(":checked");
+                                const isProportionate = $("#flexSwitchCheckDefault").is(":checked");
+
+                                $("#elEligibilityYearContainer").toggle(isElType);
+                                $("#elEligibilityYear").prop("required", isElType);
+
+                                $("#applicableYearContainer").toggle(isElType && !calculateFromJoiningYear && !isProportionate);
+                                $("#applicableYearForEl").prop("required", isElType && !calculateFromJoiningYear && !isProportionate);
+
+                                if (!isElType || (isElType && (calculateFromJoiningYear || isProportionate))) {
+                                    $("#applicableYearForEl").val("");
+                                }
+                                if (!isElType) {
+                                    $("#elEligibilityYear").val("");
+                                }
+                            }
+
+                            function togglePaymentRelatedFields() {
+                                const isPto = $("#paidTimeOff").val() === "true";
+                                const isElType = $("input[name='leaveType']:checked").val() === "ELType";
+                                const isPlType = $("input[name='leaveType']:checked").val() === "PLType";
+                                const hasSeparatePayment = $("#hasSeparatePayment").val() === "true";
+
+                                $(".payment-related").toggle(isPlType && hasSeparatePayment);
+                                $("#hasSeparatePayment").closest('.col-md-6').toggle(isPto);
+
+                                if (isPto && isElType) {
+                                    const showElPaymentFields = hasSeparatePayment;
+                                    $("#isElAmountFixedPerDay").closest('.form-check').toggle(showElPaymentFields);
+                                    if (showElPaymentFields) {
+                                        const isFixed = $("#isElAmountFixedPerDay").is(":checked");
+                                        $("#elFixedAmountContainer").toggle(isFixed);
+                                        $("#elSalaryFormulaContainer").toggle(!isFixed);
+                                    } else {
+                                        $("#elFixedAmountContainer, #elSalaryFormulaContainer").hide();
+                                    }
+                                } else {
+                                    $("#isElAmountFixedPerDay").closest('.form-check').hide();
+                                    $("#elFixedAmountContainer, #elSalaryFormulaContainer").hide();
+                                }
+
+                                if (isPto && isPlType) {
+                                    const showPlPaymentFields = hasSeparatePayment;
+                                    $("#isPlAmountFixedPerDay").closest('.form-check').toggle(showPlPaymentFields);
+                                    if (showPlPaymentFields) {
+                                        const isFixed = $("#isPlAmountFixedPerDay").is(":checked");
+                                        $("#plFixedAmountContainer").toggle(isFixed);
+                                        $("#plSalaryFormulaContainer").toggle(!isFixed);
+                                    } else {
+                                        $("#plFixedAmountContainer, #plSalaryFormulaContainer").hide();
+                                    }
+                                } else {
+                                    $("#isPlAmountFixedPerDay").closest('.form-check').hide();
+                                    $("#plFixedAmountContainer, #plSalaryFormulaContainer").hide();
+                                }
+
+                                if (!isPto || !hasSeparatePayment) {
+                                    if (isElType) {
+                                        $("#isElAmountFixedPerDay").prop("checked", false);
+                                        $("#elFixedAmount, #elSalaryFormula, #elColumnFormula").val("");
+                                    }
+                                    if (isPlType) {
+                                        $("#isPlAmountFixedPerDay").prop("checked", false);
+                                        $("#plFixedAmount, #plSalaryFormula, #plColumnFormula").val("");
+                                    }
+                                }
+                            }
+
+                            function toggleEligibilityDaysField() {
+                                const isAfterConfirmation = $("#eligibleAfterConfirmation").is(":checked");
+                                $("#daysForEligibilityContainer").toggle(!isAfterConfirmation);
+                                $("#daysForEligibility").prop("required", !isAfterConfirmation);
+
+                                if (isAfterConfirmation) {
+                                    $("#daysForEligibility").val("");
+                                }
+                            }
+
+                            function toggleMaximumHoursField() {
+                                const isHourly = $("#isHourly").is(":checked");
+                                $("#maximumHoursContainer").toggle(isHourly);
+                                $("#maximumHours").prop("required", isHourly);
+
+                                if (!isHourly) {
+                                    $("#maximumHours").val("");
+                                }
+                            }
+
+                            function toggleWithinDaysField() {
+                                const leaveType = $("input[name='leaveType']:checked").val();
+                                const showWithinDays = leaveType === "LieuType";
+                                $("#withinDaysContainer").toggle(showWithinDays);
+                                $("#withinDays").prop("required", showWithinDays);
+
+                                if (!showWithinDays) {
+                                    $("#withinDays").val("0");
+                                }
+                            }
+
+                            function toggleAttendanceStatusesContainer() {
+                                const show = $("#countActiveDays").is(":checked");
+                                $("#attendanceStatusesContainer").toggle(show);
+                                $(".attstCheckbox").prop("required", show);
+
+                                if (!show) {
+                                    $(".attstCheckbox").prop("checked", false);
+                                }
+                            }
+
+                                    function toggleFiscalYearBalanceContainer() {
+                                        const isChecked = $("#calculateFromFiscalYear").is(":checked");
+                                        console.log("Toggling fiscalYearBalanceContainer, calculateFromFiscalYear:", isChecked);
+                                        if (isChecked) {
+                                            $("#fiscalYearBalanceContainer").show();
+                                            $(".fiscal-from-month, .fiscal-to-month, .fiscal-balance").prop("required", true);
+                                        } else {
+                                            $("#fiscalYearBalanceContainer").hide();
+                                            $(".fiscal-from-month, .fiscal-to-month, .fiscal-balance").prop("required", false);
+                                        }
+                                    }
+
+                            function initializeForm() {
+                                console.log("Initializing form");
+                                resetForm();
+                                Promise.all([
+                                    fetchSalaryComponents(),
+                                    setupFormulaAutocomplete(),
+                                    loadLeaveData()
+                                ]).catch(error => {
+                                    console.error("Initialization error:", error);
+                                    toastr.error("Initialization failed: " + error.message);
+                                });
+                            }
+
+                            function resetForm() {
+                                console.log("Resetting form");
+
+                                // Reset the form
+                                $("#leaveForm")[0].reset();
+
+                                // Reset radio buttons
+                                $("#generalType").prop("checked", true);
+                                $("#isElTypeRadio").prop("checked", false);
+                                $("#isParentalTypeRadio").prop("checked", false);
+                                $("#isLieuType").prop("checked", false);
+
+                                // Reset hidden inputs
+                                $("#isElType").val("false");
+                                $("#isParentalType").val("false");
+
+                                // Reset text and number inputs
+                                $("#leaveName").val("");
+                                $("#displayName").val("");
+                                $("#definition").val("");
+                                $("#leavePerPeriod").val("");
+                                $("#maximumDays").val("");
+                                $("#percentageLeave").val("0");
+                                $("#color").val("#000000");
+                                $("#withinDays").val("0");
+                                $("#daysForEligibility").val("0");
+                                $("#maximumHours").val("");
+                                $("#elFixedAmount").val("");
+                                $("#plFixedAmount").val("");
+                                $("#daysPerBalance").val("");
+                                $("#elBalance").val("");
+                                $("#leavePerPeriod2").val("");
+                                $("#probationDaysPerBalance").val("");
+                                $("#balanceToAssign").val("");
+                                $("#probationDaysForEligibility").val("");
+
+                                // Reset select elements
+                                $("#employeePreApply").val("true");
+                                $("#futureAdjustable").val("false");
+                                $("#adminAssignToEmployee").val("true");
+                                $("#paidTimeOff").val("true");
+                                $("#hasSeparatePayment").val("false");
+                                $("#applicableYearForEl").val("");
+                                $("#elEligibilityYear").val("");
+
+                                // Reset checkboxes and switches
+                                $(".employeeTypeCheckbox").prop("checked", false);
+                                $(".empstCheckbox").prop("checked", false);
+                                $(".genderCheckbox").prop("checked", false);
+                                $(".attstCheckbox").prop("checked", false);
+                                $("#isFullday").prop("checked", false);
+                                $("#isHalfday").prop("checked", false);
+                                $("#isHourly").prop("checked", false);
+                                $("#eligibleAfterConfirmation").prop("checked", true);
+                                $("#isActive").prop("checked", true);
+                                $("#isELAfterConfirmation").prop("checked", false);
+                                $("#isElAmountFixedPerDay").prop("checked", false);
+                                $("#autoAssignBalance").prop("checked", false);
+                                $("#countActiveDays").prop("checked", false);
+                                $("#calculateFromJoiningYear").prop("checked", false);
+                                $("#calculateFromFiscalYear").prop("checked", false);
+                                $("#isFestiveBonusAllowed").prop("checked", false);
+                                $("#isPlAmountFixedPerDay").prop("checked", false);
+                                $("#flexSwitchCheckDefault").prop("checked", false);
+                                $("#hasProbationSetup").prop("checked", false);
+                                $("#proportionately2").prop("checked", false);
+                                $("#autoProbationBalance").prop("checked", false);
+
+                                // Reset formula fields
+                                $("#elSalaryFormula").val("");
+                                $("#plSalaryFormula").val("");
+                                $("#elColumnFormula").val("");
+                                $("#plColumnFormula").val("");
+
+                                // Hide conditional containers
+                                $(".el-fields").hide();
+                                $(".pl-fields").hide();
+                                $(".probation-fields").hide();
+                                $("#withinDaysContainer").hide();
+                                $("#elFixedAmountContainer").hide();
+                                $("#plFixedAmountContainer").hide();
+                                $("#elSalaryFormulaContainer").hide();
+                                $("#plSalaryFormulaContainer").hide();
+                                $("#daysForEligibilityContainer").hide();
+                                $("#maximumHoursContainer").hide();
+                                $("#applicableYearContainer").hide();
+                                $("#elEligibilityYearContainer").hide();
+                                $("#attendanceStatusesContainer").hide();
+                                $("#fiscalYearBalanceContainer").hide();
+                                $("#daysPerBalanceContainer").hide();
+                                $("#elBalanceContainer").hide();
+                                $("#probationDaysPerBalanceContainer").hide();
+                                $("#balanceToAssignContainer").hide();
+                                $("#probationDaysForEligibilityContainer").hide();
+                                $(".payment-related").hide();
+
+                                // Reset fiscal year rows
+                                $("#fiscalYearRows").html(`
+                                    <div class="fiscal-year-row d-grid gap-3 mb-3 align-items-end">
+                                        <div>
+                                            <label class="form-label small">From Month</label>
+                                            <select class="form-select fiscal-from-month" name="FiscalFromMonths[]" required>
+                                                <option value="" disabled selected>From Month</option>
+                                                <option value="1">January</option>
+                                                <option value="2">February</option>
+                                                <option value="3">March</option>
+                                                <option value="4">April</option>
+                                                <option value="5">May</option>
+                                                <option value="6">June</option>
+                                                <option value="7">July</option>
+                                                <option value="8">August</option>
+                                                <option value="9">September</option>
+                                                <option value="10">October</option>
+                                                <option value="11">November</option>
+                                                <option value="12">December</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="form-label small">To Month</label>
+                                            <select class="form-select fiscal-to-month" name="FiscalToMonths[]" required>
+                                                <option value="" disabled selected>To Month</option>
+                                                <option value="1">January</option>
+                                                <option value="2">February</option>
+                                                <option value="3">March</option>
+                                                <option value="4">April</option>
+                                                <option value="5">May</option>
+                                                <option value="6">June</option>
+                                                <option value="7">July</option>
+                                                <option value="8">August</option>
+                                                <option value="9">September</option>
+                                                <option value="10">October</option>
+                                                <option value="11">November</option>
+                                                <option value="12">December</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="form-label small">Balance</label>
+                                            <input type="number" class="form-control fiscal-balance" name="FiscalBalances[]" min="1" placeholder="Balance" required>
+                                        </div>
+                                        <div>
+                                            <button type="button" class="btn btn-danger btn-remove h-38px">
+  Remove
+</button>
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                `);
+
+                                // Reset form buttons
+                                $("#createLeaveButton").removeClass("d-none");
+                                $("#updateLeaveButton").addClass("d-none");
+
+                                // Clear validation states
+                                $(".invalid-feedback").remove();
+                                $(".is-invalid").removeClass("is-invalid");
+                                $(".is-invalid-checkbox-group").removeClass("is-invalid-checkbox-group");
+
+                                // Reset editing state
+                                editingLeaveId = null;
+
+                                // Trigger leave type fields toggle
+                                toggleLeaveTypeFields();
+                                toggleProbationFields();
+                            }
+
+                            function clearFormAndCloseOffcanvas(event) {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                resetForm();
+                                offcanvasInstance.hide();
+                            }
+
+                            function addErrorMessage(elementId, message) {
+                                const element = $(`#${elementId}`);
+                                element.removeClass('is-invalid');
+                                element.siblings('.invalid-feedback').remove();
+
+                                element.addClass('is-invalid');
+                                const errorDiv = $(`<div class="invalid-feedback d-block">${message}</div>`);
+                                element.after(errorDiv);
+                                return false;
+                            }
+
+                            function addCheckboxGroupError(containerId, message) {
+                                const container = $(`#${containerId}`);
+                                container.removeClass('is-invalid-checkbox-group');
+                                container.siblings('.invalid-feedback').remove();
+
+                                container.addClass('is-invalid-checkbox-group');
+                                const errorDiv = $(`<div class="invalid-feedback d-block">${message}</div>`);
+                                container.after(errorDiv);
+                                return false;
+                            }
+
+                            function loadLeaveData(searchQuery = "", page = 1, size = 0) {
+                                console.log("Loading leave data");
+                                $.ajax({
+                                    url: `/Attendance/GetLeaveList?searchQuery=${searchQuery}&page=${page}&size=${size}`,
+                                    type: "GET",
+                                    contentType: "application/json",
+                                    success: function (data) {
+                                        if (data.success && data.data && data.data.length > 0) {
+                                            leaveTable.setData(data.data);
+                                            if (size === 0) {
+                                                leaveTable.setPageSize(data.totalRecordCount);
+                                            }
+                                        } else {
+                                            leaveTable.setData([]);
+                                        }
+                                    },
+                                    error: function (xhr, status, error) {
+                                        leaveTable.setData([]);
+                                        toastr.error("Failed to load leave data: " + (xhr.responseText || error));
+                                    }
+                                });
+                            }
+
+                            function getAttendanceStatusesFixed() {
+                                console.log("=== DEBUG: START ATTENDANCE STATUS COLLECTION ===");
+                                const selectedAttStatuses = [];
+                                $(".attstCheckbox:checked").each(function() {
+                                    const val = $(this).val() || $(this).data('original-value');
+                                    console.log("Processing checkbox:", $(this).attr('id'), "Value:", val);
+                                    if (val && val.trim() !== "") {
+                                        const trimmedVal = val.trim();
+                                        console.log("Adding valid status:", trimmedVal);
+                                        selectedAttStatuses.push(trimmedVal);
+                                    }
+                                });
+                                console.log("Final collected statuses:", selectedAttStatuses);
+                                console.log("=== DEBUG: END ATTENDANCE STATUS COLLECTION ===");
+                                return selectedAttStatuses;
+                            }
+
+                                  function addErrorMessage(elementId, message) {
+                        const element = $(`#${elementId}`);
+                        element.removeClass('is-invalid');
+                        element.siblings('.invalid-feedback').remove();
+
+                        element.addClass('is-invalid');
+                        const errorDiv = $(`<div class="invalid-feedback d-block">${message}</div>`);
+                        element.after(errorDiv);
+                        toastr.error(message);
+                        element[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return false;
+                    }
+
+                    // Add error message and highlight for checkbox groups
+                    function addCheckboxGroupError(containerId, message) {
+                        const container = $(`#${containerId}`);
+                        container.removeClass('is-invalid-checkbox-group');
+                        container.siblings('.invalid-feedback').remove();
+
+                        container.addClass('is-invalid-checkbox-group');
+                        const errorDiv = $(`<div class="invalid-feedback d-block">${message}</div>`);
+                        container.after(errorDiv);
+                        toastr.error(message);
+                        container[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return false;
+                    }
+
+                           function saveLeave(isUpdate) {
+                                console.log("Saving leave - Mode:", isUpdate ? "UPDATE" : "CREATE", "Editing ID:", editingLeaveId);
+
+                                // Clear previous validation
+                                $(".invalid-feedback").remove();
+                                $(".is-invalid").removeClass("is-invalid");
+                                $(".is-invalid-checkbox-group").removeClass("is-invalid-checkbox-group");
+
+                                // Collect form data
+                                const selectedEmployeeTypes = $(".employeeTypeCheckbox:checked").map(function() {
+                                    return $(this).val()?.trim();
+                                }).get().filter(val => val);
+
+                                const selectedGenders = $(".genderCheckbox:checked").map(function() {
+                                    return $(this).val()?.trim();
+                                }).get().filter(val => val);
+
+                                const selectedEmpStatuses = $(".empstCheckbox:checked").map(function() {
+                                    return $(this).val()?.trim();
+                                }).get().filter(val => val);
+
+                                const selectedAttStatuses = getAttendanceStatusesFixed();
+                                const attendanceStatusesString = selectedAttStatuses.length > 0 ? selectedAttStatuses.join(',') : null;
+
+                                const selectedLeaveOptions = [];
+                                if ($("#isFullday").is(":checked")) selectedLeaveOptions.push("FullDay");
+                                if ($("#isHalfday").is(":checked")) selectedLeaveOptions.push("HalfDay");
+                                if ($("#isHourly").is(":checked")) selectedLeaveOptions.push("Hourly");
+
+                                const leaveType = $("input[name='leaveType']:checked").val() || "General";
+
+                                const fiscalYearBalances = [];
+                                $(".fiscal-year-row").each(function() {
+                                    const fromMonth = $(this).find(".fiscal-from-month").val();
+                                    const toMonth = $(this).find(".fiscal-to-month").val();
+                                    const balance = $(this).find(".fiscal-balance").val();
+                                    if (fromMonth && toMonth && balance) {
+                                        fiscalYearBalances.push({
+                                            fromMonth: parseInt(fromMonth),
+                                            toMonth: parseInt(toMonth),
+                                            balance: parseInt(balance)
+                                        });
+                                    }
+                                });
+
+                                const model = {
+                                    id: isUpdate ? editingLeaveId : null,
+                                    companyId: comid,
+                                    userId: userid,
+                                    leaveName: $("#leaveName").val()?.trim() || "",
+                                    employeeType: selectedEmployeeTypes.join(',') || "",
+                                    employeeStatus: selectedEmpStatuses.join(',') || "",
+                                    displayName: $("#displayName").val()?.trim() || "",
+                                    definition: $("#definition").val()?.trim() || "",
+                                    color: $("#color").val()?.trim() || "#000000",
+                                    leavePerPeriod: parseInt($("#leavePerPeriod").val(), 10) || 0,
+                                    employeePreApply: $("#employeePreApply").val() === "true",
+                                    maximumDay: parseInt($("#maximumDays").val(), 10) || 0,
+                                    futureAdjustable: $("#futureAdjustable").val() === "true",
+                                    percentageLeaveCarriedForward: parseFloat($("#percentageLeave").val()) || 0,
+                                    isActive: $("#isActive").is(":checked"),
+                                    eligibleAfterConfirmation: $("#eligibleAfterConfirmation").is(":checked"),
+                                    daysForEligibility: $("#eligibleAfterConfirmation").is(":checked") ? null : parseInt($("#daysForEligibility").val(), 10) || 0,
+                                    adminAssignToEmployee: $("#adminAssignToEmployee").val() === "true",
+                                    gender: selectedGenders.join(',') || "",
+                                    hasSeparatePayment: $("#hasSeparatePayment").val() === "true",
+                                    leaveOptions: selectedLeaveOptions.join(',') || "",
+                                    isFullday: $("#isFullday").is(":checked"),
+                                    isHalfday: $("#isHalfday").is(":checked"),
+                                    isHourly: $("#isHourly").is(":checked"),
+                                    paidTimeOff: $("#paidTimeOff").val() === "true",
+                                    withinDays: leaveType === "LieuType" ? parseInt($("#withinDays").val(), 10) || 0 : 0,
+                                    maximumHours: $("#isHourly").is(":checked") ? parseInt($("#maximumHours").val(), 10) || 0 : null,
+                                    proportionately: $("#flexSwitchCheckDefault").is(":checked"),
+                                    isLieuType: leaveType === "LieuType",
+                                    isElType: leaveType === "ELType",
+                                    isParentalType: leaveType === "PLType",
+                                    autoAssignBalace: $("#autoAssignBalance").is(":checked"),
+                                    countActiveDays: $("#countActiveDays").is(":checked"),
+                                    elBalance: parseFloat($("#elBalance").val()) || 0,
+                                    attendanceStatuses: attendanceStatusesString,
+                                    activeDays: $("#autoAssignBalance").is(":checked") ? parseInt($("#daysPerBalance").val(), 10) || 0 : null,
+                                    isFixedElPayment: $("#isElAmountFixedPerDay").is(":checked"),
+                                    isAfterConfirmation: $("#isELAfterConfirmation").is(":checked"),
+                                    elFixedAmount: $("#isElAmountFixedPerDay").is(":checked") ? parseFloat($("#elFixedAmount").val()) || 0 : null,
+                                    elSalaryFormula: $("#elSalaryFormula").val()?.trim() || null,
+                                    elSalaryColumnFormula: $("#elColumnFormula").val()?.trim() || null,
+                                    isFestiveBonusAllowed: $("#isFestiveBonusAllowed").is(":checked"),
+                                    isFixedPLPayment: $("#isPlAmountFixedPerDay").is(":checked"),
+                                    plFixedAmount: $("#isPlAmountFixedPerDay").is(":checked") ? parseFloat($("#plFixedAmount").val()) || 0 : null,
+                                    plSalaryFormula: $("#plSalaryFormula").val()?.trim() || null,
+                                    plSalaryColumnFormula: $("#plColumnFormula").val()?.trim() || null,
+                                    calculateFromJoiningYear: $("#calculateFromJoiningYear").is(":checked"),
+                                    applicableYearForEl: $("#applicableYearForEl").val() ? parseInt($("#applicableYearForEl").val(), 10) : 0,
+                                    eligibilityTimeFrame: $("#elEligibilityYear").val() ? parseInt($("#elEligibilityYear").val(), 10) : null,
+                                    hasFixedFiscalYearCalculation: $("#calculateFromFiscalYear").is(":checked"),
+                                    fromMonth1: fiscalYearBalances[0]?.fromMonth || null,
+                                    toMonth1: fiscalYearBalances[0]?.toMonth || null,
+                                    balance1: fiscalYearBalances[0]?.balance || null,
+                                    fromMonth2: fiscalYearBalances[1]?.fromMonth || null,
+                                    toMonth2: fiscalYearBalances[1]?.toMonth || null,
+                                    balance2: fiscalYearBalances[1]?.balance || null,
+                                    fromMonth3: fiscalYearBalances[2]?.fromMonth || null,
+                                    toMonth3: fiscalYearBalances[2]?.toMonth || null,
+                                    balance3: fiscalYearBalances[2]?.balance || null,
+                                    fromMonth4: fiscalYearBalances[3]?.fromMonth || null,
+                                    toMonth4: fiscalYearBalances[3]?.toMonth || null,
+                                    balance4: fiscalYearBalances[3]?.balance || null,
+                                    fromMonth5: fiscalYearBalances[4]?.fromMonth || null,
+                                    toMonth5: fiscalYearBalances[4]?.toMonth || null,
+                                    balance5: fiscalYearBalances[4]?.balance || null,
+                                    fromMonth6: fiscalYearBalances[5]?.fromMonth || null,
+                                    toMonth6: fiscalYearBalances[5]?.toMonth || null,
+                                    balance6: fiscalYearBalances[5]?.balance || null,
+                                    hasProbationSetup: $("#hasProbationSetup").is(":checked"),
+                                    proportionately2: $("#proportionately2").is(":checked"),
+                                    leavePerPeriod2: $("#hasProbationSetup").is(":checked") ? parseInt($("#leavePerPeriod2").val(), 10) || 0 : null,
+                                    autoProbationBalance: $("#autoProbationBalance").is(":checked"),
+                                    probationDaysPerBalance: $("#autoProbationBalance").is(":checked") ? parseFloat($("#probationDaysPerBalance").val()) || 0 : null,
+                                    balanceToAssign: $("#autoProbationBalance").is(":checked") ? parseFloat($("#balanceToAssign").val()) || 0 : null,
+                                    probationDaysForEligibility: $("#hasProbationSetup").is(":checked") ? parseInt($("#probationDaysForEligibility").val(), 10) || 0 : null
+                                };
+
+                                // Validation
+                                let isValid = true;
+
+                                // Existing validations
+                                if (!model.leaveName) {
+                                    isValid = addErrorMessage('leaveName', 'Leave Name is required.');
+                                }
+                                if (!model.displayName) {
+                                    isValid = addErrorMessage('displayName', 'Display Name is required.');
+                                }
+                                if (model.countActiveDays && (!model.attendanceStatuses || model.attendanceStatuses === "")) {
+                                    isValid = addCheckboxGroupError('attendanceStatusesContainer', 'Please select at least one attendance status when Count Active Days is enabled.');
+                                }
+                                if (!selectedEmployeeTypes.length && !selectedEmpStatuses.length && !selectedGenders.length) {
+                                    isValid = addCheckboxGroupError('employeeTypesContainer', 'At least one option from Employee Types, Statuses, or Genders must be selected.');
+                                    isValid = addCheckboxGroupError('employeeStatusesContainer', 'At least one option from Employee Types, Statuses, or Genders must be selected.');
+                                    isValid = addCheckboxGroupError('gendersContainer', 'At least one option from Employee Types, Statuses, or Genders must be selected.');
+                                }
+                                if (!selectedLeaveOptions.length) {
+                                    isValid = addCheckboxGroupError('leaveOptionsContainer', 'At least one leave option (Full Day, Half Day, or Hourly) must be selected.');
+                                }
+                                if (model.hasProbationSetup && !model.leavePerPeriod2) {
+                                    isValid = addErrorMessage('leavePerPeriod2', 'Leave Per Period for Probation is required when Probation Setup is enabled.');
+                                }
+
+                                // Scroll to the first error if any
+                                if (!isValid) {
+                                    const firstError = $('.is-invalid, .is-invalid-checkbox-group').first();
+                                    if (firstError.length) {
+                                        firstError[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    }
+                                    return;
+                                }
+
+                                // AJAX request
+                                $.ajax({
+                                    url: "/Attendance/SaveLeave",
+                                    type: "POST",
+                                    contentType: "application/json; charset=utf-8",
+                                    data: JSON.stringify(model),
+                                    success: function(response) {
+                                        console.log("Server response:", response);
+
+                                        if (typeof response === 'string') {
+                                            try {
+                                                response = JSON.parse(response);
+                                            } catch (e) {
+                                                console.error("Failed to parse response:", response);
+                                                toastr.error("Invalid server response");
+                                                return;
+                                            }
+                                        }
+
+                                        if (response.error === true) {
+                                            toastr.error(response.message || "Operation failed");
+                                            if (response.conflicts) {
+                                                toastr.error("Conflicts: " + response.conflicts.join(", "));
+                                            }
+                                            return;
+                                        }
+
+                                        if (response.error === false) {
+                                            $("#leaveForm")[0].reset();
+                                            offcanvasInstance.hide();
+                                            Swal.fire({
+                                                icon: 'success',
+                                                title: 'Success!',
+                                                text: response.message || `Leave ${isUpdate ? 'updated' : 'saved'} successfully.`,
+                                                timer: 2000,
+                                                showConfirmButton: false
+                                            });
+                                            loadLeaveData();
+                                        } else {
+                                            toastr.error("Unexpected response format");
+                                        }
+                                    },
+                                    error: function(xhr, status, error) {
+                                        console.error("Save error:", xhr.responseText || error);
+                                        toastr.error(`Failed to save leave: ${xhr.responseText || error}`);
+                                    }
+                                });
+                            }
+
+
+                                            function editLeave() {
+                    $("#leaveTable").on("click", ".editLeaveBtn", function (event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        console.log("Edit button clicked");
+
+                        try {
+                            // Section 1: Initialize and Reset Form
+                            var row = leaveTable.getRow(this.closest('.tabulator-row'));
+                            var data = row.getData();
+                            console.log("Editing data:", JSON.stringify(data, null, 2));
+                            editingLeaveId = data.id;
+                            console.log("Editing leave ID:", editingLeaveId);
+
+                            // Clear previous validation errors
+                            $(".invalid-feedback").remove();
+                            $(".is-invalid").removeClass("is-invalid");
+
+                            // Reset form
+                            $("#leaveForm")[0].reset();
+                            $("#fiscalYearRows").empty();
+                            $(".employeeTypeCheckbox, .genderCheckbox, .empstCheckbox, .attstCheckbox").prop('checked', false);
+                            $("#generalType, #isLieuType, #isElTypeRadio, #isParentalTypeRadio").prop("checked", false);
+                            console.log("Form reset completed");
+
+                            // Section 2: Validate Critical Elements
+                            const criticalElements = [
+                                { selector: "input[name='leaveType'][value='ELType']", name: "ELType radio button" },
+                                { selector: "#attendanceStatusesContainer", name: "attendanceStatusesContainer" },
+                                { selector: "#elFixedAmount", name: "elFixedAmount input" },
+                                { selector: "#elSalaryFormula", name: "elSalaryFormula input" },
+                                { selector: "#elColumnFormula", name: "elColumnFormula input" },
+                                { selector: "#plFixedAmount", name: "plFixedAmount input" },
+                                { selector: "#plSalaryFormula", name: "plSalaryFormula input" },
+                                { selector: "#plColumnFormula", name: "plColumnFormula input" },
+                                { selector: "#daysPerBalance", name: "daysPerBalance input" },
+                                { selector: "#elBalance", name: "elBalance input" },
+                                { selector: "#elEligibilityYear", name: "elEligibilityYear select" },
+                                { selector: "#applicableYearForEl", name: "applicableYearForEl select" },
+                                { selector: "#fiscalYearRows", name: "fiscalYearRows container" },
+                                { selector: "#isELAfterConfirmation", name: "isELAfterConfirmation checkbox" },
+                                { selector: "#elDaysForEligibility", name: "elDaysForEligibility input" },
+                                { selector: "#hasProbationSetup", name: "hasProbationSetup checkbox" },
+                                { selector: "#proportionately2", name: "proportionately2 checkbox" },
+                                { selector: "#leavePerPeriod2", name: "leavePerPeriod2 input" },
+                                { selector: "#autoProbationBalance", name: "autoProbationBalance checkbox" },
+                                { selector: "#probationDaysPerBalance", name: "probationDaysPerBalance input" },
+                                { selector: "#balanceToAssign", name: "balanceToAssign input" },
+                                { selector: "#probationDaysForEligibility", name: "probationDaysForEligibility input" }
+                            ];
+                            criticalElements.forEach(({ selector, name }) => {
+                                if (!$(selector).length) console.error(`${name} not found`);
+                            });
+
+                            // Section 3: Set Leave Type
+                            const leaveType = data.isLieuType ? "LieuType" :
+                                              data.isElType ? "ELType" :
+                                              data.isParentalType ? "PLType" : "General";
+                            console.log("Setting leave type:", leaveType);
+                            const leaveTypeRadio = $(`input[name='leaveType'][value='${leaveType}']`);
+                            if (leaveTypeRadio.length) {
+                                leaveTypeRadio.prop("checked", true).trigger('change');
+                                $("#isElType").val(leaveType === "ELType" ? "true" : "false");
+                                $("#isParentalType").val(leaveType === "PLType" ? "true" : "false");
+                                console.log("Leave type set to:", leaveType);
+                            } else {
+                                console.error(`Radio button for leaveType '${leaveType}' not found`);
+                            }
+
+                            // Section 4: Set Form Fields
+                            setTimeout(() => {
+                                // Basic Fields
+                                $("#leaveName").val(data.leaveName || "").trigger('change');
+                                console.log("leaveName set to:", data.leaveName);
+                                $("#displayName").val(data.displayName || "").trigger('change');
+                                console.log("displayName set to:", data.displayName);
+                                $("#definition").val(data.definition || "").trigger('change');
+                                console.log("definition set to:", data.definition);
+                                $("#leavePerPeriod").val(data.leavePerPeriod || 0).trigger('change');
+                                console.log("leavePerPeriod set to:", data.leavePerPeriod);
+                                $("#maximumDays").val(data.maximumDay || 0).trigger('change');
+                                console.log("maximumDay set to:", data.maximumDay);
+                                $("#percentageLeave").val(data.percentageLeaveCarriedForward || 0).trigger('change');
+                                console.log("percentageLeave set to:", data.percentageLeaveCarriedForward);
+                                $("#color").val(data.color || "#000000").trigger('change');
+                                console.log("color set to:", data.color);
+                                $("#isFullday").prop("checked", data.isFullday || false).trigger('change');
+                                console.log("isFullday set to:", data.isFullday);
+                                $("#isHalfday").prop("checked", data.isHalfday || false).trigger('change');
+                                console.log("isHalfday set to:", data.isHalfday);
+                                $("#isHourly").prop("checked", data.isHourly || false).trigger('change');
+                                console.log("isHourly set to:", data.isHourly);
+                                $("#isActive").prop("checked", data.isActive || false).trigger('change');
+                                                console.log("isActive set to:", data.isActive);
+                                $("#eligibleAfterConfirmation").prop("checked", data.eligibleAfterConfirmation || false).trigger('change');
+                                console.log("eligibleAfterConfirmation set to:", data.eligibleAfterConfirmation);
+                                $("#employeePreApply").val(data.employeePreApply ? "true" : "false").trigger('change');
+                                console.log("employeePreApply set to:", data.employeePreApply);
+                                $("#futureAdjustable").val(data.futureAdjustable ? "true" : "false").trigger('change');
+                                console.log("futureAdjustable set to:", data.futureAdjustable);
+                                $("#adminAssignToEmployee").val(data.adminAssignToEmployee ? "true" : "false").trigger('change');
+                                console.log("adminAssignToEmployee set to:", data.adminAssignToEmployee);
+                                $("#paidTimeOff").val(data.paidTimeOff ? "true" : "false").trigger('change');
+                                console.log("paidTimeOff set to:", data.paidTimeOff);
+                                $("#hasSeparatePayment").val(data.hasSeparatePayment ? "true" : "false").trigger('change');
+                                console.log("hasSeparatePayment set to:", data.hasSeparatePayment);
+                                $("#flexSwitchCheckDefault").prop("checked", data.proportionately || false).trigger('change');
+                                console.log("proportionately set to:", data.proportionately);
+                                $("#calculateFromJoiningYear").prop("checked", data.calculateFromJoiningYear || false).trigger('change');
+                                console.log("calculateFromJoiningYear set to:", data.calculateFromJoiningYear);
+
+                                // Checkbox Fields
+                                if (data.employeeType) {
+                                    data.employeeType.split(',').forEach(type => {
+                                        const trimmedType = type.trim();
+                                        const checkbox = $(`.employeeTypeCheckbox[value="${trimmedType}"]`);
+                                        if (checkbox.length) {
+                                            checkbox.prop("checked", true);
+                                            console.log("employeeType set:", trimmedType);
+                                        } else {
+                                            console.warn(`employeeType checkbox '${trimmedType}' not found`);
+                                        }
+                                    });
+                                }
+                                if (data.employeeStatus) {
+                                    data.employeeStatus.split(',').forEach(status => {
+                                        const trimmedStatus = status.trim();
+                                        const checkbox = $(`.empstCheckbox[value="${trimmedStatus}"]`);
+                                        if (checkbox.length) {
+                                            checkbox.prop("checked", true);
+                                            console.log("employeeStatus set:", trimmedStatus);
+                                        } else {
+                                            console.warn(`employeeStatus checkbox '${trimmedStatus}' not found`);
+                                        }
+                                    });
+                                }
+                                if (data.gender) {
+                                    data.gender.split(',').forEach(g => {
+                                        const trimmedGender = g.trim();
+                                        const checkbox = $(`.genderCheckbox[value="${trimmedGender}"]`);
+                                        if (checkbox.length) {
+                                            checkbox.prop("checked", true);
+                                            console.log("gender set:", trimmedGender);
+                                        } else {
+                                            console.warn(`gender checkbox '${trimmedGender}' not found`);
+                                        }
+                                    });
+                                }
+                                if (data.attendanceStatuses && data.countActiveDays) {
+                                    console.log("Setting attendance statuses:", data.attendanceStatuses);
+                                    $("#countActiveDays").prop("checked", true).trigger('change');
+                                    $("#attendanceStatusesContainer").show();
+                                    $(".attstCheckbox").prop("required", true);
+                                    const statuses = data.attendanceStatuses.split(',').map(s => s.trim());
+                                    statuses.forEach(status => {
+                                        const checkbox = $(`.attstCheckbox[value="${status}"], .attstCheckbox[data-original-value="${status}"]`);
+                                        if (checkbox.length) {
+                                            checkbox.prop("checked", true);
+                                            console.log("attendanceStatus set:", status);
+                                        } else {
+                                            console.warn(`attendanceStatus checkbox '${status}' not found`);
+                                        }
+                                    });
+                                } else {
+                                    $("#countActiveDays").prop("checked", false).trigger('change');
+                                    $("#attendanceStatusesContainer").hide();
+                                    $(".attstCheckbox").prop("required", false);
+                                    console.log("No attendance statuses or countActiveDays is false");
+                                }
+
+                                // Probation Fields
+                                $("#hasProbationSetup").prop("checked", data.hasProbationSetup || false).trigger('change');
+                                console.log("hasProbationSetup set to:", data.hasProbationSetup);
+                                $("#proportionately2").prop("checked", data.proportionately2 || false).trigger('change');
+                                console.log("proportionately2 set to:", data.proportionately2);
+                                $("#leavePerPeriod2").val(data.leavePerPeriod2 || "").trigger('change');
+                                console.log("leavePerPeriod2 set to:", data.leavePerPeriod2);
+                                $("#autoProbationBalance").prop("checked", data.autoProbationBalance || false).trigger('change');
+                                console.log("autoProbationBalance set to:", data.autoProbationBalance);
+                                $("#probationDaysPerBalance").val(data.probationDaysPerBalance || "").trigger('change');
+                                console.log("probationDaysPerBalance set to:", data.probationDaysPerBalance);
+                                $("#balanceToAssign").val(data.balanceToAssign || "").trigger('change');
+                                console.log("balanceToAssign set to:", data.balanceToAssign);
+                                $("#probationDaysForEligibility").val(data.probationDaysForEligibility || "").trigger('change');
+                                console.log("probationDaysForEligibility set to:", data.probationDaysForEligibility);
+                            }, 100);
+
+                            // Section 5: Set Type-Specific Fields
+                            setTimeout(() => {
+                                // ELType Fields
+                                if (data.isElType) {
+                                    console.log("Setting ELType-specific fields...");
+                                    const autoAssignBalance = data.autoAssignBalance || data.autoAssignBalace || false;
+                                    $("#autoAssignBalance").prop("checked", autoAssignBalance).trigger('change');
+                                    console.log("autoAssignBalance set to:", autoAssignBalance);
+                                    $("#countActiveDays").prop("checked", data.countActiveDays || false).trigger('change');
+                                    console.log("countActiveDays set to:", data.countActiveDays);
+                                    $("#isElAmountFixedPerDay").prop("checked", data.isFixedElPayment || false).trigger('change');
+                                    console.log("isElAmountFixedPerDay set to:", data.isFixedElPayment);
+                                    $("#isELAfterConfirmation").prop("checked", data.isAfterConfirmation === true).trigger('change');
+                                    console.log("isELAfterConfirmation set to:", data.isAfterConfirmation);
+                                    $("#daysPerBalance").val(data.activeDays || "").trigger('input').trigger('change');
+                                    console.log("daysPerBalance set to:", data.activeDays);
+                                    $("#elBalance").val(data.elBalance || "").trigger('input').trigger('change');
+                                    console.log("elBalance set to:", data.elBalance);
+                                    $("#elFixedAmount").val(data.elFixedAmount || "").trigger('input').trigger('change');
+                                    console.log("elFixedAmount set to:", data.elFixedAmount);
+                                    $("#elSalaryFormula").val(data.elSalaryFormula || "").trigger('input').trigger('change');
+                                    console.log("elSalaryFormula set to:", data.elSalaryFormula);
+                                    $("#elColumnFormula").val(data.elSalaryColumnFormula || "").trigger('input').trigger('change');
+                                    console.log("elColumnFormula set to:", data.elSalaryColumnFormula);
+                                    $("#elEligibilityYear").val(data.eligibilityTimeFrame || "").trigger('change');
+                                    if ($("#elEligibilityYear").hasClass('selectpicker')) {
+                                        $("#elEligibilityYear").selectpicker('refresh');
+                                    }
+                                    console.log("elEligibilityYear set to:", data.eligibilityTimeFrame);
+                                    $("#applicableYearForEl").val(data.applicableYearForEl || "").trigger('change');
+                                    if ($("#applicableYearForEl").hasClass('selectpicker')) {
+                                        $("#applicableYearForEl").selectpicker('refresh');
+                                    }
+                                    console.log("applicableYearForEl set to:", data.applicableYearForEl);
+                                    $("#calculateFromFiscalYear").prop("checked", data.hasFixedFiscalYearCalculation || false).trigger('change');
+                                    console.log("calculateFromFiscalYear set to:", data.hasFixedFiscalYearCalculation);
+                                    if (!data.isAfterConfirmation) {
+                                        $("#elDaysForEligibility").val(data.daysForEligibility || "").trigger('input').trigger('change');
+                                        console.log("elDaysForEligibility set to:", data.daysForEligibility);
+                                    } else {
+                                        $("#elDaysForEligibility").val("").trigger('input').trigger('change');
+                                        console.log("elDaysForEligibility cleared");
+                                    }
+                                }
+
+                                // PLType Fields
+                                if (data.isParentalType) {
+                                    console.log("Setting PLType-specific fields...");
+                                    $("#isFestiveBonusAllowed").prop("checked", data.isFestiveBonusAllowed || false).trigger('change');
+                                    console.log("isFestiveBonusAllowed set to:", data.isFestiveBonusAllowed);
+                                    $("#isPlAmountFixedPerDay").prop("checked", data.isFixedPLPayment || false).trigger('change');
+                                    console.log("isPlAmountFixedPerDay set to:", data.isFixedPLPayment);
+                                    $("#plFixedAmount").val(data.plFixedAmount || "").trigger('input').trigger('change');
+                                    console.log("plFixedAmount set to:", data.plFixedAmount);
+                                    $("#plSalaryFormula").val(data.plSalaryFormula || "").trigger('input').trigger('change');
+                                    console.log("plSalaryFormula set to:", data.plSalaryFormula);
+                                    $("#plColumnFormula").val(data.plSalaryColumnFormula || "").trigger('input').trigger('change');
+                                    console.log("plColumnFormula set to:", data.plSalaryColumnFormula);
+                                }
+
+                                // LieuType Fields
+                                if (data.isLieuType) {
+                                    $("#withinDays").val(data.withinDays || 0).trigger('change');
+                                    console.log("withinDays set to:", data.withinDays);
+                                }
+                            }, 100);
+
+                            // Section 6: Populate Fiscal Year Rows
+                            function addFiscalYearRow(fromMonth = "", toMonth = "", balance = "", isRequired = false) {
+                                const row = $(`
+                                    <div class="fiscal-year-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; margin-bottom: 10px; align-items: end;">
+                                        <div>
+                                            <label class="form-label small">From Month</label>
+                                            <select class="form-select fiscal-from-month" name="FiscalFromMonths[]" ${isRequired ? 'required' : ''}>
+                                                <option value="" disabled ${!fromMonth ? 'selected' : ''}>From Month</option>
+                                                ${generateMonthOptions(fromMonth)}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="form-label small">To Month</label>
+                                            <select class="form-select fiscal-to-month" name="FiscalToMonths[]" ${isRequired ? 'required' : ''}>
+                                                <option value="" disabled ${!toMonth ? 'selected' : ''}>To Month</option>
+                                                ${generateMonthOptions(toMonth)}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="form-label small">Balance</label>
+                                            <input type="number" class="form-control fiscal-balance" name="FiscalBalances[]" min="1" placeholder="Balance" ${isRequired ? 'required' : ''} value="${balance}">
+                                        </div>
+                                        <div>
+                                            <button type="button" class="btn btn-danger btn-remove" style="height: 38px;">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                `);
+                                $("#fiscalYearRows").append(row);
+                                setTimeout(() => {
+                                    const fromMonthSelect = row.find(".fiscal-from-month");
+                                    const toMonthSelect = row.find(".fiscal-to-month");
+                                    if (fromMonth) fromMonthSelect.val(String(fromMonth)).trigger('change');
+                                    if (toMonth) toMonthSelect.val(String(toMonth)).trigger('change');
+                                    if (fromMonthSelect.hasClass('selectpicker') || toMonthSelect.hasClass('selectpicker')) {
+                                        fromMonthSelect.selectpicker('refresh');
+                                        toMonthSelect.selectpicker('refresh');
+                                        console.log("Bootstrap Select refreshed for fiscal year row");
+                                    }
+                                }, 50);
+                            }
+
+                            setTimeout(() => {
+                                if (data.isElType && data.hasFixedFiscalYearCalculation) {
+                                    console.log("Populating fiscal year rows for ELType...");
+                                    $("#fiscalYearBalanceContainer").show();
+                                    $("#fiscalYearRows").empty();
+                                    let hasRows = false;
+                                    for (let i = 1; i <= 6; i++) {
+                                        const fromMonth = data[`fromMonth${i}`];
+                                        const toMonth = data[`toMonth${i}`];
+                                        const balance = data[`balance${i}`];
+                                        if (fromMonth && toMonth && balance) {
+                                            hasRows = true;
+                                            addFiscalYearRow(fromMonth, toMonth, balance, true);
+                                            console.log(`Fiscal year row ${i} added:`, { fromMonth, toMonth, balance });
+                                        }
+                                    }
+                                    if (!hasRows) {
+                                        console.log("No valid fiscal year data, adding default row");
+                                        addFiscalYearRow("", "", "", true);
+                                    }
+                                } else {
+                                    console.log("Adding default fiscal year row for non-ELType or no fiscal year calculation");
+                                    $("#fiscalYearBalanceContainer").hide();
+                                    $("#fiscalYearRows").empty();
+                                    addFiscalYearRow();
+                                }
+                                $("#fiscalYearRows").off("click", ".btn-remove").on("click", ".btn-remove", function() {
+                                    $(this).closest(".fiscal-year-row").remove();
+                                    console.log("Fiscal year row removed");
+                                });
+                            }, 100);
+
+                            // Section 7: Force Visibility
+                            setTimeout(() => {
+                                if (data.isElType) {
+                                    console.log("Forcing ELType field visibility...");
+                                    $(".el-fields").show();
+                                    $("#elEligibilityYearContainer").show();
+                                    $("#elEligibilityYear").prop("required", true);
+                                    if (data.autoAssignBalance || data.countActiveDays) {
+                                        $("#autoAssignBalance").closest('.form-check').show();
+                                        $("#countActiveDays").closest('.form-check').show();
+                                        $("#daysPerBalanceContainer").show();
+                                        $("#daysPerBalance").prop("required", true);
+                                        $("#elBalanceContainer").show();
+                                        $("#elBalance").prop("required", true);
+                                    } else {
+                                        $("#countActiveDays").closest('.form-check').hide();
+                                        $("#daysPerBalanceContainer").hide();
+                                        $("#daysPerBalance").prop("required", false);
+                                        $("#elBalanceContainer").hide();
+                                        $("#elBalance").prop("required", false);
+                                    }
+                                    if (data.countActiveDays) {
+                                        $("#attendanceStatusesContainer").show();
+                                        $(".attstCheckbox").prop("required", true);
+                                    } else {
+                                        $("#attendanceStatusesContainer").hide();
+                                        $(".attstCheckbox").prop("required", false);
+                                    }
+                                    if (data.calculateFromJoiningYear || data.proportionately) {
+                                        $("#applicableYearContainer").hide();
+                                        $("#applicableYearForEl").prop("required", false);
+                                    } else {
+                                        $("#applicableYearContainer").show();
+                                        $("#applicableYearForEl").prop("required", true);
+                                    }
+                                    if (data.hasFixedFiscalYearCalculation) {
+                                        $("#calculateFromFiscalYear").closest('.col-md-6').show();
+                                        $("#fiscalYearBalanceContainer").show();
+                                        $(".fiscal-from-month, .fiscal-to-month, .fiscal-balance").prop("required", true);
+                                    } else {
+                                        $("#calculateFromFiscalYear").closest('.col-md-6').show();
+                                        $("#fiscalYearBalanceContainer").hide();
+                                        $(".fiscal-from-month, .fiscal-to-month, .fiscal-balance").prop("required", false);
+                                    }
+                                    if (!data.isAfterConfirmation) {
+                                        $("#elDaysForEligibilityContainer").show();
+                                        $("#elDaysForEligibility").val(data.daysForEligibility || "").trigger('input').trigger('change');
+                                        console.log("elDaysForEligibility set to:", data.daysForEligibility);
+                                    } else {
+                                        $("#elDaysForEligibilityContainer").hide();
+                                        $("#elDaysForEligibility").val("").trigger('input').trigger('change');
+                                    }
+                                    if (data.hasSeparatePayment) {
+                                        $("#hasSeparatePayment").closest('.col-md-6').show();
+                                        $("#isElAmountFixedPerDay").closest('.form-check').show();
+                                        if (data.isFixedElPayment) {
+                                            $("#elFixedAmountContainer").show();
+                                            $("#elSalaryFormulaContainer").hide();
+                                            $("#elColumnFormulaContainer").hide();
+                                        } else {
+                                            $("#elFixedAmountContainer").hide();
+                                            $("#elSalaryFormulaContainer").show();
+                                            $("#elColumnFormulaContainer").show();
+                                        }
+                                    } else {
+                                        $("#hasSeparatePayment").closest('.col-md-6').hide();
+                                        $("#isElAmountFixedPerDay").closest('.form-check').hide();
+                                        $("#elFixedAmountContainer, #elSalaryFormulaContainer, #elColumnFormulaContainer").hide();
+                                    }
+                                } else if (data.isParentalType) {
+                                    console.log("Forcing PLType field visibility...");
+                                    $(".pl-fields").show();
+                                    if (data.hasSeparatePayment) {
+                                        $("#hasSeparatePayment").closest('.col-md-6').show();
+                                        $("#isPlAmountFixedPerDay").closest('.form-check').show();
+                                        if (data.isFixedPLPayment) {
+                                            $("#plFixedAmountContainer").show();
+                                            $("#plSalaryFormulaContainer").hide();
+                                            $("#plColumnFormulaContainer").hide();
+                                        } else {
+                                            $("#plFixedAmountContainer").hide();
+                                            $("#plSalaryFormulaContainer").show();
+                                            $("#plColumnFormulaContainer").show();
+                                        }
+                                    } else {
+                                        $("#hasSeparatePayment").closest('.col-md-6').hide();
+                                        $("#isPlAmountFixedPerDay").closest('.form-check').hide();
+                                        $("#plFixedAmountContainer, #plSalaryFormulaContainer, #plColumnFormulaContainer").hide();
+                                    }
+                                } else {
+                                    $(".el-fields, .pl-fields").hide();
+                                    $("#elEligibilityYearContainer").hide();
+                                    $("#attendanceStatusesContainer").hide();
+                                    $("#fiscalYearBalanceContainer").hide();
+                                    $("#plFixedAmountContainer, #plSalaryFormulaContainer, #plColumnFormulaContainer").hide();
+                                    $("#elDaysForEligibilityContainer").hide();
+                                }
+                            }, 100);
+
+                            // Section 8: Trigger Toggle Functions
+                            setTimeout(() => {
+                                console.log("Triggering toggle functions...");
+                                toggleLeaveTypeFields();
+                                togglePaymentRelatedFields();
+                                toggleElAmountFields();
+                                togglePlAmountFields();
+                                toggleDaysPerBalanceField();
+                                toggleEligibilityDaysField();
+                                toggleMaximumHoursField();
+                                toggleFiscalYearBalanceContainer();
+                                toggleApplicableYearField();
+                                toggleWithinDaysField();
+                                toggleAttendanceStatusesContainer();
+                                toggleELAfterConfirmationField();
+                                toggleProbationFields();
+                                toggleProbationBalanceFields();
+                            }, 200);
+
+                            // Section 9: Update UI and Final Checks
+                            setTimeout(() => {
+                                $("#createLeaveButton").addClass("d-none");
+                                $("#updateLeaveButton").removeClass("d-none");
+                                offcanvasInstance.show();
+                                console.log("Form fully populated for leave ID:", editingLeaveId);
+
+                                // Post-render re-checks
+                                if (data.isElType) {
+                                    $("#isELAfterConfirmation").prop("checked", data.isAfterConfirmation === true).trigger('change');
+                                    $("#elBalance").val(data.elBalance || "").trigger('input').trigger('change');
+                                    $("#daysPerBalance").val(data.activeDays || "").trigger('input').trigger('change');
+                                    $("#elFixedAmount").val(data.elFixedAmount || "").trigger('input').trigger('change');
+                                    $("#elSalaryFormula").val(data.elSalaryFormula || "").trigger('input').trigger('change');
+                                    $("#elColumnFormula").val(data.elSalaryColumnFormula || "").trigger('input').trigger('change');
+                                    $("#elEligibilityYear").val(data.eligibilityTimeFrame || "").trigger('change');
+                                    if ($("#elEligibilityYear").hasClass('selectpicker')) {
+                                        $("#elEligibilityYear").selectpicker('refresh');
+                                    }
+                                    $("#applicableYearForEl").val(data.applicableYearForEl || "").trigger('change');
+                                    if ($("#applicableYearForEl").hasClass('selectpicker')) {
+                                        $("#applicableYearForEl").selectpicker('refresh');
+                                    }
+                                    if (!data.isAfterConfirmation) {
+                                        $("#elDaysForEligibility").val(data.daysForEligibility || "").trigger('input').trigger('change');
+                                    }
+                                    if (data.hasFixedFiscalYearCalculation) {
+                                        $(".fiscal-year-row").each(function(index) {
+                                            const fromMonth = data[`fromMonth${index + 1}`];
+                                            const toMonth = data[`toMonth${index + 1}`];
+                                            const balance = data[`balance${index + 1}`];
+                                            if (fromMonth && toMonth && balance) {
+                                                const fromMonthSelect = $(this).find(".fiscal-from-month");
+                                                const toMonthSelect = $(this).find(".fiscal-to-month");
+                                                const balanceInput = $(this).find(".fiscal-balance");
+                                                fromMonthSelect.val(String(fromMonth)).trigger('change');
+                                                toMonthSelect.val(String(toMonth)).trigger('change');
+                                                balanceInput.val(balance).trigger('input').trigger('change');
+                                                if (fromMonthSelect.hasClass('selectpicker') || toMonthSelect.hasClass('selectpicker')) {
+                                                    fromMonthSelect.selectpicker('refresh');
+                                                    toMonthSelect.selectpicker('refresh');
+                                                }
+                                            }
+                                        });
+                                    }
+                                }
+                                if (data.isParentalType) {
+                                    $("#plFixedAmount").val(data.plFixedAmount || "").trigger('input').trigger('change');
+                                    $("#plSalaryFormula").val(data.plSalaryFormula || "").trigger('input').trigger('change');
+                                    $("#plColumnFormula").val(data.plSalaryColumnFormula || "").trigger('input').trigger('change');
+                                }
+                                       // In Section 4 and Section 9
+                                if (data.hasProbationSetup) {
+                                    $("#hasProbationSetup").prop("checked", data.hasProbationSetup || false).trigger('change');
+                                    console.log("hasProbationSetup set to:", data.hasProbationSetup);
+                                    $("#proportionately2").prop("checked", data.proportionately2 || false).trigger('change');
+                                    console.log("proportionately2 set to:", data.proportionately2);
+                                    $("#leavePerPeriod2").val(data.leavePerPeriod2 !== undefined && data.leavePerPeriod2 !== null ? data.leavePerPeriod2 : "").trigger('change');
+                                    console.log("leavePerPeriod2 set to:", data.leavePerPeriod2);
+                                    $("#autoProbationBalance").prop("checked", data.autoProbationBalance || false).trigger('change');
+                                    console.log("autoProbationBalance set to:", data.autoProbationBalance);
+                                    $("#probationDaysPerBalance").val(data.probationDaysPerBalance !== undefined && data.probationDaysPerBalance !== null ? data.probationDaysPerBalance : "").trigger('change');
+                                    console.log("probationDaysPerBalance set to:", data.probationDaysPerBalance);
+                                    $("#balanceToAssign").val(data.balanceToAssign !== undefined && data.balanceToAssign !== null ? data.balanceToAssign : "").trigger('change');
+                                    console.log("balanceToAssign set to:", data.balanceToAssign);
+                                    $("#probationDaysForEligibility").val(data.probationDaysForEligibility !== undefined && data.probationDaysForEligibility !== null ? data.probationDaysForEligibility : "").trigger('input').trigger('change');
+                                    console.log("probationDaysForEligibility set to:", data.probationDaysForEligibility);
+                                }
+                                debugFormState();
+                            }, 300);
+
+                            // Placeholder for generateMonthOptions (assumed to exist elsewhere)
+                            function generateMonthOptions(selectedMonth = "") {
+                                const months = [
+                                    { value: "1", text: "January" },
+                                    { value: "2", text: "February" },
+                                    { value: "3", text: "March" },
+                                    { value: "4", text: "April" },
+                                    { value: "5", text: "May" },
+                                    { value: "6", text: "June" },
+                                    { value: "7", text: "July" },
+                                    { value: "8", text: "August" },
+                                    { value: "9", text: "September" },
+                                    { value: "10", text: "October" },
+                                    { value: "11", text: "November" },
+                                    { value: "12", text: "December" }
+                                ];
+                                return months.map(month =>
+                                    `<option value="${month.value}" ${month.value === selectedMonth ? 'selected' : ''}>${month.text}</option>`
+                                ).join('');
+                            }
+
+                            // Debug Form State
+                            function debugFormState() {
+                                console.log("=== FORM DEBUG STATE ===");
+                                console.log("Editing ID:", editingLeaveId);
+                                console.log("Leave Type:", $("input[name='leaveType']:checked").val());
+                                console.log("Selected Employee Types:", $(".employeeTypeCheckbox:checked").map(function() { return $(this).val(); }).get());
+                                console.log("Selected Employee Statuses:", $(".empstCheckbox:checked").map(function() { return $(this).val(); }).get());
+                                console.log("Selected Genders:", $(".genderCheckbox:checked").map(function() { return $(this).val(); }).get());
+                                console.log("Selected Attendance Statuses:", $(".attstCheckbox:checked").map(function() {
+                                    return $(this).val() || $(this).data('original-value');
+                                }).get());
+                                console.log("Auto Assign Balance:", $("#autoAssignBalance").is(":checked"));
+                                console.log("Count Active Days:", $("#countActiveDays").is(":checked"));
+                                console.log("Days Per Balance:", $("#daysPerBalance").val(), "Visible:", $("#daysPerBalanceContainer").is(":visible"));
+                                console.log("EL Balance:", $("#elBalance").val(), "Visible:", $("#elBalanceContainer").is(":visible"));
+                                console.log("Calculate From Fiscal Year:", $("#calculateFromFiscalYear").is(":checked"));
+                                console.log("EL Fixed Amount:", $("#elFixedAmount").val(), "Visible:", $("#elFixedAmountContainer").is(":visible"));
+                                console.log("EL Salary Formula:", $("#elSalaryFormula").val(), "Visible:", $("#elSalaryFormulaContainer").is(":visible"));
+                                console.log("EL Column Formula:", $("#elColumnFormula").val(), "Visible:", $("#elColumnFormulaContainer").is(":visible"));
+                                console.log("Applicable Year for EL:", $("#applicableYearForEl").val(), "Visible:", $("#applicableYearContainer").is(":visible"));
+                                console.log("Eligibility Year:", $("#elEligibilityYear").val(), "Visible:", $("#elEligibilityYearContainer").is(":visible"));
+                                console.log("PL Fixed Amount:", $("#plFixedAmount").val(), "Visible:", $("#plFixedAmountContainer").is(":visible"));
+                                console.log("PL Salary Formula:", $("#plSalaryFormula").val(), "Visible:", $("#plSalaryFormulaContainer").is(":visible"));
+                                console.log("PL Column Formula:", $("#plColumnFormula").val(), "Visible:", $("#plColumnFormulaContainer").is(":visible"));
+                                console.log("isELAfterConfirmation:", $("#isELAfterConfirmation").is(":checked"), "Visible:", $("#isELAfterConfirmation").is(":visible"));
+                                console.log("elDaysForEligibility:", $("#elDaysForEligibility").val(), "Visible:", $("#elDaysForEligibilityContainer").is(":visible"));
+                                console.log("hasProbationSetup:", $("#hasProbationSetup").is(":checked"));
+                                console.log("proportionately2:", $("#proportionately2").is(":checked"));
+                                console.log("leavePerPeriod2:", $("#leavePerPeriod2").val());
+                                console.log("autoProbationBalance:", $("#autoProbationBalance").is(":checked"));
+                                console.log("probationDaysPerBalance:", $("#probationDaysPerBalance").val());
+                                console.log("balanceToAssign:", $("#balanceToAssign").val());
+                                console.log("probationDaysForEligibility:", $("#probationDaysForEligibility").val());
+                                console.log("Fiscal Year Rows:", $(".fiscal-year-row").length);
+                                console.log("Fiscal Year Rows Data:", $(".fiscal-year-row").map(function(index) {
+                                    const fromMonthSelect = $(this).find(".fiscal-from-month");
+                                    const toMonthSelect = $(this).find(".fiscal-to-month");
+                                    return {
+                                        row: index + 1,
+                                        fromMonth: fromMonthSelect.val(),
+                                        fromMonthText: fromMonthSelect.find("option:selected").text(),
+                                        toMonth: toMonthSelect.val(),
+                                        toMonthText: toMonthSelect.find("option:selected").text(),
+                                        balance: $(this).find(".fiscal-balance").val(),
+                                        fromMonthVisible: fromMonthSelect.is(":visible"),
+                                        toMonthVisible: toMonthSelect.is(":visible")
+                                    };
+                                }).get());
+                                console.log("Fiscal Year Container Visible:", $("#fiscalYearBalanceContainer").is(":visible"));
+                                console.log("=== END DEBUG ===");
+                            }
+                        } catch (error) {
+                            console.error("Error in editLeave:", error);
+                            toastr.error("Failed to populate form for editing: " + error.message);
+                        }
+                    });
+                }
+
+                // 3. FIXED: Improved addErrorMessage function
+                function addErrorMessage(elementId, message) {
+                    const element = $(`#${elementId}`);
+
+                    // Remove existing error messages for this element
+                    element.removeClass('is-invalid');
+                    element.siblings('.invalid-feedback').remove();
+
+                    // Add new error
+                    element.addClass('is-invalid');
+                    const errorDiv = $(`<div class="invalid-feedback d-block">${message}</div>`);
+                    element.after(errorDiv);
+
+                    return false;
+                }
+                        function generateMonthOptions(selectedMonth) {
+                    const months = [
+                        { value: "1", text: "January" },
+                        { value: "2", text: "February" },
+                        { value: "3", text: "March" },
+                        { value: "4", text: "April" },
+                        { value: "5", text: "May" },
+                        { value: "6", text: "June" },
+                        { value: "7", text: "July" },
+                        { value: "8", text: "August" },
+                        { value: "9", text: "September" },
+                        { value: "10", text: "October" },
+                        { value: "11", text: "November" },
+                        { value: "12", text: "December" }
+                    ];
+                    return months.map(month =>
+                        `<option value="${month.value}"${month.value === String(selectedMonth) ? " selected" : ""}>${month.text}</option>`
+                    ).join("");
+                }
+
+                function addErrorMessage(elementId, message) {
+                    const element = $(`#${elementId}`);
+                    element.removeClass('is-invalid');
+                    element.siblings('.invalid-feedback').remove();
+                    element.addClass('is-invalid');
+                    const errorDiv = $(`<div class="invalid-feedback d-block">${message}</div>`);
+                    element.after(errorDiv);
+                    return false;
+                }
+
+                // 5. FIXED: Enhanced toggleAttendanceStatusesContainer function
+                function toggleAttendanceStatusesContainer() {
+                    const show = $("#countActiveDays").is(":checked");
+                    console.log("Toggling attendance statuses container:", show);
+
+                    $("#attendanceStatusesContainer").toggle(show);
+
+                    // Set required attribute on attendance status checkboxes
+                    $(".attstCheckbox").prop("required", show);
+
+                    // If hiding, clear all selections
+                    if (!show) {
+                        $(".attstCheckbox").prop("checked", false);
+                    }
+                }
+
+                // 6. Additional helper function for debugging
+                function debugFormState() {
+                    console.log("=== FORM DEBUG STATE ===");
+                    console.log("Editing ID:", editingLeaveId);
+                    console.log("Leave Type:", $("input[name='leaveType']:checked").val());
+                    console.log("Selected Employee Types:", $(".employeeTypeCheckbox:checked").map(function() { return $(this).val(); }).get());
+                    console.log("Selected Attendance Statuses:", $(".attstCheckbox:checked").map(function() { return $(this).val(); }).get());
+                    console.log("Auto Assign Balance:", $("#autoAssignBalance").is(":checked"));
+                    console.log("Count Active Days:", $("#countActiveDays").is(":checked"));
+                    console.log("Calculate From Fiscal Year:", $("#calculateFromFiscalYear").is(":checked"));
+                    console.log("=== END DEBUG ===");
+                }
+
+
+
+            function deleteLeave() {
+                $("#leaveTable").on("click", ".deleteLeaveBtn", function () {
+                    console.log("Deleting leave");
+                    var row = leaveTable.getRow(this.closest('.tabulator-row'));
+                    var data = row.getData();
+                    var leaveId = data.id;
+
+                    Swal.fire({
+                        title: 'Are you sure?',
+                        text: "You won't be able to revert this!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Yes, delete it!',
+                        cancelButtonText: 'Cancel'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.ajax({
+                                url: `/Attendance/Deleteleave?leaveId=${leaveId}`,
+                                type: "GET",
+                                success: function (response) {
+                                    if (response.success === "1") {
+                                        Swal.fire({
+                                            icon: 'success',
+                                            title: 'Deleted!',
+                                            text: response.msg,
+                                        });
+                                        toastr.success(response.msg);
+                                        loadLeaveData();
+                                    } else {
+                                        Swal.fire({
+                                            icon: 'error',
+                                            title: 'Error!',
+                                            text: "Failed to delete leave. Please try again.",
+                                        });
+                                        toastr.error("Failed to delete leave. Please try again.");
+                                    }
+                                },
+                                error: function (xhr, status, error) {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'Error!',
+                                        text: "An error occurred while deleting the leave.",
+                                    });
+                                    toastr.error("An error occurred while deleting the leave.");
+                                }
+                            });
+                        }
+                    });
+                });
+            }
+
+            function initializeTable() {
+                console.log("Initializing table");
+                var leaveTable = new Tabulator("#leaveTable", {
+                    layout: "fitColumns",
+                    pagination: "local",
+                    columns: [
+                        { title: "Leave Name", field: "leaveName", hozAlign: "center" },
+                        {
+                            title: "Display Name",
+                            field: "displayName",
+                            hozAlign: "center",
+                            formatter: function (cell) {
+                                const data = cell.getRow().getData();
+                                const wrapper = document.createElement("div");
+                                wrapper.textContent = data.displayName?.trim() || 'N/A';
+                                wrapper.style.textAlign = "center";
+                                wrapper.style.fontWeight = "bold";
+                                if (data.color) {
+                                    wrapper.style.color = data.color;
+                                }
+                                return wrapper;
+                            }
+                        },
+                        { title: "Definition", field: "definition", hozAlign: "center" },
+                        {
+                            title: "Leave Type",
+                            field: "leaveType",
+                            hozAlign: "center",
+                            formatter: function (cell) {
+                                const data = cell.getRow().getData();
+                                return data.isLieuType ? "LieuType" : data.isElType ? "ELType" : data.isParentalType ? "PLType" : "General";
+                            }
+                        },
+                        { title: "Leave Days", field: "leavePerPeriod", maxWidth: "140", hozAlign: "center" },
+                        {
+                            title: "Color",
+                            field: "color",
+                            hozAlign: "center",
+                            maxWidth: "120",
+                            formatter: function (cell) {
+                                const color = cell.getValue();
+                                return `<div style="display: flex; align-items: center; justify-content: center; height: 100%;">
+                                            <div style="width: 20px; height: 20px; background-color: ${color}; border-radius: 50%; border: 1px solid #ccc;"></div>
+                                        </div>`;
+                            },
+                            cellStyled: function (cell) {
+                                cell.getElement().style.padding = "0";
+                            }
+                        },
+                        { title: "Leave Options", field: "leaveOptions", hozAlign: "center" },
+                        {
+                            title: "Is Active",
+                            field: "isActive",
+                            headerHozAlign: "center",
+                            widthGrow: 1,
+                            vertAlign: "middle",
+                            hozAlign: "center",
+                            visible: true,
+                            formatter: function(cell) {
+                                        return cell.getValue() ?
+                                      `<span class="status-badge bg-success"><i class="hgi hgi-stroke hgi-tick-01" ></i></span>`
+                                            : `<span class="status-badge bg-danger"><i class="hgi hgi-stroke hgi-cancel-01" ></i></span>`;
+                            }
+                        },
+                        {
+                            title: "Actions",
+                            hozAlign: "center",
+                            formatter: function () {
+                                return `<div style="display: inline-flex; align-items: center;">
+                                            <button class="editLeaveBtn action-icon pe-1">
+                                                <i class="hgi hgi-stroke hgi-edit-04"></i>
+                                            </button>
+                                            <button class="deleteLeaveBtn action-icon">
+                                               <i class="hgi hgi-stroke hgi-delete-02"></i>
+                                            </button>
+                                        </div>`;
+                            }
+                        }
+                    ]
+                });
+                return leaveTable;
+            }
+
+            $("#createLeaveButton").on("click", function () {
+                saveLeave(false);
+            });
+
+            $("#updateLeaveButton").on("click", function () {
+                saveLeave(true);
+            });
+
+            $("#cancelButton, #closeButton").on("click", clearFormAndCloseOffcanvas);
+
+            var leaveTable = initializeTable();
+            editLeave();
+            deleteLeave();
+
+            async function fetchSalaryComponents() {
+                console.log("Fetching salary components");
+                try {
+                    const response = await $.ajax({
+                        url: '/Increment/GetSalaryComponents',
+                        type: 'GET',
+                        dataType: 'json'
+                    });
+
+                    if (response.success && Array.isArray(response.data)) {
+                        salaryComponentsData = response.data.filter(c => c && c.salaryComponentName && c.columnName);
+                        autocompleteSuggestions = salaryComponentsData.map(c => c.salaryComponentName);
+                        columnMapping = {};
+                        salaryComponentsData.forEach((c, index) => {
+                            columnMapping[c.salaryComponentName] = `earn${index + 1}`;
+                        });
+                        console.log("Salary components:", salaryComponentsData);
+                        console.log("Column mapping:", columnMapping);
+                    } else {
+                        console.warn("Invalid salary components response:", response);
+                        toastr.error(response.message || 'Error fetching salary components', 'Error');
+                        salaryComponentsData = [];
+                        autocompleteSuggestions = [];
+                        columnMapping = {};
+                    }
+                } catch (error) {
+                    console.error("Error fetching salary components:", error);
+                    toastr.error('Error fetching salary components: ' + error.message, 'Error');
+                    salaryComponentsData = [];
+                    autocompleteSuggestions = [];
+                    columnMapping = {};
+                }
+            }
+
+                      function setupFormulaAutocomplete() {
+                            console.log("Setting up formula autocomplete");
+                            const formulaInputs = ['#elSalaryFormula', '#plSalaryFormula'];
+
+                            formulaInputs.forEach(selector => {
+                                const $input = $(selector);
+                                if (!$input.length) {
+                                    console.warn(`Input ${selector} not found`);
+                                    return;
+                                }
+
+                                $input.off('input focus keydown');
+
+                                $input.on('input', function() {
+                                    activeInputField = $(this);
+                                    selectedSuggestionIndex = -1;
+                                    showMatchingSuggestions($(this).val());
+                                    updateColumnFormula();
+                                });
+
+                                $input.on('focus', function() {
+                                    activeInputField = $(this);
+                                    showMatchingSuggestions($(this).val());
+                                });
+
+                                $input.on('keydown', function(e) {
+                                    const suggestionsContainer = $(this).closest('.suggestions-container').find('#componentSuggestions');
+                                    const suggestions = suggestionsContainer.find('.list-group-item');
+                                    if (suggestions.length === 0) return;
+
+                                    if (e.key === 'ArrowDown') {
+                                        e.preventDefault();
+                                        if (selectedSuggestionIndex < suggestions.length - 1) {
+                                            selectedSuggestionIndex++;
+                                            updateSuggestionHighlight(suggestions);
+                                        }
+                                    } else if (e.key === 'ArrowUp') {
+                                        e.preventDefault();
+                                        if (selectedSuggestionIndex > 0) {
+                                            selectedSuggestionIndex--;
+                                            updateSuggestionHighlight(suggestions);
+                                        }
+                                    } else if (e.key === 'Enter' && selectedSuggestionIndex >= 0) {
+                                        e.preventDefault();
+                                        const selectedText = suggestions.eq(selectedSuggestionIndex).text();
+                                        insertComponentAtCursor(selectedText);
+                                        toggleSuggestionsList(false);
+                                        selectedSuggestionIndex = -1;
+                                        updateColumnFormula();
+                                    } else if (e.key === 'Escape') {
+                                        e.preventDefault();
+                                        toggleSuggestionsList(false);
+                                        selectedSuggestionIndex = -1;
+                                    }
+                                });
+                            });
+                        }
+
+            function extractLastTerm(term) {
+                if (!term) return '';
+                const tokens = term.trim().split(/[\s+\-*/()]+/).filter(t => t);
+                return tokens[tokens.length - 1] || '';
+            }
+
+            function showMatchingSuggestions(text) {
+                console.log("Showing suggestions for:", text);
+                const lastTerm = extractLastTerm(text);
+                const suggestionsContainer = activeInputField.closest('.suggestions-container').find('#componentSuggestions');
+                if (!suggestionsContainer.length) {
+                    console.warn("Suggestions container not found");
+                    return;
+                }
+
+                if (lastTerm && lastTerm.length > 0) {
+                    const matches = autocompleteSuggestions.filter(item =>
+                        item.toLowerCase().includes(lastTerm.toLowerCase())
+                    );
+                    if (matches.length > 0) {
+                        renderSuggestionsList(matches);
+                        positionSuggestionsList();
+                        toggleSuggestionsList(true);
+                    } else {
+                        toggleSuggestionsList(false);
+                    }
+                } else {
+                    renderSuggestionsList(autocompleteSuggestions);
+                    positionSuggestionsList();
+                    toggleSuggestionsList(true);
+                }
+            }
+
+            function positionSuggestionsList() {
+                if (!activeInputField) return;
+                const suggestionsContainer = activeInputField.closest('.suggestions-container');
+                const suggestionsList = suggestionsContainer.find('#componentSuggestions');
+
+                suggestionsList.css({
+                    position: 'absolute',
+                    left: '0',
+                    top: '100%',
+                    width: '100%',
+                    zIndex: 1000
+                });
+            }
+
+            function renderSuggestionsList(matches) {
+                console.log("Rendering suggestions:", matches);
+                const suggestionsContainer = activeInputField.closest('.suggestions-container');
+                const suggestionsList = suggestionsContainer.find('#componentSuggestions');
+                suggestionsList.empty();
+
+                matches.forEach(match => {
+                    const item = $('<div>')
+                        .addClass('list-group-item list-group-item-action')
+                        .text(match)
+                        .css({ cursor: 'pointer' })
+                        .on('click', function () {
+                            insertComponentAtCursor(match);
+                            toggleSuggestionsList(false);
+                            selectedSuggestionIndex = -1;
+                            updateColumnFormula();
+                        });
+                    suggestionsList.append(item);
+                });
+            }
+
+            function updateSuggestionHighlight(suggestions) {
+                suggestions.removeClass('active');
+                if (selectedSuggestionIndex >= 0 && selectedSuggestionIndex < suggestions.length) {
+                    suggestions.eq(selectedSuggestionIndex).addClass('active');
+                }
+            }
+
+
+
+                function insertComponentAtCursor(text) {
+                    if (!activeInputField) return;
+                    console.log("Inserting component:", text);
+                    const input = activeInputField[0];
+                    const startPos = input.selectionStart;
+                    const endPos = input.selectionEnd;
+                    const currentValue = input.value;
+
+                    // Get the current word at cursor position
+                    const beforeCursor = currentValue.substring(0, startPos);
+                    const afterCursor = currentValue.substring(endPos);
+                    const lastSpace = beforeCursor.lastIndexOf(' ');
+                    const currentWordStart = lastSpace === -1 ? 0 : lastSpace + 1;
+                    const currentWord = beforeCursor.substring(currentWordStart);
+
+                    // Replace the current word with the selected suggestion
+                    const newValue = beforeCursor.substring(0, currentWordStart) + text + ' ' + afterCursor;
+
+                    activeInputField.val(newValue);
+
+                    // Set cursor position after the inserted text
+                    const newCursorPos = currentWordStart + text.length + 1;
+                    input.setSelectionRange(newCursorPos, newCursorPos);
+                    updateColumnFormula();
+                }
+
+                          function updateColumnFormula() {
+                                if (!activeInputField) return;
+                                const formula = activeInputField.val();
+                                const isElFormula = activeInputField.attr('id') === 'elSalaryFormula';
+                                const targetField = isElFormula ? '#elColumnFormula' : '#plColumnFormula';
+
+                                if (!formula) {
+                                    $(targetField).val('');
+                                    return;
+                                }
+
+                                let columnFormula = formula;
+                                for (const componentName in columnMapping) {
+                                    if (Object.prototype.hasOwnProperty.call(columnMapping, componentName)) {
+                                        const columnName = columnMapping[componentName];
+                                        const escapedComponentName = componentName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                                        const regex = new RegExp('\\b' + escapedComponentName + '\\b', 'g');
+                                        columnFormula = columnFormula.replace(regex, columnName);
+                                    }
+                                }
+
+                                $(targetField).val(columnFormula);
+                            }
+
+            function toggleSuggestionsList(show) {
+                if (activeInputField) {
+                    const suggestionsContainer = activeInputField.closest('.suggestions-container').find('#componentSuggestions');
+                    suggestionsContainer.toggle(show);
+                }
+            }
+        });
+    </script>
+}

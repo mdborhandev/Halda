@@ -1,0 +1,331 @@
+﻿@{
+    ViewData["Title"] = "Create Career Path";
+}
+
+<!-- Framework CSS depends on these icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/boxicons/2.1.0/css/boxicons.min.css" />
+
+<style>
+    /* Framework specific sizing */
+    .path-col-60 {
+        width: 60%;
+    }
+
+    .path-col-40 {
+        width: 40%;
+    }
+
+    /* Match framework focus for contenteditable */
+    [contenteditable="true"]:focus {
+        outline: none;
+        border-bottom: 1px solid #696cff;
+        background-color: rgba(105, 108, 255, 0.05);
+    }
+
+    /* Ensure the search list in modal looks like the framework */
+    .list-group-item-action:hover {
+        background-color: rgba(105, 108, 255, 0.08);
+        color: #696cff;
+    }
+</style>
+
+<div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3">
+            <a href="@Url.Action("", "Careerpath")" class="btn btn-icon btn-label-secondary rounded-pill" title="Back">
+                <i class="icon-base bx bx-chevron-left icon-md"></i>
+            </a>
+            <h5 class="mb-0">Create Career Path</h5>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <!-- Selectors Row -->
+        <div class="row g-6 mb-6">
+            <div class="col-md-4">
+                <label class="form-label" for="department-select">Department</label>
+                <select id="department-select" class="form-select select2">
+                    <option value="" disabled selected>Loading...</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="position-select">Position</label>
+                <select id="position-select" class="form-select select2">
+                    <option value="" disabled selected>Select Department First</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="est-time">Estimated Duration</label>
+                <div class="input-group input-group-merge">
+                    <span class="input-group-text"><i class="icon-base bx bx-time-five"></i></span>
+                    <span id="est-time" contenteditable="true" class="form-control">3 Months</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive border rounded">
+            <table class="table table-hover mb-0">
+                <colgroup>
+                    <col class="path-col-60">
+                    <col class="path-col-40">
+                </colgroup>
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-uppercase small fw-bold">Path Name</th>
+                        <th class="text-uppercase small fw-bold text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="module-table">
+                    <tr>
+                        <td contenteditable="true" class="py-4">Basic Knowledge on fire and life safety system</td>
+                        <td>
+                            <div class="d-flex justify-content-center gap-2">
+                                <button class="btn btn-sm btn-outline-primary add-course" title="Add Course">
+                                    <i class="icon-base bx bx-book-open me-1"></i> Course
+                                </button>
+                                <button class="btn btn-sm btn-outline-success add-training" title="Add Training">
+                                    <i class="icon-base bx bx-dumbbell me-1"></i> Training
+                                </button>
+                                <button class="btn btn-sm btn-icon btn-outline-danger delete-row" title="Delete Row">
+                                    <i class="icon-base bx bx-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Add Module Button -->
+        <div class="mt-4">
+            <button type="button" id="add-module" class="btn btn-icon btn-primary rounded-pill shadow-sm" title="Add new task">
+                <i class="icon-base bx bx-plus fs-4"></i>
+            </button>
+            <span class="ms-2 text-muted small">Add New Module</span>
+        </div>
+    </div>
+
+    <div class="card-footer d-flex justify-content-end gap-3 border-top bg-light-subtle">
+        <button class="btn btn-label-secondary" onclick="window.history.back()">Cancel</button>
+        <button class="btn btn-primary" id="saveCareerPathBtn">
+            <i class="icon-base bx bx-save me-1"></i> Save Career Path
+        </button>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize Select2 on dropdowns
+            const departmentSelect = $('#department-select').select2({
+                placeholder: 'Select a Department',
+                allowClear: true,
+                width: '100%'
+            });
+            const positionSelect = $('#position-select').select2({
+                placeholder: 'Select a Designation',
+                allowClear: true,
+                width: '100%'
+            });
+
+            // 1. Fetch and populate the department dropdown
+            $.ajax({
+                url: '/CareerPath/GetDepartmentsByCompanyId',
+                type: 'GET',
+                success: function (departments) {
+                    departments.sort((a, b) => a.deptName.localeCompare(b.deptName));
+                    departmentSelect.empty().append(new Option('', '')); // For placeholder
+                    departments.forEach(department => {
+                        departmentSelect.append(new Option(department.deptName, department.id));
+                    });
+                    departmentSelect.trigger('change');
+                },
+                error: function () {
+                    Swal.fire('Error', 'Failed to fetch Departments.', 'error');
+                }
+            });
+
+            // 2. When a department is selected, fetch and populate the designation dropdown
+            departmentSelect.on('change', function () {
+                const selectedDeptId = $(this).val();
+                positionSelect.empty().append(new Option('', '')); // Reset
+                if (selectedDeptId) {
+                    $.ajax({
+                        url: `/CareerPath/GetDesignationsByDepartmentAndCompany?deptId=${selectedDeptId}`,
+                        method: 'GET',
+                        success: function (designations) {
+                            designations.sort((a, b) => (a.serial || 0) - (b.serial || 0) || a.desigName.localeCompare(b.desigName));
+                            designations.forEach(designation => {
+                                positionSelect.append(new Option(designation.desigName, designation.id));
+                            });
+                            positionSelect.trigger('change');
+                        },
+                        error: function () {
+                             Swal.fire('Error', 'No Designations.', 'error');
+                        }
+                    });
+                }
+            });
+
+            // 3. Add a new module row (Refactored to match framework icons/styles)
+            $('#add-module').click(function () {
+                const newRow = `
+                    <tr class="table-info">
+                        <td contenteditable="true" class="py-4">New Task</td>
+                        <td>
+                            <div class="d-flex justify-content-center gap-2">
+                                <button class="btn btn-sm btn-outline-primary add-course" title="Add Course">
+                                    <i class="icon-base bx bx-book-open me-1"></i> Course
+                                </button>
+                                <button class="btn btn-sm btn-outline-success add-training" title="Add Training">
+                                    <i class="icon-base bx bx-dumbbell me-1"></i> Training
+                                </button>
+                                <button class="btn btn-sm btn-icon btn-outline-danger delete-row" title="Delete Row">
+                                    <i class="icon-base bx bx-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>`;
+                $('#module-table').append(newRow);
+            });
+
+            // 4. Delete a module row
+            $('#module-table').on('click', '.delete-row', function () {
+                $(this).closest('tr').remove();
+            });
+
+            // 5. Function to show a selection modal (Refactored to match framework modal markup)
+            function showSelectionModal(config) {
+                $.ajax({
+                    url: config.url,
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function(items) {
+                        const modalId = `${config.type}Modal`;
+                        const listItems = items.map(item => `
+                            <a href="#" class="list-group-item list-group-item-action border-0 mb-1 rounded" data-id="${item.id}" data-name="${item[config.nameField]}">
+                                <i class="icon-base bx bx-chevron-right me-2"></i> ${item[config.nameField]}
+                            </a>`).join('');
+
+                        const modalHtml = `
+                            <div class="modal fade" id="${modalId}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">${config.title}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="input-group input-group-merge mb-4">
+                                                <span class="input-group-text"><i class="icon-base bx bx-search"></i></span>
+                                                <input type="text" class="form-control" placeholder="Search..." id="${config.type}Search">
+                                            </div>
+                                            <div class="list-group list-group-flush" id="${config.type}List">${listItems}</div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">Close</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>`;
+
+                        $('body').append(modalHtml);
+                        const modalElement = new bootstrap.Modal(document.getElementById(modalId));
+                        modalElement.show();
+
+                        $(`#${config.type}Search`).on('input', function() {
+                            const searchTerm = $(this).val().toLowerCase();
+                            $(`#${config.type}List a`).each(function() {
+                                $(this).toggle($(this).text().toLowerCase().includes(searchTerm));
+                            });
+                        });
+
+                        $(`#${config.type}List`).on('click', 'a', function(e) {
+                            e.preventDefault();
+                            const selectedId = $(this).data('id');
+                            const selectedName = $(this).data('name');
+                            config.contentCell.text(selectedName).attr('data-cal', `${config.prefix}${selectedId}$${config.displayPrefix}${selectedName}`);
+                            modalElement.hide();
+                        });
+
+                        $(`#${modalId}`).on('hidden.bs.modal', function() { $(this).remove(); });
+                    },
+                    error: function() {
+                        Swal.fire('Error', `Failed to load ${config.type}s.`, 'error');
+                    }
+                });
+            }
+
+            $(document).on('click', '.add-course', function() {
+                showSelectionModal({
+                    type: 'course',
+                    url: '/LearningAdmin/GetCoursesByCompanyId',
+                    title: 'Select Course',
+                    nameField: 'title',
+                    prefix: 'course$',
+                    displayPrefix: 'Course - ',
+                    contentCell: $(this).closest('tr').find('td[contenteditable="true"]')
+                });
+            });
+
+            $(document).on('click', '.add-training', function() {
+                showSelectionModal({
+                    type: 'training',
+                    url: '/LearningAdmin/GetTrainingsByCompanyId',
+                    title: 'Select Training Program',
+                    nameField: 'trainingTitle',
+                    prefix: 'training$',
+                    displayPrefix: 'Training - ',
+                    contentCell: $(this).closest('tr').find('td[contenteditable="true"]')
+                });
+            });
+
+            // 6. Save the entire career path
+            $('#saveCareerPathBtn').on('click', function () {
+                const designationId = $('#position-select').val();
+                const title = $('#position-select option:selected').text();
+
+                if (!designationId || !title) {
+                    Swal.fire('Invalid Input', 'Please select a valid department and designation.', 'warning');
+                    return;
+                }
+
+                const paths = [];
+                $('#module-table tr').each(function () {
+                    const cell = $(this).find('td:first');
+                    const dataCalValue = cell.attr('data-cal');
+                    paths.push(dataCalValue || cell.text().trim());
+                });
+
+                if (paths.length === 0) {
+                    Swal.fire('No Modules', 'Please add at least one task or module.', 'warning');
+                    return;
+                }
+
+                const estTimeValue = $("#est-time").text().trim();
+
+                $.ajax({
+                    url: '/CareerPath/AddCareerPath',
+                    type: 'POST',
+                    data: { designationId, title, estTime: estTimeValue, paths },
+                    success: function (response) {
+                        const isExisting = response.message.includes('exists');
+                        Swal.fire({
+                            icon: isExisting ? 'info' : 'success',
+                            title: isExisting ? 'Career Path Already Exists' : 'Career Path Added!',
+                            text: response.message,
+                        }).then(() => {
+                            if (!isExisting) {
+                                window.location.href = '/CareerPath/';
+                            }
+                        });
+                    },
+                    error: function (xhr) {
+                        const errorMessage = xhr.responseJSON?.message || "Failed to add career path.";
+                        Swal.fire('Error!', errorMessage, 'error');
+                    }
+                });
+            });
+        });
+    </script>
+}

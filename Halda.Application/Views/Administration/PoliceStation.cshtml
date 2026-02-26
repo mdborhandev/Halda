@@ -1,0 +1,627 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    // Layout = "_LayoutAdmin";
+}
+
+<div class="card p-2">
+    <div class="row">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span class="">Back</span>
+            </div>
+            <span class=""> Police Station</span>
+        </div>
+        <div class="col-6 d-flex justify-content-end">
+            <button class="btn btn-outline-primary" data-bs-toggle="offcanvas" data-bs-target="#CreateOffcanvas" aria-controls="CreateOffcanvas" onclick="resetForm();">
+                    <i class="hgi hgi-stroke hgi-add-01 me-1"></i>Create
+            </button>
+        </div>
+        <div class="col-4 mt-2">
+            <div class="input-group input-group-merge">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input id="Searchinput" type="text" class="form-control"
+                       placeholder="Search" aria-label="Search">
+            </div>
+        </div>
+        <div class="col-8 mt-2 d-flex justify-content-end gap-2">
+            <div title="Settings" class="dropdown1 custom-grid d-block">
+                <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                </button>
+                <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton1">
+                    <div class="row p-4 main-dropdown-size overflow-hidden">
+                        <div class="col">
+                            <span class="fw-bold ms-3">Columns</span>
+                            <hr class="m-0 w-75 ms-3 w-sm-50" />
+                            <ul class="list-unstyled">
+                                <li>
+                                    <div id="PoliceStationColumnList" class="custom-grid">
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="d-flex">
+                        <div class="p-4">
+                            <button id="savePoliceStationFilter" class="btn btn-outline-primary">Save Filter</button>
+                        </div>
+                        <div class="p-4">
+                            <button id="deletePoliceStationFilter" class="btn btn-outline-dark" onclick="DeleteFilter_PoliceStation('PoliceStation')">Remove Filter</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline-primary">
+                    <i id="PDF" class="hgi hgi-stroke hgi-pdf-02 fs-5"></i>
+                </button>
+                <button type="button" class="btn btn-outline-primary">
+                    <i id="EXEL" class="hgi hgi-stroke hgi-google-sheet fs-5"></i>
+                </button>
+                <button type="button" class="btn btn-outline-primary">
+                    <i id="PRINT" class="hgi hgi-stroke hgi-printer fs-5"></i>
+                </button>
+            </div>
+        </div>
+        <div class="col-12 mt-2">
+            <div id="Data-Table"></div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="CreateOffcanvas" aria-labelledby="CreateOffcanvas">
+    <div class="offcanvas-header">
+        <h5 id="editLeaveAdjustOffcanvasLabel"></h5>
+        <button type="button" class="btn-close text-reset" id="closeButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form>
+            <div class="mb-4 row">
+                <label for="policeStationName" class="form-label">Police Station Name<span class="text-danger ms-1"> *</span></label>
+                <div class="col-md-12">
+                    <input type="text" class="form-control" id="policeStationName" placeholder="Enter Police Station Name">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="localNameInpt" class="form-label">Local Name</label>
+                <div class="col-md-12">
+                    <input type="text" class="form-control" id="localNameInpt" placeholder="Enter Local Name">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="district" class="form-label">District<span class="text-danger ms-1"> *</span></label>
+                <div class="col-md-12">
+                    <select class="form-select w-100" id="district">
+                        <option value="" disabled selected>Please Select</option>
+                    </select>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end">
+                <button type="button" class="btn btn-outline-dark me-2" id="cancelButton" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="button" class="btn btn-outline-primary" id="SaveButton">                    
+                     <i class="hgi hgi-stroke hgi-bookmark-01 me-1"></i>Save
+                </button>
+                <button type="button" class="btn btn-outline-primary d-none" id="EditButton">Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var editid = null;
+
+        $(document).ready(function () {
+            initializeSelect2();
+            PoliceStationGear();
+        });
+
+        function initializeSelect2() {
+            select2Initializer("#district", '@Url.Action("SearchDistrict", "Administration")', "", "#CreateOffcanvas");
+        }
+
+        var TableFields = [
+            { title: "Police Station Name", field: "name", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            { title: "Local Name", field: "localName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            { title: "District Name", field: "district.name", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            {
+                title: "Actions",
+                field: "button",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                widthGrow: 0.5,
+                visible: true,
+                download: false,
+                print: false,
+                formatter: function (cell) {
+                    return `
+                        <button class="editBtn btn btn-outline-primary m-1 p-1" aria-label="Edit">
+                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                        </button>
+                        <button class="deletebtn btn btn-outline-danger m-1 p-1">
+                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var Table;
+
+        function PoliceStationGear() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'PoliceStation' },
+                success: function(response) {
+                    if (response.success == 1 && response.data.keyValue) {
+                        TableFields = JSON.parse(response.data.keyValue).colDefs;
+                        TableFields = [
+                            { title: "Police Station Name", field: "name", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                            ...TableFields.filter(col => !['name', 'button'].includes(col.field)),
+                            {
+                                title: "Actions",
+                                field: "button",
+                                headerHozAlign: "center",
+                                vertAlign: "middle",
+                                hozAlign: "center",
+                                frozen: true,
+                                widthGrow: 0.5,
+                                visible: true,
+                                download: false,
+                                print: false,
+                                formatter: function (cell) {
+                                    return `
+                                        <button class="editBtn btn btn-outline-primary m-1 p-1" aria-label="Edit">
+                                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                                        </button>
+                                        <button class="deletebtn btn btn-outline-danger m-1 p-1">
+                                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                        </button>
+                                    `;
+                                }
+                            }
+                        ];
+                    }
+                    populateCheckbox();
+                    DataList();
+                },
+                error: function(error) {
+                    console.error("Error fetching column settings:", error);
+                    populateCheckbox();
+                    DataList();
+                }
+            });
+        }
+
+        function populateCheckbox() {
+            let items = TableFields
+                .filter(x => !['name', 'button'].includes(x.field))
+                .map(x => {
+                    return `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                            <span class="d-flex align-items-center cursor-pointer">
+                                <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                            </span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-column police-station-column" type="checkbox" role="switch"
+                                       id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                       onclick="showHideColumn('${x.field}')">
+                            </div>
+                        </li>`;
+                });
+
+            const columnList = document.getElementById('PoliceStationColumnList');
+            columnList.innerHTML = items.join('');
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            new Sortable(document.getElementById('PoliceStationColumnList'), {
+                animation: 200,
+                handle: '.handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: true,
+                fallbackTolerance: 5,
+                scroll: true,
+                scrollSensitivity: 30,
+                scrollSpeed: 10,
+                onEnd: function(evt) {
+                    updateColumnOrder();
+                }
+            });
+        }
+
+        function updateColumnOrder() {
+            let newOrder = [];
+            document.querySelectorAll('#PoliceStationColumnList .draggable-item').forEach(item => {
+                const field = item.getAttribute('data-field');
+                const title = item.querySelector('span').innerText.trim();
+                const visible = item.querySelector('input').checked;
+                newOrder.push({ field: field, title: title, visible: visible });
+            });
+
+            let allColumns = Table.getColumns().map(col => col.getDefinition());
+            let fixedColumns = allColumns.filter(col => ['name', 'button'].includes(col.field));
+            let newColumns = newOrder.map(col => {
+                let existingColumn = Table.getColumn(col.field);
+                return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+            });
+
+            newColumns = [
+                fixedColumns.find(col => col.field === 'name'),
+                ...newColumns,
+                fixedColumns.find(col => col.field === 'button')
+            ];
+
+            Table.setColumns(newColumns);
+
+            const columnList = document.getElementById('PoliceStationColumnList');
+            columnList.innerHTML = newOrder.map(x => `
+                <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item"
+                    data-field="${x.field}">
+                    <span class="d-flex align-items-center">
+                        <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                    </span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input toggle-column police-station-column" type="checkbox" role="switch"
+                               id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                               onclick="showHideColumn('${x.field}')">
+                    </div>
+                </li>
+            `).join('');
+            enableDragAndDrop();
+        }
+
+        function showHideColumn(colName) {
+            Table.toggleColumn(colName);
+        }
+
+        $("#savePoliceStationFilter").on("click", function() {
+            var columnData = [];
+            var colDefs = Table.getColumnDefinitions();
+
+            $(".police-station-column").each(function() {
+                var field = $(this).val();
+                var isVisible = $(this).is(":checked");
+
+                colDefs.forEach(function(colDef) {
+                    if (colDef.field === field) {
+                        colDef.visible = isVisible;
+                    }
+                });
+            });
+
+            var filteredColDefs = colDefs.filter(colDef => !['name', 'button'].includes(colDef.field));
+            var finaldata = { colDefs: filteredColDefs };
+
+            var jsonData = JSON.stringify(finaldata);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'PoliceStation' }),
+                success: function(response) {
+                    toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                    PoliceStationGear();
+                                            $('#dropdownMenuButton1').dropdown('hide');
+
+                },
+                error: function(error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        function DeleteFilter_PoliceStation(data) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: data },
+                success: function(response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                        window.location.reload();
+                        $('#dropdownMenuButton1').dropdown('hide');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error(xhr.responseText);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        }
+
+        document.addEventListener("click", function(event) {
+            let dropdown = document.querySelector(".gear-dropdown1");
+            let button = document.getElementById("dropdownMenuButton1");
+            if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                dropdown.classList.remove("show");
+            }
+        });
+
+        document.querySelector(".gear-dropdown1").addEventListener("click", function(event) {
+            event.stopPropagation();
+        });
+
+        function DataList() {
+            var Datalisturl = '@Url.Action("GetPoliceStationList", "Administration")';
+            Table = new Tabulator("#Data-Table", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                placeholder: "No Police Stations Available",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+              paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000, true],
+                paginationCounter: "rows",
+                ajaxURL: Datalisturl,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                      ajaxURLGenerator: function(url, config, params) {
+                    const sizeParam = params.size === true ? 999999 : params.size;
+                    return `${url}?${new URLSearchParams({
+                        page: params.page,
+                        size: sizeParam
+                    })}`;
+                },
+                        ajaxResponse: function(url, params, response) {
+          console.log("Data from server:", response.data);
+          return {
+            data: response.data,
+            last_page: response.pageCount,
+            last_row: response.totalRecordCount
+          };
+        },
+                columns: TableFields
+            });
+        }
+
+        $("#Searchinput").on("input", function () {
+            var input = $(this).val();
+            var url = '@Url.Action("GetPoliceStationList", "Administration")?searchquery=' + encodeURIComponent(input);
+            Table.setData(url);
+        });
+
+        $("#SaveButton").on("click", function () {
+            $(".invalid-feedback").remove();
+            $(".form-control, .form-select").removeClass("is-invalid");
+
+            const model = {
+                Id: null,
+                CompanyId: comid,
+                UserId: userid,
+                Name: $("#policeStationName").val().trim(),
+                LocalName: $("#localNameInpt").val().trim() || "N/A",
+                DistrictId: $("#district").val()
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.Name) {
+                isValid = addErrorMessage("policeStationName", "Police Station Name is required.");
+            }
+
+            if (!model.DistrictId) {
+                isValid = addErrorMessage("district", "District is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: "/Administration/SavePoliceStation",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function (response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Saved!",
+                                text: response.message
+                            });
+                            toastr.success(response.message);
+                            $('#CreateOffcanvas').offcanvas('hide');
+                            resetForm();
+                            DataList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function (xhr) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        });
+
+        function resetForm() {
+            $("#policeStationName").val("");
+            $("#localNameInpt").val("");
+            $("#district").val("").trigger("change");
+            $(".invalid-feedback").remove();
+            $(".form-control, .form-select").removeClass("is-invalid");
+            document.getElementById("SaveButton").classList.remove("d-none");
+            document.getElementById("EditButton").classList.add("d-none");
+            editid = null;
+        }
+
+        $("#Data-Table").on("click", ".editBtn", function () {
+            var row = Table.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+
+            editid = data.id;
+
+            $("#policeStationName").val(data.name || "");
+            $("#localNameInpt").val(data.localName || "");
+            DefaultSelected("#district", data.districtId, data.district.name);
+
+            var offcanvas = new bootstrap.Offcanvas(document.getElementById('CreateOffcanvas'));
+            offcanvas.show();
+
+            document.getElementById("SaveButton").classList.add("d-none");
+            document.getElementById("EditButton").classList.remove("d-none");
+        });
+
+        function update() {
+            $(".invalid-feedback").remove();
+            $(".form-control, .form-select").removeClass("is-invalid");
+
+            const model = {
+                Id: editid,
+                CompanyId: comid,
+                UserId: userid,
+                Name: $("#policeStationName").val().trim(),
+                LocalName: $("#localNameInpt").val().trim() || "N/A",
+                DistrictId: $("#district").val()
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.Name) {
+                isValid = addErrorMessage("policeStationName", "Police Station Name is required.");
+            }
+
+            if (!model.DistrictId) {
+                isValid = addErrorMessage("district", "District is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: "/Administration/SavePoliceStation",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function (response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Updated!",
+                                text: response.message
+                            });
+                            toastr.success(response.message);
+                            $('#CreateOffcanvas').offcanvas('hide');
+                            resetForm();
+                            DataList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function (xhr) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        }
+
+        $("#EditButton").click(function () {
+            update();
+        });
+
+        $("#cancelButton, #closeButton").on("click", function () {
+            resetForm();
+        });
+
+        $("#Data-Table").on("click", ".deletebtn", function () {
+            var row = Table.getRow(this.closest(".tabulator-row"));
+            var policeStationid = row.getData().id;
+
+            if (policeStationid) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this Police Station?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/Administration/DeletePoliceStation',
+                            type: 'GET',
+                            data: { policeStationid: policeStationid },
+                            success: function (response) {
+                                if (response.success === "1") {
+                                    toastr.success(response.msg);
+                                    row.delete();
+                                } else {
+                                    toastr.error("Error: " + response.msg);
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the Police Station.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No Police Station found to delete.");
+            }
+        });
+
+        document.getElementById("PDF").addEventListener("click", function () {
+            Table.download("pdf", "PoliceStation.pdf", { title: "Police Station List" });
+        });
+
+        document.getElementById("EXEL").addEventListener("click", function () {
+            Table.download("xlsx", "PoliceStation.xlsx", {
+                sheetName: "PoliceStation",
+                columnGroups: true,
+                rowGroups: true
+            });
+        });
+
+        document.getElementById("PRINT").addEventListener("click", function () {
+            Table.print(false, true);
+        });
+    </script>
+}

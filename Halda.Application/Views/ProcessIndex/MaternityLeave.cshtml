@@ -1,0 +1,1338 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@{
+    ViewData["Title"] = "Maternity Leave Process";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="col-md-6 col-6 d-flex align-items-center justify-content-start">
+            <h3 style="font-size: 22px; font-weight: 500;">
+                Maternity Leave Process
+            </h3>
+        </div>
+       
+    </div>
+
+    <div class="row">
+        <div class="col-12 mt-3">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="FestivalBonus" asp-action="Index" role="tab" aria-selected="false">
+                        Festival Bonus
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link active" asp-area="" asp-controller="MaternityLeave" asp-action="MaternityLeave" role="tab" aria-selected="true">
+                        Maternity Leave
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="EarnedLeave" asp-action="EarnedLeave" role="tab" aria-selected="false">
+                        Earned Leave
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="HolidayAllowance" asp-action="HolidayAllowance" role="tab" aria-selected="false">
+                        Holiday Allowance
+                    </a>
+                </li>
+
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="SalaryTax" asp-action="SalaryTax" role="tab" aria-selected="false">
+                        Salary Tax
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link " asp-area="" asp-controller="CasualSalary" asp-action="CasualSalary" role="tab" aria-selected="false">
+                        Casual Salary
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="ManualSalary" asp-action="ManualSalary" role="tab" aria-selected="false">
+                        Manual Salary
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="AdvanceSalary" asp-action="AdvanceSalary" role="tab" aria-selected="false">
+                        Advance Salary
+                    </a>
+                </li>
+            </ul>
+
+            <div class="tab-content mt-3" id="processTabContent">
+                <div class="tab-pane fade show active" id="maternity-leave" role="tabpanel" aria-labelledby="ML-tab">
+                    <!-- Checklist Section -->
+                    <div id="checklistSection">
+                        <div class="container mt-4 d-flex flex-column" style="min-height: 20vh;">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold">Maternity Leave Pre-Process Checklist</h5>
+                                <div>
+                                    <!-- Added Settings button here beside Preview -->
+                                    <a href="@Url.Action("MaternityLeaveView", "MaternityLeave")" class="btn btn-primary me-2">
+                                        <i class="bi bi-eye me-2"></i>Preview
+                                    </a>
+                                    <a href="@Url.Action("MaternityLeaveSetup", "MaternityLeave")" class="btn btn-primary ">
+                                        <i class="bi bi-gear me-2"></i>Setup
+                                    </a>
+
+                                </div>
+                            </div>
+                            <div class="row" id="checklistContainer">
+                                <!-- Cards will be loaded here dynamically -->
+                            </div>
+
+                            <div class="d-flex justify-content-end mt-auto">
+                                <button type="button" id="skipAll" class="btn btn-success me-2" onclick="skipAllGlobalMilestones()">
+                                    Skip All
+                                </button>
+                                <button type="button" id="saveChecklist" class="btn btn-success" onclick="saveMilestoneStatuses()">
+                                    Save
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Employee List Section (Initially Hidden) -->
+                    <div id="employeeListSection" class="d-none">
+                        <div class="container mt-4">
+                            <div class="row">
+                                <div class="col-md-5">
+                                    <h5 class="fw-bold mb-3">Maternity Leave Applications</h5>
+                                    <div class="employee-list-container" id="employeeApplicationList">
+                                        <!-- Employee list will be loaded here -->
+                                    </div>
+                                </div>
+                                <div class="col-md-7">
+                                    <h5 class="fw-bold mb-3">Process Maternity Leave</h5>
+                                    <div id="employeeFormContainer" class="form-container">
+                                        <div class="alert alert-info">
+                                            Please select an employee from the list to process maternity leave.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tabulator/5.4.4/js/tabulator.min.js"></script>
+    <script src="~/js/filter.js"></script>
+    <script>
+        const companyId = '@ViewBag.CompanyId';
+        const userId = '@ViewBag.UserId';
+        const selectedIconUrl = "/User/img/checkmark_updated.svg";
+        const defaultIconUrl = "/User/img/Ellipse 21740.svg";
+        let checklistCategories = [];
+        let checklistStatuses = null;
+        let checklistExists = false;
+        let employeeTable;
+        let selectedEmployeeIds = [];
+        let selectedApplicationId = null;
+
+        // Define EmployeeFields for the Tabulator table
+        const EmployeeFields = [
+            {
+                title: "Select",
+                field: "select",
+                headerSort: false,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function(cell) {
+                    const rowData = cell.getRow().getData();
+                    const employeeId = rowData.id || rowData.Id || rowData.employeeId || rowData.employeeCode;
+                    return `<input type="checkbox" class="employee-checkbox" data-id="${employeeId}" />`;
+                },
+                cellClick: function(e, cell) {
+                    e.stopPropagation();
+                    const rowData = cell.getRow().getData();
+                    const employeeId = rowData.id || rowData.Id || rowData.employeeId || rowData.employeeCode;
+                    const checkbox = cell.getElement().querySelector('.employee-checkbox');
+
+                    if (checkbox.checked) {
+                        if (!selectedEmployeeIds.includes(employeeId)) {
+                            selectedEmployeeIds.push(employeeId);
+                        }
+                    } else {
+                        selectedEmployeeIds = selectedEmployeeIds.filter(id => id !== employeeId);
+                    }
+
+                    console.log("Selected employees:", selectedEmployeeIds);
+                }
+            },
+            {
+                title: "Employee",
+                field: "employeeInfo",
+                headerSort: false,
+                widthGrow: 2,
+                visible: true,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function(cell) {
+                    var data = cell.getRow().getData();
+                    var firstName = data.firstName || data.FirstName || data.empFirstName || data.EmpFirstName || '';
+                    var lastName = data.lastName || data.LastName || data.empLastName || data.EmpLastName || '';
+                    var empName = `${firstName} ${lastName}`.trim() || 'N/A';
+
+                    var designation = data.desigName || data.DesigName || data.designation || data.Designation || 'N/A';
+                    var department = data.deptName || data.DeptName || data.department || data.Department || 'N/A';
+                    var photoPath = data.photoPath || data.PhotoPath || data.profilePicture || data.ProfilePicture || '';
+
+                    var firstLetter = firstName ? firstName.charAt(0).toUpperCase() : '';
+                    var lastLetter = lastName ? lastName.charAt(0).toUpperCase() : '';
+                    var initials = (firstLetter + lastLetter) || 'N/A';
+
+                    var colorPalette = [
+                        '#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7',
+                        '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'
+                    ];
+
+                    var nameHash = (empName === 'N/A') ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                    var colorIndex = nameHash % colorPalette.length;
+                    var selectedColor = colorPalette[colorIndex];
+
+                    var imageSrc = photoPath ? `@path${photoPath}` : `https://ui-avatars.com/api/?name=${encodeURIComponent(empName)}&background=${selectedColor.replace('#', '')}&color=414042&size=50`;
+
+                    var imageElement = `<img src="${imageSrc}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="handleImageError(this)">`;
+
+                    var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                        background-color: ${selectedColor}; display: none; align-items: center;
+                        justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">
+                        ${initials}
+                    </div>`;
+
+                    return `
+                    <div class="employee-info" style="display: flex; align-items: center; gap: 10px;">
+                        <div style="position: relative;">
+                            ${imageElement}
+                            ${letterAvatar}
+                        </div>
+                        <div class="employee-details" style="display: flex; flex-direction: column;">
+                            <span class="employee-name">${empName}</span>
+                            <span class="employee-department">${department}</span>
+                            <span class="employee-designation">${designation}</span>
+                        </div>
+                    </div>
+                    `;
+                },
+                cellClick: function(e, cell) {
+                    e.stopPropagation();
+                }
+            },
+            {
+                title: "Employee Code",
+                field: "employeeCode",
+                widthGrow: 1,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: true
+            },
+            {
+                title: "Department",
+                field: "deptName",
+                widthGrow: 1,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                visible: true
+            },
+            {
+                title: "Designation",
+                field: "desigName",
+                widthGrow: 1,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                visible: true
+            },
+            {
+                title: "Employee Type",
+                field: "employeeType",
+                widthGrow: 1,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: true
+            }
+        ];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeChecklist();
+        });
+
+        function initializeChecklist() {
+            $.ajax({
+                url: '@Url.Action("GetPreProcessChecklistVar", "Variable")',
+                method: 'GET',
+                data: { type: 'Maternity Leaves' },
+                success: function(response) {
+                    checklistCategories = response.data;
+                    checklistExists = response.checklistExists;
+                    if (!checklistCategories || checklistCategories.length === 0) {
+                        $('#checklistContainer').html(`
+                            <div class="col-12">
+                                <div class="alert alert-warning">
+                                    <strong>No checklist data available.</strong><br>
+                                    Please configure the checklist in the Variable settings first.<br>
+                                    <small>Tried type: 'Maternity Leaves'</small>
+                                </div>
+                            </div>
+                        `);
+                        return;
+                    }
+                    renderChecklist();
+                    $('#saveChecklist').prop('disabled', false);
+                    if (checklistExists) {
+                        $('#skipAll').removeClass('d-none');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    $('#checklistContainer').html('<div class="alert alert-danger">Failed to load checklist data. Please try again later.</div>');
+                }
+            });
+        }
+
+        function getMilestoneStatus(categoryName, milestoneId) {
+            if (!checklistStatuses) return null;
+            const categoryStatus = checklistStatuses.find(s => s.categoryName === categoryName);
+            if (!categoryStatus) return null;
+            const milestoneStatus = categoryStatus.milestones.find(m => m.milestoneId === milestoneId);
+            return milestoneStatus ? milestoneStatus.status : null;
+        }
+
+        function updateMilestoneStatus(index, milestoneIndex, status) {
+            const categoryName = checklistCategories[index].name;
+            const milestoneName = checklistCategories[index].milestones[milestoneIndex].name;
+            const milestoneId = checklistCategories[index].milestones[milestoneIndex].id;
+
+            if (checklistStatuses === null) {
+                checklistStatuses = [];
+            }
+
+            let categoryStatus = checklistStatuses.find(s => s.categoryName === categoryName);
+            if (!categoryStatus) {
+                categoryStatus = { categoryName: categoryName, milestones: [] };
+                checklistStatuses.push(categoryStatus);
+            }
+
+            const milestoneStatus = categoryStatus.milestones.find(m => m.milestoneId === milestoneId);
+            if (milestoneStatus) {
+                milestoneStatus.status = status;
+            } else {
+                categoryStatus.milestones.push({
+                    milestoneName: milestoneName,
+                    milestoneId: milestoneId,
+                    status: status
+                });
+            }
+            renderChecklist();
+        }
+
+        function renderChecklist() {
+            const cardsHtml = checklistCategories.map((item, index) => renderChecklistCard(item, index)).join('');
+            $('#checklistContainer').html(cardsHtml);
+        }
+
+        function renderChecklistCard(item, index) {
+            const milestones = item.milestones.map((milestone, i) => {
+                const status = getMilestoneStatus(item.name, milestone.id);
+                const currentIcon = status === 4 ? selectedIconUrl : defaultIconUrl;
+                return `
+                    <div class="milestone d-flex align-items-center border rounded p-2 mb-2"
+                         data-index="${index}"
+                         data-milestone="${i}">
+                        <div class="status-icon me-2">
+                            <img src="${currentIcon}" class="status-img" style="width: 24px; height: 24px;">
+                        </div>
+                        <span class="milestone-name flex-grow-1"
+                              style="cursor: pointer;"
+                              onclick="selectMilestone(${index}, ${i})">
+                            ${milestone.name}
+                        </span>
+                        ${checklistExists ? `
+                            <div class="milestone-actions">
+                                <button class="btn btn-sm ${status === 5 ? 'btn-secondary' : 'btn-outline-secondary'}"
+                                       onclick="skipMilestone(${index}, ${i})">
+                                    ${status === 5 ? 'Skipped' : 'Skip'}
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            const allSelected = item.milestones.every((milestone) => {
+                const status = getMilestoneStatus(item.name, milestone.id);
+                return status === 4;
+            });
+            const selectButtonText = allSelected ? "Unselect All" : "Select All";
+
+            return `
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <img src="/User/img/${item.avatarUrl}" style="width: 40px; height: 40px; border-radius: 50%;">
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-0">${item.name}</h6>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-sm btn-outline-primary"
+                                            data-index="${index}"
+                                            onclick="selectAllMilestones(${index})">
+                                        ${selectButtonText}
+                                    </button>
+                                    ${checklistExists ? `
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                                onclick="skipAllMilestones(${index})">
+                                            Skip All
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div class="milestones">
+                                ${milestones}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveMilestoneStatuses() {
+            if (checklistExists) {
+                const allValid = checklistCategories.every(category =>
+                    category.milestones.every(milestone => {
+                        const status = getMilestoneStatus(category.name, milestone.id);
+                        return status === 4 || status === 5;
+                    })
+                );
+                if (allValid) {
+                    // Hide checklist and show employee list
+                    $('#checklistSection').addClass('d-none');
+                    $('#employeeListSection').removeClass('d-none');
+                    loadMaternityLeaveApplications();
+                } else {
+                    toastr.info('Please ensure all checklists are either selected or skipped.');
+                }
+            } else {
+                const allSelected = checklistCategories.every(category =>
+                    category.milestones.every(milestone => {
+                        const status = getMilestoneStatus(category.name, milestone.id);
+                        return status === 4;
+                    })
+                );
+                if (allSelected) {
+                    // Hide checklist and show employee list
+                    $('#checklistSection').addClass('d-none');
+                    $('#employeeListSection').removeClass('d-none');
+                    loadMaternityLeaveApplications();
+                } else {
+                    toastr.info('Please select all checklists before proceeding.');
+                }
+            }
+        }
+
+        function selectMilestone(index, milestoneIndex) {
+            updateMilestoneStatus(index, milestoneIndex, 4);
+        }
+
+        function skipMilestone(index, milestoneIndex) {
+            updateMilestoneStatus(index, milestoneIndex, 5);
+        }
+
+        function skipAllMilestones(index) {
+            checklistCategories[index].milestones.forEach((_, i) => {
+                updateMilestoneStatus(index, i, 5);
+            });
+        }
+
+        function selectAllMilestones(index) {
+            const category = checklistCategories[index];
+            const allSelected = category.milestones.every((milestone) => {
+                const status = getMilestoneStatus(category.name, milestone.id);
+                return status === 4;
+            });
+
+            category.milestones.forEach((_, i) => {
+                updateMilestoneStatus(index, i, allSelected ? null : 4);
+            });
+
+            const button = $(`button[data-index="${index}"]`).first();
+            button.text(allSelected ? "Select All" : "Unselect All");
+        }
+
+        function skipAllGlobalMilestones() {
+            checklistCategories.forEach((category, index) => {
+                category.milestones.forEach((_, i) => {
+                    updateMilestoneStatus(index, i, 5);
+                });
+            });
+            renderChecklist();
+        }
+
+        function initializeEmployeeTable() {
+            var EMPURL = '@Url.Action("GetEmployeeList", "EmployeeAdmin")';
+            employeeTable = new Tabulator("#employee-table", {
+                layout: "fitColumns",
+                selectableRows: true,
+                ajaxURL: EMPURL,
+                ajaxParams: { isActive: 'all' },
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                pagination: true,
+                paginationMode: "remote",
+                filterMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000, true],
+                paginationCounter: function(pageSize, currentRow, currentPage, totalRows, totalPages) {
+                    const startRow = (currentPage - 1) * pageSize + 1;
+                    const endRow = Math.min(currentPage * pageSize, totalRows);
+                    return `Results: ${startRow}-${endRow} of ${totalRows}`;
+                },
+                ajaxURLGenerator: function(url, config, params) {
+                    const filterParams = window.tagFilter ? {
+                        searchquery: window.tagFilter.currentSearchTerm,
+                        filterData: Object.keys(window.tagFilter.currentFilters).length > 0
+                            ? JSON.stringify(window.tagFilter.currentFilters)
+                            : null
+                    } : {};
+
+                    const sizeParam = params.size === true ? 999999 : params.size;
+
+                    return `${url}?${new URLSearchParams({
+                        page: params.page,
+                        size: sizeParam,
+                        ...filterParams
+                    })}`;
+                },
+                langs: {
+                    "default": {
+                        pagination: {
+                            prev: "<i class='bx bx-chevron-left'></i>",
+                            prev_title: "Previous Page",
+                            next: "<i class='bx bx-chevron-right'></i>",
+                            next_title: "Next Page",
+                        },
+                    },
+                },
+                ajaxResponse: function(url, params, response) {
+                    if (response.data && response.data.length > 0) {
+                        console.log("Sample employee data:", response.data[0]);
+                    }
+
+                    return {
+                        data: response.data,
+                        last_page: response.pageCount,
+                        last_row: response.totalRecordCount
+                    };
+                },
+                columns: EmployeeFields,
+            });
+
+            employeeTable.on("tableBuilt", function() {
+                window.tagFilter = new TabulatorTagFilter(employeeTable, {
+                    excludeColumns: ['button', 'actions'],
+                    container: '.filter-container'
+                });
+            });
+        }
+
+        function openEmployeeSidebar() {
+            if (!employeeTable) {
+                initializeEmployeeTable();
+            }
+            const sidebar = document.getElementById('employeeSidebar');
+            sidebar.classList.add('open');
+        }
+
+        function closeEmployeeSidebar() {
+            const sidebar = document.getElementById('employeeSidebar');
+            sidebar.classList.remove('open');
+            selectedEmployeeIds = [];
+            if (employeeTable) {
+                employeeTable.setData('@Url.Action("GetEmployeeList", "EmployeeAdmin")');
+            }
+        }
+
+        function processSelectedEmployees() {
+            console.log("Processing selected employees:", selectedEmployeeIds);
+
+            if (selectedEmployeeIds.length === 0) {
+                toastr.warning("Please select at least one employee to process.");
+                return;
+            }
+
+            const payment = $("#payment").val();
+            if (payment !== "Advance" && payment !== "Final") {
+                toastr.error("Please select a valid payment type (Advance or Final).");
+                return;
+            }
+
+            const salaryPeriod = parseInt($("#salaryPeriod").val());
+            const salaryType = parseInt($("#salaryBase").val());
+            const leaveDays = parseInt($("#leaveDays").val());
+
+            let dateRange = $("#dateRange").val();
+            dateRange = dateRange.replace(" to ", " - ");
+
+            const paymentType = $("#paymentType").val();
+            const processType = payment === "Advance" ? 1 : payment === "Final" ? 2 : 0;
+
+            const requestData = {
+                companyId: companyId,
+                employeeIds: selectedEmployeeIds,
+                salaryPeriod: salaryPeriod,
+                salaryType: salaryType,
+                leaveDays: leaveDays,
+                dateRange: dateRange,
+                payment: payment,
+                paymentType: paymentType,
+                processType: processType
+            };
+
+            console.log("Sending request data:", requestData);
+
+            $("#process").prop("disabled", true).text("Processing...");
+
+            $.ajax({
+                url: '@Url.Action("ProcessMaternityLeave", "MaternityLeave")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    $("#process").prop("disabled", false).text("Process");
+                    toastr.success("Maternity Leave Processed Successfully!");
+                    closeEmployeeSidebar();
+                },
+                error: function(xhr, status, error) {
+                    $("#process").prop("disabled", false).text("Process");
+                    console.error("Error response:", xhr.responseText);
+                    toastr.error("Error processing maternity leave: " + (xhr.responseJSON?.message || error));
+                }
+            });
+        }
+
+        function saveCompanySettings(salaryPeriod, salaryType, leaveDays) {
+            if (!companyId) {
+                console.error("CompanyId is missing");
+                toastr.error("Company ID is missing");
+                return;
+            }
+
+            if (isNaN(salaryType)) {
+                console.error("Invalid salaryType:", salaryType);
+                toastr.error("Invalid salary type selected");
+                return;
+            }
+
+            const settings = {
+                companyId: companyId,
+                salaryPeriodMonths: parseInt(salaryPeriod),
+                salaryType: parseInt(salaryType),
+                allowedLeaveDays: parseInt(leaveDays),
+                dateAdded: new Date().toISOString(),
+                dateUpdated: new Date().toISOString()
+            };
+
+            console.log("Saving settings:", settings);
+
+            $.ajax({
+                url: '@Url.Action("SaveMaternityLeaveSettings", "MaternityLeave")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(settings),
+                success: function(response) {
+                    if (response.success) {
+                        console.log("Company settings saved successfully");
+                        toastr.success("Settings saved successfully");
+                    } else {
+                        console.error("Error saving settings:", response.message);
+                        toastr.error(response.message || "Error saving settings");
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error saving company settings:", error);
+                    toastr.error("Error saving company settings: " + error);
+                }
+            });
+        }
+
+        let currentMaternitySettings = null;
+
+        function loadCompanySettings() {
+            $.ajax({
+                url: '@Url.Action("GetMaternityLeaveSettings", "MaternityLeave")',
+                method: 'GET',
+                data: { companyId: companyId },
+                success: function(response) {
+                    if (response.success && response.data) {
+                        currentMaternitySettings = response.data;
+                        $('#salaryPeriod').val(response.data.salaryPeriodMonths || 1);
+                        $('#salaryBase').val(response.data.salaryType || 0);
+                        $('#leaveDays').val(response.data.allowedLeaveDays || 112);
+
+                        const processType = response.data.maternityProcessType || 1;
+                        console.log("Retrieved process type:", processType);
+                        updateProcessTypeDisplay(processType);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error fetching company settings:", error);
+                }
+            });
+        }
+
+        function updateProcessTypeDisplay(processType) {
+            console.log("Updating process type display with:", processType);
+            const container = $('#processTypeContainer');
+
+            if (processType === 2) {
+                console.log("Showing Two Months Process cards");
+                container.html(`
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-header text-black">
+                                    First Two Month Process
+                                </div>
+                                <div class="card-body">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Arrear</label>
+                                            <input type="text" class="form-control" value="0">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Remarks</label>
+                                            <input type="text" class="form-control" value="First payment" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Net Amount</label>
+                                        <input type="text" class="form-control net-amount" value="" disabled>
+                                    </div>
+                                    <div class="d-flex justify-content-end">
+                                        <button type="button" class="btn btn-primary" onclick="processFirstTwoMonths()">Process</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-header text-black">
+                                    Last Two Month Process
+                                </div>
+                                <div class="card-body">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Arrear</label>
+                                            <input type="text" class="form-control" value="0">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Remarks</label>
+                                            <input type="text" class="form-control" value="Final payment" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Net Amount</label>
+                                        <input type="text" class="form-control net-amount" value="" disabled>
+                                    </div>
+                                    <div class="d-flex justify-content-end">
+                                        <button type="button" class="btn btn-primary" onclick="processLastTwoMonths()">Process</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            } else {
+                console.log("Showing Single Process card");
+                container.html(`
+                    <div class="card mb-3">
+                        <div class="card-header text-black">
+                            Single Process
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Arrear</label>
+                                    <input type="text" class="form-control" value="0">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Remarks</label>
+                                    <input type="text" class="form-control" value="Full payment" readonly>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Net Amount</label>
+                                <input type="text" class="form-control net-amount" value="" disabled>
+                            </div>
+                            <div class="d-flex justify-content-end">
+                                <button type="button" class="btn btn-primary" onclick="processSingle()">Process</button>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            }
+        }
+
+        function renderEmployeeForm(application) {
+            console.log("Application form data:", application);
+
+            const empName = application.employeeName || application.EmployeeName || application.empFullName || application.EmpFullName ||
+                          application.firstName + ' ' + application.lastName || application.FirstName + ' ' + application.LastName ||
+                          application.name || application.Name || application.EmployeeId || 'N/A';
+
+            const empCode = application.employeeCode || application.EmployeeCode || application.empCode || application.EmpCode || 'N/A';
+            const deptName = application.departmentName || application.DepartmentName || application.deptName || application.DeptName || 'N/A';
+            const desigName = application.designationName || application.DesignationName || application.desigName || application.DesigName || 'N/A';
+            const photoPath = application.photoPath || application.PhotoPath || application.profilePicture || application.ProfilePicture || '';
+
+            const statusClass = application.leaveStatus === 1 ? 'badge bg-warning' : 'badge bg-success';
+            const statusText = application.leaveStatus === 1 ? 'Pending' : 'Approved';
+
+            const fromDate = application.fromDate ? new Date(application.fromDate).toISOString().split('T')[0] : '';
+            const toDate = application.toDate ? new Date(application.toDate).toISOString().split('T')[0] : '';
+            const eddDate = application.eddDate ? new Date(application.eddDate).toISOString().split('T')[0] : '';
+
+            let formHtml = `
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="d-flex align-items-center mb-3 p-3 bg-light rounded">
+                            <img src="${photoPath ? '@path' + photoPath : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(empName) + '&background=cccccc&color=fff&size=60'}"
+                                 class="rounded-circle me-3"
+                                 style="width: 60px; height: 60px; object-fit: cover;"
+                                 onerror="this.src='/User/img/default-avatar.png'">
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1">${empName}</h5>
+                                <div class="text-muted">${empCode} | ${deptName} | ${desigName}</div>
+                            </div>
+                            <div>
+                                <span class="${statusClass}">${statusText}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title mb-3">Employee Information</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-4"><strong>Applied Date:</strong></div>
+                            <div class="col-md-8">${formatDate(application.inputDate)}</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-md-4"><strong>Leave Type:</strong></div>
+                            <div class="col-md-8">${application.leaveName || 'Maternity Leave'}</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-md-4"><strong>From Date:</strong></div>
+                            <div class="col-md-8">${formatDate(application.fromDate)}</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-md-4"><strong>To Date:</strong></div>
+                            <div class="col-md-8">${formatDate(application.toDate)}</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-md-4"><strong>Total Days:</strong></div>
+                            <div class="col-md-8">${application.totalDays || 0}</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-md-4"><strong>EDD Date:</strong></div>
+                            <div class="col-md-8">
+                                <input type="date" class="form-control" id="eddDate" value="${eddDate}">
+                            </div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-md-4"><strong>Remarks:</strong></div>
+                            <div class="col-md-8">${application.remarks || ''}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title mb-3">Payment Settings</h6>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="salaryPeriod" class="form-label">Salary Calculation Period</label>
+                                <select class="form-select" id="salaryPeriod">
+                                    <option value="1">Previous 1 Month</option>
+                                    <option value="2">Previous 2 Months</option>
+                                    <option value="3">Previous 3 Months</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="salaryBase" class="form-label">Salary Base</label>
+                                <select class="form-select" id="salaryBase">
+                                    <option value="0">Gross Salary</option>
+                                    <option value="1">Basic Salary</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="leaveDays" class="form-label">Allowed Leave Days</label>
+                                <input type="number" class="form-control" id="leaveDays" value="${application.totalDays || 112}" min="1">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="payment" class="form-label">Payment</label>
+                                <select class="form-select" id="payment">
+                                    <option value="Advance">Advance</option>
+                                    <option value="Final">Final</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="paymentType" class="form-label">Payment Type</label>
+                                <select class="form-select" id="paymentType">
+                                    <option value="Bank">Bank</option>
+                                    <option value="Cash">Cash</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="processTypeContainer">
+                    <!-- Process type forms will be loaded here -->
+                </div>
+            `;
+
+            $('#employeeFormContainer').html(formHtml);
+            loadCompanySettings();
+        }
+
+        function loadMaternityLeaveApplications() {
+            $.ajax({
+                url: '@Url.Action("GetMaternityLeaveApplications", "MaternityLeave")',
+                method: 'GET',
+                data: { companyId: companyId },
+                success: function(response) {
+                    console.log("Applications response:", response);
+                    if (response.success) {
+                        renderEmployeeApplicationList(response.data);
+                    } else {
+                        toastr.error(response.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    toastr.error("Error loading applications: " + error);
+                }
+            });
+        }
+
+        function renderEmployeeApplicationList(applications) {
+            let html = '';
+            if (applications.length === 0) {
+                html = '<div class="alert alert-warning">No pending maternity leave applications found.</div>';
+            } else {
+                applications.forEach(app => {
+                    const empName = app.employeeName || app.EmployeeName || 'N/A';
+                    const empCode = app.employeeCode || app.EmployeeCode || 'N/A';
+                    const deptName = app.departmentName || app.DepartmentName || 'N/A';
+                    const desigName = app.designationName || app.DesignationName || 'N/A';
+                    const photoPath = app.photoPath || app.PhotoPath || '';
+
+                    const statusClass = app.leaveStatus === 1 ? 'badge bg-warning' :
+                                      app.leaveStatus === 4 ? 'badge bg-success' : 'badge bg-success';
+                    const statusText = app.leaveStatus === 1 ? 'Pending' : 'Approved';
+
+                    const fromDate = app.fromDate ? new Date(app.fromDate).toISOString().split('T')[0] : '';
+                    const toDate = app.toDate ? new Date(app.toDate).toISOString().split('T')[0] : '';
+
+                    const employeeId = app.employeeId || app.EmployeeId || '';
+                    const applicationId = app.id || app.Id || '';
+                    const totalDays = app.totalDays || 0;
+
+                    html += `
+                        <div class="card mb-2 employee-item" style="cursor: pointer;"
+                             onclick="selectEmployeeApplication('${applicationId}', '${employeeId}', ${totalDays}, '${fromDate}', '${toDate}')"
+                             data-from-date="${fromDate}"
+                             data-to-date="${toDate}"
+                             data-total-days="${totalDays}"
+                             data-employee-id="${employeeId}"
+                             data-application-id="${applicationId}">
+                            <div class="card-body p-3">
+                                <div class="d-flex align-items-center">
+                                    <img src="${photoPath ? '@path' + photoPath : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(empName) + '&background=cccccc&color=fff&size=50'}"
+                                         class="rounded-circle me-3"
+                                         style="width: 50px; height: 50px; object-fit: cover;"
+                                         onerror="this.src='/User/img/default-avatar.png'">
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1">${empName}</h6>
+                                        <small class="text-muted">${empCode} | ${deptName} | ${desigName}</small>
+                                        <div><small class="text-muted">Leave Days: ${totalDays}</small></div>
+                                    </div>
+                                    <div>
+                                        <span class="${statusClass}">${statusText}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            $('#employeeApplicationList').html(html);
+        }
+
+        let currentApplicationData = null;
+
+        function selectEmployeeApplication(applicationId, employeeId, totalDays, fromDate, toDate) {
+            $('.employee-item').removeClass('border-primary');
+            $(`.employee-item[data-employee-id="${employeeId}"]`).addClass('border-primary border-2');
+
+            selectedApplicationId = applicationId;
+
+            currentApplicationData = {
+                id: applicationId,
+                employeeId: employeeId,
+                fromDate: fromDate,
+                toDate: toDate,
+                totalDays: totalDays || getActualLeaveDays(fromDate, toDate)
+            };
+
+            console.log("=== Selected Application ===");
+            console.log("Application ID:", applicationId);
+            console.log("Employee ID:", employeeId);
+            console.log("Total Days:", currentApplicationData.totalDays);
+            console.log("Date Range:", fromDate, "to", toDate);
+
+            loadEmployeeDetailsForProcessing(applicationId, employeeId);
+        }
+
+        function loadEmployeeDetailsForProcessing(applicationId, employeeId) {
+            $.ajax({
+                url: '@Url.Action("GetMaternityLeaveApplicationDetails", "MaternityLeave")',
+                method: 'GET',
+                data: { applicationId: applicationId, companyId: companyId },
+                success: function(response) {
+                    console.log("Application details response:", response);
+                    if (response.success) {
+                        renderEmployeeForm(response.data);
+                        fetchProcessedMaternityData(employeeId);
+                    } else {
+                        toastr.error(response.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    toastr.error("Error loading employee details: " + error);
+                }
+            });
+        }
+
+        function processSelectedEmployeeApplication() {
+            if (!selectedApplicationId) {
+                toastr.error("Please select an employee application first");
+                return;
+            }
+
+            const salaryPeriod = parseInt($("#salaryPeriod").val());
+            const salaryType = parseInt($("#salaryBase").val());
+            const leaveDays = parseInt($("#leaveDays").val());
+            const eddDate = $("#eddDate").val();
+            const payment = $("#payment").val();
+            const paymentType = $("#paymentType").val();
+            const processType = payment === "Advance" ? 1 : payment === "Final" ? 2 : 0;
+
+            const employeeId = $('.employee-item.border-primary').attr('onclick').match(/'([^']+)'/)[1];
+
+            const requestData = {
+                companyId: companyId,
+                employeeIds: [employeeId],
+                salaryPeriod: salaryPeriod,
+                salaryType: salaryType,
+                leaveDays: leaveDays,
+                dateRange: "",
+                payment: payment,
+                paymentType: paymentType,
+                processType: processType,
+                maternityProcessType: currentMaternitySettings ? currentMaternitySettings.maternityProcessType : 1,
+                eddDate: eddDate
+            };
+
+            $("#process").prop("disabled", true).text("Processing...");
+
+            $.ajax({
+                url: '@Url.Action("ProcessMaternityLeave", "MaternityLeave")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    $("#process").prop("disabled", false).text("Process");
+                    toastr.success("Maternity Leave Processed Successfully!");
+                    loadMaternityLeaveApplications();
+                    $('#employeeFormContainer').html('<div class="alert alert-info">Please select an employee from the list to process maternity leave.</div>');
+                    selectedApplicationId = null;
+                },
+                error: function(xhr, status, error) {
+                    $("#process").prop("disabled", false).text("Process");
+                    console.error("Error response:", xhr.responseText);
+                    toastr.error("Error processing maternity leave: " + (xhr.responseJSON?.message || error));
+                }
+            });
+        }
+
+        function getActualLeaveDays(fromDate, toDate) {
+            if (!fromDate || !toDate) return 0;
+
+            const start = new Date(fromDate);
+            const end = new Date(toDate);
+            const diffTime = Math.abs(end - start);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+
+            return diffDays;
+        }
+
+        function getCurrentApplicationData() {
+            return currentApplicationData;
+        }
+
+        function processSingle() {
+            if (!selectedApplicationId || !currentApplicationData) {
+                toastr.error("Please select an employee application first");
+                return;
+            }
+
+            const salaryPeriod = parseInt($("#salaryPeriod").val()) || 1;
+            const salaryType = parseInt($("#salaryBase").val()) || 0;
+            const eddDate = $("#eddDate").val() || "";
+            const paymentType = $("#paymentType").val() || "Bank";
+
+            const requestData = {
+                companyId: companyId,
+                employeeIds: [currentApplicationData.employeeId],
+                salaryPeriod: salaryPeriod,
+                salaryType: salaryType,
+                leaveDays: currentApplicationData.totalDays,
+                dateRange: `${currentApplicationData.fromDate} - ${currentApplicationData.toDate}`,
+                payment: "Advance",
+                paymentType: paymentType,
+                processType: 1,
+                maternityProcessType: 1,
+                eddDate: eddDate
+            };
+
+            console.log("=== Processing Single Payment ===");
+            console.log("Request Data:", requestData);
+
+            const processButton = event.target;
+            const originalText = $(processButton).text();
+            $(processButton).prop("disabled", true).text("Processing...");
+
+            $.ajax({
+                url: '@Url.Action("ProcessMaternityLeave", "MaternityLeave")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    $(processButton).prop("disabled", false).text(originalText);
+                    if (response.success) {
+                        toastr.success("Single Payment Processed Successfully!");
+                        loadEmployeeDetailsForProcessing(selectedApplicationId, currentApplicationData.employeeId);
+                        loadMaternityLeaveApplications();
+                    } else {
+                        toastr.error(response.message || "Processing failed");
+                    }
+                },
+                error: function(xhr, status, error) {
+                    $(processButton).prop("disabled", false).text(originalText);
+                    console.error("Error response:", xhr.responseText);
+                    toastr.error("Error: " + (xhr.responseJSON?.message || error));
+                }
+            });
+        }
+
+        function processFirstTwoMonths() {
+            if (!selectedApplicationId || !currentApplicationData) {
+                toastr.error("Please select an employee application first");
+                return;
+            }
+
+            const salaryPeriod = parseInt($("#salaryPeriod").val()) || 1;
+            const salaryType = parseInt($("#salaryBase").val()) || 0;
+            const eddDate = $("#eddDate").val() || "";
+            const paymentType = $("#paymentType").val() || "Bank";
+
+            const requestData = {
+                companyId: companyId,
+                employeeIds: [currentApplicationData.employeeId],
+                salaryPeriod: salaryPeriod,
+                salaryType: salaryType,
+                leaveDays: currentApplicationData.totalDays,
+                dateRange: `${currentApplicationData.fromDate} - ${currentApplicationData.toDate}`,
+                payment: "Advance",
+                paymentType: paymentType,
+                processType: 1,
+                maternityProcessType: 2,
+                eddDate: eddDate
+            };
+
+            console.log("=== Processing First Two Months ===");
+            console.log("Request Data:", requestData);
+
+            const processButton = event.target;
+            const originalText = $(processButton).text();
+            $(processButton).prop("disabled", true).text("Processing...");
+
+            $.ajax({
+                url: '@Url.Action("ProcessMaternityLeave", "MaternityLeave")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    $(processButton).prop("disabled", false).text(originalText);
+                    if (response.success) {
+                        toastr.success("First Two Months Processed!");
+                        loadEmployeeDetailsForProcessing(selectedApplicationId, currentApplicationData.employeeId);
+                        loadMaternityLeaveApplications();
+                    } else {
+                        toastr.error(response.message || "Processing failed");
+                    }
+                },
+                error: function(xhr, status, error) {
+                    $(processButton).prop("disabled", false).text(originalText);
+                    console.error("Error response:", xhr.responseText);
+                    toastr.error("Error: " + (xhr.responseJSON?.message || error));
+                }
+            });
+        }
+
+        function processLastTwoMonths() {
+            if (!selectedApplicationId || !currentApplicationData) {
+                toastr.error("Please select an employee application first");
+                return;
+            }
+
+            const salaryPeriod = parseInt($("#salaryPeriod").val()) || 1;
+            const salaryType = parseInt($("#salaryBase").val()) || 0;
+            const eddDate = $("#eddDate").val() || "";
+            const paymentType = $("#paymentType").val() || "Bank";
+
+            const requestData = {
+                companyId: companyId,
+                employeeIds: [currentApplicationData.employeeId],
+                salaryPeriod: salaryPeriod,
+                salaryType: salaryType,
+                leaveDays: currentApplicationData.totalDays,
+                dateRange: `${currentApplicationData.fromDate} - ${currentApplicationData.toDate}`,
+                payment: "Final",
+                paymentType: paymentType,
+                processType: 2,
+                maternityProcessType: 2,
+                eddDate: eddDate
+            };
+
+            console.log("=== Processing Last Two Months ===");
+            console.log("Request Data:", requestData);
+
+            const processButton = event.target;
+            const originalText = $(processButton).text();
+            $(processButton).prop("disabled", true).text("Processing...");
+
+            $.ajax({
+                url: '@Url.Action("ProcessMaternityLeave", "MaternityLeave")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    $(processButton).prop("disabled", false).text(originalText);
+                    if (response.success) {
+                        toastr.success("Last Two Months Processed!");
+                        loadEmployeeDetailsForProcessing(selectedApplicationId, currentApplicationData.employeeId);
+                        loadMaternityLeaveApplications();
+                    } else {
+                        toastr.error(response.message || "Processing failed");
+                    }
+                },
+                error: function(xhr, status, error) {
+                    $(processButton).prop("disabled", false).text(originalText);
+                    console.error("Error response:", xhr.responseText);
+                    toastr.error("Error: " + (xhr.responseJSON?.message || error));
+                }
+            });
+        }
+
+        function fetchProcessedMaternityData(employeeId) {
+            $.ajax({
+                url: '@Url.Action("GetMaternityLeaveList", "MaternityLeave")',
+                method: 'GET',
+                data: {
+                    companyId: companyId,
+                    filterType: 'all'
+                },
+                success: function(response) {
+                    if (response.success && response.data) {
+                        const employeeData = response.data.find(d => d.employeeId === employeeId);
+                        if (employeeData) {
+                            updateNetAmountFields(employeeData);
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error fetching processed data:", error);
+                }
+            });
+        }
+
+        function updateNetAmountFields(data) {
+            if (!data) return;
+
+            console.log("Updating net amount fields with data:", data);
+
+            if (currentMaternitySettings && currentMaternitySettings.maternityProcessType === 2) {
+                const firstCard = $('.card').has('.card-header:contains("First Two Month")');
+                const secondCard = $('.card').has('.card-header:contains("Last Two Month")');
+
+                if (data.firstPayment !== undefined && data.firstPayment > 0) {
+                    firstCard.find('.net-amount').val(data.firstPayment.toFixed(2));
+                    firstCard.find('.btn-primary').text('Processed').prop('disabled', true).removeClass('btn-primary').addClass('btn-success');
+                }
+
+                if (data.finalPayment !== undefined && data.finalPayment > 0) {
+                    secondCard.find('.net-amount').val(data.finalPayment.toFixed(2));
+                    secondCard.find('.btn-primary').text('Processed').prop('disabled', true).removeClass('btn-primary').addClass('btn-success');
+                }
+            } else {
+                if (data.netPayable !== undefined && data.netPayable > 0) {
+                    $('.net-amount').val(data.netPayable.toFixed(2));
+                    $('.card .btn-primary').text('Processed').prop('disabled', true).removeClass('btn-primary').addClass('btn-success');
+                }
+            }
+        }
+
+        function handleImageError(img) {
+            if (!img.dataset.triedDefault) {
+                img.dataset.triedDefault = "true";
+                img.src = '/User/img/default-avatar.png';
+            } else {
+                const parent = img.parentNode;
+                parent.innerHTML = '<div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;"><span class="text-white fw-bold">?</span></div>';
+            }
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+    </script>
+}

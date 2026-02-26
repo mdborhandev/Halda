@@ -1,0 +1,2771 @@
+﻿@{
+    ViewData["Title"] = "TemplateManagement";
+    // Layout = "_LayoutAdmin";
+}
+<div class="card p-3 shadow-sm rounded">
+    <h3 class="mb-3">Payroll & Finance</h3>
+    <h5 class="mb-4 text-success">Salary Template</h5>
+
+    <!-- Header Bar -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap border p-2 rounded mb-3 bg-light">
+        <div class="d-flex align-items-center flex-wrap flex-grow-1 gap-2">
+            <button class="btn btn-outline-secondary" onclick="reloadBackPage()">
+                &larr;
+            </button>
+            <h5 class="mb-0 me-3 text-truncate flex-shrink-0">Salary Template Management</h5>
+            <input type="text" id="templateName" class="form-control form-control-sm" placeholder="Enter template name" required style="max-width: 250px;" />
+
+            <!-- Toggle -->
+            <div class="form-check form-switch ms-3">
+                <input class="form-check-input" type="checkbox" id="templateStatus" checked>
+                <label class="form-check-label" for="templateStatus">Active</label>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+            <button class="btn btn-outline-secondary" id="preview"
+                    data-bs-toggle="modal" data-bs-target="#previewModal">
+                Preview
+            </button>
+
+            <button class="btn btn-outline-secondary" id="createComponentBtn">+ Create a component</button>
+        </div>
+    </div>
+
+    <!-- Component Offcanvas -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="componentOffcanvas">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title">Component Name</h5>
+            <button type="button" class="btn-close" onclick="reloadPage()" data-bs-dismiss="offcanvas"></button>
+        </div>
+
+        <div class="offcanvas-body">
+            <div class="mb-3 d-flex justify-content-between align-items-center">
+                <label for="componentName" class="form-label mb-0">Component Name <span class="text-danger">*</span></label>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="isPF">
+                    <label class="form-check-label" for="isPF">Is PF</label>
+                </div>
+            </div>
+            <input type="text" class="form-control mb-3" id="componentName" placeholder="Basic Salary">
+
+            <label for="componentShortName" class="form-label">Short Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control mb-3" id="componentShortName" placeholder="BS">
+
+            <div class="d-none">
+                <label for="columnName" class="form-label">Column Name</label>
+                <input type="text" class="form-control mb-3" id="columnName" disabled>
+            </div>
+
+            <label for="componentType" class="form-label">Component Type <span class="text-danger">*</span></label>
+            <select class="form-select mb-3" id="componentType">
+                <option value="Addition">Addition</option>
+                <option value="Deduction">Deduction</option>
+                <option value="Earning" selected>Earning</option>
+            </select>
+
+            <div class="d-none">
+                <label for="componentCondition" class="form-label">Condition</label>
+                <input type="text" class="form-control mb-3" id="componentCondition" placeholder="x > 5000">
+            </div>
+
+            <label for="componentLegalReference" class="form-label">Legal Reference</label>
+            <input type="text" class="form-control mb-3" id="componentLegalReference" placeholder="Labor Law Section 10">
+
+            <label for="componentFinanceAccountCode" class="form-label">Finance Account Code</label>
+            <input type="text" class="form-control mb-3" id="componentFinanceAccountCode" placeholder="GL-5001">
+
+            <label for="componentCostCenterCode" class="form-label">CostCenter Code</label>
+            <input type="text" class="form-control mb-3" id="componentCostCenterCode" placeholder="CC-1001">
+
+            <div class="form-check mb-4">
+                <input class="form-check-input" type="checkbox" id="isActive" checked>
+                <label class="form-check-label" for="isActive">Is Active</label>
+            </div>
+
+            <div class="d-flex justify-content-end">
+                <button type="button" class="btn btn-secondary me-2" onclick="reloadPage()" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="button" class="btn btn-outline-primary" id="componentAdd">Update</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additions & Deductions -->
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <div class="card p-3 shadow-sm">
+                <h6 class="fw-semibold">ADDITIONS / EARNINGS</h6>
+                <div id="additions-table" class="my-2"></div>
+                <div class="text-center mt-3">
+                    <a id="add-additions-row" class="btn btn-link" title="Add new addition/earning component">
+                        <i class="bi bi-plus-lg"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <div class="card p-3 shadow-sm">
+                <h6 class="fw-semibold">DEDUCTIONS</h6>
+                <div id="deductions-table" class="my-2"></div>
+                <div class="text-center mt-3">
+                    <a id="add-deductions-row" class="btn btn-link" title="Add new deduction component">
+                        <i class="bi bi-plus-lg"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Payment Slider Section -->
+    <div class="row mt-3 d-none">
+        <div class="col-12">
+            <div class="card p-3 shadow-sm">
+                <h6>PAYMENT MODE</h6>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-2">
+                        <label class="form-label mb-0">Cash:</label>
+                    </div>
+                    <div class="col-md-8">
+                        <input type="range" class="form-range" id="cashSlider" min="0" max="100" value="50">
+                    </div>
+                    <div class="col-md-2">
+                        <span id="cashValue" class="badge bg-primary">50%</span>
+                    </div>
+                </div>
+
+                <div class="row align-items-center">
+                    <div class="col-md-2">
+                        <label class="form-label mb-0">Bank:</label>
+                    </div>
+                    <div class="col-md-8">
+                        <input type="range" class="form-range" id="bankSlider" min="0" max="100" value="50">
+                    </div>
+                    <div class="col-md-2">
+                        <span id="bankValue" class="badge bg-success">50%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reference File -->
+    <div class="d-flex justify-content-center mt-4">
+        <div class="me-2">
+            <label for="reference" class="form-label">Reference File</label>
+            <input type="file" class="form-control" id="reference" name="reference-file">
+            <div id="reference-file-container" class="mt-2"></div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end mt-4">
+        <button class="btn btn-outline-secondary me-2" id="cancelTemplate">Cancel</button>
+        <button class="btn btn-outline-primary" id="saveTemplate">Save</button>
+    </div>
+
+    <!-- Preview Modal -->
+    <div class="modal fade" id="previewModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Salary Components Preview</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="previewTable"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Text Area Modal -->
+    <div class="modal fade" id="textAreaModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <textarea id="textAreaInput" class="form-control" rows="6" placeholder="Enter the formula... (i.e: Basic Salary * 0.5)"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-primary" id="saveTextArea">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Management Offcanvas -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="statusOffcanvas">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title">Salary Template</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+        </div>
+
+        <div class="offcanvas-body">
+            <!-- Activation History -->
+            <div id="activationHistorySection" class="mb-4 d-none">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0" id="historyTitle">Activation History</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-2">
+                            <div class="col-5"><label class="form-label">Purpose:</label></div>
+                            <div class="col-7"><span id="purposeDisplay"></span></div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-5"><label class="form-label">Activation Date:</label></div>
+                            <div class="col-7"><span id="activationDate"></span></div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-5"><label class="form-label">Activation Remarks:</label></div>
+                            <div class="col-7"><span id="activationRemarks"></span></div>
+                        </div>
+                        <div class="row" id="activationFileRow">
+                            <div class="col-5"><label class="form-label">Attachment:</label></div>
+                            <div class="col-7">
+                                <a href="#" id="activationFileLink" class="text-primary" target="_blank">View</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Template Info -->
+            <div class="mb-3">
+                <label for="creationDate" class="form-label">Creation Date</label>
+                <input type="text" class="form-control" id="creationDate" readonly>
+            </div>
+
+            <div class="mb-3">
+                <label for="templatePurpose" class="form-label">Purpose</label>
+                <input type="text" class="form-control" id="templatePurpose" placeholder="Enter purpose">
+            </div>
+
+            <div class="mb-3">
+                <label for="effectiveDate" class="form-label">Effective From</label>
+                <input type="text" class="form-control" id="effectiveDate" placeholder="Select date">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Activate</label>
+                <div class="form-check form-switch mt-2">
+                    <input class="form-check-input" type="checkbox" id="templateActiveStatus" checked>
+                    <label class="form-check-label" for="templateActiveStatus">Active</label>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="statusRemarks" class="form-label">Remarks <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="statusRemarks" rows="3" placeholder="Write the reason"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label for="statusFile" class="form-label">File Upload</label>
+                <input type="file" class="form-control" id="statusFile">
+                <div id="status-file-container" class="mt-2"></div>
+            </div>
+
+            <div class="d-flex justify-content-end mt-4">
+                <button class="btn btn-outline-secondary me-2" data-bs-dismiss="offcanvas">Cancel</button>
+                <button class="btn btn-outline-primary" id="updateStatus">Update</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts{
+
+<script>
+              function reloadBackPage() {
+                window.addEventListener("popstate", function () {
+                    location.reload();
+                        reloadPage();
+                });
+
+                history.back();
+              }
+
+                function reloadPage()
+                {
+                    location.reload();
+                }
+        $(document).ready(function () {
+
+
+            const cashSlider = document.getElementById('cashSlider');
+           const bankSlider = document.getElementById('bankSlider');
+           const cashValue = document.getElementById('cashValue');
+           const bankValue = document.getElementById('bankValue');
+
+           // Function to update sliders and ensure they total 100%
+           function updateSliders(primarySlider, secondarySlider, primaryValue, secondaryValue) {
+               const primaryVal = parseInt(primarySlider.value);
+               const secondaryVal = 100 - primaryVal;
+
+               primaryValue.textContent = primaryVal + '%';
+               secondaryValue.textContent = secondaryVal + '%';
+
+               // Update the secondary slider without triggering its event
+               secondarySlider.value = secondaryVal;
+           }
+
+           // Add event listeners
+           cashSlider.addEventListener('input', function() {
+               updateSliders(cashSlider, bankSlider, cashValue, bankValue);
+           });
+
+           bankSlider.addEventListener('input', function() {
+               updateSliders(bankSlider, cashSlider, bankValue, cashValue);
+           });
+
+           // Initialize with default values
+           updateSliders(cashSlider, bankSlider, cashValue, bankValue);
+
+
+        let existingReferences = null;
+
+                              const textAreaHint = $('<div class="alert alert-link mb-2" style="font-size: 0.9rem;">' +
+        '<i class="bi bi-lightbulb me-2"></i>' +
+        'Tip: Type <strong>@@</strong> to see a list of salary components you can use.<br>' +
+        '<small class="mt-1 d-block">For example: If "Basic Salary" is 50% of the "Gross Salary" , type <strong>@@</strong>, choose Basic Salary, then type * 0.5 to calculate it as (Basic Salary × 0.5).</small>' +
+        '</div>');
+
+        // Insert the hint at the beginning of the modal body, before the textarea
+        $('#textAreaModal').on('show.bs.modal', function() {
+            if ($('#textAreaModal .modal-body .alert-link').length === 0) {
+                $('#textAreaModal .modal-body').prepend(textAreaHint);
+            }
+        });
+
+
+
+        if ($('#textAreaModal').parent().is(':not(body)')) {
+            $('#textAreaModal').appendTo('body');
+        }
+
+
+                const statusOffcanvas = new bootstrap.Offcanvas(document.getElementById('statusOffcanvas'));
+
+        
+        $('#templateStatus').on('change', function() {
+            // Only show the offcanvas if we're editing an existing template
+            if (currentTemplateId) {
+                // Get the current status BEFORE reverting the toggle
+                const currentStatus = $(this).is(':checked');
+
+                // Revert the toggle change until approved via offcanvas
+                $(this).prop('checked', !currentStatus);
+
+                // Prepare and show the status offcanvas
+                prepareStatusOffcanvas();
+
+                // Make sure the status in the offcanvas reflects the DESIRED change (opposite of what it was)
+                $('#templateActiveStatus').prop('checked', currentStatus);
+
+                // Update labels based on the desired action
+                if (currentStatus) {
+                    // User wants to activate
+                    $('#remarksLabel').html('Activation Remarks<span class="text-danger">*</span>:');
+                    $('#statusRemarks').attr('placeholder', 'Write the reason for activation');
+                    $('#historyTitle').text('Activation History');
+                } else {
+                    // User wants to deactivate
+                    $('#remarksLabel').html('Deactivation Remarks<span class="text-danger">*</span>:');
+                    $('#statusRemarks').attr('placeholder', 'Write the reason for deactivation');
+                    $('#historyTitle').text('Deactivation History');
+                }
+
+                statusOffcanvas.show();
+            }
+        });
+
+      //STATUS
+        function prepareStatusOffcanvas() {
+            // Get the current status from the main template toggle
+            const currentStatus = $('#templateStatus').is(':checked');
+
+            // Disable the status toggle in the offcanvas - user shouldn't toggle here
+            $('#templateActiveStatus').prop('disabled', true);
+
+            // Set creation date to current date for new templates
+            const currentDate = new Date().toLocaleDateString();
+
+            if (!editMode || !currentTemplateId) {
+                // For brand new templates, always set current date
+                $('#creationDate').val(currentDate);
+
+                // Make purpose editable for new templates
+                $('#templatePurpose').prop('readonly', false);
+
+                // Hide history section for new templates
+                $('#activationHistorySection').addClass('d-none');
+            } else {
+                // For existing templates, fetch the creation date from the template
+                fetchTemplateStatusHistory(currentTemplateId);
+
+                // Make purpose read-only for existing templates
+                $('#templatePurpose').prop('readonly', true);
+
+                // Show the history section with purpose
+                $('#activationHistorySection').removeClass('d-none');
+
+                // Set purpose display in history section
+                //$('#purposeDisplay').text($('#templatePurpose').val() || 'N/A');
+            }
+
+            // For initial save (when template was just saved but status not yet set)
+            if (editMode && !currentTemplateId) {
+                // We're in a state right after initial save
+                $('#creationDate').val(currentDate);
+                // Allow purpose editing for first-time setup
+                $('#templatePurpose').prop('readonly', false);
+                // Hide history section
+                $('#activationHistorySection').addClass('d-none');
+            }
+
+            // Set the desired new status (opposite of current since user clicked toggle)
+            // For initial template, always set to active (true)
+            const newStatus = !editMode ? true : !currentStatus;
+            $('#templateActiveStatus').prop('checked', newStatus);
+
+            // Set today's date as default for effective date if not already set
+            if (!$('#effectiveDate').val()) {
+                $('#effectiveDate').val(new Date().toISOString().split('T')[0]);
+            }
+
+            // Show activation history section for existing templates with status history
+            if (editMode && currentTemplateId) {
+                $('#activationHistorySection').removeClass('d-none');
+
+                // Update the section title based on the action
+                if (newStatus) {
+                    $('#historyTitle').text('Activation History');
+                } else {
+                    $('#historyTitle').text('Deactivation History');
+                }
+            } else {
+                $('#activationHistorySection').addClass('d-none');
+            }
+
+            // For initial save, set up as activation
+            if (!currentTemplateId) {
+                $('#remarksLabel').html('Activation Remarks<span class="text-danger">*</span>:');
+                $('#statusRemarks').attr('placeholder', 'Write the reason for initial activation');
+            } else {
+                // Update required fields label based on status change
+                if (newStatus) {
+                    $('#remarksLabel').html('Activation Remarks<span class="text-danger">*</span>:');
+                    $('#statusRemarks').attr('placeholder', 'Write the reason for activation');
+                } else {
+                    $('#remarksLabel').html('Deactivation Remarks<span class="text-danger">*</span>:');
+                    $('#statusRemarks').attr('placeholder', 'Write the reason for deactivation');
+                }
+            }
+
+            // Clear remarks and file fields
+            $('#statusRemarks').val('');
+            $('#statusFile').val('');
+
+            // Hide any existing file previews
+            $('#status-file-container').empty();
+        }
+
+        function fetchTemplateStatusHistory(templateId) {
+            $.ajax({
+                url: '@Url.Action("GetSalaryTemplateStatus", "Salary")',
+                type: 'GET',
+                data: { templateId: templateId },
+                success: function(response) {
+                    if (response) {
+                        // Set creation date - assuming the template has a CreatedAt property
+                        $('#creationDate').val(new Date(response.createdAt).toLocaleDateString());
+
+                        // Set purpose and make it read-only for existing templates
+                        $('#templatePurpose').val(response.purpose || '');
+                        $('#templatePurpose').prop('readonly', true);
+
+                        // Also set the purpose in the history section
+                        $('#purposeDisplay').text(response.purpose || 'N/A');
+
+                        // Populate activation history section
+                        if (response.isActive) {
+                            // Template is currently active, show activation details at top
+                            $('#historyTitle').text('Activation History');
+                            $('#activationDate').text(formatDate(response.activationEffectiveDate));
+                            $('#activationRemarks').text(response.activationRemarks || 'N/A');
+
+                            // Handle file link
+                            if (response.activationReference) {
+                                $('#activationFileRow').removeClass('d-none');
+                                $('#activationFileLink').removeClass('d-none')
+                                    .attr('href', '@Url.Action("GetFile", "Home")?filePath=' + response.activationReference)
+                                    .attr('target', '_blank');
+                            } else {
+                                $('#activationFileRow').addClass('d-none');
+                            }
+                        } else {
+                            // Template is currently inactive, show deactivation details at top
+                            $('#historyTitle').text('Deactivation History');
+                            $('#activationDate').text(formatDate(response.deactivationEffectiveDate));
+                            $('#activationRemarks').text(response.deactivationRemarks || 'N/A');
+
+                            // Handle file link
+                            if (response.deactivationReference) {
+                                $('#activationFileRow').removeClass('d-none');
+                                $('#activationFileLink').removeClass('d-none')
+                                    .attr('href', '@Url.Action("GetFile", "Home")?filePath=' + response.deactivationReference)
+                                    .attr('target', '_blank');
+                            } else {
+                                $('#activationFileRow').addClass('d-none');
+                            }
+                        }
+                    }
+                },
+                error: function(error) {
+                    console.error('Error fetching template status:', error);
+                    toastr.error('Failed to fetch template status history');
+                }
+            });
+        }
+
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleDateString();
+        }
+
+                // Update the template status handler
+        $('#updateStatus').on('click', function() {
+            // Validate required fields
+            if (!$('#statusRemarks').val().trim()) {
+                toastr.error('Remarks are required');
+                return;
+            }
+
+            if (!$('#effectiveDate').val()) {
+                toastr.error('Effective date is required');
+                return;
+            }
+
+            // Always validate Purpose for new templates
+            if (!$('#templatePurpose').val().trim()) {
+                toastr.error('Purpose is required');
+                return;
+            }
+
+            // Get the new status
+            const isActive = $('#templateActiveStatus').is(':checked');
+
+            // Prepare status data
+            const statusData = {
+                purpose: $('#templatePurpose').val(),
+                isActive: isActive,
+                effectiveDate: $('#effectiveDate').val(),
+                remarks: $('#statusRemarks').val(),
+                file: $('#statusFile')[0].files[0]
+            };
+
+            // For existing templates being edited
+            if (editMode && currentTemplateId) {
+                // Update existing template status
+                const formData = new FormData();
+                formData.append('TemplateId', currentTemplateId);
+                formData.append('Purpose', statusData.purpose);
+                formData.append('IsActive', statusData.isActive);
+
+                // Add effective date based on activation or deactivation
+                if (statusData.isActive) {
+                    formData.append('ActivationEffectiveDate', statusData.effectiveDate);
+                    formData.append('ActivationRemarks', statusData.remarks);
+                } else {
+                    formData.append('DeactivationEffectiveDate', statusData.effectiveDate);
+                    formData.append('DeactivationRemarks', statusData.remarks);
+                }
+
+                // Handle file upload
+                if (statusData.file) {
+                    formData.append('StatusFile', statusData.file);
+                }
+
+                // Send AJAX request to update status
+                $.ajax({
+                    url: '@Url.Action("UpdateSalaryTemplateStatus", "Salary")',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(response) {
+                        Swal.fire({
+                            title: 'Success',
+                            text: 'Template status updated successfully',
+                            icon: 'success',
+                            timer: 2000,
+                            showConfirmButton: false
+                        }).then(() => {
+                            // Update the main template status toggle to match the new status
+                            $('#templateStatus').prop('checked', isActive);
+
+                            // Close offcanvas and redirect
+                            statusOffcanvas.hide();
+                            reloadBackPage();
+                        });
+                    },
+                    error: function(xhr) {
+                        console.error('Error updating template status:', xhr);
+
+                        // Check if there are assigned employees
+                        if (xhr.status === 400 && xhr.responseJSON && xhr.responseJSON.data) {
+                            const errorMessage = xhr.responseJSON.message || 'Failed to update template status';
+                            const empData = xhr.responseJSON.data;
+                            const employeeCount = empData.length;
+
+                            // Close the status offcanvas
+                            statusOffcanvas.hide();
+
+                            // Show dialog with error message and option to view affected employees
+                            Swal.fire({
+                                title: 'Template In Use',
+                                html: `<p>${errorMessage}</p>
+                                       <p>There are ${employeeCount} employees assigned to this template.</p>`,
+                                icon: 'warning',
+                                confirmButtonText: 'Show affected employees',
+                                cancelButtonText: 'Cancel',
+                                showCancelButton: true,
+                            }).then((result) => {
+                                if (result.isConfirmed) {
+                                    // Show affected employees with reassignment option
+                                    showAffectedEmployeesWithOptions(empData, currentTemplateId, statusData);
+                                } else {
+                                    // User canceled, restore toggle to active state
+                                    $('#templateStatus').prop('checked', true);
+                                }
+                            });
+                        } else {
+                            // Handle general errors
+                            Swal.fire({
+                                title: 'Error',
+                                text: xhr.responseJSON?.message || 'Failed to update template status',
+                                icon: 'error'
+                            }).then(() => {
+                                // For deactivation, restore toggle to active state on error
+                                if (!isActive) {
+                                    $('#templateStatus').prop('checked', true);
+                                }
+                            });
+                        }
+                    }
+                });
+            } else {
+                // For new templates, submit both template and status together
+                if (window.pendingTemplateData) {
+                    const { templateName, additionsData, deductionsData } = window.pendingTemplateData;
+
+                    // Close the offcanvas
+                    statusOffcanvas.hide();
+
+                    // Submit the template with status
+                    submitTemplateWithStatus(templateName, additionsData, deductionsData, statusData);
+
+                    // Clear the pending data
+                    window.pendingTemplateData = null;
+                } else {
+                    toastr.error('Template data not found. Please try again.');
+                    statusOffcanvas.hide();
+                }
+            }
+        });
+
+        // Function to show affected employees with options to reassign them
+        function showAffectedEmployeesWithOptions(employees, currentTemplateId, statusData = null) {
+            // Create a container for the modal content
+            const modalContent = document.createElement('div');
+            modalContent.className = 'employee-template-container';
+
+            // Create container for Tabulator
+            const tableContainer = document.createElement('div');
+            tableContainer.id = 'employees-table';
+            tableContainer.style.marginBottom = '40px'; // Increased margin to avoid conflict with pagination
+            modalContent.appendChild(tableContainer);
+
+            // Create button container for reassignment options
+            const buttonContainer = document.createElement('div');
+            buttonContainer.className = 'd-flex justify-content-end gap-2 mt-3';
+            buttonContainer.innerHTML = `
+                <button id="reassign-employees-btn" class="btn btn-primary">Reassign Employees</button>
+                <button id="close-modal-btn" class="btn btn-secondary">Close</button>
+            `;
+            modalContent.appendChild(buttonContainer);
+
+            // Show modal with employee list and reassignment option
+            Swal.fire({
+                title: 'Employees Using This Template',
+                html: modalContent,
+                width: '800px',
+                showConfirmButton: false,
+                showCancelButton: false,
+                showCloseButton: true,
+                customClass: {
+                    popup: 'employee-modal-popup'
+                },
+                didOpen: () => {
+                    // Initialize Tabulator
+                    new Tabulator("#employees-table", {
+                        data: employees,
+                        layout: "fitColumns",
+                        pagination: "local",
+                        paginationSize: 10,
+                        height: "300px",
+                        columns: [
+                            {title: "#", formatter: "rownum", width: 60, headerSort: false},
+                            {title: "Name", field: "employeeName", sorter: "string"},
+                            {title: "EmpCode", field: "employeeCode", sorter: "string"},
+                            {title: "Department", field: "departmentName", sorter: "string"},
+                            {title: "Designation", field: "designationName", sorter: "string"}
+                        ]
+                    });
+
+                    // Set up event listeners for buttons
+                    document.getElementById('reassign-employees-btn').addEventListener('click', function() {
+                        Swal.close(); // Close current modal
+                        showTemplateSelectionModal(currentTemplateId, employees, statusData);
+                    });
+
+                    document.getElementById('close-modal-btn').addEventListener('click', function() {
+                        Swal.close();
+
+                        // If statusData is provided (deactivation scenario), restore toggle state
+                        if (statusData) {
+                            $('#templateStatus').prop('checked', true);
+                        }
+                    });
+                }
+            });
+        }
+
+        // Function to show template selection modal for reassigning employees
+        function showTemplateSelectionModal(currentTemplateId, employees, statusData = null) {
+            // Prepare employee IDs for later use
+            const employeeIds = employees.map(emp => emp.employeeId);
+
+            // Fetch available templates
+            $.ajax({
+                url: '@Url.Action("GetSalaryTemplates", "Salary")',
+                type: 'GET',
+                success: function(templates) {
+                    console.log('templates', templates);
+
+                    if (!templates || templates.length === 0) {
+                        Swal.fire({
+                            title: 'Error',
+                            text: 'No templates available for reassignment',
+                            icon: 'error'
+                        });
+
+                        // If statusData is provided (deactivation scenario), restore toggle state
+                        if (statusData) {
+                            $('#templateStatus').prop('checked', true);
+                        }
+                        return;
+                    }
+
+                    // The API doesn't return IsActive, so we assume all templates returned are active
+                    // Just filter out the current template and get unique template IDs
+                    const uniqueTemplateMap = {};
+
+                    templates.forEach(template => {
+                        // Skip the current template
+                        if (template.templateId === currentTemplateId) {
+                            return;
+                        }
+
+                        // Add to our map if not already there
+                        if (!uniqueTemplateMap[template.templateId]) {
+                            uniqueTemplateMap[template.templateId] = {
+                                templateId: template.templateId,
+                                templateName: template.templateName
+                            };
+                        }
+                    });
+
+                    // Convert map to array
+                    const uniqueTemplates = Object.values(uniqueTemplateMap);
+                    console.log('Unique templates for selection:', uniqueTemplates);
+
+                    if (uniqueTemplates.length === 0) {
+                        Swal.fire({
+                            title: 'No Templates Available',
+                            text: 'There are no other templates available for reassignment',
+                            icon: 'warning'
+                        });
+
+                        // If statusData is provided (deactivation scenario), restore toggle state
+                        if (statusData) {
+                            $('#templateStatus').prop('checked', true);
+                        }
+                        return;
+                    }
+
+                    // Create template options HTML
+                    let templateOptions = '';
+                    uniqueTemplates.forEach(template => {
+                        templateOptions += `<option value="${template.templateId}">${template.templateName}</option>`;
+                    });
+
+                    // Generate today's date in ISO format (yyyy-MM-dd)
+                    const today = new Date();
+                    const defaultDate = today.toISOString().split('T')[0]; // Gets yyyy-MM-dd format
+
+                    // Show template selection dialog
+                    Swal.fire({
+                        title: 'Select New Template',
+                        html: `
+                            <p>Select a template to reassign ${employees.length} employees:</p>
+                            <select id="newTemplateSelect" class="form-select mb-3">
+                                <option value="">Select Template</option>
+                                ${templateOptions}
+                            </select>
+                            <div class="mb-3">
+                                <label class="form-label">Effective Date</label>
+                                <input type="date" id="newEffectiveDate" class="form-control" value="${defaultDate}">
+                            </div>
+                        `,
+                        showCancelButton: true,
+                        confirmButtonText: 'Reassign Employees',
+                        preConfirm: () => {
+                            // Validate inputs
+                            const newTemplateId = document.getElementById('newTemplateSelect').value;
+                            const effectiveDate = document.getElementById('newEffectiveDate').value;
+
+                            if (!newTemplateId) {
+                                Swal.showValidationMessage('Please select a template');
+                                return false;
+                            }
+
+                            if (!effectiveDate) {
+                                Swal.showValidationMessage('Please select an effective date');
+                                return false;
+                            }
+
+                            // Validate date format (must be yyyy-MM-dd)
+                            const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+                            if (!dateRegex.test(effectiveDate)) {
+                                Swal.showValidationMessage('Date must be in YYYY-MM-DD format');
+                                return false;
+                            }
+
+                            return {
+                                newTemplateId: newTemplateId,
+                                effectiveDate: effectiveDate
+                            };
+                        }
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            console.log('Selected template ID:', result.value.newTemplateId);
+                            console.log('Selected effective date:', result.value.effectiveDate);
+
+                            // Process the reassignment
+                            reassignEmployees(employees, result.value.newTemplateId, result.value.effectiveDate, statusData, currentTemplateId);
+                        } else {
+                            // If statusData is provided (deactivation scenario), restore toggle state
+                            if (statusData) {
+                                $('#templateStatus').prop('checked', true);
+                            }
+                        }
+                    });
+                },
+                error: function(xhr) {
+                    console.error('Error fetching templates:', xhr);
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'Failed to fetch available templates',
+                        icon: 'error'
+                    });
+
+                    // If statusData is provided (deactivation scenario), restore toggle state
+                    if (statusData) {
+                        $('#templateStatus').prop('checked', true);
+                    }
+                }
+            });
+        }
+
+
+        // Function to reassign employees to a new template
+        function reassignEmployees(employees, newTemplateId, effectiveDate, statusData = null, currentTemplateId = null) {
+            // Show loading indicator
+            const loadingAlert = Swal.fire({
+                title: 'Processing',
+                text: `Reassigning ${employees.length} employee(s)...`,
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            // First, fetch the template breakdown to get component data
+            $.ajax({
+                url: '@Url.Action("GetSalaryTemplates", "Salary")',
+                type: 'GET',
+                success: function(templateData) {
+                    console.log('Template data for reassignment:', templateData);
+
+                    // Filter to just the components of the selected template
+                    const components = templateData.filter(item => item.templateId === newTemplateId);
+                    console.log('Components for selected template:', components);
+
+                    if (components.length === 0) {
+                        loadingAlert.close();
+                        Swal.fire({
+                            title: 'Error',
+                            text: 'Template data not found or template has no components',
+                            icon: 'error'
+                        });
+
+                        // If statusData is provided (deactivation scenario), restore toggle state
+                        if (statusData) {
+                            $('#templateStatus').prop('checked', true);
+                        }
+                        return;
+                    }
+
+                    // Calculate component values using the template's base value
+                    calculateAndReassignEmployees(employees, components, newTemplateId, effectiveDate, loadingAlert, statusData, currentTemplateId);
+                },
+                error: function(xhr) {
+                    console.error('Error fetching template details:', xhr);
+                    loadingAlert.close();
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'Failed to fetch template details',
+                        icon: 'error'
+                    });
+
+                    // If statusData is provided (deactivation scenario), restore toggle state
+                    if (statusData) {
+                        $('#templateStatus').prop('checked', true);
+                    }
+                }
+            });
+        }
+
+        // Function to calculate and reassign employees to a new template
+        function calculateAndReassignEmployees(employees, components, templateId, effectiveDate, loadingAlert, statusData = null, currentTemplateId = null) {
+            // Find base component
+            const baseComponent = components.find(c => c.isBase === true || c.isBase === "true");
+
+            if (!baseComponent) {
+                loadingAlert.close();
+                console.error('No base component found in template');
+                Swal.fire({
+                    title: 'Error',
+                    text: 'Selected template has no base component',
+                    icon: 'error'
+                });
+
+                // If statusData is provided (deactivation scenario), restore toggle state
+                if (statusData) {
+                    $('#templateStatus').prop('checked', true);
+                }
+                return;
+            }
+
+            const baseValue = baseComponent.fixedAmount || 0;
+            console.log('Base component:', baseComponent);
+            console.log('Base value:', baseValue);
+
+            // Prepare the calculation payload for the first employee to get component values
+            const calcPayload = {
+                employeeId: "dummy",
+                baseValue: baseValue,
+                components: components.filter(comp => comp.isFixedAmt === false || comp.isFixedAmt === "false").map(comp => ({
+                    componentId: comp.componentId,
+                    componentName: comp.componentName,
+                    formula: comp.formula || "",
+                    column: comp.column || "",
+                    columnFormula: comp.columnFormula || ""
+                })),
+                fixedComponents: components.filter(comp => comp.fixedAmount > 0).map(comp => ({
+                    column: comp.column,
+                    componentId: comp.componentId,
+                    value: comp.fixedAmount
+                }))
+            };
+
+            console.log('Calculation payload:', calcPayload);
+
+            // Calculate component values
+            $.ajax({
+                url: '/Payroll/CalculateEmployeeSalary',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(calcPayload),
+                success: function(calculatedValues) {
+                    console.log('Calculated values:', calculatedValues);
+
+                    // Prepare employee data with calculated values
+                    const employeeData = employees.map(employee => {
+                        // Calculate total salary
+                        let maxEarning = 0;
+                        let totalAddition = 0;
+                        let totalDeduction = 0;
+
+                        // Process each component
+                        const employeeComponents = components.map(comp => {
+                            const value = calculatedValues[comp.column] || comp.fixedAmount || 0;
+                            const column = comp.column || '';
+
+                            // Categorize by column prefix
+                            if (column.startsWith('earn')) {
+                                maxEarning = Math.max(maxEarning, value);
+                            } else if (column.startsWith('add')) {
+                                totalAddition += value;
+                            } else if (column.startsWith('ded')) {
+                                totalDeduction += value;
+                            }
+
+                            return {
+                                id: comp.componentId,
+                                column: comp.column,
+                                value: value
+                            };
+                        });
+
+                        // Calculate final salary
+                        const totalSalary = maxEarning + totalAddition - totalDeduction;
+
+                        return {
+                            employeeId: employee.employeeId,
+                            base: baseValue,
+                            components: employeeComponents,
+                            final: totalSalary
+                        };
+                    });
+
+                    console.log('Employee data for reassignment:', employeeData);
+
+                    // Create batch payload for reassignment
+                    const batchPayload = {
+                        templateId: templateId,
+                        effectiveDate: effectiveDate,
+                        employees: employeeData
+                    };
+
+                    console.log('Batch payload for reassignment:', batchPayload);
+
+                    // Submit the batch reassignment
+                    $.ajax({
+                        url: '/Payroll/BatchSaveEmployeeSalary',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(batchPayload),
+                        success: function(response) {
+                            console.log('Reassignment response:', response);
+                            loadingAlert.close();
+
+                            if (response.failedCount === 0) {
+                                Swal.fire({
+                                    title: 'Success',
+                                    html: `Employees successfully reassigned to new template.<br>
+                                          You can now deactivate the original template.`,
+                                    icon: 'success'
+                                }).then(() => {
+                                    // If this was for deactivation and we have status data, proceed with deactivation
+                                    if (statusData && currentTemplateId) {
+                                        // Create FormData object
+                                        const formData = new FormData();
+                                        formData.append('TemplateId', currentTemplateId);
+                                        formData.append('Purpose', statusData.purpose);
+                                        formData.append('IsActive', statusData.isActive);
+
+                                        // Add effective date based on activation or deactivation
+                                        if (statusData.isActive) {
+                                            formData.append('ActivationEffectiveDate', statusData.effectiveDate);
+                                            formData.append('ActivationRemarks', statusData.remarks);
+                                        } else {
+                                            formData.append('DeactivationEffectiveDate', statusData.effectiveDate);
+                                            formData.append('DeactivationRemarks', statusData.remarks);
+                                        }
+
+                                        // Handle file upload
+                                        if (statusData.file) {
+                                            formData.append('StatusFile', statusData.file);
+                                        }
+
+                                        // Send AJAX request to update status
+                                        $.ajax({
+                                            url: '@Url.Action("UpdateSalaryTemplateStatus", "Salary")',
+                                            type: 'POST',
+                                            data: formData,
+                                            processData: false,
+                                            contentType: false,
+                                            success: function(response) {
+                                                console.log('Status update response:', response);
+                                                Swal.fire({
+                                                    title: 'Success',
+                                                    text: 'Template status updated successfully',
+                                                    icon: 'success',
+                                                    timer: 2000,
+                                                    showConfirmButton: false
+                                                }).then(() => {
+                                                    // Update the main template status toggle to match the new status
+                                                    $('#templateStatus').prop('checked', statusData.isActive);
+
+                                                    // Close offcanvas and redirect
+                                                    statusOffcanvas.hide();
+                                                    reloadBackPage();
+                                                });
+                                            },
+                                            error: function(error) {
+                                                console.error('Error updating template status:', error);
+                                                Swal.fire({
+                                                    title: 'Error',
+                                                    text: error.responseJSON?.message || 'Failed to update template status',
+                                                    icon: 'error'
+                                                });
+
+                                                // Restore toggle to active state on error
+                                                $('#templateStatus').prop('checked', true);
+                                            }
+                                        });
+                                    }
+                                });
+                            } else {
+                                Swal.fire({
+                                    title: 'Partial Success',
+                                    html: `Successfully reassigned ${response.successCount} employee(s).<br>
+                                          Failed for ${response.failedCount} employee(s).`,
+                                    icon: 'warning'
+                                });
+
+                                // If statusData is provided (deactivation scenario), restore toggle state
+                                if (statusData) {
+                                    $('#templateStatus').prop('checked', true);
+                                }
+                            }
+                        },
+                        error: function(xhr) {
+                            console.error('Error reassigning employees:', xhr);
+                            loadingAlert.close();
+                            Swal.fire({
+                                title: 'Error',
+                                text: xhr.responseJSON?.message || 'Failed to reassign employees',
+                                icon: 'error'
+                            });
+
+                            // If statusData is provided (deactivation scenario), restore toggle state
+                            if (statusData) {
+                                $('#templateStatus').prop('checked', true);
+                            }
+                        }
+                    });
+                },
+                error: function(xhr) {
+                    console.error('Error calculating salary components:', xhr);
+                    loadingAlert.close();
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'Failed to calculate salary components',
+                        icon: 'error'
+                    });
+
+                    // If statusData is provided (deactivation scenario), restore toggle state
+                    if (statusData) {
+                        $('#templateStatus').prop('checked', true);
+                    }
+                }
+            });
+        }
+        if ($.fn.datepicker) {
+            $('#effectiveDate').datepicker({
+                format: 'yyyy-mm-dd',
+                autoclose: true,
+                todayHighlight: true
+            });
+        }
+
+                
+
+
+            let previewTable;
+            let availableComponents = []; // Initialize to hold fetched components
+
+
+            let editMode = false;
+            let currentTemplateId = null;
+
+            // Get template ID from URL if present
+            const urlParams = new URLSearchParams(window.location.search);
+            const templateId = urlParams.get('templateId');
+
+            if (templateId) {
+                editMode = true;
+                currentTemplateId = templateId;
+                //$('#templateName').prop('readonly', true);
+                loadExistingTemplate(templateId);
+            }
+
+                    $("#isPF").on('change', function() {
+            if ($(this).is(":checked")) {
+                // Set default values for PF
+                $("#componentName").val("Provident Fund");
+                $("#componentShortName").val("PF");
+                $("#componentType").val("Deduction").trigger('change'); // This will trigger GetColumn()
+
+                // Force column name to be ded25 for PF
+                setTimeout(function() {
+                    $("#columnName").val("ded25");
+                }, 300); // Small delay to ensure the GetColumn ajax call completes
+
+                // Disable column name field to prevent changes
+                      $("#columnName").prop('disabled', true);
+                      $("#componentType").prop('disabled', true);
+
+            } else {
+                // Enable column name field when unchecked
+                $("#columnName").prop('disabled', true); // Keep disabled as per your original form
+                    $("#componentType").prop('disabled', false);
+                // Trigger GetColumn to get a new column name based on component type
+                GetColumn();
+            }
+        });
+
+
+            GetColumn();
+            loadInputTables();
+
+          $('#preview').on('click', function() {
+                loadPreviewModal();
+           });
+
+            $('#previewModal .btn-close, #previewModal .btn-secondary').on('click', function() {
+                $('#previewModal').hide();
+            });
+
+       function checkExistingComponents() {
+            return $.ajax({
+                url: '@Url.Action("GetSalaryComponents", "Salary")',
+                type: 'GET'
+            });
+       }
+        function initializeTable() {
+
+            previewTable = new Tabulator("#previewTable", {
+                layout: "fitColumns",
+                responsiveLayout: "collapse",
+                height: "400px",
+                columns: [
+                    {
+                        title: "Component Name",
+                        field: "salaryComponentName",
+                        sorter: "string",
+                        headerFilter: "input"
+                    },
+                    {
+                        title: "Short Name",
+                        field: "salaryComponentShortName",
+                        sorter: "string",
+                        headerFilter: "input"
+                    },
+                    {
+                        title: "Column Name",
+                        field: "columnName",
+                        sorter: "string",
+                        visible: false
+                    },
+                    {
+                        title: "Type",
+                        field: "cType",
+                        formatter: function(cell) {
+                            const value = cell.getValue();
+                            let type;
+
+                            switch(value) {
+                                case 0:
+                                    type = "Addition";
+                                    break;
+                                case 1:
+                                    type = "Deduction";
+                                    break;
+                                case 2:
+                                    type = "Earning";
+                                    break;
+                                case 4:
+                                    type= "Base";
+                                    break;
+                                default:
+                                    type = "Unknown";
+                            }
+
+                            return type;
+                        },
+                        sorter: "number"
+                    },
+                    // {
+                    //     title: "Fixed",
+                    //     field: "isFixed",
+                    //     formatter: "tickCross",
+                    //     hozAlign: "center",
+                    //     sorter: "boolean"
+                    // },
+                       // {
+                       //     title: "Increment",
+                       //     field: "isIncrement",
+                       //     formatter: "tickCross",
+                       //     hozAlign: "center",
+                       //     sorter: "boolean"
+                       // },
+                    {
+                        title: "Actions",
+                        field: "actions",
+                        formatter: function(cell) {
+                            return `
+                                <button class='edit-btn pe-2'>
+                                       <i class="hgi hgi-stroke hgi-edit-04"></i>
+                                </button>
+                                <button class='delete-btn'>
+                                      <i class="hgi hgi-stroke hgi-delete-02"></i>
+                                </button>
+                            `;
+                        },
+                        hozAlign: "center",
+                        headerSort: false,
+                        width: 120,
+                        cellClick: function(e, cell) {
+                            const component = cell.getRow().getData();
+                            console.log("component",component);
+                            if (e.target.closest('.edit-btn')) {
+                                editComponent(component);
+                            } else if (e.target.closest('.delete-btn')) {
+                                    deleteComponent(component.id);
+                            }
+                        }
+                    }
+                ],
+                pagination: true,
+                paginationSize: 10
+            });
+            }
+
+        function loadPreviewModal() {
+            console.log('Loading preview modal');
+
+            // Check if table element exists in DOM
+            if ($('#previewTable').length === 0) {
+                console.error('Preview table element not found in DOM');
+                return;
+            }
+
+            // Initialize table if not already initialized
+            if (!previewTable) {
+                console.log('Initializing table for the first time');
+                initializeTable();
+            }
+
+            $('#previewModal').show();
+
+            // Add this to check table visibility
+            console.log('Table visibility:', $('#previewTable').is(':visible'));
+            console.log('Table dimensions:', {
+                width: $('#previewTable').width(),
+                height: $('#previewTable').height()
+            });
+
+            // Fetch and load data
+            $.ajax({
+                url: '@Url.Action("GetSalaryComponents", "Salary")',
+                type: 'GET',
+                success: function(components) {
+                    console.log('Data received:', components);
+                    console.log('Data count:', components ? components.length : 0);
+
+                    if (!components || components.length === 0) {
+                        console.warn('No components data received');
+                        toastr.warning('No salary components found');
+                        return;
+                    }
+
+                    previewTable.setData(components)
+                        .then(function() {
+                            console.log('Table data set successfully');
+                            console.log('Table row count:', previewTable.getRows().length);
+                        })
+                        .catch(function(err) {
+                            console.error('Error setting table data:', err);
+                        });
+                },
+                error: function(xhr) {
+                    console.error('AJAX error:', xhr);
+                    toastr.error('Failed to load salary components');
+                }
+            });
+        }
+
+                 function editComponent(component) {
+            // Hide preview modal
+            $('#previewModal').hide();
+
+            // Populate the existing component modal
+            $('#componentName').val(component.salaryComponentName);
+            $('#componentShortName').val(component.salaryComponentShortName);
+            $('#columnName').val(component.columnName);
+            $('#componentCondition').val(component.condition);
+            $('#componentLegalReference').val(component.legalReference);
+            $('#componentType').val(getTypeName(component.cType));
+            $('#componentFinanceAccountCode').val(component.financeAccountCode);
+            $('#componentCostCenterCode').val(component.costCenterCode);
+            //$('#isFixed').prop('checked', component.isFixed);
+            $('#isIncrement').prop('checked', component.isIncrement);
+            $('#isActive').prop('checked', component.isActive);
+
+            // Check if this is a PF component
+            const isPF = component.columnName === "ded25";
+            $('#isPF').prop('checked', isPF);
+
+            // If it's PF, disable the ability to change component type
+            if (isPF) {
+                $("#componentType").prop('disabled', true);
+                $("#columnName").prop('disabled', true);
+            } else {
+                $("#componentType").prop('disabled', false);
+                $("#columnName").prop('disabled', true); // Keep disabled as per your original form
+            }
+
+            // Set the component ID
+            $('#componentOffcanvas').data('componentId', component.id);
+
+            // Show the component offcanvas
+            componentOffcanvas.show();
+        }
+
+                 function SaveSalaryComponent() {
+            // Retrieve values from input fields
+            let componentName = $("#componentName").val().trim();
+            let componentShortName = $("#componentShortName").val().trim();
+            let columnName = $("#columnName").val().trim();
+            let componentType = $("#componentType").val();
+            let componentCondition = $("#componentCondition").val().trim();
+            let componentLegalReference = $("#componentLegalReference").val().trim();
+            let componentFinanceAccountCode = $("#componentFinanceAccountCode").val().trim();
+            let componentCostCenterCode = $("#componentCostCenterCode").val().trim();
+            let componentId = $('#componentOffcanvas').data('componentId');
+            let isPF = $("#isPF").is(":checked");
+
+            // Validate required fields
+            if (!componentName) {
+                toastr.error("Component Name is required");
+                return;
+            }
+                  if (!componentShortName) {
+                   toastr.error("Component Short Name is required");
+                   return;
+               }
+
+            // Override column name if this is PF
+            if (isPF) {
+                columnName = "ded25";
+                componentType = "Deduction";
+            }
+
+            // Prepare data object
+            let data = {
+                Id: componentId,
+                ComponentName: componentName,
+                ComponentShortName: componentShortName,
+                ColumnName: columnName,
+                ComponentType: componentType,
+                ComponentCondition: componentCondition,
+                ComponentLegalReference: componentLegalReference,
+                FinanceAccountCode: componentFinanceAccountCode,
+                CostCenterCode: componentCostCenterCode,
+                IsActive: $("#isActive").is(":checked"),
+                // IsFixed: $("#isFixed").is(":checked"),
+                isIncrement: $("#isIncrement").is(":checked"),
+                IsPF: isPF
+            };
+
+            // Disable the button to prevent multiple submissions
+            $(".btn-primary").prop('disabled', true);
+
+            // AJAX request to save the salary component
+            $.ajax({
+                url: '@Url.Action("SaveSalaryComponent", "Salary")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function (response) {
+                    componentOffcanvas.hide();
+                    toastr.success("Salary component saved successfully");
+                    location.reload();
+                },
+                error: function (xhr) {
+                    let errorMessage = xhr.responseText || "An error occurred while saving the component";
+                    toastr.error(errorMessage);
+                },
+                complete: function () {
+                    $(".btn-primary").prop('disabled', false);
+                }
+            });
+        }
+
+
+
+        function deleteComponent(componentId) {
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "This component will be deleted permanently!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    url: '@Url.Action("DeleteSalaryComponent", "Salary")',
+                    type: 'POST',
+                    data: { componentid: componentId },
+                    success: function () {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: 'Component deleted successfully',
+                            icon: 'success',
+                            timer: 2000,
+                            showConfirmButton: false
+                        }).then(() => {
+                            location.reload();
+                        });
+                    },
+                    error: function (xhr) {
+                        // Try to parse the error response JSON
+                        let errorMessage = "Failed to delete component.";
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        }
+
+                        Swal.fire({
+                            title: 'Error!',
+                            text: errorMessage,
+                            icon: 'error',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                });
+            }
+            });
+        }
+
+        function getTypeName(type) {
+            const types = {
+                0: 'Addition',
+                1: 'Deduction',
+                2: 'Earning',
+                4: 'Base'
+            };
+            return types[type] || 'Unknown';
+        }
+
+
+            const componentOffcanvas = new bootstrap.Offcanvas(document.getElementById('componentOffcanvas'));
+
+            const createComponentBtn = document.getElementById('createComponentBtn');
+                    createComponentBtn.addEventListener('click', () => {
+            // Clear all form fields
+            $('#componentName').val('');
+            $('#componentShortName').val('');
+            $('#componentCondition').val('');
+            $('#componentLegalReference').val('');
+            $('#componentFinanceAccountCode').val('');
+            $('#componentCostCenterCode').val('');
+            //$('#isFixed').prop('checked', false);
+            $('#isIncrement').prop('checked', false);
+            $('#isActive').prop('checked', true);
+            $('#isPF').prop('checked', false);
+
+            // Reset dropdown and enable it
+            $('#componentType').val('Earning').prop('disabled', false);
+
+            // Clear component ID
+            $('#componentOffcanvas').data('componentId', null);
+
+            // Get a fresh column name
+            GetColumn();
+
+            // Show the offcanvas
+            componentOffcanvas.show();
+        });
+            
+
+            // Fetch Column for Salary Component
+            function GetColumn() {
+                let componentType = $("#componentType").val();
+                $.ajax({
+                    url: '@Url.Action("GetColumnName", "Salary")',
+                    type: 'GET',
+                    data: { componentType: componentType },
+                    success: function (data) {
+                        if (data) {
+                            $("#columnName").val(data);
+                            $(".btn-primary").prop('disabled', false);
+                        } else {
+                            $("#columnName").val("No columns available");
+                            $(".btn-primary").prop('disabled', true);
+                        }
+                    },
+                    error: function (xhr) {
+                        if (xhr.status === 404) {
+                            $("#columnName").val("No columns available");
+                            $(".btn-primary").prop('disabled', true);
+                        } else {
+                            console.error("Failed to retrieve column name");
+                            $("#columnName").val("Error retrieving column");
+                            $(".btn-primary").prop('disabled', true);
+                        }
+                    }
+                });
+            }
+
+            // Add event listener to component type dropdown
+            $("#componentType").on('change', GetColumn);
+
+            $("#componentAdd").on('click', function () {
+                SaveSalaryComponent();
+            });
+
+
+
+        function loadExistingTemplate(templateId) {
+            // First check if template has assigned employees
+            checkTemplateAssignedEmployees(templateId)
+                .done(function(response) {
+                    //console.log('Employee check response:', response);
+
+                    if (response.hasAssignedEmployees) {
+                        // Disable save button if employees are assigned
+                        disableSaveButtonForAssignedEmployees(response.employeeCount);
+
+                        // Show warning message
+                        toastr.warning(`This template has ${response.employeeCount} employees assigned. Template editing is disabled.`, 'Template In Use', {
+                            timeOut: 5000,
+                            extendedTimeOut: 2000
+                        });
+                    } else {
+                        // Enable save button if no employees assigned
+                        enableSaveButton();
+                    }
+                })
+                .fail(function(xhr) {
+                    console.error('Error checking assigned employees:', xhr);
+                    // On error, allow editing but show warning
+                    enableSaveButton();
+                    toastr.warning('Could not verify employee assignments. Proceed with caution.', 'Warning');
+                })
+                .always(function() {
+                    // Continue loading the template data regardless of employee check result
+                    loadTemplateData(templateId);
+                });
+        }
+
+        //deactivate update button 
+        // Function to check if template has assigned employees
+        function checkTemplateAssignedEmployees(templateId) {
+            return $.ajax({
+                url: '@Url.Action("CheckTemplateAssignedEmployees", "Salary")',
+                type: 'GET',
+                data: { templateId: templateId }
+            });
+        }
+
+        // Function to disable save button with tooltip
+        function disableSaveButtonForAssignedEmployees(employeeCount) {
+            const saveButton = $('#saveTemplate');
+            saveButton.prop('disabled', true);
+            saveButton.addClass('btn-disabled-with-employees');
+
+            // Add tooltip
+            saveButton.attr('title', `Cannot update template : ${employeeCount} employees are assigned to this template`);
+            saveButton.attr('data-bs-toggle', 'tooltip');
+            saveButton.attr('data-bs-placement', 'top');
+
+            // Initialize Bootstrap tooltip if available
+            if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+                new bootstrap.Tooltip(saveButton[0]);
+            }
+
+            // Add visual indicator
+            saveButton.html('<i class="bi bi-lock"></i> Save');
+        }
+
+        // Function to enable save button
+        function enableSaveButton() {
+            const saveButton = $('#saveTemplate');
+            saveButton.prop('disabled', false);
+            saveButton.removeClass('btn-disabled-with-employees');
+            saveButton.removeAttr('title data-bs-toggle data-bs-placement');
+            saveButton.html('Save Template');
+
+            // Remove tooltip if it exists
+            const tooltip = bootstrap.Tooltip.getInstance(saveButton[0]);
+            if (tooltip) {
+                tooltip.dispose();
+            }
+        }
+
+        // Separate function to load template data
+        function loadTemplateData(templateId) {
+            $.ajax({
+                url: '@Url.Action("GetTemplateById", "Salary")',
+                type: 'GET',
+                data: { templateId: templateId },
+                success: function (response) {
+                    console.log("GetTemplateById response:", response);
+                    // Set template name and make it readonly
+                    $('#templateName').val(response.templateName);
+                    $('#templateStatus').prop('checked', response.isActive);
+
+                    if (response.cashpercentage !== undefined && response.bankpercentage !== undefined) {
+                        console.log("true");
+                        $('#cashSlider').val(response.cashpercentage);
+                        $('#bankSlider').val(response.bankpercentage);
+                        $('#cashValue').text(response.cashpercentage + '%');
+                        $('#bankValue').text(response.bankpercentage + '%');
+                    } else {
+                        console.log("false");
+                        // Default to 50/50 if not set
+                        $('#cashSlider').val(50);
+                        $('#bankSlider').val(50);
+                        $('#cashValue').text('50%');
+                        $('#bankValue').text('50%');
+                    }
+
+                    if (response.purpose) {
+                        $('#templatePurpose').val(response.purpose);
+                    }
+
+                    // Handle reference file
+                    if (response.components && response.components.length > 0) {
+                        const firstComponent = response.components[0];
+                        if (firstComponent.reference) {
+                            try {
+                                let fileName = '';
+                                let filePath = '';
+
+                                // Try parsing as JSON first
+                                try {
+                                    let references = JSON.parse(firstComponent.reference);
+                                    if (Array.isArray(references) && references.length > 0) {
+                                        let referenceFile = references[0];
+                                        filePath = referenceFile.FilePath || referenceFile.filePath;
+                                        fileName = referenceFile.FileName || referenceFile.fileName;
+                                    }
+                                } catch (e) {
+                                    // If JSON parsing fails, treat as direct file path
+                                    filePath = firstComponent.reference;
+                                    fileName = filePath.split('/').pop(); // Extract filename from path
+                                }
+
+                                // Show file information if we have a valid file path
+                                if (filePath) {
+                                    // Create the file preview elements if they don't exist
+                                    let fileContainer = $('#reference-file-container');
+                                    if (fileContainer.find('.file-preview').length === 0) {
+                                        fileContainer.html(`
+                                            <div class="d-flex align-items-center file-preview">
+                                                <i class="fas fa-file me-2"></i>
+                                                <span class="file-name"></span>
+                                                <a href="#" class="download-link ms-2 btn btn-sm btn-primary">
+                                                    <i class="fas fa-download"></i> Download
+                                                </a>
+                                            </div>
+                                        `);
+                                    }
+
+                                    const filePreview = fileContainer.find('.file-preview');
+                                    filePreview.removeClass('d-none');
+                                    filePreview.find('.file-name').text(fileName);
+
+                                    // Update download link
+                                    const downloadLink = filePreview.find('.download-link');
+                                    downloadLink.removeClass('d-none');
+                                    downloadLink.off('click').on('click', function(e) {
+                                        e.preventDefault();
+                                        downloadFile(filePath, fileName);
+                                    });
+                                }
+                            } catch (error) {
+                                console.error('Error handling reference:', error);
+                            }
+                        }
+                    }
+
+                    // Wait for tables to initialize
+                    setTimeout(() => {
+                        const additionsTable = Tabulator.findTable("#additions-table")[0];
+                        const deductionsTable = Tabulator.findTable("#deductions-table")[0];
+
+                        // Filter and load additions/earnings
+                        const additions = response.components.filter(item =>
+                            item.componentTypeString === "Addition" || item.componentTypeString === "Earning" || item.componentTypeString === "Base"
+                        );
+                        const deductions = response.components.filter(item =>
+                            item.componentTypeString === "Deduction"
+                        );
+
+                        // Transform data for tables
+                        const additionsData = additions.map(item => ({
+                            component: item.componentName,
+                            fixedAmount: item.fixedAmount,
+                            formula: item.formula,
+                            columnFormula: item.columnFormula,
+                            isBase: item.isBase,
+                            id: item.componentId,
+                            isFixedAmt: item.isFixedAmt ?? true,
+                            isIncrement: item.isIncrement,
+                        }));
+
+                        const deductionsData = deductions.map(item => ({
+                            component: item.componentName,
+                            fixedAmount: item.fixedAmount,
+                            formula: item.formula,
+                            columnFormula: item.columnFormula,
+                            condition: item.condition,
+                            id: item.componentId,
+                            isFixedAmt: item.isFixedAmt ?? true,
+                            isIncrement: item.isIncrement,
+                        }));
+
+                        console.log("addition data:", additionsData);
+                        console.log("deductions data:", deductionsData);
+
+                        // Load data into tables
+                        additionsTable.setData(additionsData);
+                        deductionsTable.setData(deductionsData);
+                    }, 500);
+                },
+                error: function (error) {
+                    console.error('Error loading template:', error);
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'Failed to load template data',
+                        icon: 'error'
+                    });
+                }
+            });
+        }
+
+                       // Ensure the download function works correctly
+                function downloadFile(filePath, fileName) {
+            $.ajax({
+                url: '@Url.Action("GetFile", "Home")',
+                type: 'GET',
+                data: { filePath: filePath },
+                xhrFields: {
+                    responseType: 'blob'
+                },
+                success: function(blob) {
+                    // Create a blob URL and trigger download
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    a.remove();
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error downloading file:', error);
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'Failed to download the file',
+                        icon: 'error'
+                    });
+                }
+            });
+        }
+
+        // Handle new file selection
+        $('#reference').on('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // Create the file preview elements if they don't exist
+                let fileContainer = $('#reference-file-container');
+                if (fileContainer.find('.file-preview').length === 0) {
+                    fileContainer.html(`
+                        <div class="d-flex align-items-center file-preview">
+                            <i class="fas fa-file me-2"></i>
+                            <span class="file-name"></span>
+                        </div>
+                    `);
+                }
+
+                const filePreview = fileContainer.find('.file-preview');
+                filePreview.removeClass('d-none');
+                filePreview.find('.file-name').text(file.name);
+
+                // Remove any existing download link for new files
+                filePreview.find('.download-link').remove();
+            }
+        });
+
+            // Fetch Salary Components
+            function fetchSalaryComponents() {
+                return $.ajax({
+                    url: '@Url.Action("GetSalaryComponents", "Salary")',
+                    method: 'GET',
+                    dataType: 'json'
+                })
+                    .then(function (salaryComponents) {
+                        return salaryComponents
+                            .filter(function (component) {
+                                return component.isActive; // Only active components
+                            })
+                            .map(function (component) {
+                                return {
+                                    id:component.id,
+                                    name: component.salaryComponentName,
+                                    //isFixed: component.isFixed,
+                                    isIncrement: component.isIncrement,
+
+                                    type: component.cType === 0 ? 'Additions' :
+                                        component.cType === 1 ? 'Deduction' : 'Earning',
+                                    columnName: component.columnName
+                                };
+                            });
+                    })
+                    .catch(function (error) {
+                        console.error('Error fetching salary components:', error);
+                        return [];
+                    });
+            }
+
+        function translateFormulaToColumnNames(displayFormula) {
+            if (!displayFormula) return "";
+            let columnFormula = displayFormula;
+                availableComponents.forEach(comp => {
+                const regex = new RegExp(comp.name, 'g');
+                columnFormula = columnFormula.replace(regex, comp.columnName);
+            });
+            return columnFormula;
+        }
+
+        function translateColumnNamesToFormula(columnFormula) {
+            if (!columnFormula) return "";
+            let displayFormula = columnFormula;
+            availableComponents.forEach(comp => {
+                const regex = new RegExp(comp.columnName, 'g');
+                displayFormula = displayFormula.replace(regex, comp.name);
+            });
+            return displayFormula;
+        }
+
+
+            // Tabulator-based Tables
+            function loadInputTables() {
+                fetchSalaryComponents().then(function (components) {
+                    availableComponents = components;
+                    //console.log(availableComponents);
+                    const additionsData = [];
+                    const deductionsData = [];
+
+                    // Additions Table
+            const additionsTable = new Tabulator("#additions-table", {
+                data: additionsData,
+                layout: "fitColumns",
+                columns: [
+                    {
+                        title: "Component",
+                        field: "component",
+                        editor: componentSelectEditor,
+                        validator: "required",
+                        headerSort: false,
+                        cellEdited: handleComponentChange
+                    },
+                    {
+                        title: "Is Fixed Amt",
+                        field: "isFixedAmt",
+                        formatter: function(cell, formatterParams, onRendered) {
+                            return `<input type="checkbox" ${cell.getValue() ? 'checked' : ''}>`;
+                        },
+                        headerSort: false,
+                        cellClick: function(e, cell) {
+                            // Toggle the value on click
+                            const newValue = !cell.getValue();
+                            cell.setValue(newValue);
+                            handleFixedAmtChange(cell);
+                        }
+                    },
+                    {
+                        title: "Fixed Amount",
+                        field: "fixedAmount",
+                        editor: "number",
+                        editable: isFixedAmountEditable,
+                        headerSort: false
+                    },
+                    {
+                        title: "Formula",
+                        field: "formula",
+                        editor: textareaEditor,
+                        editable: isFormulaEditable,
+                        headerSort: false,
+                        cellEdited: function(cell) {
+                            console.log("Formula updated:", cell.getValue());
+                        }
+                    },
+                    {
+                        title: "IsBase",
+                        field: "isBase",
+                        formatter: function(cell, formatterParams, onRendered) {
+                            return `<input type="checkbox" ${cell.getValue() ? 'checked' : ''} disabled>`;
+                        },
+                        editor: true,
+                        headerSort: false,
+                        cellClick: function(e, cell) {
+                            const newValue = !cell.getValue();
+                            cell.setValue(newValue);
+                            handleBaseComponentChange(cell, additionsTable);
+                        }
+                    },
+                    {
+                        title: "",
+                        field: "delete",
+                        formatter: "buttonCross",
+                        width: 40,
+                        cellClick: function (e, cell) {
+                            const rowData = cell.getRow().getData();
+                            if (rowData.isBase) {
+                                resetBaseComponentFlag(additionsTable);
+                            }
+                            cell.getRow().delete();
+
+                            // Refresh table to update component dropdowns
+                            setTimeout(() => {
+                                additionsTable.redraw();
+                            }, 100);
+                        }
+                    },
+                    {
+                        field: "columnFormula",
+                        visible: false
+                    }
+                ]
+            });
+
+            // Deductions Table - Apply the same changes
+            const deductionsTable = new Tabulator("#deductions-table", {
+                data: deductionsData,
+                layout: "fitColumns",
+                columns: [
+                    {
+                        title: "Component",
+                        field: "component",
+                        editor: componentSelectEditor,
+                        validator: "required",
+                        headerSort: false,
+                        cellEdited: handleComponentChange
+                    },
+                    {
+                        title: "Is Fixed Amt",
+                        field: "isFixedAmt",
+                        formatter: function(cell, formatterParams, onRendered) {
+                            return `<input type="checkbox" ${cell.getValue() ? 'checked' : ''}>`;
+                        },
+                        headerSort: false,
+                        cellClick: function(e, cell) {
+                            // Toggle the value on click
+                            const newValue = !cell.getValue();
+                            cell.setValue(newValue);
+                            handleFixedAmtChange(cell);
+                        }
+                    },
+                    {
+                        title: "Fixed Amount",
+                        field: "fixedAmount",
+                        editor: "number",
+                        editable: isFixedAmountEditable,
+                        headerSort: false
+                    },
+                    {
+                        title: "Formula",
+                        field: "formula",
+                        editor: textareaEditor,
+                        editable: isFormulaEditable,
+                        headerSort: false,
+                        cellEdited: function(cell) {
+                            console.log("Formula updated:", cell.getValue());
+                        }
+                    },
+                    {
+                        title: "Condition",
+                        field: "condition",
+                        editor: "input",
+                        headerSort: false
+                    },
+                    {
+                        title: "",
+                        field: "delete",
+                        formatter: "buttonCross",
+                        width: 40,
+                        cellClick: function (e, cell) {
+                            cell.getRow().delete();
+
+                            // Refresh table to update component dropdowns
+                            setTimeout(() => {
+                                deductionsTable.redraw();
+                            }, 100);
+                        }
+                    },
+                    {
+                        field: "columnFormula",
+                        visible: false
+                    }
+                ]
+            });
+
+            function isFixedAmountEditable(cell) {
+                return cell.getRow().getData().isFixedAmt === true;
+            }
+
+        // Function to determine if Formula field should be enabled
+            function isFormulaEditable(cell) {
+                return cell.getRow().getData().isFixedAmt !== true;
+            }
+
+        // Function to handle changes to the isFixedAmt checkbox
+            function handleFixedAmtChange(cell) {
+                const row = cell.getRow();
+                const isFixedAmt = cell.getValue();
+
+                // Clear the appropriate field based on the isFixedAmt value
+                if (isFixedAmt) {
+                    // If fixed amount is selected, clear formula
+                    row.getCell("formula").setValue("");
+                } else {
+                    // If formula is selected, clear fixed amount
+                    row.getCell("fixedAmount").setValue(0);
+                }
+
+                // Trigger a redraw to update editable state
+                cell.getTable().redraw();
+            }
+
+                function handleBaseComponentChange(cell, table) {
+                    const newValue = cell.getValue();
+                    const currentRow = cell.getRow();
+
+                    if (newValue) {
+                        // Deselect all other rows
+                        table.getRows().forEach(row => {
+                            if (row !== currentRow && row.getData().isBase) {
+                                row.update({ isBase: false });
+                            }
+                        });
+                    }
+                }
+
+                // Function to reset base component flag
+                function resetBaseComponentFlag(table) {
+                    const rows = table.getRows();
+                    if (rows.length > 0) {
+                        // Set the first row as base component
+                        rows[0].update({ isBase: true });
+                    }
+                }
+
+
+
+                $('#add-additions-row').on('click', function () {
+                    const currentRows = additionsTable.getRows();
+                    const isBase = currentRows.length === 0; // Set isBase true only for first row
+                    additionsTable.addRow({
+                        component: "Select Component",
+                        fixedAmount: 0,
+                        formula: "",
+                        isBase: isBase,
+                        isFixedAmt: true // Default to fixed
+                    });
+                });
+
+                    $('#add-deductions-row').on('click', function () {
+                        deductionsTable.addRow({
+                            component: "Select Component",
+                            fixedAmount: 0,
+                            formula: "",
+                            condition: "",
+                                  isFixedAmt: true // Default to fixed
+                        });
+                    });
+                        // Custom Textarea Editor
+                function textareaEditor(cell, onRendered, success, cancel) {
+                const modal = $('#textAreaModal');
+                const textArea = $('#textAreaInput');
+                const saveButton = $('#saveTextArea');
+
+                // Clear any existing inline styles that might interfere
+                modal.removeAttr('style');
+
+                // Reset and set initial value
+                textArea.val(cell.getValue() || "");
+
+                // Initialize autocomplete
+                if (textArea.data('ui-autocomplete')) {
+                    textArea.autocomplete('destroy');
+                }
+
+                textArea.autocomplete({
+                    minLength: 1,
+                    appendTo: '#textAreaModal',
+                    source: function(request, response) {
+                        const cursorPos = textArea[0].selectionStart;
+                        const content = textArea.val();
+                        const lastAt = content.lastIndexOf('@@', cursorPos);
+
+                        if (lastAt >= 0) {
+                            const searchTerm = content.substring(lastAt + 2, cursorPos).toLowerCase();
+                            const suggestions = availableComponents.map(comp => ({
+                                label: comp.name,
+                                value: comp.name
+                            }));
+
+                            const matches = suggestions.filter(item =>
+                                item.label.toLowerCase().includes(searchTerm)
+                            );
+                            response(matches);
+                        } else {
+                            response([]);
+                        }
+                    },
+                    select: function(event, ui) {
+                        const cursorPos = this.selectionStart;
+                        const content = $(this).val();
+                        const lastAt = content.lastIndexOf('@@', cursorPos);
+
+                        const newValue = content.substring(0, lastAt) +
+                                        ui.item.value +
+                                        content.substring(cursorPos);
+                        $(this).val(newValue);
+                        this.selectionStart = this.selectionEnd = lastAt + ui.item.value.length;
+
+                        event.preventDefault();
+                        return false;
+                    }
+                });
+
+                textArea.on('keyup', function(e) {
+                    if (e.key === '@@' && this.value.slice(-1) === '@@') {
+                        $(this).autocomplete('search', '');
+                    }
+                });
+
+                // Show modal
+                modal.modal({
+                    backdrop: 'static',
+                    keyboard: true,
+                    focus: true
+                }).modal('show');
+
+                function handleSave(e) {
+                    e.preventDefault();
+                    const displayFormula = textArea.val();
+                    const columnFormula = translateFormulaToColumnNames(displayFormula);
+
+                    success(displayFormula);  // Ensure this is called first
+
+                    setTimeout(() => {
+                        cell.getRow().update({ columnFormula: columnFormula });
+                        console.log("ColumnFormula updated:", columnFormula);
+                        console.log("Updated Row Data:", cell.getRow().getData());
+
+                        cell.getTable().redraw();  // Force table to refresh
+                    }, 50);
+
+                    modal.modal('hide');
+                }
+
+                function handleCancel() {
+                    cancel();
+                    modal.modal('hide');
+                }
+
+                function cleanup() {
+                    if (textArea.data('ui-autocomplete')) {
+                        textArea.autocomplete('destroy');
+                    }
+                    textArea.val("");
+                }
+
+                saveButton.off('click').on('click', handleSave);
+                modal.off('hidden.bs.modal').on('hidden.bs.modal', function() {
+                    cleanup();
+                    handleCancel();
+                });
+
+                return $('<input>').css({
+                    width: "100%",
+                    display: "none"
+                })[0];
+            }
+
+                // Add required styles - this fixes the modal interaction issues
+                const modalStyles = `
+                    /* Ensure modal appears on top */
+                    .modal {
+                        background: rgba(0, 0, 0, 0.5);
+                    }
+
+                    /* Fix modal layering */
+                    #textAreaModal {
+                        z-index: 1050 !important;
+                    }
+
+                    #textAreaModal .modal-dialog {
+                        z-index: 1051 !important;
+                    }
+
+                    .modal-backdrop {
+                        z-index: 1049 !important;
+                    }
+
+                    /* Fix autocomplete dropdown */
+                    .ui-autocomplete {
+                        z-index: 1060 !important;
+                    }
+
+                    /* Style autocomplete items */
+                    .ui-menu-item {
+                        padding: 8px 12px;
+                        cursor: pointer;
+                        background: white;
+                    }
+
+                    .ui-menu-item:hover {
+                        background-color: #f8f9fa;
+                    }
+
+                    /* Hide accessibility description */
+                    .ui-helper-hidden-accessible {
+                        display: none;
+                    }
+
+                    /* Ensure modal content is clickable */
+                    .modal-content {
+                        pointer-events: auto;
+                    }
+
+                    /* Ensure textarea is accessible */
+                    #textAreaInput {
+                        width: 100%;
+                        min-height: 100px;
+                        padding: 8px;
+                    }
+                `;
+
+                // Add styles if not already present
+                if (!document.getElementById('modalCustomStyles')) {
+                    const styleSheet = document.createElement('style');
+                    styleSheet.id = 'modalCustomStyles';
+                    styleSheet.textContent = modalStyles;
+                    document.head.appendChild(styleSheet);
+                }
+                    // Utility Functions
+                    function componentSelectEditor(cell, onRendered, success) {
+                        const $select = $('<select class="form-control"></select>');
+
+                        const table = cell.getRow().getTable();
+                        const currentRowId = cell.getRow().getIndex();
+                        const tableType = table.element.id.includes('additions') ? ['Additions', 'Earning'] : ['Deduction'];
+
+                        // Get all selected components in the current table (excluding current row)
+                        const selectedComponents = table.getRows()
+                            .filter(row => row.getIndex() !== currentRowId)
+                            .map(row => row.getData().component)
+                            .filter(comp => comp && comp !== "Select Component");
+
+                        // Filter available components by table type and exclude already selected ones
+                        const filteredComponents = availableComponents.filter(c =>
+                            tableType.includes(c.type) && !selectedComponents.includes(c.name)
+                        );
+
+                        // Add default option if no component is selected
+                        if (!cell.getValue() || cell.getValue() === "Select Component") {
+                            $select.append('<option value="Select Component">Select Component</option>');
+                        }
+
+                        // Add available components
+                        filteredComponents.forEach(component => {
+                            $select.append(new Option(component.name, component.name));
+                        });
+
+                        $select.val(cell.getValue());
+                        $select.on('change', function () {
+                            success($(this).val());
+                        });
+
+                        onRendered(() => $select.focus());
+                        return $select[0];
+                    }
+
+                    function handleComponentChange(cell) {
+                        const row = cell.getRow();
+                        const componentName = cell.getValue();
+                        const component = availableComponents.find(c => c.name === componentName);
+
+                        if (component) {
+                            const fixedAmountCell = row.getCell("fixedAmount");
+                            const formulaCell = row.getCell("formula");
+
+                            row.update({
+                                isFixed: component.isFixed,
+                                id: component.id,
+                                name: component.name
+                            });
+
+                            // Refresh the table to update other dropdowns
+                            setTimeout(() => {
+                                cell.getTable().redraw();
+                            }, 100);
+                        }
+                    }
+
+                    function checkFixedAmountEditable(cell) {
+                        return cell.getRow().getData().isFixed === true;
+                    }
+
+                    function checkFormulaEditable(cell) {
+                        return cell.getRow().getData().isFixed === false;
+                    }
+                });
+            }
+
+
+
+                $('#saveTemplate').on('click', function () {
+            // Validate template name
+            const templateName = $('#templateName').val().trim();
+            if (!templateName) {
+                toastr.error('Please enter a template name');
+                return;
+            }
+
+            // Get additions and deductions from Tabulator tables
+            const additionsTable = Tabulator.findTable("#additions-table")[0];
+            const deductionsTable = Tabulator.findTable("#deductions-table")[0];
+            // Get data from tables
+            const additionsData = additionsTable.getData();
+            const deductionsData = deductionsTable.getData();
+
+            console.log("Raw additions data:", additionsData);
+            console.log("Raw deductions data:", deductionsData);
+
+            if (additionsData.length === 0 && deductionsData.length === 0) {
+                toastr.warning('Please add at least one addition or deduction component');
+                return;
+            }
+
+            // Check for duplicate components in additions
+            const additionComponentIds = additionsData.map(item => item.id);
+            if (additionComponentIds.length !== new Set(additionComponentIds).size) {
+                toastr.error('Duplicate salary components found in Additions. Each component can only be used once.');
+                return;
+            }
+
+            // Check for duplicate components in deductions
+            const deductionComponentIds = deductionsData.map(item => item.id);
+            if (deductionComponentIds.length !== new Set(deductionComponentIds).size) {
+                toastr.error('Duplicate salary components found in Deductions. Each component can only be used once.');
+                return;
+            }
+
+            // Validate tables
+            const validateTable = (table, type) => {
+                const data = table.getData();
+                console.log(`${type} data:`, data);
+
+                // Skip validation if table is empty (since we only need one table to have data)
+                if (data.length === 0) {
+                    return true;
+                }
+
+                // Validate each row
+                for (let row of data) {
+                    if (!row.component) {
+                        toastr.error(`Please select a component for ${type}`);
+                        return false;
+                    }
+
+                    // Check if appropriate field is filled based on isFixedAmt
+                    if (row.isFixedAmt && (!row.fixedAmount || parseFloat(row.fixedAmount) === 0)) {
+                        toastr.error(`Fixed Amount is required for component "${row.component}" in ${type}`);
+                        return false;
+                    }
+
+                    if (!row.isFixedAmt && (!row.formula || row.formula.trim() === '')) {
+                        toastr.error(`Formula is required for component "${row.component}" in ${type}`);
+                        return false;
+                    }
+                }
+                return true;
+            };
+
+            // Validate both tables
+            if (!validateTable(additionsTable, 'additions') ||
+                !validateTable(deductionsTable, 'deductions')) {
+                return;
+            }
+
+            const hasBaseComponent = additionsData.some(item => item.isBase === true) ||
+                                     deductionsData.some(item => item.isBase === true);
+
+            if (!hasBaseComponent) {
+                toastr.error('Please select at least one component as the base component');
+                return;
+            }
+
+            // If we're creating a new template, show the status offcanvas
+            if (!editMode) {
+                // Store form data for later use when submitting
+                prepareToSaveTemplate(templateName, additionsData, deductionsData);
+                showNewTemplateStatusOffcanvas(null, templateName);
+                return;
+            }
+
+            // If editing an existing template, continue with normal save
+            submitTemplateWithStatus(templateName, additionsData, deductionsData);
+        });
+
+        // New function to store template data temporarily
+        function prepareToSaveTemplate(templateName, additionsData, deductionsData) {
+            // Store the data in a global variable for use later
+            window.pendingTemplateData = {
+                templateName: templateName,
+                additionsData: additionsData,
+                deductionsData: deductionsData
+            };
+        }
+
+        // New function to actually submit the template with status
+        function submitTemplateWithStatus(templateName, additionsData, deductionsData, statusData) {
+            const formData = new FormData();
+            formData.append('TemplateId', currentTemplateId || '');
+            formData.append('TemplateName', templateName);
+
+            // Get payment mode percentages
+            const cashPercentage = parseInt($('#cashSlider').val());
+            const bankPercentage = parseInt($('#bankSlider').val());
+
+            // Add payment mode percentages to form data
+            formData.append('CashPercentage', cashPercentage);
+            formData.append('BankPercentage', bankPercentage);
+
+            // Handle reference file
+            const referenceFile = $('#reference')[0].files[0];
+            if (referenceFile) {
+                formData.append('ReferenceFile', referenceFile);
+            }
+
+            // Prepare additions data
+            const additions = additionsData.map((row, index) => {
+                // Convert data to ensure proper types
+            const addition = {
+                ComponentId: row.id,
+                FixedAmount: row.fixedAmount ? parseFloat(row.fixedAmount) : null,
+                Formula: row.formula || null,
+                ColumnFormula: row.columnFormula || null,
+                Remarks: row.remarks || null,
+                IsBase: row.isBase ?? false,
+                IsFixedAmt: row.isFixedAmt ?? true // Add this line
+            };
+                console.log(`Addition ${index}:`, addition);
+                return addition;
+            });
+
+            // Prepare deductions data
+            const deductions = deductionsData.map((row, index) => {
+                // Convert data to ensure proper types
+                const deduction = {
+                    ComponentId: row.id,
+                    FixedAmount: row.fixedAmount ? parseFloat(row.fixedAmount) : null,
+                    Formula: row.formula || null,
+                    ColumnFormula: row.columnFormula || null,
+                    Remarks: row.remarks || null,
+                    IsBase: false,
+                    IsFixedAmt: row.isFixedAmt ?? false // Add this line
+                };
+                console.log(`Deduction ${index}:`, deduction);
+                return deduction;
+            });
+
+            // Create reference array for existing files and new file
+            let referenceArray = [];
+
+            // If there's existing References JSON, parse it
+            if (existingReferences) {
+                try {
+                    if (typeof existingReferences === 'string') {
+                        referenceArray = JSON.parse(existingReferences);
+                    } else if (Array.isArray(existingReferences)) {
+                        referenceArray = existingReferences;
+                    }
+                } catch (e) {
+                    console.error("Error parsing existing references:", e);
+                }
+            }
+
+            // If there's a new file, add it to the array
+            if (referenceFile) {
+                referenceArray.push({
+                    FileName: referenceFile.name,
+                    FilePath: '', // Will be set by the server
+                    Description: ''
+                });
+            }
+
+            // Add JSON strings to FormData
+            const additionsJson = JSON.stringify(additions);
+            const deductionsJson = JSON.stringify(deductions);
+            const referencesJson = JSON.stringify(referenceArray);
+
+            formData.append('Additions', additionsJson);
+            formData.append('Deductions', deductionsJson);
+            formData.append('References', referencesJson);
+
+            // Add status information if provided
+            if (statusData) {
+                formData.append('IsActive', statusData.isActive);
+                formData.append('Purpose', statusData.purpose);
+
+                // Add the appropriate date based on active status
+                if (statusData.isActive) {
+                    formData.append('ActivationEffectiveDate', statusData.effectiveDate);
+                    formData.append('ActivationRemarks', statusData.remarks);
+                } else {
+                    formData.append('DeactivationEffectiveDate', statusData.effectiveDate);
+                    formData.append('DeactivationRemarks', statusData.remarks);
+                }
+
+                // Add status file if provided
+                if (statusData.file) {
+                    formData.append('StatusFile', statusData.file);
+                }
+            } else {
+                // Default status for existing templates (when not explicitly provided)
+                formData.append('IsActive', true);
+            }
+
+            console.log('FormData entries:');
+            for (let pair of formData.entries()) {
+                console.log(pair[0] + ': ' +
+                    (pair[0] === 'Additions' || pair[0] === 'Deductions' || pair[0] === 'References'
+                        ? pair[1].substring(0, 100) + '...' : pair[1]));
+            }
+
+            const url = editMode ?
+                '@Url.Action("UpdateSalaryTemplate", "Salary")' :
+                '@Url.Action("SaveSalaryTemplate", "Salary")';
+
+            // Send AJAX request
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: formData,
+                processData: false,  // Important for FormData
+                contentType: false,  // Important for FormData
+                success: function (response) {
+                    console.log('Success response:', response);
+                    // Check if response has templateId or message property (both formats handled)
+                    if (response.templateId || response.message) {
+                        Swal.fire({
+                            title: 'Success',
+                            text: editMode ? 'Template updated successfully' : 'Template saved successfully',
+                            icon: 'success',
+                            timer: 2000,
+                            showConfirmButton: false
+                        }).then(() => {
+                            reloadBackPage();
+                        });
+                    } else {
+                        Swal.fire({
+                            title: 'Error',
+                            text: response.message || 'Failed to save template',
+                            icon: 'error'
+                        });
+                    }
+                },
+                error: function (error) {
+                    console.error('Error saving template:', error);
+                    Swal.fire({
+                        title: 'Error',
+                        text: error.responseJSON?.message || 'Failed to save template',
+                        icon: 'error'
+                    });
+                }
+            });
+        }
+
+
+            $('#cancelTemplate').on('click', function () {
+                console.log(currentTemplateId);
+                if (currentTemplateId == null) {
+                    resetTemplateForm();
+                }
+
+                else {
+                    history.back();
+                }
+            });
+
+                            function showNewTemplateStatusOffcanvas(templateId, templateName) {
+            // Reset the offcanvas to a clean state
+            $('#activationHistorySection').addClass('d-none');
+
+            // Set creation date to current date
+            $('#creationDate').val(new Date().toLocaleDateString());
+
+            // Initialize purpose with template name and make sure it's editable
+            $('#templatePurpose').val(templateName).prop('readonly', false);
+
+            // Set today's date for effective date
+            $('#effectiveDate').val(new Date().toISOString().split('T')[0]);
+
+            // Ensure the activate toggle is checked and disabled (always activate for new templates)
+            $('#templateActiveStatus').prop('checked', true).prop('disabled', true);
+
+            // Set appropriate title and labels
+            $('.offcanvas-title').text('Activate New Template');
+            $('#remarksLabel').html('Activation Remarks<span class="text-danger">*</span>:');
+            $('#statusRemarks').attr('placeholder', 'Write the reason for initial activation');
+
+            // Clear any existing file selection
+            $('#statusFile').val('');
+            $('#status-file-container').empty();
+
+            // Show the offcanvas
+            statusOffcanvas.show();
+
+            // Add a focus on the purpose field to make it clear it needs input
+            setTimeout(() => {
+                $('#templatePurpose').focus();
+            }, 500);
+        }
+
+
+            function resetTemplateForm() {
+                $('#templateName').val('');
+                const additionsTable = Tabulator.findTable("#additions-table")[0];
+                const deductionsTable = Tabulator.findTable("#deductions-table")[0];
+
+                additionsTable.clearData();
+                deductionsTable.clearData();
+            }
+
+
+     });
+
+        
+        
+</script>
+}

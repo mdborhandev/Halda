@@ -1,0 +1,1124 @@
+﻿@using Halda.Application
+@model List<JobListDTO>
+
+@{
+    ViewData["Title"] = "Job";
+    bool isTemplate = ViewBag.Template ?? false;
+}
+
+
+<style>
+    /*
+    .modal-content {
+        border: 1px solid #F0F0F0;
+        border-radius: 8px;
+        background-color: #ffffff !important;
+    }
+
+    .clickable-card:hover {
+        cursor: pointer;
+    }
+
+    .clickable-cards {
+        position: relative;
+        border: 1px solid #EEF1F6;
+        width: 150px;
+        height: 150px;
+        padding: 20px;
+        border-radius: 12px;
+        transition: border-color 0.3s, background-color 0.3s;
+        cursor: pointer;
+        display: inline-block; //Ensures cards are inline
+    cursor: pointer;
+    }
+
+    .clickable-cards img {
+        max-width: 50px;
+        display: block;
+        margin: auto;
+    }
+
+    .check-icon {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        max-width: 30px;
+        display: none; //Hidden by default
+    }
+
+    .mb-4 {
+        margin-bottom: 2rem;
+    }
+
+    .mt-4 {
+        margin-top: 2rem;
+    }
+
+    .dropdown-halda-custom {
+        padding: 10px 11px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .dropdown-text {
+        font-size: 16px;
+        font-style: normal;
+        font-weight: 400;
+    }
+
+    .dropdown-down-icon {
+        color: #414042;
+    }
+
+    .label-header-text {
+        color: #414042;
+        leading-trim: both;
+        text-edge: cap;
+        font-size: 16px;
+        font-style: normal;
+        font-weight: 500;
+        line-height: normal;
+    }
+
+    */
+</style>
+
+<div class="">
+    <ul class="nav custom-pills mt-2 mb-3" id="custom-pills-tab" role="tablist">
+        <li class="nav-item me-2" role="presentation">
+            <button class="nav-link custom-nav-link active" disabled id="job-tab" data-bs-toggle="tab" href="#job" role="tab" aria-controls="job" aria-selected="true" style="padding: 8px 16px !important;">Template <i class="bi bi-search ps-2"></i></button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link custom-nav-link" disabled id="template-tab" data-bs-toggle="tab" href="#template" role="tab" aria-controls="template" aria-selected="false" style="padding: 8px 16px !important;">Pre - onboarding</button>
+        </li>
+    </ul>
+    <!-- Tab panes -->
+    <div class="tab-content p-0">
+        <div class="tab-pane fade" id="job" role="tabpanel" aria-labelledby="job-tab">
+            <!-- Job Content Here -->
+
+            <div>
+                <div class="col-lg-12 rounded border border-muted p-2 border-1" style="background: #FBFBFB;">
+                    <div class="d-flex mb-2 justify-content-between align-items-center pt-2 px-md-2">
+                        <div class="">
+                            <div class="dropdown pe-2" style="display: inline-block;">
+                                <button type="button" class=" dropdown-toggle dropdown-halda-custom" data-bs-toggle="dropdown">
+                                    <span class="dropdown-text">Filtering By Designation </span>   <i class="bi dropdown-down-icon bi-chevron-down"></i>
+
+                                </button>
+                                <ul class="dropdown-menu" id="designationDropdown">
+                                    <!-- Example Designations -->
+                                    <li><a class="dropdown-item" href="#" onclick="filterJobs('All')">All</a></li>
+                                    <!-- Add more designations as needed -->
+                                </ul>
+                            </div>
+                            <div class="dropdown pe-2" style="display: inline-block;">
+                                <button type="button" class=" dropdown-toggle dropdown-halda-custom" data-bs-toggle="dropdown">
+                                    <span class="dropdown-text">All </span>   <i class="bi dropdown-down-icon bi-chevron-down"></i>
+                                </button>
+                                <ul class="dropdown-menu" id="dateFilterDropdown">
+                                    <li><a class="dropdown-item" href="#" onclick="filterJobs('All')">All</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="filterJobs('Last 7 Days')">Last 7 Days</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="filterJobs('Last 15 Days')">Last 15 Days</a></li>
+                                </ul>
+                            </div>
+                            <div class="pe-4" style="display: inline-block;">
+                                <button type="button" class="dropdown-halda-custom" style="border: 0.56px solid #D0D5DD; font-size: 15px; font-weight:500; color:#59585A; padding:10px 11px;">
+                                    Current Job
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="button" id="openModalButton" class="btn btn-outline-success text-white" >
+                            <i class="fa-solid fa-plus pe-2"></i>Add New
+                        </button>
+                    </div>
+
+                    <div class="row pb-3 px-md-2" id="jobCardsContainer">
+                        <!-- Template CARD -->
+                        @foreach (var job in Model)
+                        {
+                            <div class="col-lg-6 p-md-3 mb-1 job-card" data-date="@job.PublishDate" data-designation="@job.DesignationName">
+                                <div class="card template-card clickable-card" style="min-height: 470px;">
+                                    <div class="p-2">
+                                        <div class="d-flex justify-content-end mb-2">
+                                            <i class="bi bi-funnel btn p-0" alt="filter" style="font-size: 24px;" onclick="redirectToDetails('@Url.Action("ApplicationProcess", "Recruitment", new { id = job.Id })')"></i>
+                                            <div class="dropdown">
+                                                <span class="btn dropdown-toggle p-0" data-bs-toggle="dropdown" aria-expanded="false">
+                                                    <i class="bi bi-three-dots-vertical" style="font-size: 24px;"></i>
+                                                </span>
+                                                <ul id="dropdownMenu-@job.Id" class="dropdown-menu">
+                                                    <li><a href="@Url.Action("ViewJobDetails", "Recruitment", new { id = job.Id })" class="dropdown-item">Edit</a></li>
+                                                    <li>
+                                                        <a href="javascript:void(0);" class="dropdown-item" onclick="confirmDelete('@Url.Action("DeleteJobPost", "Job", new { id = job.Id })')">
+                                                            Delete
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a href="#" class="dropdown-item dropdown-item-share" data-jobid="@job.Id">Share</a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+
+                                        <div class="px-3" onclick="redirectToDetails('@Url.Action("ApplicationProcess", "Recruitment", new { id = job.Id })')">
+                                            <div class="row">
+                                                <div class="col-lg-12">
+                                                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                                        <div>
+                                                            <div style="font-size: 18px; font-weight: 500; text-align: left; color: #414042;">
+                                                                We are hiring <img src="~/User/img/hand.png" alt="hand" style="width: 21px; margin-top: -5px;">
+                                                            </div>
+                                                            <div class="mt-2" style="font-size: 40.641px; font-style: normal; font-weight: 800; line-height: 110%; @GetRandomGradient()">
+                                                                @job.JobTittel <img src="~/User/img/@GetRandomStarImage()" alt="star" style="width: 25px; margin-top: -30px;">
+                                                            </div>
+                                                            <div class="mt-1"></div>
+                                                        </div>
+                                                        <div>
+                                                            <img src="~/User/img/arrow.png" alt="arrow" class="pt-2" style="width: 53px; height: 48px; margin-left: -15px;">
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="mt-3">
+                                                        <span class="" style="font-size: 14px; font-weight: 500; line-height: 11.9px; text-align: left; color: #414042;">
+                                                            @if (job.JobTypes != null)
+                                                            {
+                                                                @foreach (var (Typetag, index) in job.JobTypes.Select((tag, i) => (tag, i)))
+                                                                {
+                                                                    <span class="jobType">@((index > 0 ? "// " : "") + Typetag)</span>
+                                                                }
+                                                            }
+                                                            <img src="~/User/img/job-arrow.svg" alt="arrow" style="width: 22; height: 22px;">
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div class="tags mt-3">
+                                                    @if (job.JobTags != null)
+                                                    {
+                                                        @foreach (var tag in job.JobTags)
+                                                        {
+                                                            <p class="tag">@tag</p>
+                                                        }
+                                                    }
+                                                </div>
+                                                <div class="tags mt-3">
+                                                    <p class="tag" style="font-size: 14px; color: #414042; font-style: normal; font-weight: 500; line-height: 172.5%;">
+                                                        <img src="~/User/img/elements.png" alt="elements" style="width: 15px; margin-right: 5px;"> @job.Email
+                                                    </p>
+                                                    <p class="tag" style="font-size: 14px; color: #414042; font-style: normal; font-weight: 500; line-height: 172.5%;">
+                                                        <img src="~/User/img/elements.png" alt="elements" style="width: 15px; margin-right: 5px;"> @job.LastDate
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-12 ms-3">
+                                                <div class="d-flex align-items-center">
+                                                    <img src="~/User/img/location.png" alt="location" class="me-2" style="width: 30px;">
+                                                    <p class="mb-0" style="font-size: 14px; font-weight: 400; color: #414042;">@job.Location</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        @functions {
+                            Random random = new Random();
+
+                            // Function to generate random linear gradient styles
+                            string GetRandomGradient()
+                            {
+                                string[] gradients = {
+                        "background: linear-gradient(101.58deg, #3087ED 3.71%, #31BC69 88.87%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;",
+                        "background: linear-gradient(281.86deg, #F362A8 -29.58%, #D9DD13 143.71%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;",
+                        "background: linear-gradient(100.83deg, #8D6DEA -4.35%, #FC92FE 109.73%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;",
+                        "background: linear-gradient(99.86deg, #BAD570 0.9%, #8075FF 126.41%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"
+                                            };
+                                return gradients[random.Next(gradients.Length)];
+                            }
+
+                            // Function to select a random star image
+                            string GetRandomStarImage()
+                            {
+                                string[] starImages = {
+                        "star.png",
+                        "star1.png",
+                        "star2.png",
+                        "star3.png"
+                                            };
+                                return starImages[random.Next(starImages.Length)];
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+
+        </div>
+
+        <div class="tab-pane fade" id="template" role="tabpanel" aria-labelledby="template-tab">
+            <!-- Template Content Here -->
+            <div class="card p-2">
+
+                <div class="row">
+                 
+                    <div class="col-md-8">
+                        <div class="form-group">
+                            <label class="form-label">Filter By Designation</label>
+                            <select id="designationTempSelect" class="selectpicker w-50" data-live-search="true" title="Select Designation...">
+                                <!-- Options will be populated dynamically by JavaScript -->
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <button type="button" class="btn btn-outline-success border" onclick="location.href='@Url.Action("CreateJobDescription", "Recruitment")'">
+                            <i class="fa-solid fa-plus pe-2"></i>
+                            <span> Add New</span>
+
+                        </button>
+                    </div>
+
+                </div>
+
+                <div class="row mt-4 g-0" id="designation-container">
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<div class="modal fade" id="attachTemplateModal" tabindex="-1" role="dialog" aria-labelledby="attachTemplateModalLabel" aria-hidden="true" w>
+    <div class="modal-dialog modal-dialog-centered  modal-lg" role="document">
+        <div class="modal-content">
+
+            <div class="modal-body p-5 m-4">
+                <!-- Step 1: Initial View -->
+                <div id="initialView">
+                    <div class="">
+                        <h6 class="fs-5 text-center py-5" style="font-size: 20px;font-style: normal;font-weight: 500;line-height: 22.194px;">
+                            Attach Template
+                        </h6>
+                    
+                        <div class="d-flex justify-content-center p-4">
+                            <div>
+                                <div class="text-center me-3"
+                                     style="position: relative; border: 2px solid #EEF1F6; width: 200px; height: 190px; align-content: center; padding: 40px; border-radius: 30px; transition: border-color 0.3s, background-color 0.3s;"
+                                     onmouseover="this.style.borderColor='#4AA147'; this.style.backgroundColor='#F7F9FD';"
+                                     onmouseout="this.style.borderColor='#EEF1F6'; this.style.backgroundColor='transparent';" onclick="selectOption('scratch')">
+                                    <img src="~/User/img/Colour Icon.png" alt="main-icon" style="max-width: 50px;">
+                                    <img src="~/User/img/check.png" alt="check-icon" style="position: absolute; top: -10px; right: -10px; max-width: 40px; display: none;">
+
+                                </div>
+                                <p class="text-center mt-2" style="font-size: 16px;font-style: normal;font-weight: 500;line-height: 16px; letter-spacing: 0.2px;">
+                                    Start from scratch
+                                </p>
+                            </div>
+
+                            <div>
+                                <div class="text-center ms-2"
+                                     style="position: relative; border: 2px solid #EEF1F6; width: 200px; height: 190px; align-content: center; padding: 40px; border-radius: 30px; transition: border-color 0.3s, background-color 0.3s;"
+                                     onmouseover="this.style.borderColor='#4AA147'; this.style.backgroundColor='#F7F9FD';"
+                                     onmouseout="this.style.borderColor='#EEF1F6'; this.style.backgroundColor='transparent';" onclick="selectOption('template')">
+                                    <img src="~/User/img/Folder Icon.png" alt="main-icon" style="max-width: 50px;">
+                                    <img src="~/User/img/check.png" alt="check-icon" style="position: absolute; top: -10px; right: -10px; max-width: 40px; display: none;">
+
+                                </div>
+                                <p class="text-center mt-2" style="font-size: 16px;font-style: normal;font-weight: 500;line-height: 16px; letter-spacing: 0.2px;">
+                                    Use a template
+                                </p>
+                            </div>
+
+                        </div>
+                        <button class="btn btn-outline-secondary cancel-btn mt-2 float-end" data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+
+
+                    </div>
+
+
+                </div>
+
+                <!-- Step 2: Template List View (Initially hidden) -->
+                <div id="templateListView" class="d-none container">
+                    <h6 class="fs-5 text-center pb-4">
+                        Template List
+                    </h6>
+                    <ul id="templateList" class="list-group"></ul>
+                    <div class="d-flex  mt-1 justify-content-end">
+                        <button type="button" class="btn me-3" style="background-color: #D4D4D4; color: #FFFFFF; padding: 10px 15px; border: none; border-radius: 4px;" onclick="showInitialView()">Back</button>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="shareModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="shareModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 500px;">
+        <div class="modal-content" style="border-radius: 8px; overflow: hidden;">
+            <div class="modal-header" style="border-bottom: 1px solid #e9ecef;">
+                <h5 class="modal-title label-header-text" id="shareModalLabel">Share Job Link</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center" style="padding: 20px;">
+                <p id="shareLink" style="font-size: 1rem; word-break: break-all; background-color: #f8f9fa; border: 1px solid #ced4da; border-radius: 4px; padding: 10px;">
+
+                </p>
+                <button class="btn btn-outline-primary mt-3 btn-copy" data-clipboard-target="#shareLink" >
+                    Copy Link
+                </button>
+                <small style="display: block; margin-top: 10px; color: #6c757d;">Click to copy the link above.</small>
+            </div>
+            <div class="modal-footer" style="border-top: 1px solid #e9ecef; padding: 15px;">
+                <button type="button" class="btn btn-outline-secondary halda-btn-cancel" data-bs-dismiss="modal" style="padding: 8px 20px;">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="salaryTemplateModal" tabindex="-1" aria-labelledby="salaryTemplateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="font-size: 12px;">
+            <div class="modal-header" style="padding: 8px 16px;">
+                <h5 class="modal-title" id="salaryTemplateModalLabel" style="font-size: 14px; font-weight: bold;">Template Menu</h5>
+                <button type="button" class="btn-close" style="padding: 8px; margin: 0;" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="padding: 8px 16px;">
+                <!-- Info Box -->
+                <div class="border rounded p-3 mb-4" style="padding: 8px!important;">
+                    <p style="margin-bottom: 8px;"><strong>Job Name:</strong> N/A</p>
+                    <input type="hidden" id="templateId" />
+                    <p style="margin-bottom: 8px;"><strong>Creation Date:</strong> N/A</p>
+                    <!-- Editable Purpose Input -->
+                    <div class="mb-2" style="margin-bottom: 8px!important;">
+                        <label for="purpose" class="form-label" style="margin-bottom: 4px; display: block;"><strong>Purpose<span class="text-danger">*</span>:</strong></label>
+                        <input type="text" class="form-control" id="purpose" placeholder="Enter purpose" value="N/A" style="font-size: 12px; padding: 8px;">
+                    </div>
+                    <p style="margin-bottom: 8px;"><strong>Remarks:</strong> N/A</p>
+                    <p id="attachmentContainer" class="d-none" style="margin-bottom: 8px;">
+                        <strong>Attachment:</strong>
+                        <a id="activationFileLink" class="text-decoration-underline" target="_blank">View</a>
+                    </p>
+                    <p style="margin-bottom: 0;"><strong>Activation Date:</strong> 10 Jan 2024</p>
+                </div>
+
+                <div class="mb-3" style="margin-bottom: 8px!important;">
+                    <label for="effectiveFrom" class="form-label" style="margin-bottom: 4px; display: block;">Effective From<span class="text-danger">*</span>:</label>
+                    <input readonly type="text" class="form-control" id="effectiveFrom" style="font-size: 12px; padding: 8px;">
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" id="activateSwitch">
+                    <label class="form-check-label" for="activateSwitch">
+                        <span id="activateStatusText">Inactive</span>
+                    </label>
+                </div>
+
+                <div class="mb-3" style="margin-bottom: 8px!important;">
+                    <label for="remarks" class="form-label" style="margin-bottom: 4px; display: block;">Remarks<span class="text-danger">*</span>:</label>
+                    <textarea class="form-control" id="remarks" rows="3" style="font-size: 12px; padding: 8px;"></textarea>
+                </div>
+
+                <div class="mb-3" style="margin-bottom: 8px!important;">
+                    <label class="form-label" style="margin-bottom: 4px; display: block;">File Upload:</label>
+                    <input type="file" id="fileUpload" accept=".doc,.docx,.pdf" class="form-control" style="font-size: 12px; padding: 8px;">
+                </div>
+            </div>
+
+            <div class="modal-footer" style="padding: 8px 16px;">
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <button type="button"
+                        id="updateBtn"
+                        class="btn btn-outline-success">
+                    Update
+                </button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript Section -->
+@section Scripts {
+
+    <script>
+        const modelData = @Html.Raw(Json.Serialize(Model));
+
+        // Extract unique designations
+        const uniqueDesignations = [
+          ...new Set(modelData.map((item) => item.designationName)),
+        ];
+
+        // Populate the dropdown menu
+        const dropdownMenu = document.getElementById("designationDropdown");
+        uniqueDesignations.forEach((designation) => {
+          const listItem = document.createElement("li");
+          const linkItem = document.createElement("a");
+          linkItem.className = "dropdown-item";
+          linkItem.href = "#";
+          linkItem.textContent = designation;
+
+          // Set onclick to call filterJobs with the selected designation
+          linkItem.onclick = function () {
+            filterJobs(designation === "All" ? "All" : designation);
+          };
+
+          listItem.appendChild(linkItem);
+          dropdownMenu.appendChild(listItem);
+        });
+
+        function filterJobs(filterType) {
+          const jobCards = document.querySelectorAll(".job-card");
+          const currentDate = new Date();
+
+          jobCards.forEach((card) => {
+            const postedDate = new Date(card.getAttribute("data-date"));
+            const designation = card.getAttribute("data-designation");
+            let shouldDisplay = true;
+
+            // Filter by date range
+            if (filterType === "Last 7 Days") {
+              const sevenDaysAgo = new Date();
+              sevenDaysAgo.setDate(currentDate.getDate() - 7);
+              shouldDisplay = postedDate >= sevenDaysAgo && postedDate <= currentDate;
+            } else if (filterType === "Last 15 Days") {
+              const fifteenDaysAgo = new Date();
+              fifteenDaysAgo.setDate(currentDate.getDate() - 15);
+              shouldDisplay = postedDate >= fifteenDaysAgo && postedDate <= currentDate;
+            } else if (filterType !== "All") {
+              // Filter by designation if not "All"
+              shouldDisplay = designation === filterType;
+            }
+
+            // Display or hide the card based on the filter
+            card.style.display = shouldDisplay ? "block" : "none";
+          });
+        }
+
+        function toggleDropdown(jobId) {
+          const dropdown = document.getElementById(`dropdownMenu-${jobId}`);
+          dropdown.classList.toggle("show");
+        }
+
+        function redirectToDetails(url) {
+          window.location.href = url;
+        }
+
+        // Function to handle redirection to another controller when clicking the card body
+        function redirectToDetails(url) {
+          window.location.href = url;
+        }
+
+        // Function to stop dropdown click propagation
+        function toggleDropdown(jobId) {
+          const dropdownMenu = document.getElementById(`dropdownMenu-${jobId}`);
+          dropdownMenu.classList.toggle("show");
+          event.stopPropagation();
+        }
+
+        function confirmDelete(url) {
+          Swal.fire({
+            title: "Are you sure?",
+            text: "You won't be able to revert this!",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes, delete it!",
+          }).then((result) => {
+            if (result.isConfirmed) {
+              $.ajax({
+                url: url,
+                type: "POST", // or 'DELETE' if your controller method expects a DELETE request
+                success: function (result) {
+                  location.reload(); // Refresh the page
+                  // Handle success response
+                  toastr.success("Job deleted successfully.");
+                  // Optionally, you can refresh the page or update the UI to reflect the change
+                },
+                error: function (jqXHR, textStatus, errorThrown) {
+                  console.error("AJAX Request Failed");
+                  console.error("Status:", textStatus);
+                  console.error("Error:", errorThrown);
+
+                  let errorMessage = "An unknown error occurred";
+
+                  // Check for common error types
+                  if (textStatus === "timeout") {
+                    errorMessage = "The request timed out. Please try again.";
+                  } else if (textStatus === "abort") {
+                    errorMessage = "The request was aborted.";
+                  } else if (textStatus === "error") {
+                    if (jqXHR.status === 0) {
+                      errorMessage =
+                        "Network error. Please check your internet connection.";
+                    } else if (jqXHR.status === 404) {
+                      errorMessage = "Requested resource not found (404).";
+                    } else if (jqXHR.status === 500) {
+                      errorMessage = "Server encountered an internal error (500).";
+                    } else {
+                      errorMessage = `Unexpected error: ${errorThrown}`;
+                    }
+                  } else if (textStatus === "parsererror") {
+                    errorMessage = "Error parsing JSON response.";
+                  }
+
+                  // Check for response JSON error details
+                  if (jqXHR.responseJSON && jqXHR.responseJSON.message) {
+                    errorMessage += "\nDetails: " + jqXHR.responseJSON.message;
+                  } else if (jqXHR.responseText) {
+                    // Fall back to raw response text if no JSON message is available
+                    errorMessage += "\nDetails: " + jqXHR.responseText;
+                  }
+
+                  // Display the final error message
+                  toastr.error(errorMessage);
+                },
+              });
+            }
+          });
+        }
+
+        document.querySelectorAll(".text-center").forEach((div) => {
+          div.addEventListener("mouseover", function () {
+            this.querySelector('img[alt="check-icon"]').style.display = "block";
+          });
+          div.addEventListener("mouseout", function () {
+            this.querySelector('img[alt="check-icon"]').style.display = "none";
+          });
+        });
+
+        $(document).ready(function () {
+          $(".dropdown-item-share").click(function (e) {
+            e.preventDefault();
+            //  console.log("Share button clicked");
+
+            var jobId = $(this).data("jobid");
+            if (!jobId) {
+              console.error("Job ID not found");
+              return;
+            }
+
+            //  var url = `https://localhost:7044/Job/JobDetails/?id=${jobId}`;
+            var baseUrl =
+              '@Url.Action("JobDetails", "Job", null, Context.Request.Scheme)';
+            var url = `${baseUrl}?id=${jobId}`;
+
+            //  console.log("Generated URL:", url);
+
+            var shareLink = url;
+            $("#shareLink").text(shareLink);
+            $("#shareModal").modal("show");
+
+            var clipboard = new ClipboardJS(".btn-copy");
+
+            clipboard.on("success", function (e) {
+              toastr.success("Link copied to clipboard: " + e.text);
+              $("#shareModal").modal("hide");
+            });
+
+            clipboard.on("error", function (e) {
+              console.error("Copy failed:", e.action);
+            });
+          });
+
+          $("#shareModal .close, #shareModal .btn-cancel").click(function () {
+            $("#shareModal").modal("hide");
+          });
+
+          $("#designation-filter").select2();
+
+          document
+            .getElementById("openModalButton")
+            .addEventListener("click", function () {
+              var modal = new bootstrap.Modal(
+                document.getElementById("attachTemplateModal"),
+                {
+                  keyboard: false,
+                }
+              );
+              modal.show();
+            });
+        });
+
+                 function templatePopulating() {
+            var designation = $("#designation-filter").val();
+            $.ajax({
+                url: '@Url.Action("GetAllTemplate", "Recruitment")',
+                type: "GET",
+                data: { designation: designation },
+                dataType: "json",
+                success: function (data) {
+                    const selectElement = document.getElementById("designationTempSelect");
+
+                    // Clear existing options
+                    selectElement.innerHTML = "";
+
+                    // Add "All" option
+                    const allOption = document.createElement("option");
+                    allOption.value = "All";
+                    allOption.textContent = "All";
+                    allOption.setAttribute("data-tokens", "all");
+                    selectElement.appendChild(allOption);
+
+                    // Get unique designations and add them as options
+                    const uniqueDesignations = [...new Set(data.map((item) => item.name))];
+                    uniqueDesignations.forEach((designation) => {
+                        const option = document.createElement("option");
+                        option.value = designation;
+                        option.textContent = designation;
+                        option.setAttribute("data-tokens", designation.toLowerCase());
+                        selectElement.appendChild(option);
+                    });
+
+                    // Initialize or refresh the selectpicker
+                    $(selectElement).selectpicker('refresh');
+
+                    // Add change event handler for the selectpicker
+                    $(selectElement).off('changed.bs.select').on('changed.bs.select', function(e) {
+                        const selectedDesignation = $(this).val();
+                        filterJobs(selectedDesignation);
+                    });
+
+                    function filterJobs(selectedDesignation) {
+                        if (selectedDesignation === "All") {
+                            $("#filterByDes").text("Filtering By Designation");
+                        } else {
+                            $("#filterByDes").text(selectedDesignation);
+                        }
+
+                        var container = $("#designation-container");
+                        container.empty();
+
+                        var filteredData =
+                            selectedDesignation === "All"
+                            ? data
+                            : data.filter(
+                                (designation) => designation.name === selectedDesignation
+                            );
+
+                        $.each(filteredData, function (index, designation) {
+                            var card = `
+                                <div class="col-md-4 px-0 p-right-t">
+                                    <form action="@Url.Action("ViewJobDescription", "Recruitment")" method="get" class="card-form">
+                                        <input type="hidden" name="id" value="${designation.id}" />
+                                        <div class="card clickable-card h-100 mb-3 p-3 border" data-id="${designation.id}" onclick="$(this).closest('form').submit();">
+                                            <div class="d-flex align-items-center justify-content-between">
+                                            <div class="d-flex align-items-center flex-grow-1">
+                                                <img src="${designation.isActive ? "/User/img/green-dot.svg" : "/User/img/red-dot.svg"}"
+                                                     alt="${designation.isActive ? "Active" : "Inactive"}"
+                                                     class="img-fluid me-2"
+                                                     style="max-width: 32.63px;">
+                                                <span class="tem-deg-text" style="font-size: 14px !important; font-weight: 600; line-height: normal;">${designation.name || "Designation Name Not Available"}</span>
+                                            </div>
+
+                                            <div class="d-flex align-items-center gap-2">
+                                                <!-- Trash icon (comes first) -->
+                                                <button type="button" class="btn delete-icon p-0" style="z-index: 10;">
+                                                    <i class="bi bi-trash3" style="font-size: 16px !important;"></i>
+                                                </button>
+
+                                                <!-- Three dots icon (comes last) -->
+                                                <button class="btn p-0 open-template-modal" type="button"
+                                                    data-id="${designation.id}"
+                                                    data-designation="${designation.name}"
+                                                    data-effective-date="${designation.effectiveDate || ""}"
+                                                    data-isActive="${designation.isActive}"
+                                                    data-date="${designation.createDate || ""}"
+                                                    data-purpose="${designation.purpose || ""}"
+                                                    data-remarks="${designation.remarks || ""}"
+                                                    data-attachment="${designation.attachment || ""}"
+                                                    data-activation-date="${designation.activationDate || ""}">
+                                                    <i class="bi bi-three-dots-vertical" style="font-size: 16px !important;"></i>
+                                                </button>
+                                            </div>
+                                            </div>
+
+                                            <div class="row p-3" style="font-size: 12px !important;">`;
+
+                            if (designation.milestoneViewModels && designation.milestoneViewModels.length > 0) {
+                                $.each(designation.milestoneViewModels, function (i, milestone) {
+                                    card += `
+                                        <div class="p-2 mb-2 d-flex justify-content-between align-items-center hover-effect-interview-status" style="border-radius: 6.87px; border: 0.43px solid #D4D4D4;box-shadow: 0px 0px 11.16px 0px #00000012; font-size: 12px !important;">
+                                            <span style="font-size: 12px !important; font-weight: 400;">${milestone.name || "Milestone Name Not Available"}</span>
+                                        </div>`;
+                                });
+                            } else {
+                                card += `<div style="font-size: 12px !important;">No milestones available for this designation.</div>`;
+                            }
+
+                            card += `</div></div></form></div>`;
+                            container.append(card);
+                        });
+
+                        // Reattach delete icon handler
+                        container.find(".delete-icon").on("click", function (e) {
+                            e.stopPropagation();
+                            var cardElement = $(this).closest(".card");
+                            var designationId = cardElement.data("id");
+
+                            Swal.fire({
+                                title: "Are you sure?",
+                                text: "You won't be able to revert this!",
+                                icon: "warning",
+                                showCancelButton: true,
+                                confirmButtonColor: "#3085d6",
+                                cancelButtonColor: "#d33",
+                                confirmButtonText: "Yes, delete it!",
+                            }).then((result) => {
+                                if (result.isConfirmed) {
+                                    $.ajax({
+                                        url: `@Url.Action("DeleteTemplate", "Recruitment")?templateId=${designationId}`,
+                                        type: "POST",
+                                        success: function () {
+                                            cardElement.closest(".col-md-4").remove();
+                                            toastr.success("Template deleted successfully.");
+                                        },
+                                        error: function () {
+                                            toastr.error("Error deleting template.");
+                                        },
+                                    });
+                                }
+                            });
+                        });
+
+                        // Reattach three-dot modal handler
+                        container.find(".open-template-modal").on("click", function (e) {
+                            e.stopPropagation();
+
+                            console.log($(this).data());
+
+                            const creationDate = $(this).data("date");
+                            const isActive = $(this).data("isactive");
+                            const designation = $(this).data("designation");
+                            const purpose = $(this).data("purpose");
+                            const remarks = $(this).data("remarks");
+                            const effectiveDate = $(this).data("effective-date");
+                            const attachmentUrl = $(this).data("attachment");
+                            const activationDate = $(this).data("activation-date");
+                            const templateId = $(this).data("id");
+
+                            $("#salaryTemplateModal .modal-body")
+                                .find('p:contains("Job Name")')
+                                .html(`<strong>Job Name:</strong> ${designation}`);
+                            $("#templateId").val(templateId);
+                            $("#salaryTemplateModal .modal-body")
+                                .find('p:contains("Creation Date")')
+                                .html(`<strong>Creation Date:</strong> ${creationDate}`);
+                            $("#salaryTemplateModal").find("#purpose").val(purpose);
+                            if (attachmentUrl) {
+                                $("#attachmentContainer").removeClass("d-none");
+                                $("#activationFileLink")
+                                    .attr(
+                                        "href",
+                                        '@Url.Action("GetFile", "Home")?filePath=' + encodeURIComponent(attachmentUrl)
+                                    )
+                                    .attr("target", "_blank");
+                            } else {
+                                $("#attachmentContainer").addClass("d-none");
+                            }
+
+                            // Handle Activate toggle and heading
+                            if (isActive) {
+                                $("#activateSwitch").prop("checked", true);
+                                $("#activateStatusText").text("Active");
+                                $("#salaryTemplateModal .modal-body")
+                                    .find('p:contains("Remarks")')
+                                    .html(`<strong>Activated Remarks:</strong> ${remarks}`);
+                                $("#salaryTemplateModal .modal-body")
+                                    .find('p:contains("Activation Date")')
+                                    .html(`<strong>Activation Date:</strong> ${activationDate}`);
+                            } else {
+                                $("#activateSwitch").prop("checked", false);
+                                $("#activateStatusText").text("Inactive");
+                                $("#salaryTemplateModal .modal-body")
+                                    .find('p:contains("Remarks")')
+                                    .html(`<strong>Deactivated Remarks:</strong> ${remarks}`);
+                                $("#salaryTemplateModal .modal-body")
+                                    .find('p:contains("Activation Date")')
+                                    .html(`<strong>Deactivation Date:</strong> ${activationDate}`);
+                            }
+
+                            $('#effectiveFrom').val(effectiveDate);
+                            $("#remarks").val(remarks);
+
+                            const modal = new bootstrap.Modal(
+                                document.getElementById("salaryTemplateModal")
+                            );
+                            modal.show();
+                        });
+                    }
+
+                    // Initialize with "All" selected
+                    filterJobs("All");
+                },
+                error: function () {
+                    toastr.error("Failed to load templates. Please try again.");
+                },
+            });
+        }
+
+        $(document).ready(function () {
+          var selectedOption = ""; // To store the selected option
+
+          // Function to handle option selection
+          window.selectOption = function (option) {
+            selectedOption = option;
+            $(".clickable-card").removeClass("selected");
+            $('[data-id="' + option + '"]').addClass("selected");
+
+            if (selectedOption === "template") {
+              $("#initialView").addClass("d-none");
+              $("#templateListView").removeClass("d-none");
+              fetchTemplateList();
+            }
+
+            if (selectedOption === "scratch") {
+              window.location.href = '@Url.Action("CreateScratchJob", "Recruitment")';
+            }
+          };
+
+          // Function to switch back to initial view
+          window.showInitialView = function () {
+            $("#templateListView").addClass("d-none");
+            $("#initialView").removeClass("d-none");
+          };
+
+          function fetchTemplateList() {
+            // AJAX call to fetch template list
+            $.ajax({
+              url: '@Url.Action("GetJobDescriptionTemplatesList", "Recruitment")',
+              type: "GET",
+              success: function (data) {
+                displayTemplateList(data);
+              },
+              error: function (jqXHR, textStatus, errorThrown) {
+                let errorMessage = "An unknown error occurred";
+
+                // Check for common error types
+                if (textStatus === "timeout") {
+                  errorMessage = "The request timed out. Please try again.";
+                } else if (textStatus === "abort") {
+                  errorMessage = "The request was aborted.";
+                } else if (textStatus === "error") {
+                  if (jqXHR.status === 0) {
+                    errorMessage =
+                      "Network error. Please check your internet connection.";
+                  } else if (jqXHR.status === 404) {
+                    errorMessage = "Requested resource not found (404).";
+                  } else if (jqXHR.status === 500) {
+                    errorMessage = "Server encountered an internal error (500).";
+                  } else {
+                    errorMessage = `Unexpected error: ${errorThrown}`;
+                  }
+                } else if (textStatus === "parsererror") {
+                  errorMessage = "Error parsing JSON response.";
+                }
+
+                // Check for response JSON error details
+                if (jqXHR.responseJSON && jqXHR.responseJSON.message) {
+                  errorMessage += "\nDetails: " + jqXHR.responseJSON.message;
+                } else if (jqXHR.responseText) {
+                  // Fall back to raw response text if no JSON message is available
+                  errorMessage += "\nDetails: " + jqXHR.responseText;
+                }
+
+                // Display the final error message
+                toastr.error(errorMessage);
+              },
+            });
+          }
+
+          function displayTemplateList(templates) {
+            var templateList = $("#templateList");
+            templateList.empty();
+            templates.forEach(function (template) {
+              var listItem = $("<li>")
+                .addClass(
+                  "list-group-item d-flex justify-content-between align-items-center"
+                )
+                .text(template.job_Title);
+              var useButton = $("<button>")
+                .addClass("btn btn-outline-primary btn-sm")
+                .text("Use")
+                .click(function () {
+                  useTemplate(template.id);
+                });
+              listItem.append(useButton);
+              templateList.append(listItem);
+            });
+          }
+
+          function useTemplate(templateId) {
+            window.location.href =
+              '@Url.Action("CreateJob", "Recruitment")' + "?id=" + templateId;
+          }
+
+          // Function to handle cancel button
+          window.cancelModal = function () {
+            $("#attachTemplateModal").modal("hide"); // Close the modal
+            selectedOption = ""; // Reset selected option
+          };
+
+          templatePopulating();
+        });
+
+        function toggleDropdown(jobId) {
+          // console.log("Hello I am From toggle:", jobId);
+          var dropdownMenu = document.getElementById("dropdownMenu-" + jobId);
+          if (
+            dropdownMenu.style.display === "none" ||
+            dropdownMenu.style.display === ""
+          ) {
+            dropdownMenu.style.display = "block";
+          } else {
+            dropdownMenu.style.display = "none";
+          }
+        }
+
+        $(document).ready(function () {
+          // Get the template value from Razor
+          var isTemplate = @Html.Raw(isTemplate.ToString().ToLower());
+
+          if (isTemplate) {
+            // Show the template tab and hide the job tab
+            $("#template-tab").addClass("active");
+            $("#job-tab").removeClass("active");
+            $("#template").addClass("show active");
+            $("#job").removeClass("show active");
+          } else {
+            // Show the job tab and hide the template tab
+            $("#job-tab").addClass("active");
+            $("#template-tab").removeClass("active");
+            $("#job").addClass("show active");
+            $("#template").removeClass("show active");
+          }
+        });
+
+        $("#fileUpload").on("change", function () {
+          const file = this.files[0];
+          if (!file) return;
+
+          const allowedTypes = [
+            "application/pdf",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          ];
+          const maxSize = 1 * 1024 * 1024; // 1MB
+
+          // Validate file type
+          if (!allowedTypes.includes(file.type)) {
+            toastr.error("Only PDF files are allowed.");
+            $(this).val("");
+            return;
+          }
+
+          // Validate file size
+          if (file.size > maxSize) {
+            toastr.error("File size must not exceed 1MB.");
+            $(this).val("");
+            return;
+          }
+
+          // Preview file (optional confirmation)
+          PreviewFiles(file, function (isConfirmed) {
+            if (isConfirmed) {
+              // Optional: proceed with upload
+              console.log("File confirmed for upload.");
+            } else {
+              $("#fileUpload").val(""); // Reset input
+            }
+          });
+        });
+
+        $("#updateBtn").on("click", function () {
+          const effectiveFrom = $("#effectiveFrom").val().trim();
+          const templateId = $("#templateId").val().trim();
+          const purpose = $("#purpose").val().trim();
+          const remarks = $("#remarks").val().trim();
+          const fileInput = $("#fileUpload")[0];
+          const file = fileInput.files[0];
+          const isActive = $("#activateSwitch").is(":checked");
+
+          // Validate required fields
+          if (!effectiveFrom) {
+            toastr.error("Effective From date is required.");
+            return;
+          }
+
+          if (!purpose) {
+            toastr.error("Purpose is required.");
+            return;
+          }
+          if (!remarks) {
+            toastr.error("Remarks are required.");
+            return;
+          }
+
+          // Validate file extension if file is selected
+          if (file) {
+            const allowedExtensions = ["pdf", "doc", "docx", "xls", "xlsx"];
+            const fileName = file.name.toLowerCase();
+            const fileExtension = fileName.split(".").pop();
+            if (!allowedExtensions.includes(fileExtension)) {
+              toastr.error(
+                "Invalid file type. Allowed: " + allowedExtensions.join(", ")
+              );
+              return;
+            }
+          }
+
+          const formData = new FormData();
+          formData.append("effectiveFrom", effectiveFrom);
+          formData.append("purpose", purpose);
+          formData.append("isActive", isActive);
+          formData.append("templateId", templateId);
+          formData.append("remarks", remarks);
+          if (file) {
+            formData.append("file", file);
+          }
+
+          $.ajax({
+            url: "/Recruitment/TemplateActivationUpdate",
+            method: "POST",
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+              toastr.success("Updated successfully!");
+              $("#salaryTemplateModal").modal("hide");
+              window.location.reload();
+            },
+            error: function (xhr) {
+              toastr.error("Error updating: " + xhr.responseText);
+            },
+          });
+        });
+
+        flatpickr("#effectiveFrom", {
+          dateFormat: "d-M-Y", // Format like 2025-06-15
+          allowInput: true, // Allows manual input
+          minDate: "today"
+        });
+
+    </script>
+
+}
+
+
+

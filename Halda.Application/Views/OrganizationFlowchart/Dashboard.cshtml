@@ -1,0 +1,732 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_LayoutAdminHalda";
+}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Employee Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Bootstrap 5 CSS -->
+  @*   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script> *@
+    <style>
+     /*    body {
+            background: #f9f9f9;
+            padding: 20px;
+            font-family: "Helvetica Neue", Arial, sans-serif;
+        } */
+
+        .card-stat {
+           /*  background: #ffffff; */
+            border-radius: 10px;
+            padding: 18px 16px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            margin-bottom: 16px;
+            border:1px solid #ccc;
+        }
+
+
+            .card-stat h5 {
+                font-size: 14px;
+                /* color: #555555; */
+                margin-bottom: 6px;
+            }
+
+            .card-stat h2 {
+                font-size: 28px;
+                font-weight: bold;
+                margin: 0;
+                display: inline-block;
+            }
+
+            .card-stat .arrow {
+                font-size: 20px;
+                vertical-align: middle;
+                margin-left: 4px;
+                color: #28a745;
+            }
+/* 
+        .chart-container {
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            position: relative;
+        } */
+
+            .chart-container h5 {
+                font-size: 16px;
+                color: #333333;
+                margin-bottom: 12px;
+            }
+
+        .plotly-chart {
+            width: 100% !important;
+        }
+
+        .fullscreen {
+            position: fixed !important;
+            top: 50% !important;
+            left: 52% !important; /* moved to the right */
+            transform: translate(-50%, -50%) !important;
+            width: 90vw !important;
+            height: 85vh !important; /* reduced height */
+            max-width: 1600px !important;
+            max-height: 900px !important;
+            background: white;
+            z-index: 1050;
+            padding: 30px !important;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            border-radius: 15px;
+        }
+
+
+            .fullscreen .plotly-chart {
+                height: calc(100% - 60px) !important;
+            }
+
+            .fullscreen h5 {
+                margin-bottom: 20px;
+            }
+
+        a {
+            text-decoration-line: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container-fluid">
+        <!-- Stat Cards -->
+        <div class="row gx-3">
+            <div class="col-md-3">
+                <div class="card-stat">
+                    <h5>Total Employee</h5>
+                    <h2 id="totalEmployee">0 <span class="arrow">▲</span></h2>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card-stat">
+                    <h5>Male</h5>
+                    <h2 id="maleEmployee">0 <span class="arrow">▲</span></h2>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card-stat">
+                    <h5>Female</h5>
+                    <h2 id="femaleEmployee">0 <span class="arrow">▲</span></h2>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card-stat">
+                    <h5>Manager</h5>
+                    <h2 id="managerEmployee">0 <span class="arrow">▲</span></h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bootstrap Icons CDN -->
+        @* <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" /> *@
+
+        <div class="row gx-3">
+            <div class="col-md-6">
+                <div class="card mb-3">
+                <div class="card-body">
+                    <h5>
+                        Age Pattern
+                        <i class="bi bi-arrows-fullscreen fullscreen-icon" title="Fullscreen"
+                           style="cursor:pointer; float: right; font-size: 1.25rem;"></i>
+                        <i class="bi bi-arrows-angle-contract minimize-icon d-none" title="Minimize"
+                           style="cursor:pointer; float: right; font-size: 1.25rem;"></i>
+                    </h5>
+                    <div id="agePattern" class="plotly-chart" style="height: 300px;"></div>
+                </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card mb-3">
+                    <div class="card-body">
+                    <h5>
+                        Employees / Positions per Level
+                        <i class="bi bi-arrows-fullscreen fullscreen-icon" title="Fullscreen"
+                           style="cursor:pointer; float: right; font-size: 1.25rem;"></i>
+                        <i class="bi bi-arrows-angle-contract minimize-icon d-none" title="Minimize"
+                           style="cursor:pointer; float: right; font-size: 1.25rem;"></i>
+                    </h5>
+                    <div id="employeeLevels" class="plotly-chart" style="height: 300px;"></div>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-body">
+            <h5>
+                Department by Diversity and Gender
+                <i class="bi bi-arrows-fullscreen fullscreen-icon" title="Fullscreen"
+                   style="cursor:pointer; float: right; font-size: 1.25rem;"></i>
+                <i class="bi bi-arrows-angle-contract minimize-icon d-none" title="Minimize"
+                   style="cursor:pointer; float: right; font-size: 1.25rem;"></i>
+            </h5>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <select id="statsSelect" class="form-select form-select-sm rounded-3" style="width: 200px; height: 48px;"
+                        onchange="fetchStateByAttribute(this.value)">
+                    <option value="" disabled selected>Select Attribute</option>
+                    <option value="Age">Age</option>
+                    <option value="Religion">Religion</option>
+                    <option value="MaritalStatus">Marital Status</option>
+                    <option value="Nationality">Nationality</option>
+                    <option value="FloorId">Floor</option>
+                    <option value="LineId">Line</option>
+                    <option value="SectionId">Section</option>
+                    <option value="DepartmentId">Department</option>
+                    <option value="DesignationId">Designation</option>
+                    <option value="JobTitle">Job Title</option>
+                    <option value="IsActive">Active Status</option>
+                    <option value="Location">Location</option>
+                    <option value="BloodGroup">Blood Group</option>
+                </select>
+
+                <select id="filterValueSelect" class="form-select form-select-sm rounded-3" style="width: 200px; height: 48px;" multiple></select>
+                <button type="button" class="btn btn-primary btn-sm rounded-3" style="height: 48px;" onclick="applyFilter()">
+                    Filter
+                </button>
+            </div>
+
+
+            
+            <div id="diversityChart" class="plotly-chart" style="height: 400px;"></div>
+        </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-body">
+            <h5>
+                Years of Service
+                <i class="bi bi-arrows-fullscreen fullscreen-icon" title="Fullscreen"
+                   style="cursor:pointer; float: right; font-size: 1.25rem;"></i>
+                <i class="bi bi-arrows-angle-contract minimize-icon d-none" title="Minimize"
+                   style="cursor:pointer; float: right; font-size: 1.25rem;"></i>
+            </h5>
+            <div id="yearsService" class="plotly-chart" style="height: 200px;"></div>
+        </div>
+        </div>
+
+        <script>
+            // Fullscreen / Minimize toggle logic for all chart containers
+            document.querySelectorAll('.chart-container').forEach(container => {
+                const fullscreenIcon = container.querySelector('.fullscreen-icon');
+                const minimizeIcon = container.querySelector('.minimize-icon');
+                const chartDiv = container.querySelector('.plotly-chart');
+
+                fullscreenIcon.addEventListener('click', () => {
+                    container.classList.add('fullscreen');
+                    fullscreenIcon.classList.add('d-none');
+                    minimizeIcon.classList.remove('d-none');
+                    // Trigger Plotly resize after animation
+                    setTimeout(() => Plotly.Plots.resize(chartDiv), 200);
+                });
+
+                minimizeIcon.addEventListener('click', () => {
+                    container.classList.remove('fullscreen');
+                    fullscreenIcon.classList.remove('d-none');
+                    minimizeIcon.classList.add('d-none');
+                    // Trigger Plotly resize after animation
+                    setTimeout(() => Plotly.Plots.resize(chartDiv), 200);
+                });
+            });
+        </script>
+    </div>
+
+    @section scripts {
+        <script>
+            let DepartmentLookup = null;
+            let DesignationLookup = null;
+            let FloorLookup = null;
+            let SectionLookup = null;
+            let UnitLookup = null;
+            const urls = {
+                GetDepartmentsByCompany: '/OrganizationFlowchart/GetDepartmentsByCompany',
+                GetDesignationsByCompany: '/OrganizationFlowchart/GetDesignationsByCompany',
+                GetSectionByCompany: '/OrganizationFlowchart/GetSectionByCompany',
+                GetFloorByCompany: '/OrganizationFlowchart/GetFloorByCompany',
+                GetUnitByCompany: '/OrganizationFlowchart/GetUnitByCompany',
+                GetEmployeeStatistics: `/organizationFlowchart/GetEmployeeStatistics`,
+                GetStaticsData: `/OrganizationFlowchart/GetStaticsData`,
+                GetEmployeeDepthCounts: `/OrganizationFlowchart/GetEmployeeDepthCounts`,
+                GetServiceLengthDistribution: `/OrganizationFlowchart/GetServiceLengthDistribution`,
+                GetStateByAttributeforDepts: `/OrganizationFlowchart/GetStateByAttributeforDepts`,
+                GetAllAttributeValues: (attribute) => `/OrganizationFlowchart/GetAllAttributeValues?attribute=${encodeURIComponent(attribute)}`,
+            }
+
+            function applyFilter() {
+             const selectedValues = Array.from(document.getElementById("filterValueSelect").selectedOptions)
+                            .map(option => option.value);
+                console.log("Selected values:", selectedValues);
+                var attr=$('#statsSelect').val();
+                drawDiversityChart(data1, data2, attr,selectedValues);
+               
+            }
+            // UI Render
+            function drawAgePattern(responseData) {
+                const labels = responseData.map(item => item.category);
+                const values = responseData.map(item => item.count);
+
+                const data = [{
+                    values: values,
+                    labels: labels,
+                    hole: 0.4,
+                    type: "pie",
+                    marker: {
+                        colors: [
+                            "#9370DB", "#3CB371", "#1E90FF", "#DDA0DD", "#98FB98",
+                            "#FFB6C1", "#FFA07A", "#20B2AA", "#FFD700", "#ADFF2F"
+                        ]
+                    },
+                    textinfo: "percent",
+                    textposition: "inside",
+                    automargin: true
+                }];
+
+                const layout = {
+                    margin: { t: 0, b: 0, l: 0, r: 0 },
+                       plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                    showlegend: true
+                };
+
+                Plotly.newPlot("agePattern", data, layout, { responsive: true });
+            }
+
+            function drawEmployeeLevelsFromData(data) {
+                const levels = Object.keys(data).map(Number).sort((a, b) => a - b);
+                const employeeCounts = levels.map(level => data[level]);
+
+                const trace = {
+                    x: levels,
+                    y: employeeCounts,
+                    fill: "tozeroy",
+                    type: "scatter",
+                    mode: "lines",
+                    line: { color: "#9ACD32", width: 2 }
+                };
+
+                const layout = {
+                    margin: { t: 10, b: 30, l: 40, r: 20 },
+                    xaxis: { title: "Level", tickmode: "linear", dtick: 1 },
+                    yaxis: { title: "Employees" },
+                       plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        }
+                };
+
+                Plotly.newPlot("employeeLevels", [trace], layout, { responsive: true });
+            }
+
+            function drawYearsService(data) {
+                const distribution = data.ServiceDistribution;
+                const bgColor = "#eeeeee";
+                const colors = ["#42a5f5", "#ab47bc", "#66bb6a", "#26c6da", "#ef5350", "#ffa726", "#8d6e63"];
+                const traces = [];
+
+                const categories = Object.keys(distribution);
+
+                categories.forEach((category, index) => {
+                    const value = distribution[category]?.percentage || 0;
+
+                    traces.push({
+                        y: [category],
+                        x: [100],
+                        type: "bar",
+                        orientation: "h",
+                        marker: { color: bgColor },
+                        showlegend: false,
+                        hoverinfo: "none"
+                    });
+
+                    traces.push({
+                        y: [category],
+                        x: [value],
+                        type: "bar",
+                        orientation: "h",
+                        marker: { color: colors[index % colors.length] },
+                        name: category,
+                        text: value.toFixed(2) + "%",
+                        textposition: "inside",
+                        textfont: { color: "#ffffff", size: 12 },
+                        insidetextanchor: "middle",
+                        hovertemplate: category + ": %{x:.2f}%<extra></extra>"
+                    });
+                });
+
+                const layout = {
+                    barmode: "overlay",
+                    margin: { t: 10, b: 30, l: 100, r: 20 },
+                    xaxis: { showgrid: false, visible: false, range: [0, 100] },
+                    yaxis: { automargin: true, tickfont: { size: 12 } },
+                       plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                    showlegend: false
+                };
+
+                Plotly.newPlot("yearsService", traces, layout, { responsive: true });
+            }
+
+            function drawDiversityChart(response1, response2, type,filters=[]) {
+                                   // for (const key in response) {
+                        //     if (Array.isArray(response[key])) {
+                        //         response[key] = response[key].filter(item => !filters.includes(item.category));
+                        //     }
+                        // }
+
+
+
+                        //Keep only filtered
+                        if (Array.isArray(filters) && filters.length > 0) {
+                for (const key in response1) {
+                    if (Array.isArray(response1[key])) {
+                        response1[key] = response1[key].filter(item => filters.includes(item.category));
+                    }
+                }
+            }
+                const extractDepartments = (response) => Object.keys(response);
+
+                const uniqueDepartments = Array.from(
+                    new Set([...extractDepartments(response1), ...extractDepartments(response2)])
+                );
+
+                const categories = [];
+                uniqueDepartments.forEach(deptId => {
+                    const deptName = DepartmentLookup[deptId] || deptId;
+                    categories.push(deptName + " - Race");
+                    categories.push(deptName + " - Gender");
+                });
+
+                const createCategoryMap = (response, isGender) => {
+                    const result = {};
+                    uniqueDepartments.forEach((deptId, deptIndex) => {
+                        const entries = response[deptId] || [];
+                        entries.forEach(entry => {
+                            let label;
+                            if (type === "DepartmentId") {
+                                label = DepartmentLookup[entry.category];
+                            } else if (type === "DesignationId") {
+                                label = DesignationLookup[entry.category];
+                            } else if (type === "FloorId") {
+                                label = FloorLookup[entry.category];
+                            } else if (type === "SectionId") {
+                                label = SectionLookup[entry.category];
+                            } else if (type === "UnitId") {
+                                label = UnitLookup[entry.category];
+                            } else {
+                                label = (entry.category === "=N/A=" ? "Other" : entry.category) || "Other";
+                            }
+
+                            const index = deptIndex * 2 + (isGender ? 1 : 0);
+                            if (!result[label]) result[label] = new Array(categories.length).fill(null);
+                            result[label][index] = entry.count || 0;
+                        });
+                    });
+                    return result;
+                };
+
+                const raceData = createCategoryMap(response1, false);
+                const genderData = createCategoryMap(response2, true);
+                 console.log("Asssssssssssssssssssssssssssss");
+                const traces = [];
+
+                Object.entries(raceData).forEach(([label, data]) => {
+                    traces.push({
+                        x: categories,
+                        y: data,
+                        name: label,
+                        type: "bar",
+                        offsetgroup: 0
+                    });
+                });
+
+               
+                const keys = traces.map(item => item.name);
+            setAttributeoptionsForFilter(keys);
+
+                Object.entries(genderData).forEach(([label, data]) => {
+                    let color = "#808080";
+                    if (label.toLowerCase() === "male") color = "#D0D5DD";
+                    else if (label.toLowerCase() === "female") color = "#EAF0FA";
+                    else if (label.toLowerCase() === "unknown") color = "#000000";
+
+                    traces.push({
+                        x: categories,
+                        y: data,
+                        name: label,
+                        type: "bar",
+                        offsetgroup: 1,
+                        marker: { color: color }
+                    });
+                });
+
+                const layout = {
+                    barmode: 'stack',
+                    xaxis: { title: '', tickangle: -30, tickfont: { size: 12 } },
+                    yaxis: { title: '%', range: [0, 105], ticksuffix: '%' },
+                    legend: { x: 1.05, y: 1 },
+                    margin: { t: 40, b: 100, r: 200 },
+                        plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                };
+
+                Plotly.newPlot('diversityChart', traces, layout);
+            }
+
+            // Data Fetch
+            function loadDepartmentLookup() {
+                $.ajax({
+                    url: urls.GetDepartmentsByCompany,
+                    type: 'GET',
+                    success: function (data) {
+                        console.log("GetDepartmentsByCompany Dictionary:", data);
+                        DepartmentLookup = data;
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error:", error);
+                    }
+                });
+            }
+
+            function loadDesignationLookup() {
+                $.ajax({
+                    url: urls.GetDesignationsByCompany,
+                    type: 'GET',
+                    success: function (data) {
+                        console.log("GetDesignationsByCompany Dictionary:", data);
+                        DesignationLookup = data;
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error:", error);
+                    }
+                });
+            }
+
+            function loadFloorLookup() {
+                $.ajax({
+                    url: urls.GetFloorByCompany,
+                    type: 'GET',
+                    success: function (data) {
+                        console.log("GetFloorByCompany Dictionary:", data);
+                        FloorLookup = data;
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error:", error);
+                    }
+                });
+            }
+
+            function loadSctionLookup() {
+                $.ajax({
+                    url: urls.GetSectionByCompany,
+                    type: 'GET',
+                    success: function (data) {
+                        console.log("GetSectionByCompany Dictionary:", data);
+                        SectionLookup = data;
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error:", error);
+                    }
+                });
+            }
+
+            function loadUnitLookup() {
+                $.ajax({
+                    url: urls.GetUnitByCompany,
+                    type: 'GET',
+                    success: function (data) {
+                        console.log("GetUnitByCompany Dictionary:", data);
+                        UnitLookup = data;
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error:", error);
+                    }
+                });
+            }
+
+             function LoadGetAllAttributeValues(attribute) {
+                $.ajax({
+                    url: urls.GetAllAttributeValues(attribute),
+                    type: 'GET',
+                    success: function (data) {
+                        console.log("All Attribute Values Data:", data);
+                        const options = data.map(item => `<option value="${item}">${item}</option>`);
+                        $('#filterValueSelect').html(options.join('')).trigger('change');
+                    },
+                    error: function (xhr) {
+                        console.error("Error fetching data:", xhr.responseText);
+                    }
+                });
+            }
+
+            function setAttributeoptionsForFilter(data){
+                const options = data.map(item => `<option value="${item}">${item}</option>`);
+                        $('#filterValueSelect').html(options.join('')).trigger('change');
+            }
+
+            function fetchCountData() {
+                $.ajax({
+                    url: urls.GetEmployeeStatistics,
+                    type: 'GET',
+                    success: function (data) {
+                        console.log('Employee Statistics:', data);
+                        $('#totalEmployee').html(`${data.Total} <span class="arrow">▲</span>`);
+                        $('#maleEmployee').html(`${data.Male} <span class="arrow">▲</span>`);
+                        $('#femaleEmployee').html(`${data.Female} <span class="arrow">▲</span>`);
+                        $('#managerEmployee').html(`${data.Managers} <span class="arrow">▲</span>`);
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error fetching statistics:', error);
+                    }
+                });
+            }
+
+            function fetchStaticsData(filters) {
+                $.ajax({
+                    url: urls.GetStaticsData,
+                    type: 'GET',
+                    data: {
+                        attribute: "Age",
+                        filtersJson: JSON.stringify(filters)
+                    },
+                    success: function (data) {
+                        console.log("Statistics Data:", data);
+                        drawAgePattern(data);
+                    },
+                    error: function (xhr) {
+                        console.error("Error fetching data:", xhr.responseText);
+                    }
+                });
+            }
+
+            function fetchEmployeeDepthCounts(maxDepth = null) {
+                $.ajax({
+                    url: urls.GetEmployeeDepthCounts,
+                    type: 'GET',
+                    data: maxDepth ? { maxDepth: maxDepth } : {},
+                    success: function (response) {
+                        console.log("Employee Depth Counts:", response);
+                        drawEmployeeLevelsFromData(response);
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error fetching data:", status, error);
+                    }
+                });
+            }
+
+            
+            let data1=null;
+            let data2=null;
+
+                 
+
+            function fetchServiceLengthDistribution() {
+                $.ajax({
+                    url: urls.GetServiceLengthDistribution,
+                    type: "GET",
+                    success: function (data) {
+                        console.log("Service Length Distribution:", data);
+                        drawYearsService(data);
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error fetching service length distribution:", error);
+                    }
+                });
+            }
+
+                        function fetchStateByAttribute(attribute, callback) {
+                $.ajax({
+                    url: urls.GetStateByAttributeforDepts,
+                    type: "GET",
+                    data: { attribute: attribute },
+                    success: function (response) {
+                        console.log("Data loaded:", response);
+                    data1=response;
+
+
+
+
+             console.log("Data filtered:", response);
+                        if (typeof callback === "function") {
+                            callback(response);
+                        }
+                        $.ajax({
+                            url: urls.GetStateByAttributeforDepts,
+                            type: "GET",
+                            data: { attribute: "Gender" },
+                            success: function (response2) {
+                                console.log("Data loaded2", response2);
+                                    data2=response2;
+                                if (typeof callback === "function") {
+                                    callback(response2);
+                                }
+                                drawDiversityChart(response, response2, attribute);
+                            },
+                            error: function (xhr) {
+                                console.error("Failed to fetch data:", xhr.responseText);
+                            }
+                        });
+                    },
+                    error: function (xhr) {
+                        console.error("Failed to fetch data:", xhr.responseText);
+                    }
+                });
+            }
+
+            loadDepartmentLookup();
+            loadDesignationLookup();
+            loadFloorLookup();
+            loadSctionLookup();
+            loadUnitLookup();
+
+            $(document).ready(function () {
+
+                $('#filterValueSelect').select2({
+            placeholder: 'Loading options...',
+            allowClear: true
+            });
+
+            //  $('#filterValueSelect').on('change', function () {
+            //     const selectedValues = $(this).val(); 
+            //     console.log("Selected values:", selectedValues);
+            //     var attr=$('#statsSelect').val();
+            //     drawDiversityChart(data1, data2, attr);
+            //     console.log("Asssssssssssssssssssssssssssss");
+            // });
+
+            
+
+                fetchCountData();
+                fetchStaticsData(null);
+                fetchEmployeeDepthCounts();
+                fetchStateByAttribute("Age");
+                fetchServiceLengthDistribution();
+
+            });
+        </script>
+    }
+</body>
+</html>

@@ -1,0 +1,2046 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@{
+    ViewData["Title"] = "Employee Report";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    .tag-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        min-height: 30px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        padding: 5px;
+        background: #fff;
+    }
+
+    .tag {
+        display: inline-flex;
+        align-items: center;
+        background: #e9ecef;
+        border-radius: 4px;
+        padding: 2px 8px;
+        margin: 2px;
+        font-size: 14px;
+    }
+
+        .tag .remove-tag {
+            margin-left: 5px;
+            cursor: pointer;
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+    .grouping-dropdown {
+        width: 300px;
+        padding: 15px;
+    }
+
+        .grouping-dropdown .form-label {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+    .form-switch .form-check-input:checked {
+        background-color: #4AA147 !important;
+        border-color: #4AA147 !important;
+    }
+
+    input[type="checkbox"]:checked::after {
+        content: "" !important;
+    }
+
+    input.custom-check[type="checkbox"] {
+        all: unset;
+        appearance: checkbox;
+        -webkit-appearance: checkbox;
+        -moz-appearance: checkbox;
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+    }
+
+    #ReportColumnList {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+        #ReportColumnList .draggable-item {
+            flex: 0 0 calc(25% - 10px);
+            box-sizing: border-box;
+            margin-bottom: 10px;
+        }
+
+    .editable-title {
+        padding: 2px 5px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+        .editable-title:hover {
+            background-color: #f8f8f8;
+        }
+
+    .modal-dialog {
+        max-width: 90%;
+        margin: 2rem auto;
+    }
+
+    .report-print-setting-style {
+        background: #e9ecef6b;
+    }
+
+    #pdf-iframe {
+        width: 100%;
+        height: 500px;
+    }
+
+    #loader {
+        position: fixed;
+        left: 0px;
+        top: 0px;
+        width: 100%;
+        height: 100%;
+        z-index: 9999;
+        background: url('/assets/loading-load.gif') 50% 50% no-repeat rgb(249, 249, 249);
+        opacity: .6;
+    }
+
+    .icon-space {
+        margin-right: 10px;
+    }
+
+    #reportname {
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        padding: 5px;
+        width: 300px;
+        text-align: center;
+    }
+</style>
+
+<div class="container-fluid" style="background-color: #FFFFFF; border-radius: 8px; padding: 4px; box-shadow: 0px 0px 10px 0px #0000000D;">
+    <div class="row p-2">
+        <div class="col-8">
+            <div class="row">
+                <div class="col-8" id="custom-report-hide-search">
+                    <label for="searchInput" class="form-label">Search & Filter Employee Data</label>
+                    <div class="filter-container"></div>
+                </div>
+                <div class="col-4" id="custom-report-hide-emp-status">
+                    <label for="employeeStatus" class="form-label">Employee Status</label>
+                    <select class="form-select" id="employeeStatus" name="employeeStatus">
+                        <option value="active">Active Employee</option>
+                        <option value="inactive">Inactive Employee</option>
+                        <option value="new">New Employee</option>
+                        <option value="released">Released Employee</option>
+                        <option value="empdata">Employee Data</option>
+                    </select>
+                </div>
+
+                <div class="col-4 mt-2" id="custom-report-hide-date-range">
+                    <div id="dateRangeWrapper" class="position-relative d-none">
+                        <label for="dateRange" class="form-label">Date Range By Joining Date</label>
+                        <input type="text" id="dateRange" class="form-control" placeholder="Select Date Range" />
+                        <button type="button" class="btn-close position-absolute top-0 end-0 mt-4 me-2" aria-label="Close" onclick="resetToDropdown()"></button>
+                    </div>
+
+                    <div id="customFilterWrapper">
+                        <label for="customDateFilter" class="form-label">Custom Date Filter</label>
+                        <select class="form-select" id="customDateFilter" name="customDateFilter" onchange="handleCustomFilterChange()">
+                            <option value="" selected>N/A</option>
+                            <option value="monthly">Monthly</option>
+                            <option value="last7days">Last 7 Days</option>
+                            <option value="last15days">Last 15 Days</option>
+                            <option value="lastyear">Last Year</option>
+                            <option value="previousmonth">Previous Month</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="d-flex gap-2 mb-2">
+                <button id="saveCustomReport" class="btn btn-secondary">Save Custom Report</button>
+                <button id="runreport" class="btn btn-light">Run Report</button>
+            </div>
+
+            <div class="d-flex gap-2">
+                <div class="dropdown1 custom-grid">
+                    <button class="btn btn-primary" id="dropdownMenuButtonGrouping" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="hgi hgi-stroke hgi-group-items"></i>
+                    </button>
+                    <div class="dropdown-menu grouping-dropdown" aria-labelledby="dropdownMenuButtonGrouping">
+                        <div class="p-2">
+                            <label for="groupingSelect" class="form-label">Select Fields to Group By</label>
+                            <select class="form-select" id="groupingSelect">
+                                <option value="" disabled selected>Select a field</option>
+                                <!-- Options will be populated dynamically -->
+                            </select>
+                            <div class="tag-container mt-3" id="groupingTags">
+                                <!-- Selected tags will appear here -->
+                            </div>
+                            <div class="d-flex justify-content-end mt-3">
+                                <button id="applyGrouping" class="btn btn-primary btn-sm">Apply Grouping</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="dropdown1 custom-grid">
+                    <button class="btn btn-success" id="dropdownMenuButtonReport" data-bs-toggle="dropdown" aria-expanded="false">
+                        <img class="cursor-pointer" alt="Settings" src="/User/img/Custom.svg" width="20px">
+                    </button>
+                    <div class="dropdown-menu w-60 gear-dropdown-report" aria-labelledby="dropdownMenuButtonReport">
+                        <div class="row p-4 main-dropdown-size" style="overflow:hidden;">
+                            <div class="col">
+                                <span class="fw-bold ms-3">Columns</span>
+                                <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                <ul class="list-unstyled">
+                                    <li>
+                                        <div id="ReportColumnList" class="custom-grid"></div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="d-flex">
+                            <div class="p-4">
+                                <button id="saveReportFilter" class="btn btn-success">Save Filter</button>
+                            </div>
+                            <div class="p-4">
+                                <button id="deleteReportFilter" class="btn btn-danger" onclick="DeleteFilter_Report('Report')">Remove Filter</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dropdown">
+                    <button type="button" class="btn btn-light border dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <img src="/User/img/printer.svg" width="20px">
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item d-flex align-items-center" id="download-xlsx"><i class="hgi hgi-stroke hgi-google-sheet me-2"></i> Excel</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center" id="download-csv"><i class="hgi hgi-stroke hgi-csv-02 me-2"></i> CSV</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center" id="download-pdf" data-bs-toggle="modal" data-bs-target="#printModal"><i class="hgi hgi-stroke hgi-pdf-02 me-2"></i>PDF</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center" id="download-json"><i class="hgi hgi-stroke hgi-jsx-03 me-2"></i> JSON</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center" id="download-xml"><i class="hgi hgi-stroke hgi-xml-02 me-2"></i> XML</a></li>
+                        
+                    </ul>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="printModal" tabindex="-1" aria-labelledby="printModalLabel" aria-hidden="true" style="z-index: 9999;">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content" style="border-radius:9px;">
+                <div class="d-flex mt-4 mb-3">
+                    <h4 class="ms-3 fw-bold">Print, email, or save as PDF</h4>
+                    <div class="ms-auto"><button type="button" class="btn-close me-2 mt-2" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                </div>
+                <div class="modal-body">
+                    To print, right-click the preview and select <span class="fw-bold">Print</span>. Or, click the <span class="fw-bold">Print</span> icon if you see one below.
+                    <div class="row report-print-setting-style">
+                        <div class="col-lg-1 mt-2">
+                            Orientation
+                        </div>
+                        <div class="col-lg-2">
+                            <select class="form-select" id="orientation">
+                                <option value="portrait" selected>Portrait</option>
+                                <option value="landscape">Landscape</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-9">
+                            <iframe id="pdf-iframe" name="pdf-iframe"></iframe>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 text-center">
+            <img id="companylogo" class="d-none" style="max-height: 100px;" />
+            <h6 id="companyname" class="d-none">Company Name</h6>
+            <h6 id="companyaddress" class="d-none">Company Address</h6>
+            <div class="d-flex justify-content-center align-items-stretch" style="gap: 8px; max-width: 500px; margin: auto;">
+                <label for="reportname" class="d-flex align-items-center px-3 " style="height: 38px;">Report Name:</label>
+                <input type="text" id="reportname" value="Employee Report" class="form-control" style="max-width: 300px;" />
+            </div>
+
+
+        </div>
+    </div>
+
+    <div class="col-12 mt-2">
+        <div id="Data-Table"></div>
+    </div>
+
+    <div id="loader" class="d-none"></div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/xmlbuilder2@3.1.1/dist/xmlbuilder2.min.js"></script>
+    <script src="~/js/filter.js"></script>
+
+    <script>
+        var Datalisturl = '@Url.Action("GetEmployeeReport", "Report")';
+         var comid = '@ViewBag.CompanyId';
+         var userid = '@ViewBag.UserId';
+         var Table = null;
+
+        // Table column definitions
+        var TableFields = [
+        {
+                title: "Name",
+                field: "firstName",
+                headerSort: true,
+                widthGrow: 1,
+                minWidth: 200,
+                hozAlign: "left",
+                headerHozAlign: "center",
+                visible: true,
+                frozen: true,
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    var firstName = data.firstName || 'N/A';
+                    return `<span>${firstName}</span>`;
+                },
+                downloadFormatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.firstName || 'N/A';
+                }
+            },
+            { title: "Emp Code", field: "employeeCode", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Desg Name", field: "deptName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Dept Name", field: "desigName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Father Name", field: "fatherName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Mother Name", field: "motherName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Emp Type", field: "employeeType", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Finger ID", field: "fingerId", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Joining Date", field: "joiningDate", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Nationality", field: "nationality", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Blood Group", field: "bloodGroup", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Gender", field: "gender", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Religion", field: "religion", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Marital Status", field: "meritalStatus", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Primary Email", field: "primaryEmail", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Date of Birth", field: "dob", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "NID", field: "nid", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Passport Number", field: "passportNumber", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Passport Issue Date", field: "passportIssueDate", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Primary Mobile No", field: "primaryMNo", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Secondary Mobile No", field: "secMNo", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Emergency Contact", field: "emergencyContact", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Section Name", field: "secName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Line Name", field: "lineName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Floor Name", field: "floorName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Location", field: "location", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Employee Skill", field: "empSkill", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Unit Name", field: "unitName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Increment Date", field: "incrementDate", headerHozAlign: "center FORTFAIT", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Confirmation Date", field: "confirmationDate", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Promotion Date", field: "promotionDate", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Shift Name", field: "shiftName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Sub Section Name", field: "subSectionName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Card No", field: "cardNo", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Rate", field: "rate", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true },
+            { title: "Job Title", field: "jobTitle", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false, minWidth: 200, headerWordWrap: false, resizable: true, headerSort: true }
+        ];
+
+        $(document).ready(function () {
+                    // Initialize flatpickr for date range (unchanged)
+                    flatpickr("#dateRange", {
+                        mode: "range",
+                        dateFormat: "j M Y",
+                        altInput: true,
+                        altFormat: "j M Y",
+                        maxDate: "today"
+                    });
+
+                    // Initialize report (unchanged)
+                    initializeReport();
+                    setupGroupingEventHandlers();
+                });
+
+        // Initialize the report interface
+        function initializeReport() {
+            window.customReportInitialized = false;
+
+            // Load column settings and then initialize data
+            ReportGear("active").then(() => {
+                const urlParams = new URLSearchParams(window.location.search);
+                const customReportId = urlParams.get('CustomReportId');
+
+                if (customReportId) {
+                    loadCustomReportData(customReportId);
+                } else {
+                    DataList();
+                }
+
+                // Set up event handlers
+                setupEventHandlers();
+            }).catch(error => {
+                console.error("Error initializing report:", error);
+                toastr.error("Failed to initialize report.", "", { "toastClass": "toast-red" });
+            });
+        }
+
+        // Fetch and apply column settings
+        function ReportGear(empStatus = "active") {
+            return new Promise((resolve, reject) => {
+                $.ajax({
+                    url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                    type: 'GET',
+                    contentType: 'application/json',
+                    data: { type: 'Report' },
+                    cache: false,
+                    timeout: 10000,
+                    success: function (response) {
+                        if (response.success == 1 && response.data.keyValue) {
+                            TableFields = JSON.parse(response.data.keyValue).colDefs.filter(col => col.field !== "firstName");
+                            TableFields.unshift({
+                                title: "Name",
+                                field: "firstName",
+                                headerSort: true,
+                                widthGrow: 1,
+                                minWidth: 200,
+                                hozAlign: "left",
+                                headerHozAlign: "center",
+                                visible: true,
+                                frozen: true,
+                                formatter: function (cell) {
+                                    var data = cell.getRow().getData();
+                                    var firstName = data.firstName || 'N/A';
+                                    return `<span>${firstName}</span>`;
+                                },
+                                downloadFormatter: function (cell) {
+                                    var data = cell.getRow().getData();
+                                    return data.firstName || 'N/A';
+                                }
+                            });
+                        }
+                        populateCheckboxReport();
+                        resolve();
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error fetching column settings:", status, error);
+                        reject(error);
+                    }
+                });
+            });
+        }
+
+        // Initialize or update the Tabulator table
+        function DataList(empStatus = null, specificUrl = null) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const reportId = urlParams.get('reportid');
+
+            // Determine employee status based on report ID if empStatus is not explicitly provided
+            if (!empStatus) {
+                switch (reportId) {
+                    case 'C-101': empStatus = 'active'; break;
+                    case 'C-102': empStatus = 'inactive'; break;
+                    case 'C-103': empStatus = 'new'; break;
+                    case 'C-104': empStatus = 'released'; break;
+                    case 'C-105': empStatus = 'empdata'; break;
+                    default: empStatus = 'active';
+                }
+            }
+
+            $("#employeeStatus").val(empStatus);
+
+            // Destroy existing table if it exists
+            if (Table) {
+                try {
+                    Table.destroy();
+                } catch (e) {
+                    console.warn("Error destroying table:", e);
+                }
+            }
+
+            // Initialize Tabulator with explicit pagination settings
+            Table = new Tabulator("#Data-Table", {
+                dataTree: true,
+                movableColumns: true,
+                dataTreeStartExpanded: true,
+                dataTreeChildField: "children",
+                layout: "fitColumns",
+                selectableRows: 1,
+                ajaxURL: specificUrl || Datalisturl,
+                ajaxParams: {},
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                pagination: true,
+                paginationMode: "remote",
+                filterMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                paginationCounter: function (pageSize, currentRow, currentPage, totalRows, totalPages) {
+                    const startRow = (currentPage - 1) * pageSize + 1;
+                    const endRow = Math.min(currentPage * pageSize, totalRows);
+                    return `Results: ${startRow}-${endRow} of ${totalRows}`;
+                },
+                ajaxURLGenerator: function (url, config, params) {
+                    if (specificUrl) {
+                        const urlObj = new URL(specificUrl, window.location.origin);
+                        urlObj.searchParams.set('page', params.page);
+                        urlObj.searchParams.set('size', params.size);
+                        console.log("Using specific URL with pagination:", urlObj.toString());
+                        return urlObj.toString();
+                    }
+
+                    const filterParams = window.tagFilterInstance ? {
+                        searchquery: window.tagFilterInstance.currentSearchTerm,
+                        filterData: Object.keys(window.tagFilterInstance.currentFilters).length > 0
+                            ? JSON.stringify(window.tagFilterInstance.currentFilters)
+                            : null
+                    } : {};
+
+                    const fullUrl = `${url}?${new URLSearchParams({
+                        page: params.page,
+                        size: params.size,
+                        empstatus: empStatus,
+                        ...filterParams
+                    })}`;
+
+                    console.log("AJAX URL:", fullUrl);
+                    return fullUrl;
+                },
+                langs: {
+                    "default": {
+                        pagination: {
+                            prev: "<i class='bx bx-chevron-left'></i>",
+                            prev_title: "Previous Page",
+                            next: "<i class='bx bx-chevron-right'></i>",
+                            next_title: "Next Page"
+                        }
+                    }
+                },
+                ajaxResponse: function (url, params, response) {
+                    console.log("AJAX Response:", response);
+                    console.log("Pagination params:", params);
+                    const data = Array.isArray(response.data) ? response.data : [];
+                    const last_page = typeof response.last_page === 'number' ? response.last_page : 0;
+
+                    $("#companyname").text(response.companyName || "N/A");
+                    $("#companyaddress").text(response.companyAddress || "N/A");
+                        if (response.companyLogoPath) {
+            const logoUrl = "@path" + response.companyLogoPath;
+            $("#companylogo").attr("src", logoUrl);
+        }
+                    Table.setMaxPage(last_page);
+                    return { data: data, last_page: last_page };
+                },
+                columns: TableFields,
+                printAsHtml: true,
+                printHeader: function () {
+                    var companyName = $("#companyname").text();
+                    var companyAddress = $("#companyaddress").text();
+                    var reportTitle = $("#reportname").val() || "Employee Report";
+                    return `<h3 class="text-center d-none">${companyName}</h3><h6 class="text-center d-none">${companyAddress}</h6><h6 class="text-center d-none">${reportTitle}</h6><br>`;
+                }
+            });
+
+            Table.on("dataLoaded", function (data) {
+                console.log("Data Loaded:", data);
+                console.log("Current page size:", Table.getPageSize());
+                window.tagFilterInstance = new TabulatorTagFilter(Table);
+                window.customReportInitialized = true;
+            });
+
+            Table.setPageSize(10);
+        }
+
+        // Set up all event handlers
+        function setupEventHandlers() {
+            // Run report
+            $("#runreport").off("click").on("click", function () {
+                const urlParams = new URLSearchParams(window.location.search);
+                const customReportId = urlParams.get('CustomReportId');
+
+                if (customReportId) {
+                    reloadCustomReport(customReportId);
+                } else {
+                    const empStatus = $("#employeeStatus").val();
+                    const selectedDateValue = $("#customDateFilter").val();
+                    let url = `${Datalisturl}?empstatus=${encodeURIComponent(empStatus)}`;
+
+                    if (selectedDateValue === "custom") {
+                        const dateRange = $("#dateRange").val();
+                        if (dateRange.includes(" to ")) {
+                            const parts = dateRange.split(" to ");
+                            if (parts.length === 2) {
+                                const fromDate = parts[0].trim();
+                                const toDate = parts[1].trim();
+                                url += `&fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`;
+                            }
+                        }
+                    } else if (selectedDateValue && selectedDateValue !== "") {
+                        const range = getDateRangeFromFilter(selectedDateValue);
+                        url += `&fromDate=${encodeURIComponent(range.fromDate)}&toDate=${encodeURIComponent(range.toDate)}`;
+                    }
+
+                    console.log("Run Standard Report ->", url);
+                    if (Table) {
+                        Table.setPageSize(10); // Ensure pagination size is reset
+                        Table.setData(url).catch(err => {
+                            console.error("Error setting table data:", err);
+                            toastr.error("Failed to load report data.", "", { "toastClass": "toast-red" });
+                        });
+                    } else {
+                        DataList(empStatus, url);
+                    }
+                }
+            });
+
+            // Employee status change
+            // $("#employeeStatus").off("change").on("change", function () {
+            //     const urlParams = new URLSearchParams(window.location.search);
+            //     const customReportId = urlParams.get('CustomReportId');
+
+            //     if (!customReportId) {
+            //         const newStatus = $(this).val();
+            //         DataList(newStatus);
+            //     }
+            // });
+
+            // Print data
+            $("#print-data").off("click").on("click", function () {
+                if (Table) {
+                    Table.print(false, true);
+                } else {
+                    toastr.warning("Table not initialized.", "", { "toastClass": "toast-yellow" });
+                }
+            });
+
+            // Download CSV
+            $("#download-csv").off("click").on("click", function () {
+                if (Table) {
+                    Table.download("csv", "employee_report.csv");
+                } else {
+                    toastr.warning("Table not initialized.", "", { "toastClass": "toast-yellow" });
+                }
+            });
+
+        // Download XLSX
+        $("#download-xlsx").off("click").on("click", function () {
+            if (!Table) {
+                toastr.warning("Table not initialized.", "", { "toastClass": "toast-yellow" });
+                return;
+            }
+
+            try {
+                const reportTitle = $("#reportname").val() || "Employee_Report";
+                const companyName = $("#companyname").text() || "Company Name";
+                const companyAddress = $("#companyaddress").text() || "Company Address";
+
+                // Get group fields
+                let groupFields = [];
+                try {
+                    if (Table.options && Table.options.groupBy) {
+                        groupFields = Array.isArray(Table.options.groupBy) ? Table.options.groupBy : [Table.options.groupBy];
+                    }
+                } catch (e) {
+                    console.error("Error getting group fields:", e);
+                }
+
+                // Process grouped data
+                let exportData = [];
+                function processGroup(items, level = 0, path = []) {
+                    if (!items || items.length === 0) return;
+
+                    if (level < groupFields.length) {
+                        const groupField = groupFields[level];
+                        const groups = {};
+
+                        items.forEach(item => {
+                            const groupValue = item[groupField] || 'Unknown';
+                            if (!groups[groupValue]) {
+                                groups[groupValue] = [];
+                            }
+                            groups[groupValue].push(item);
+                        });
+
+                        Object.keys(groups).forEach(groupValue => {
+                            exportData.push({
+                                [TableFields.find(f => f.field === groupField)?.title || groupField]:
+                                    `${"  ".repeat(level)}${TableFields.find(f => f.field === groupField)?.title || groupField}: ${groupValue}`
+                            });
+                            processGroup(groups[groupValue], level + 1, [...path, groupValue]);
+                        });
+                    } else {
+                        items.forEach(item => {
+                            let row = {};
+                            TableFields.filter(col => col.visible).forEach(col => {
+                                row[col.title] = item[col.field] || 'N/A';
+                            });
+                            exportData.push(row);
+                        });
+                    }
+                }
+
+                // Get visible data and process
+                const data = Table.getData('visible');
+                if (groupFields.length > 0) {
+                    processGroup(data, 0);
+                } else {
+                    exportData = data.map(row => {
+                        let formattedRow = {};
+                        TableFields.filter(col => col.visible).forEach(col => {
+                            formattedRow[col.title] = row[col.field] || 'N/A';
+                        });
+                        return formattedRow;
+                    });
+                }
+
+                // Create workbook
+                const workbook = XLSX.utils.book_new();
+                const worksheetData = [
+                    [companyName],
+                    [companyAddress],
+                    [reportTitle],
+                    []
+                ];
+
+                // Add headers
+                const headers = TableFields.filter(col => col.visible).map(col => col.title);
+                worksheetData.push(headers);
+
+                // Add data
+                exportData.forEach(row => {
+                    if (groupFields.length > 0 && Object.keys(row).length === 1) {
+                        // Group header
+                        worksheetData.push([Object.values(row)[0]]);
+                    } else {
+                        // Regular row
+                        const rowData = headers.map(header => row[header] || '');
+                        worksheetData.push(rowData);
+                    }
+                });
+
+                // Create worksheet
+                const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+
+                // Apply styling
+                worksheet['!cols'] = headers.map(() => ({ wch: 20 }));
+                const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1:A1');
+                for (let R = range.s.r; R <= range.e.r; ++R) {
+                    for (let C = range.s.c; C <= range.e.c; ++C) {
+                        const cell_address = { c: C, r: R };
+                        const cell_ref = XLSX.utils.encode_cell(cell_address);
+                        if (!worksheet[cell_ref]) continue;
+                        worksheet[cell_ref].s = {
+                            font: { name: 'Arial', sz: 10 },
+                            alignment: { vertical: 'center', horizontal: 'left', wrapText: true },
+                            border: {
+                                top: { style: 'thin' },
+                                bottom: { style: 'thin' },
+                                left: { style: 'thin' },
+                                right: { style: 'thin' }
+                            }
+                        };
+                        if (R <= 2 || R === 4) {
+                            worksheet[cell_ref].s.font.bold = true;
+                            worksheet[cell_ref].s.alignment.horizontal = 'center';
+                        }
+                    }
+                }
+
+                // Append worksheet to workbook
+                XLSX.utils.book_append_sheet(workbook, worksheet, "Employee Report");
+
+                // Write file and trigger download
+                const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'binary' });
+
+                // Convert binary string to ArrayBuffer
+                function s2ab(s) {
+                    const buf = new ArrayBuffer(s.length);
+                    const view = new Uint8Array(buf);
+                    for (let i = 0; i < s.length; i++) {
+                        view[i] = s.charCodeAt(i) & 0xFF;
+                    }
+                    return buf;
+                }
+
+                // Create blob and trigger download
+                const blob = new Blob([s2ab(wbout)], { type: 'application/octet-stream' });
+                const fileName = `${reportTitle.replace(/\s+/g, '_')}.xlsx`;
+
+                // Create download link
+                const downloadLink = document.createElement('a');
+                downloadLink.href = URL.createObjectURL(blob);
+                downloadLink.download = fileName;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+
+            } catch (error) {
+                console.error("Error exporting XLSX:", error);
+                toastr.error("Failed to export Excel file.", "", { "toastClass": "toast-red" });
+            }
+        });
+
+
+            // Download PDF
+            $("#download-pdf").off("click").on("click", function () {
+                generatePDF();
+            });
+
+            // Save report filter
+            $("#saveReportFilter").off("click").on("click", function () {
+                let colDefs = [{
+                    title: "Name",
+                    field: "firstName",
+                    headerSort: true,
+                    widthGrow: 1,
+                    minWidth: 200,
+                    hozAlign: "left",
+                    headerHozAlign: "center",
+                    visible: true,
+                    frozen: true,
+                    formatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        var firstName = data.firstName || 'N/A';
+                        return `<span>${firstName}</span>`;
+                    },
+                    downloadFormatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        return data.firstName || 'N/A';
+                    }
+                }];
+
+                document.querySelectorAll('#ReportColumnList .draggable-item').forEach(item => {
+                    const field = item.getAttribute('data-field');
+                    const title = item.querySelector('span').innerText.trim();
+                    const visible = item.querySelector('input').checked;
+                    const existingDef = TableFields.find(col => col.field === field) || {};
+                    colDefs.push({
+                        title: title,
+                        field: field,
+                        visible: visible,
+                        hozAlign: existingDef.hozAlign || "center",
+                        vertAlign: existingDef.vertAlign || "middle",
+                        minWidth: existingDef.minWidth || 40,
+                        headerHozAlign: existingDef.headerHozAlign || "center",
+                        headerWordWrap: existingDef.headerWordWrap || false,
+                        widthGrow: existingDef.widthGrow || 1,
+                        resizable: existingDef.resizable !== undefined ? existingDef.resizable : true,
+                        headerSort: existingDef.headerSort !== undefined ? existingDef.headerSort : true
+                    });
+                });
+
+                var finaldata = { colDefs: colDefs };
+
+                $.ajax({
+                    url: '@Url.Action("ColumnFilterCreation", "Report")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ keyValue: JSON.stringify(finaldata), type: 'Report' }),
+                    success: function (response) {
+                        toastr.success(response.ex || "Filter saved successfully.", "", { "toastClass": "toast-green" });
+                        ReportGear("active");
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error saving filter:", status, error);
+                        toastr.error("Failed to save filter.", "", { "toastClass": "toast-red" });
+                    }
+                });
+            });
+
+        $("#saveCustomReport").off("click").on("click", function () {
+            const empStatus = $("#employeeStatus").val();
+            const dateRange = $("#dateRange").val();
+            const customDateFilter = $("#customDateFilter").val();
+            let reportName = $("#reportname").val() || `Custom Report ${new Date().toLocaleDateString()}`;
+            const reportId = generateGuid();
+            let reportLink = `/Report/EmployeeList?ReportId=${reportId}`;
+
+            reportName = reportName.substring(0, 50);
+
+            if (reportLink.length > 60) {
+                const maxGuidLength = 60 - 28;
+                const truncatedGuid = reportId.substring(0, maxGuidLength);
+                reportLink = `/Report/EmployeeList?ReportId=${truncatedGuid}`;
+            }
+
+            let fromDate = "";
+            let toDate = "";
+            if (dateRange && dateRange.includes(" to ")) {
+                const dates = dateRange.split(" to ");
+                if (dates.length === 2) {
+                    fromDate = dates[0].trim();
+                    toDate = dates[1].trim();
+                }
+            }
+
+            const tags = window.tagFilterInstance ? window.tagFilterInstance.getTags() : [];
+            const groupFields = Array.from(document.querySelectorAll('#groupingTags .tag')).map(tag => tag.dataset.field);
+
+            const reportData = {
+                ReportName: reportName,
+                ReportLink: reportLink,
+                CustomValue: JSON.stringify({
+                    employeeStatus: empStatus,
+                    fromDate: fromDate,
+                    toDate: toDate,
+                    customDateFilter: customDateFilter,
+                    groupBy: groupFields,
+                    searchFilters: tags
+                }),
+                Category: 1,
+                InActive: false,
+                IsNew: true,
+                Id: null,
+                IsManagement: false
+            };
+
+            $.ajax({
+                url: '@Url.Action("SaveCustomReport", "Report")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(reportData),
+                success: function (response) {
+                    if (response.error === false) {
+                        toastr.success(response.message, "", { "toastClass": "toast-green" });
+                    } else {
+                        toastr.error(response.message, "", { "toastClass": "toast-red" });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error saving custom report:", status, error);
+                    toastr.error("Failed to save custom report.", "", { "toastClass": "toast-red" });
+                }
+            });
+        });
+
+            // Orientation change for PDF
+            $("#orientation").off("change").on("change", function () {
+                generatePDF();
+            });
+
+            // Close dropdown on outside click
+            document.addEventListener("click", function (event) {
+                let dropdown = document.querySelector(".gear-dropdown-report");
+                let button = document.getElementById("dropdownMenuButtonReport");
+                if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                    dropdown.classList.remove("show");
+                }
+            });
+
+            // Prevent dropdown click propagation
+            document.querySelector(".gear-dropdown-report").addEventListener("click", function (event) {
+                event.stopPropagation();
+            });
+        }
+
+        // Reload a custom report
+        function reloadCustomReport(reportId) {
+            $("#loader").removeClass("d-none");
+
+            $.ajax({
+                url: '@Url.Action("GetReportById", "Report")',
+                type: 'GET',
+                data: { id: reportId },
+                cache: false,
+                timeout: 15000,
+                success: function (response) {
+                    if (!response || !response.customValue) {
+                        toastr.error('Invalid report configuration.', '', { 'toastClass': 'toast-red' });
+                        $("#loader").addClass("d-none");
+                        return;
+                    }
+
+                    try {
+                        const empStatus = $("#employeeStatus").val();
+                        const customDateFilter = $("#customDateFilter").val();
+                        let customValue = typeof response.customValue === 'string'
+                            ? JSON.parse(response.customValue || '{}')
+                            : response.customValue || {};
+
+                        if (empStatus && empStatus !== customValue.employeeStatus) {
+                            customValue.employeeStatus = empStatus;
+                        }
+
+                        let fromDate = '';
+                        let toDate = '';
+                        if (customDateFilter === 'custom') {
+                            const dateRange = $("#dateRange").val();
+                            if (dateRange && dateRange.includes(" to ")) {
+                                const parts = dateRange.split(" to ");
+                                if (parts.length === 2) {
+                                    fromDate = parts[0].trim();
+                                    toDate = parts[1].trim();
+                                }
+                            }
+                        } else if (customDateFilter && customDateFilter !== "") {
+                            const range = getDateRangeFromFilter(customDateFilter);
+                            fromDate = range.fromDate;
+                            toDate = range.toDate;
+                        }
+
+                        let url = `${Datalisturl}?empstatus=${encodeURIComponent(customValue.employeeStatus || empStatus)}`;
+                        if (fromDate && toDate) {
+                            url += `&fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`;
+                        }
+
+                        console.log("Reloading custom report with URL:", url);
+
+                        if (Table) {
+                            Table.setPageSize(10); // Reset pagination size
+                            Table.setData(url)
+                                .then(() => {
+                                    $("#loader").addClass("d-none");
+                                    console.log("Custom report reloaded successfully");
+                                })
+                                .catch(err => {
+                                    console.error("Error reloading custom report:", err);
+                                    toastr.error('Failed to reload report data.', '', { 'toastClass': 'toast-red' });
+                                    $("#loader").addClass("d-none");
+                                });
+                        } else {
+                            DataList(customValue.employeeStatus || empStatus, url);
+                            $("#loader").addClass("d-none");
+                        }
+                    } catch (e) {
+                        console.error("Error processing custom report:", e);
+                        toastr.error('Error processing report configuration.', '', { 'toastClass': 'toast-red' });
+                        $("#loader").addClass("d-none");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('AJAX Error fetching report:', status, error);
+                    toastr.error('Failed to reload report data.', '', { 'toastClass': 'toast-red' });
+                    $("#loader").addClass("d-none");
+                }
+            });
+        }
+
+        function loadCustomReportData(customReportId) {
+            if (!customReportId) {
+                console.log('No CustomReportId provided');
+                $("#loader").addClass("d-none");
+                return;
+            }
+
+            $("#loader").removeClass("d-none");
+            $('#saveCustomReport').addClass('d-none');
+            $('#runreport').addClass('d-none');
+            $('#custom-report-hide-search').addClass('d-none');
+            $('#custom-report-hide-emp-status').addClass('d-none');
+            $('#custom-report-hide-date-range').addClass('d-none');
+
+            $.ajax({
+                url: '@Url.Action("GetReportById", "Report")',
+                type: 'GET',
+                data: { id: customReportId },
+                cache: false,
+                timeout: 15000,
+                success: function (response) {
+                    if (!response || typeof response !== 'object') {
+                        console.error('Invalid response from GetReportById');
+                        toastr.error('Failed to load report data.', '', { 'toastClass': 'toast-red' });
+                        $("#loader").addClass("d-none");
+                        return;
+                    }
+
+                    try {
+                        if (response.reportName && typeof response.reportName === 'string') {
+                            $('#reportname').val(response.reportName.trim());
+                        }
+
+                        let customValue = {};
+                        if (response.customValue) {
+                            customValue = typeof response.customValue === 'string'
+                                ? JSON.parse(response.customValue || '{}')
+                                : response.customValue || {};
+                        }
+
+                        const validEmployeeStatuses = ['active', 'inactive', 'new', 'released', 'empdata'];
+                        const empStatus = validEmployeeStatuses.includes(customValue.employeeStatus)
+                            ? customValue.employeeStatus
+                            : 'active';
+                        $('#employeeStatus').val(empStatus);
+
+                        let fromDate = '';
+                        let toDate = '';
+                        let shouldSwitchToCustom = false;
+
+                        if (customValue.customDateFilter) {
+                            $('#customDateFilter').val(customValue.customDateFilter);
+                            if (customValue.customDateFilter === 'custom') {
+                                shouldSwitchToCustom = true;
+                                if (customValue.fromDate && customValue.toDate) {
+                                    fromDate = customValue.fromDate;
+                                    toDate = customValue.toDate;
+                                }
+                            } else if (customValue.customDateFilter !== '') {
+                                const range = getDateRangeFromFilter(customValue.customDateFilter);
+                                fromDate = range.fromDate;
+                                toDate = range.toDate;
+                            }
+                        }
+
+                        if (shouldSwitchToCustom) {
+                            $('#customFilterWrapper').addClass('d-none');
+                            $('#dateRangeWrapper').removeClass('d-none');
+                            if (fromDate && toDate) {
+                                const datePicker = document.querySelector("#dateRange")._flatpickr;
+                                if (datePicker) {
+                                    datePicker.setDate([fromDate, toDate], true);
+                                }
+                            }
+                        }
+
+                        let url = `${Datalisturl}?empstatus=${encodeURIComponent(empStatus)}`;
+                        if (fromDate && toDate) {
+                            url += `&fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`;
+                        }
+
+                        console.log('Loading custom report with URL:', url);
+
+                        // Update UI with groupBy tags
+                        if (customValue.groupBy && Array.isArray(customValue.groupBy) && customValue.groupBy.length > 0) {
+                            const tagContainer = document.getElementById('groupingTags');
+                            tagContainer.innerHTML = ''; // Clear existing tags
+                            customValue.groupBy.forEach(field => {
+                                const fieldDef = TableFields.find(f => f.field === field);
+                                if (fieldDef) {
+                                    addGroupingTag(field, fieldDef.title);
+                                }
+                            });
+                        }
+
+                        const applyTableData = () => {
+                            // Apply grouping after data is set
+                            if (customValue.groupBy && Array.isArray(customValue.groupBy) && customValue.groupBy.length > 0) {
+                                const validGroupFields = customValue.groupBy.filter(field =>
+                                    TableFields.some(f => f.field === field && f.field !== "firstName")
+                                );
+                                if (validGroupFields.length > 0) {
+                                    Table.setGroupBy(validGroupFields);
+                                    Table.setGroupStartOpen(true);
+                                    console.log('Applied grouping:', validGroupFields);
+                                } else {
+                                    Table.setGroupBy(false);
+                                    console.log('No valid group fields found, grouping disabled');
+                                }
+                            } else {
+                                Table.setGroupBy(false);
+                                console.log('No groupBy specified, grouping disabled');
+                            }
+
+                            // Apply search filters to TagFilter after groupBy
+                            if (customValue.searchFilters && Array.isArray(customValue.searchFilters) && customValue.searchFilters.length > 0) {
+                                console.log('Applying search filters to TagFilter:', customValue.searchFilters);
+                                if (!window.tagFilterInstance && Table) {
+                                    console.log('Initializing new TagFilter instance');
+                                    window.tagFilterInstance = new TabulatorTagFilter(Table, {
+                                        containerSelector: '.filter-container',
+                                        useRemoteFiltering: true
+                                    });
+                                }
+                                if (window.tagFilterInstance) {
+                                    window.tagFilterInstance.setTags(customValue.searchFilters);
+                                } else {
+                                    console.error('Cannot apply search filters: TagFilter instance not initialized (Table may be null)');
+                                }
+                            } else {
+                                console.log('No search filters to apply to TagFilter');
+                                if (window.tagFilterInstance) {
+                                    window.tagFilterInstance.clearAllTags();
+                                }
+                            }
+
+                            $("#loader").addClass("d-none");
+                            console.log('Custom report data loaded successfully');
+                        };
+
+                        // Prepare filters for URL before loading data
+                        if (customValue.searchFilters && Array.isArray(customValue.searchFilters) && customValue.searchFilters.length > 0) {
+                            const filters = {};
+                            customValue.searchFilters.forEach(filter => {
+                                if (!filters[filter.field]) {
+                                    filters[filter.field] = {
+                                        Values: [],
+                                        Operator: "Or"
+                                    };
+                                }
+                                filters[filter.field].Values.push(filter.value);
+                            });
+                            if (Object.keys(filters).length > 0) {
+                                url += `&filterData=${encodeURIComponent(JSON.stringify(filters))}`;
+                            }
+                            console.log('Updated URL with filters:', url);
+                        }
+
+                        if (Table && window.customReportInitialized) {
+                            console.log('Table already initialized, setting data');
+                            Table.setPageSize(10); // Reset pagination size
+                            Table.setData(url)
+                                .then(() => {
+                                    applyTableData();
+                                })
+                                .catch(err => {
+                                    console.error('Error loading custom report data:', err);
+                                    toastr.error('Failed to load report data.', '', { 'toastClass': 'toast-red' });
+                                    $("#loader").addClass("d-none");
+                                });
+                        } else {
+                            console.log('Table not initialized, calling DataList');
+                            DataList(empStatus, url);
+                            // Wait for DataList to initialize Table
+                            setTimeout(() => {
+                                if (Table) {
+                                    console.log('Table initialized by DataList, applying table data');
+                                    applyTableData();
+                                } else {
+                                    console.error('Table still not initialized after DataList');
+                                    toastr.error('Failed to initialize table.', '', { 'toastClass': 'toast-red' });
+                                    $("#loader").addClass("d-none");
+                                }
+                            }, 200); // Increased delay to ensure DataList completes
+                        }
+                    } catch (e) {
+                        console.error('Error processing custom report data:', e);
+                        toastr.error('Error processing report configuration.', '', { 'toastClass': 'toast-red' });
+                        $("#loader").addClass("d-none");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('AJAX Error fetching report:', status, error);
+                    toastr.error('Failed to fetch report data.', '', { 'toastClass': 'toast-red' });
+                    $("#loader").addClass("d-none");
+                }
+            });
+        }
+
+        // Toggle column visibility
+        function showHideColumn(colName) {
+            if (colName !== "firstName" && Table) {
+                Table.toggleColumn(colName);
+            }
+        }
+
+        // Populate column checkboxes for settings
+        function populateCheckboxReport() {
+            let items = TableFields.filter(x => x.field !== "firstName").map(x => {
+                return `
+                    <div class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                        <span class="d-flex align-items-center" style="cursor: pointer;">
+                            <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                        </span>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input toggle-column report-column" type="checkbox" role="switch"
+                                id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                onclick="showHideColumn('${x.field}')">
+                        </div>
+                    </div>`;
+            });
+
+            const columnListReport = document.getElementById('ReportColumnList');
+            if (columnListReport) {
+                columnListReport.innerHTML = items.join('');
+                enableDragAndDropReport();
+            }
+        }
+
+        // Enable drag-and-drop for column reordering
+        function enableDragAndDropReport() {
+            new Sortable(document.getElementById('ReportColumnList'), {
+                animation: 200,
+                handle: '.handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: true,
+                fallbackTolerance: 5,
+                scroll: true,
+                scrollSensitivity: 30,
+                scrollSpeed: 10,
+                onEnd: function (evt) {
+                    updateColumnOrderReport();
+                }
+            });
+        }
+
+        // Update column order after drag-and-drop
+        function updateColumnOrderReport() {
+            let newOrder = [];
+            document.querySelectorAll('#ReportColumnList .draggable-item').forEach(item => {
+                const field = item.getAttribute('data-field');
+                const title = item.querySelector('span').innerText.trim();
+                const visible = item.querySelector('input').checked;
+                newOrder.push({ title: title, field: field, visible: visible });
+            });
+
+            let newColumns = newOrder.map(col => {
+                let existingColumn = Table.getColumn(col.field);
+                return existingColumn ? { ...existingColumn.getDefinition(), visible: col.visible } : col;
+            });
+
+            newColumns.unshift({
+                title: "Name",
+                field: "firstName",
+                headerSort: true,
+                widthGrow: 2,
+                minWidth: 200,
+                hozAlign: "left",
+                headerHozAlign: "center",
+                visible: true,
+                frozen: true,
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    var firstName = data.firstName || 'N/A';
+                    return `<span>${firstName}</span>`;
+                },
+                downloadFormatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.firstName || 'N/A';
+                }
+            });
+
+            Table.setColumns(newColumns);
+
+            const columnList = document.getElementById('ReportColumnList');
+            columnList.innerHTML = newOrder.map(x => `
+                <div class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                    <span class="d-flex align-items-center">
+                        <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                    </span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input toggle-column report-column" type="checkbox" role="switch"
+                            id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                            onclick="showHideColumn('${x.field}')">
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Delete column filter
+        function DeleteFilter_Report(data) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "Report")',
+                type: "GET",
+                data: { type: data },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                        ReportGear("active");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error deleting filter:", status, error);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        }
+
+        // Handle custom filter change
+        function handleCustomFilterChange() {
+            const filterValue = document.getElementById("customDateFilter").value;
+            if (filterValue === "custom") {
+                document.getElementById("customFilterWrapper").classList.add("d-none");
+                document.getElementById("dateRangeWrapper").classList.remove("d-none");
+            }
+        }
+
+        // Reset date range to dropdown
+        function resetToDropdown() {
+            document.getElementById("dateRangeWrapper").classList.add("d-none");
+            document.getElementById("customFilterWrapper").classList.remove("d-none");
+            document.getElementById("customDateFilter").value = "monthly";
+        }
+
+        // Get formatted date
+        function getFormattedDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Get date range for filters
+        function getDateRangeFromFilter(selectedValue) {
+            const today = new Date();
+            let fromDate = "";
+            let toDate = getFormattedDate(today);
+
+            switch (selectedValue) {
+                case "monthly":
+                    fromDate = getFormattedDate(new Date(today.getFullYear(), today.getMonth(), 1));
+                    break;
+                case "last7days":
+                    fromDate = getFormattedDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7));
+                    break;
+                case "last15days":
+                    fromDate = getFormattedDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 15));
+                    break;
+                case "lastyear":
+                    fromDate = getFormattedDate(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()));
+                    break;
+                case "previousmonth":
+                    fromDate = getFormattedDate(new Date(today.getFullYear(), today.getMonth() - 1, 1));
+                    toDate = getFormattedDate(new Date(today.getFullYear(), today.getMonth(), 0));
+                    break;
+                case "today":
+                    fromDate = toDate;
+                    break;
+                default:
+                    break;
+            }
+
+            return { fromDate, toDate };
+        }
+
+        // function generatePDF() {
+        //     $("#loader").removeClass("d-none");
+
+        //     const companyName = $("#companyname").text() || "Company Name";
+        //     const companyAddress = $("#companyaddress").text() || "Company Address";
+        //     const reportTitle = $("#reportname").val() || "Employee Report";
+        //     const orientation = $("#orientation").val();
+        //     const companyLogoPath = $("#companylogo").attr("src");
+
+        //     // Table data
+        //     const allHeaders = TableFields.filter(col => col.visible).map(col => col.title || col.field || 'Unnamed Column');
+        //     const tableData = Table.getData().map(row => {
+        //         let rowData = [row.firstName || 'N/A'];
+        //         TableFields.filter(col => col.visible && col.field !== "firstName").forEach(col => {
+        //             rowData.push(row[col.field] || 'N/A');
+        //         });
+        //         return rowData;
+        //     });
+
+        //     // Page dimensions and constraints
+        //     const pageWidth = orientation === 'landscape' ? 842 : 595; // A4 page width in points
+        //     const marginLeft = 40; // Same margin for left
+        //     const marginRight = 40; // Same margin for right
+        //     const availableWidth = pageWidth - marginLeft - marginRight; // 762 (landscape), 515 (portrait)
+        //     const minColumnWidth = 60; // Minimum width per column
+        //     const maxColumnWidth = 80; // Maximum width per column (reduced for safety)
+        //     const firstColumnWidth = 80; // Fixed width for first column (Name)
+
+        //     // Calculate maximum number of columns that can fully fit
+        //     const widths = [firstColumnWidth]; // Start with first column
+        //     let maxColumns = 1; // Include first column
+        //     let currentWidth = firstColumnWidth;
+        //     for (let i = 0; i < allHeaders.length - 1; i++) { // Exclude first column
+        //         const nextColumnWidth = Math.min(maxColumnWidth, availableWidth - currentWidth);
+        //         if (currentWidth + nextColumnWidth <= availableWidth && nextColumnWidth >= minColumnWidth) {
+        //             widths.push(nextColumnWidth);
+        //             currentWidth += nextColumnWidth;
+        //             maxColumns++;
+        //         } else {
+        //             break; // Stop if adding another column would exceed available width
+        //         }
+        //     }
+
+        //     // Limit headers and data to those that can fit
+        //     const headers = allHeaders.slice(0, maxColumns);
+        //     const limitedTableData = tableData.map(row => row.slice(0, maxColumns));
+
+        //     // Log for debugging
+        //     console.log(`Orientation: ${orientation}`);
+        //     console.log(`Available Width: ${availableWidth}`);
+        //     console.log(`Max Columns: ${maxColumns}`);
+        //     console.log(`Widths: ${widths}`);
+        //     console.log(`Total Width: ${widths.reduce((sum, w) => sum + w, 0)}`);
+
+        //     // PDFMake document definition
+        //     const documentDefinition = {
+        //         pageSize: 'A4',
+        //         pageOrientation: orientation,
+        //         pageMargins: [marginLeft, 70, marginRight, 40],
+        //         header: function (currentPage, pageCount, pageSize) {
+        //             return {
+        //                 columns: [
+        //                     companyLogoPath ? {
+        //                         image: 'companyLogo',
+        //                         width: 40,
+        //                         margin: [marginLeft, 10, 0, 0]
+        //                     } : null,
+        //                     {
+        //                         stack: [
+        //                             {
+        //                                 text: companyName,
+        //                                 fontSize: 12,
+        //                                 margin: [0, 10, 0, 1]
+        //                             },
+        //                             {
+        //                                 text: companyAddress,
+        //                                 fontSize: 10,
+        //                                 margin: [0, 0, 0, 1]
+        //                             },
+        //                             {
+        //                                 text: reportTitle,
+        //                                 fontSize: 12,
+        //                                 bold: true,
+        //                                 margin: [0, 0, 0, 5]
+        //                             }
+        //                         ],
+        //                         alignment: 'center',
+        //                         width: '*'
+        //                     }
+        //                 ].filter(Boolean),
+        //                 margin: [0, 0, 0, 10]
+        //             };
+        //         },
+        //         footer: function (currentPage, pageCount) {
+        //             return {
+        //                 text: `Page ${currentPage}`,
+        //                 alignment: 'right',
+        //                 margin: [0, 0, marginRight, 10],
+        //                 fontSize: 8,
+        //                 color: '#646464'
+        //             };
+        //         },
+        //         content: [
+        //             {
+        //                 table: {
+        //                     headerRows: 1,
+        //                     widths: widths,
+        //                     body: [
+        //                         headers.map(h => ({
+        //                             text: h,
+        //                             bold: true,
+        //                             alignment: 'center',
+        //                             fillColor: '#FBFBFB'
+        //                         })),
+        //                         ...limitedTableData.map(row => row.map((cell, index) => ({
+        //                             text: cell,
+        //                             alignment: index === 0 ? 'left' : 'center',
+        //                             noWrap: false
+        //                         })))
+        //                     ]
+        //                 },
+        //                 layout: {
+        //                     hLineWidth: () => 0.2,
+        //                     vLineWidth: () => 0.2,
+        //                     hLineColor: () => '#D4D4D4',
+        //                     vLineColor: () => '#D4D4D4',
+        //                     paddingLeft: () => 2,
+        //                     paddingRight: () => 2,
+        //                     paddingTop: () => 2,
+        //                     paddingBottom: () => 2
+        //                 }
+        //             }
+        //         ],
+        //         styles: {
+        //             header: {
+        //                 fontSize: 14,
+        //                 bold: true
+        //             },
+        //             subheader: {
+        //                 fontSize: 12
+        //             },
+        //             title: {
+        //                 fontSize: 14,
+        //                 bold: true
+        //             }
+        //         },
+        //         defaultStyle: {
+        //             fontSize: 6,
+        //             color: '#0a0a0a'
+        //         },
+        //         images: companyLogoPath ? {
+        //             companyLogo: companyLogoPath
+        //         } : {}
+        //     };
+
+        //     // Notify user if columns were excluded
+        //     if (allHeaders.length > maxColumns) {
+        //         toastr.warning(`${allHeaders.length - maxColumns} columns were excluded to fit the page.`, "", { "toastClass": "toast-yellow" });
+        //     }
+
+        //     // Generate PDF and display in iframe
+        //     const pdfDoc = pdfMake.createPdf(documentDefinition);
+        //     pdfDoc.getDataUrl((dataUrl) => {
+        //         $("#pdf-iframe").attr("src", dataUrl);
+        //         $("#loader").addClass("d-none");
+        //     });
+        // }
+
+        function generatePDF() {
+            $("#loader").removeClass("d-none");
+
+            const companyName = $("#companyname").text() || "Company Name";
+            const companyAddress = $("#companyaddress").text() || "Company Address";
+            const reportTitle = $("#reportname").val() || "Employee Report";
+            const orientation = $("#orientation").val();
+            const companyLogoPath = $("#companylogo").attr("src");
+
+            // Get visible columns
+            const allHeaders = TableFields.filter(col => col.visible).map(col => col.title || col.field || 'Unnamed Column');
+
+            // Get grouped fields - FIXED FOR TABULATOR 6.3
+            let groupFields = [];
+            try {
+                // In Tabulator 6.3, we need to directly get the groupBy property
+                if (Table.options && Table.options.groupBy) {
+                    // Handle both string and array formats
+                    groupFields = Array.isArray(Table.options.groupBy) ?
+                        Table.options.groupBy :
+                        [Table.options.groupBy];
+                }
+
+                // Alternative approach: get from UI tags if available
+                const tagElements = document.querySelectorAll('#groupingTags .tag');
+                if (tagElements.length > 0 && groupFields.length === 0) {
+                    groupFields = Array.from(tagElements).map(tag => tag.dataset.field);
+                }
+
+                console.log("Group fields detected:", groupFields);
+            } catch (e) {
+                console.error("Error getting group fields:", e);
+                groupFields = [];
+            }
+
+            // Page dimensions and constraints
+            const pageWidth = orientation === 'landscape' ? 842 : 595;
+            const marginLeft = 40;
+            const marginRight = 40;
+            const availableWidth = pageWidth - marginLeft - marginRight;
+            const minColumnWidth = 60;
+            const maxColumnWidth = 80;
+            const firstColumnWidth = 80;
+
+            // Calculate column widths
+            const widths = [firstColumnWidth];
+            let maxColumns = 1;
+            let currentWidth = firstColumnWidth;
+            for (let i = 0; i < allHeaders.length - 1; i++) {
+                const nextColumnWidth = Math.min(maxColumnWidth, availableWidth - currentWidth);
+                if (currentWidth + nextColumnWidth <= availableWidth && nextColumnWidth >= minColumnWidth) {
+                    widths.push(nextColumnWidth);
+                    currentWidth += nextColumnWidth;
+                    maxColumns++;
+                } else {
+                    break;
+                }
+            }
+
+            // Limit headers to those that fit
+            const headers = allHeaders.slice(0, maxColumns);
+
+            // Function to process grouped data
+            function processGroupData(data, groupFields) {
+                if (!groupFields || groupFields.length === 0) {
+                    return flattenData(data);
+                }
+
+                let result = [];
+
+                // Process each group field recursively
+                function processGroup(items, level = 0, path = []) {
+                    if (level >= groupFields.length || !items || items.length === 0) {
+                        return;
+                    }
+
+                    // Group items by the current level's field
+                    const groupField = groupFields[level];
+                    const groups = {};
+
+                    items.forEach(item => {
+                        const groupValue = item[groupField] || 'Unknown';
+                        if (!groups[groupValue]) {
+                            groups[groupValue] = [];
+                        }
+                        groups[groupValue].push(item);
+                    });
+
+                    // Process each group
+                    Object.keys(groups).forEach(groupValue => {
+                        const groupItems = groups[groupValue];
+
+                        // Add group header row
+                        result.push([{
+                            text: `${TableFields.find(f => f.field === groupField)?.title || groupField}: ${groupValue}`,
+                            colSpan: maxColumns,
+                            bold: true,
+                            fillColor: '#FFF',
+                            alignment: 'left',
+                            margin: [level * 10, 2, 0, 2]
+                        }, ...Array(maxColumns - 1).fill({})]);
+
+                        if (level < groupFields.length - 1) {
+                            // Process next level groups
+                            processGroup(groupItems, level + 1, [...path, groupValue]);
+                        } else {
+                            // Add leaf items
+                            groupItems.forEach(item => {
+                                result.push(formatRow(item));
+                            });
+                        }
+                    });
+                }
+
+                processGroup(data, 0);
+                return result;
+            }
+
+            // Format a single data row
+            function formatRow(item) {
+                let rowData = [item.firstName || 'N/A'];
+                TableFields.filter(col => col.visible && col.field !== "firstName").slice(0, maxColumns - 1).forEach(col => {
+                    rowData.push(item[col.field] || 'N/A');
+                });
+                return rowData.map((cell, index) => ({
+                    text: cell,
+                    alignment: index === 0 ? 'left' : 'center',
+                    noWrap: false
+                }));
+            }
+
+            // Process flat data
+            function flattenData(data) {
+                return data.map(row => formatRow(row));
+            }
+
+            // Get data and process it
+            let tableData = [];
+            try {
+                const data = Table.getData('visible');
+                console.log("Raw table data:", data);
+
+                if (groupFields.length > 0) {
+                    console.log("Processing grouped data with fields:", groupFields);
+                    tableData = processGroupData(data, groupFields);
+                } else {
+                    console.log("Processing flat data");
+                    tableData = flattenData(data);
+                }
+            } catch (e) {
+                console.error("Error processing table data:", e);
+                // Fallback to simple data extraction if there's an error
+                tableData = Table.getData('visible').map(row => formatRow(row));
+            }
+
+            // Notify user if columns were excluded
+            if (allHeaders.length > maxColumns) {
+                toastr.warning(`${allHeaders.length - maxColumns} columns were excluded to fit the page.`, "", { "toastClass": "toast-yellow" });
+            }
+
+            // PDFMake document definition
+            const documentDefinition = {
+                pageSize: 'A4',
+                pageOrientation: orientation,
+                pageMargins: [marginLeft, 70, marginRight, 40],
+                header: function (currentPage, pageCount, pageSize) {
+                    return {
+                        columns: [
+                            companyLogoPath ? {
+                                image: 'companyLogo',
+                                width: 40,
+                                margin: [marginLeft, 10, 0, 0]
+                            } : null,
+                            {
+                                stack: [
+                                    {
+                                        text: companyName,
+                                        fontSize: 12,
+                                        margin: [0, 10, 0, 1]
+                                    },
+                                    {
+                                        text: companyAddress,
+                                        fontSize: 10,
+                                        margin: [0, 0, 0, 1]
+                                    },
+                                    {
+                                        text: reportTitle,
+                                        fontSize: 12,
+                                        bold: true,
+                                        margin: [0, 0, 0, 5]
+                                    }
+                                ],
+                                alignment: 'center',
+                                width: '*'
+                            }
+                        ].filter(Boolean),
+                        margin: [0, 0, 0, 10]
+                    };
+                },
+                footer: function (currentPage, pageCount) {
+                    return {
+                        text: `Page ${currentPage}`,
+                        alignment: 'right',
+                        margin: [0, 0, marginRight, 10],
+                        fontSize: 8,
+                        color: '#646464'
+                    };
+                },
+                content: [
+                    {
+                        table: {
+                            headerRows: 1,
+                            widths: widths,
+                            body: [
+                                headers.map(h => ({
+                                    text: h,
+                                    bold: true,
+                                    alignment: 'center',
+                                    fillColor: '#FBFBFB'
+                                })),
+                                ...tableData
+                            ]
+                        },
+                        layout: {
+                            hLineWidth: () => 0.2,
+                            vLineWidth: () => 0.2,
+                            hLineColor: () => '#D4D4D4',
+                            vLineColor: () => '#D4D4D4',
+                            paddingLeft: () => 2,
+                            paddingRight: () => 2,
+                            paddingTop: () => 2,
+                            paddingBottom: () => 2
+                        }
+                    }
+                ],
+                styles: {
+                    header: {
+                        fontSize: 14,
+                        bold: true
+                    },
+                    subheader: {
+                        fontSize: 12
+                    },
+                    title: {
+                        fontSize: 14,
+                        bold: true
+                    }
+                },
+                defaultStyle: {
+                    fontSize: 6,
+                    color: '#0a0a0a'
+                },
+                images: companyLogoPath ? {
+                    companyLogo: companyLogoPath
+                } : {}
+            };
+
+            // Generate PDF and display in iframe
+            const pdfDoc = pdfMake.createPdf(documentDefinition);
+            pdfDoc.getDataUrl((dataUrl) => {
+                $("#pdf-iframe").attr("src", dataUrl);
+                $("#loader").addClass("d-none");
+            });
+        }
+
+
+        // Generate GUID for custom reports
+        function generateGuid() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+
+
+
+                // Populate grouping dropdown
+        function populateGroupingDropdown() {
+            const groupingSelect = document.getElementById('groupingSelect');
+            groupingSelect.innerHTML = '<option value="" disabled selected>Select a field</option>';
+
+            TableFields.forEach(field => {
+                if (field.field !== "firstName") { // Exclude firstName
+                    const option = document.createElement('option');
+                    option.value = field.field;
+                    option.textContent = field.title;
+                    groupingSelect.appendChild(option);
+                }
+            });
+        }
+
+        // Add tag to the tag container
+        function addGroupingTag(field, title) {
+            const tagContainer = document.getElementById('groupingTags');
+            const existingTags = tagContainer.querySelectorAll('.tag');
+            const isDuplicate = Array.from(existingTags).some(tag => tag.dataset.field === field);
+
+            if (!isDuplicate) {
+                const tag = document.createElement('div');
+                tag.className = 'tag';
+                tag.dataset.field = field;
+                tag.innerHTML = `
+                    ${title}
+                    <span class="remove-tag" onclick="removeGroupingTag('${field}')">×</span>
+                `;
+                tagContainer.appendChild(tag);
+            }
+        }
+
+        // Remove tag from the tag container
+        function removeGroupingTag(field) {
+            const tag = document.querySelector(`#groupingTags .tag[data-field="${field}"]`);
+            if (tag) {
+                tag.remove();
+            }
+        }
+
+        // Apply grouping to the table
+        function applyGrouping() {
+            const tags = document.querySelectorAll('#groupingTags .tag');
+            const groupFields = Array.from(tags).map(tag => tag.dataset.field);
+
+            if (groupFields.length > 0) {
+                Table.setGroupBy(groupFields);
+                Table.setGroupStartOpen(true);
+            } else {
+                Table.setGroupBy(false);
+            }
+
+            $('.grouping-dropdown').dropdown('hide');
+        }
+
+        // Setup grouping event handlers
+        function setupGroupingEventHandlers() {
+            // Populate dropdown when dropdown is shown
+            $('#dropdownMenuButtonGrouping').on('show.bs.dropdown', function () {
+                populateGroupingDropdown();
+            });
+
+            // Handle dropdown selection
+            $('#groupingSelect').on('change', function () {
+                const field = this.value;
+                const title = this.options[this.selectedIndex].text;
+                if (field) {
+                    addGroupingTag(field, title);
+                    this.value = ''; // Reset dropdown
+                }
+            });
+
+            // Apply grouping button
+            $('#applyGrouping').on('click', applyGrouping);
+
+            // Prevent dropdown from closing on click inside
+            $('.grouping-dropdown').on('click', function (e) {
+                e.stopPropagation();
+            });
+        }
+
+
+ 
+
+        $("#download-json").off("click").on("click", function () {
+            if (!Table || !Array.isArray(TableFields)) {
+                toastr.warning("Table or fields not initialized.", "", { "toastClass": "toast-yellow" });
+                return;
+            }
+
+            try {
+                const reportTitle = $("#reportname").val() || "Employee_Report";
+                const data = Table.getData('visible');
+                const visibleColumns = TableFields.filter(col => col.visible).map(col => col.field);
+
+                const exportData = data.map(row => {
+                    let filteredRow = {};
+                    visibleColumns.forEach(field => {
+                        filteredRow[field] = row[field] || 'N/A';
+                    });
+                    return filteredRow;
+                });
+
+                const jsonString = JSON.stringify(exportData, null, 2);
+                const blob = new Blob([jsonString], { type: 'application/json' });
+                const fileName = `${reportTitle.replace(/\s+/g, '_')}.json`;
+
+                const downloadLink = document.createElement('a');
+                downloadLink.href = URL.createObjectURL(blob);
+                downloadLink.download = fileName;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+                URL.revokeObjectURL(downloadLink.href);
+            } catch (error) {
+                console.error("Error exporting JSON:", error);
+                toastr.error("Failed to export JSON file.", "", { "toastClass": "toast-red" });
+            }
+        });
+
+        $("#download-xml").off("click").on("click", function () {
+            if (!Table || !Array.isArray(TableFields)) {
+                toastr.warning("Table or fields not initialized.", "", { "toastClass": "toast-yellow" });
+                return;
+            }
+            try {
+                const reportTitle = $("#reportname").val() || "Employee_Report";
+                const data = Table.getData('visible');
+                const visibleColumns = TableFields.filter(col => col.visible).map(col => col.field);
+
+                // Create XML document manually without requiring an external library
+                let xmlString = '<?xml version="1.0" encoding="UTF-8"?>\n<Employees>\n';
+
+                // Add each row to XML
+                data.forEach(row => {
+                    xmlString += '  <Employee>\n';
+                    visibleColumns.forEach(field => {
+                        // Sanitize field name to ensure valid XML element name
+                        let safeField = field.replace(/[^a-zA-Z0-9_]/g, '_');
+                        // Ensure field name doesn't start with a number
+                        if (/^[0-9]/.test(safeField)) {
+                            safeField = '_' + safeField;
+                        }
+
+                        // Escape special XML characters in content
+                        const value = row[field] || 'N/A';
+                        const escapedValue = escapeXml(value);
+
+                        xmlString += `    <${safeField}>${escapedValue}</${safeField}>\n`;
+                    });
+                    xmlString += '  </Employee>\n';
+                });
+
+                // Close root element
+                xmlString += '</Employees>';
+
+                // Helper function to escape XML special characters
+                function escapeXml(unsafe) {
+                    if (typeof unsafe !== 'string') {
+                        unsafe = String(unsafe);
+                    }
+                    return unsafe
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&apos;');
+                }
+
+                const blob = new Blob([xmlString], { type: 'application/xml' });
+                const fileName = `${reportTitle.replace(/\s+/g, '_')}.xml`;
+
+                // Create download link
+                const downloadLink = document.createElement('a');
+                downloadLink.href = URL.createObjectURL(blob);
+                downloadLink.download = fileName;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+                URL.revokeObjectURL(downloadLink.href);
+
+            } catch (error) {
+                console.error("Error exporting XML:", error);
+                toastr.error("Failed to export XML file.", "", { "toastClass": "toast-red" });
+            }
+        });
+
+
+
+
+    </script>
+}

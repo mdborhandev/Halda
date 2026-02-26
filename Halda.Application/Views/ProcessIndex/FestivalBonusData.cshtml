@@ -1,0 +1,734 @@
+﻿@* FestivalBonusData.cshtml *@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = "Festival Bonus Data";
+    var token = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    /* Minimal custom styles - Bootstrap handles most */
+    .tabulator {
+        font-family: Arial, sans-serif;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        background-color: #fff;
+    }
+
+    .tabulator-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        font-weight: 600;
+        color: #344054;
+    }
+
+    .tabulator-row {
+        border-bottom: 1px solid #e9ecef;
+    }
+
+        .tabulator-row:hover {
+            background-color: #f8f9fa;
+        }
+
+        .tabulator-row.tabulator-selected {
+            background-color: inherit !important;
+        }
+
+            .tabulator-row.tabulator-selected:hover {
+                background-color: #f8f9fa !important;
+            }
+
+    .tabulator-cell {
+        padding: 12px;
+        font-size: 14px;
+        color: #344054;
+    }
+
+    .employee-avatar {
+        width: 40px;
+        height: 40px;
+        background: #4AA147;
+        font-size: 16px;
+        color: #fff;
+        font-weight: 500;
+    }
+
+    .employee-name {
+        font-weight: 600;
+    }
+
+    .employee-code {
+        font-size: 12px;
+        color: #667085;
+    }
+
+    .delete-icon, .print-icon {
+        cursor: pointer;
+        font-size: 18px;
+    }
+
+        .delete-icon:hover, .print-icon:hover {
+            opacity: 0.7;
+        }
+
+    .print-icon {
+        color: #4AA147;
+        margin-right: 15px;
+    }
+
+    .filter-btn {
+        padding: 8px 20px;
+        border: 1px solid #dee2e6;
+        background: #fff;
+        color: #495057;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all .3s ease;
+    }
+
+        .filter-btn:hover {
+            background: #f8f9fa;
+        }
+
+        .filter-btn.active {
+            background: #d4edda;
+            color: #155724;
+            border-color: #c3e6cb;
+        }
+
+    .filter-dropdown {
+        padding: 8px 16px;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        font-size: 14px;
+        color: #495057;
+        background: #fff;
+        cursor: pointer;
+        min-width: 150px;
+    }
+
+        .filter-dropdown:focus {
+            outline: none;
+            border-color: #80bdff;
+            box-shadow: 0 0 0 .2rem rgba(0,123,255,.25);
+        }
+
+    .select2-container--default .select2-selection--single {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        height: 38px;
+        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+    }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 30px;
+            color: #495057;
+            padding-left: 8px;
+            padding-right: 20px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+            right: 8px;
+        }
+
+    /* Limit Select2 dropdown height and width */
+    .select2-container--default .select2-results__options {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .select2-dropdown {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        width: 150px !important;
+    }
+
+    .select2-container {
+        width: 150px !important;
+    }
+
+        .select2-container .select2-selection--single {
+            height: 38px !important;
+        }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 30px !important;
+        color: #495057;
+        padding-left: 12px !important;
+        padding-right: 30px !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        white-space: nowrap !important;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px;
+        right: 8px;
+    }
+
+    .tabulator-row-selection-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #4AA147;
+    }
+
+    .tabulator-header .tabulator-row-selection-checkbox {
+        width: 18px;
+        height: 18px;
+    }
+
+    .print-modal {
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,.5);
+    }
+
+    .print-modal-content {
+        background: #fff;
+        margin: 2% auto;
+        padding: 0;
+        width: 90%;
+        max-width: 1200px;
+        border-radius: 8px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .print-modal-body {
+        padding: 20px;
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .close-modal {
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        color: #aaa;
+    }
+
+        .close-modal:hover {
+            color: #000;
+        }
+
+    .print-content {
+        font-family: 'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+        color: #333;
+    }
+
+    .company-name {
+        font-size: 24px;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 8px;
+    }
+
+    .company-address {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 30px;
+    }
+
+    .report-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #333;
+        margin-top: 15px;
+    }
+
+    .report-info-table {
+        width: 100%;
+        margin: 20px 0;
+        border-collapse: collapse;
+    }
+
+        .report-info-table td {
+            padding: 8px 12px;
+            border: 1px solid #333;
+            font-size: 14px;
+        }
+
+        .report-info-table .info-label {
+            font-weight: 600;
+            width: 40%;
+            background: #f8f9fa;
+        }
+
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+        .print-table th {
+            background: #fff;
+            color: #333;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            border: 1px solid #333;
+        }
+
+        .print-table td {
+            padding: 12px;
+            border: 1px solid #333;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .print-table tbody tr:last-child td {
+            font-weight: 700;
+            background: #f8f9fa;
+        }
+
+    @@media print {
+        body *
+
+    {
+        visibility: hidden;
+    }
+
+    .print-content, .print-content * {
+        visibility: visible;
+    }
+
+    .print-content {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+
+    .print-modal-header, .print-modal-footer {
+        display: none;
+    }
+
+    .print-table th, .print-table td {
+        border: 1px solid #333 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .print-table tbody tr:last-child td {
+        background: #f8f9fa !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .report-info-table td {
+        border: 1px solid #333 !important;
+    }
+
+    .report-info-table .info-label {
+        background: #f8f9fa !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    }
+</style>
+
+<div class="card">
+    <!-- Header -->
+    <div class="d-flex align-items-center mb-3">
+        <a href="@Url.Action("Index", "FestivalBonus")"
+           class="d-flex align-items-center me-2 text-dark text-decoration-none">
+            <i class="bi bi-arrow-left-short" style="font-size:30px; line-height:1;"></i>
+        </a>
+        <h3 class="mb-0" style="font-size:17px; font-weight:500;">Festival Bonus Data</h3>
+    </div>
+
+    <!-- Filters + Bulk-Delete + Print -->
+    <div class="d-flex align-items-center gap-2 mb-3 flex-wrap justify-content-end">
+        <button id="bulkDeleteBtn" class="btn btn-danger d-none" onclick="bulkDeleteRecords()">
+            <i class="bi bi-trash3"></i> Bulk Delete
+        </button>
+
+        <button class="filter-btn active" data-filter="monthly" onclick="handleFilterChange('monthly')">Monthly</button>
+        <button class="filter-btn" data-filter="quarterly" onclick="handleFilterChange('quarterly')">Quarterly</button>
+        <button class="filter-btn" data-filter="annually" onclick="handleFilterChange('annually')">Annually</button>
+
+        <select id="monthDropdown" class="form-select filter-dropdown" onchange="applyFilter()" style="width: 150px;">
+            <option value="">Select Month</option>
+            @for (int m = 1; m <= 12; m++)
+            {
+                <option value="@m">@(new DateTime(1, m, 1).ToString("MMMM"))</option>
+            }
+        </select>
+
+        <select id="quarterDropdown" class="form-select filter-dropdown d-none" onchange="applyFilter()" style="width: 150px;">
+            <option value="">Select Quarter</option>
+            <option value="Q1">Q1 (Jan-Mar)</option>
+            <option value="Q2">Q2 (Apr-Jun)</option>
+            <option value="Q3">Q3 (Jul-Sep)</option>
+            <option value="Q4">Q4 (Oct-Dec)</option>
+        </select>
+
+        <select id="yearDropdown" class="form-select filter-dropdown" onchange="applyFilter()" style="width: 150px;">
+            <option value="">Select Year</option>
+        </select>
+
+        <button class="btn btn-success" onclick="openPrintModal()">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+
+    <!-- Tabulator -->
+    <div class="row mt-3">
+        <div class="col-12">
+            <div id="festival-bonus-table"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Modal -->
+<div id="printModal" class="print-modal">
+    <div class="print-modal-content">
+        <div class="modal-header border-bottom">
+            <h4 class="modal-title mb-0 fw-semibold">Print Preview</h4>
+            <span class="close-modal" onclick="closePrintModal()">&times;</span>
+        </div>
+        <div class="print-modal-body">
+            <div id="printContent" class="print-content"></div>
+        </div>
+        <div class="modal-footer border-top d-flex justify-content-end gap-2">
+            <button class="btn btn-secondary" onclick="closePrintModal()">Cancel</button>
+            <button class="btn btn-success" onclick="printReport()"><i class="bi bi-printer"></i> Print</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let festivalBonusTable;
+        let currentFilterType = 'monthly';
+        let companyInfo = null;
+
+        toastr.options = {
+            closeButton: true,
+            progressBar: true,
+            positionClass: 'toast-top-right',
+            timeOut: 3000
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            populateYearDropdown();
+            initializeSelect2();
+            setDefaultValues();
+            initializeFestivalBonusTable();
+            fetchCompanyInfo();
+        });
+
+        function populateYearDropdown() {
+            const dd = document.getElementById('yearDropdown');
+            const cur = new Date().getFullYear();
+            for (let y = cur + 10; y >= 1900; y--) {
+                const opt = document.createElement('option');
+                opt.value = y; opt.textContent = y;
+                dd.appendChild(opt);
+            }
+        }
+
+        function initializeSelect2() {
+            $('#yearDropdown').select2({
+                placeholder: 'Select Year',
+                allowClear: false,
+                width: '150px',
+                dropdownCssClass: 'year-dropdown-custom',
+                maximumResultsForSearch: 10
+            }).on('change', applyFilter);
+        }
+
+        function setDefaultValues() {
+            const now = new Date();
+            document.getElementById('monthDropdown').value = now.getMonth() + 1;
+            $('#yearDropdown').val(now.getFullYear()).trigger('change');
+        }
+
+        function handleFilterChange(filter) {
+            currentFilterType = filter;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-filter="${filter}"]`).classList.add('active');
+
+            const month = document.getElementById('monthDropdown');
+            const quarter = document.getElementById('quarterDropdown');
+            const year = document.getElementById('yearDropdown');
+
+            if (filter === 'monthly') {
+                month.classList.remove('d-none');
+                quarter.classList.add('d-none');
+            } else if (filter === 'quarterly') {
+                month.classList.add('d-none');
+                quarter.classList.remove('d-none');
+            } else {
+                month.classList.add('d-none');
+                quarter.classList.add('d-none');
+            }
+
+            applyFilter();
+        }
+
+        function applyFilter() {
+            if (festivalBonusTable) festivalBonusTable.setData();
+        }
+
+        function getFilterParams() {
+            const p = { filterType: currentFilterType };
+            const y = $('#yearDropdown').val();
+            if (y) p.year = y;
+
+            if (currentFilterType === 'monthly') {
+                const m = document.getElementById('monthDropdown').value;
+                if (m) p.month = m;
+            } else if (currentFilterType === 'quarterly') {
+                const q = document.getElementById('quarterDropdown').value;
+                if (q) p.quarter = q;
+            }
+            return p;
+        }
+
+        function fetchCompanyInfo() {
+            fetch('@Url.Action("GetCompanyInfo", "FestivalBonus")')
+                .then(r => r.json())
+                .then(d => { if (d.success) companyInfo = d.data; })
+                .catch(() => console.error('Failed to fetch company info'));
+        }
+
+        function initializeFestivalBonusTable() {
+            festivalBonusTable = new Tabulator("#festival-bonus-table", {
+                layout: "fitColumns",
+                ajaxURL: '@Url.Action("GetFestivalBonusData", "FestivalBonus")',
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                pagination: "local",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100, true],
+                ajaxParams: getFilterParams,
+                selectableRows: true,
+                selectableRowsRangeMode: "click",
+                ajaxResponse: (url, params, resp) => resp.success ? resp.data : (toastr.error(resp.message || 'Failed to load data'), []),
+                columns: [
+                    { formatter: "rowSelection", titleFormatter: "rowSelection", titleFormatterParams: { rowRange: "active" },
+                      hozAlign: "center", headerHozAlign: "center", headerSort: false, width: 50,
+                      cellClick: (e, cell) => cell.getRow().toggleSelect() },
+
+                    { title: "Employee", field: "employeeName", headerSort: true, widthGrow: 2,
+                      formatter: cell => {
+                          const d = cell.getRow().getData();
+                          const name = d.employeeName || 'N/A';
+                          const code = d.employeeCode || 'N/A';
+                          const ini = name !== 'N/A' ? name.split(' ').map(n=>n[0].toUpperCase()).join('') : 'NA';
+                          return `
+                              <div class="d-flex align-items-center gap-2">
+                                  <div class="employee-avatar rounded-circle d-flex align-items-center justify-content-center">${ini}</div>
+                                  <div class="d-flex flex-column">
+                                      <span class="employee-name">${name}</span>
+                                      <span class="employee-code">${code}</span>
+                                  </div>
+                              </div>`;
+                      } },
+
+                    { title: "Bonus Type", field: "bonusType", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+                    { title: "Service Length", field: "serviceLength", headerSort: true, hozAlign: "center", headerHozAlign: "center",
+                      formatter: c => c.getValue() ? `${c.getValue()} months` : '—' },
+                    { title: "Bonus Date", field: "bonusDate", headerSort: true, hozAlign: "center", headerHozAlign: "center",
+                      formatter: c => {
+                          const v = c.getValue();
+                          return v ? new Date(v).toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}) : '—';
+                      } },
+                    { title: "Salary Type", field: "salaryType", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+                    { title: "Range", field: "serviceLengthRange", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+                    { title: "Percentage (%)", field: "percentage", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+                    { title: "Bonus Amount", field: "festivalBonusAmount", headerSort: true, hozAlign: "right", headerHozAlign: "right",
+                      formatter: c => formatCurrency(c.getValue()) },
+
+                    { title: "Action", field: "id", width: 80, hozAlign: "center", headerSort: false,
+                      formatter: () => `<i class="bi bi-trash3 delete-icon text-danger" title="Delete"></i>`,
+                      cellClick: (e, cell) => {
+                          const id = cell.getValue();
+                          Swal.fire({
+                              title: 'Delete Record?', text: "This cannot be undone.", icon: 'warning',
+                              showCancelButton: true, confirmButtonColor: '#d33', cancelButtonColor: '#3085d6',
+                              confirmButtonText: 'Yes, delete'
+                          }).then(r => {
+                              if (!r.isConfirmed) return;
+                              fetch('@Url.Action("DeleteFestivalBonus", "FestivalBonus")', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': '@token' },
+                                  body: JSON.stringify({ id })
+                              })
+                              .then(rs => rs.json())
+                              .then(d => {
+                                  if (d.success) { cell.getRow().delete(); toastr.success(d.message); }
+                                  else toastr.error(d.message);
+                              })
+                              .catch(() => toastr.error('Delete failed'));
+                          });
+                      } }
+                ],
+                ajaxError: () => toastr.error('Failed to load data')
+            });
+
+            festivalBonusTable.on("rowSelectionChanged", (data, rows) => toggleBulkDeleteButton(rows.length));
+        }
+
+        function toggleBulkDeleteButton(cnt) {
+            const btn = document.getElementById('bulkDeleteBtn');
+            if (cnt) {
+                btn.classList.remove('d-none');
+                btn.innerHTML = `<i class="bi bi-trash3"></i> Bulk Delete (${cnt})`;
+            } else {
+                btn.classList.add('d-none');
+            }
+        }
+
+        function bulkDeleteRecords() {
+            const rows = festivalBonusTable.getSelectedRows();
+            const data = festivalBonusTable.getSelectedData();
+            if (!data.length) { toastr.warning('No records selected'); return; }
+
+            Swal.fire({
+                title: 'Delete Selected Records?',
+                text: `You are about to delete ${data.length} record(s). This cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete all'
+            }).then(r => {
+                if (!r.isConfirmed) return;
+
+                const ids = data.map(i => i.id);
+                const promises = ids.map(id =>
+                    fetch('@Url.Action("DeleteFestivalBonus", "FestivalBonus")', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': '@token' },
+                        body: JSON.stringify({ id })
+                    }).then(rs => rs.json())
+                );
+
+                Promise.all(promises).then(res => {
+                    const ok = res.filter(x => x.success).length;
+                    const fail = res.length - ok;
+                    rows.forEach(row => row.delete());
+                    toggleBulkDeleteButton(0);
+                    if (ok) toastr.success(`${ok} record(s) deleted`);
+                    if (fail) toastr.warning(`${fail} failed`);
+                }).catch(() => toastr.error('Bulk delete failed'));
+            });
+        }
+
+        function openPrintModal() {
+            const sel = festivalBonusTable.getSelectedData();
+            const all = festivalBonusTable.getData();
+            const data = sel.length ? sel : all;
+
+            if (!data.length) { toastr.warning('No data to print'); return; }
+
+            generatePrintContent(data);
+            document.getElementById('printModal').style.display = 'block';
+        }
+
+        function closePrintModal() { document.getElementById('printModal').style.display = 'none'; }
+
+        function generatePrintContent(data) {
+            const p = getFilterParams();
+            const filterText = getFilterText(p);
+
+            let total = 0;
+
+            const rows = data.map(it => {
+                const bonusAmount = parseFloat(it.festivalBonusAmount) || 0;
+                total += bonusAmount;
+
+                return `
+                    <tr>
+                        <td>${it.employeeName || 'N/A'}</td>
+                        <td class="text-center">${it.employeeCode || 'N/A'}</td>
+                        <td class="text-center">${it.bonusType || '—'}</td>
+                        <td class="text-center">${it.serviceLength || '—'}</td>
+                        <td class="text-center">${new Date(it.bonusDate).toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'})}</td>
+                        <td class="text-center">${it.salaryType || '—'}</td>
+                        <td class="text-center">${it.serviceLengthRange || '—'}</td>
+                        <td class="text-center">${it.percentage || '—'}%</td>
+                        <td class="text-end">${formatCurrency(bonusAmount)}</td>
+                    </tr>`;
+            }).join('');
+
+            const html = `
+                <div class="text-center mb-4">
+                    <div class="company-name">${companyInfo?.companyName || 'Company Name'}</div>
+                    <div class="company-address">${companyInfo?.primaryAddress || 'Company Address'}</div>
+                    <div class="report-title">Festival Bonus Report</div>
+                </div>
+
+                <table class="report-info-table">
+                    <tr>
+                        <td class="info-label">Report Period</td><td>${filterText}</td>
+                        <td class="info-label">Total Records</td><td>${data.length}</td>
+                        <td class="info-label">Total Amount</td><td class="text-end">${formatCurrency(total)}</td>
+                    </tr>
+                </table>
+
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th>Employee Name</th>
+                            <th class="text-center">Emp Code</th>
+                            <th class="text-center">Bonus Type</th>
+                            <th class="text-center">Service Length</th>
+                            <th class="text-center">Bonus Date</th>
+                            <th class="text-center">Salary Type</th>
+                            <th class="text-center">Range</th>
+                            <th class="text-center">Percentage</th>
+                            <th class="text-end">Bonus Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows}
+                        <tr>
+                            <td colspan="8" class="text-end fw-semibold" style="padding: 16px 20px;">
+                                <strong>TOTAL:</strong>
+                            </td>
+                            <td class="text-end fw-bold" style="padding: 16px 12px; font-size: 15px;">
+                                ${formatCurrency(total)}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>`;
+
+            document.getElementById('printContent').innerHTML = html;
+
+            console.log('Print data count:', data.length);
+            console.log('Total bonus amount:', total);
+            console.log('Individual amounts:', data.map(d => ({ employee: d.employeeName, amount: parseFloat(d.festivalBonusAmount) })));
+        }
+
+        function getFilterText(p) {
+            const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+            if (p.filterType === 'monthly' && p.month && p.year) return `${months[p.month-1]} ${p.year}`;
+            if (p.filterType === 'quarterly' && p.quarter && p.year) return `${p.quarter} ${p.year}`;
+            if (p.filterType === 'annually' && p.year) return `Year ${p.year}`;
+            return 'All Records';
+        }
+
+        function printReport() { window.print(); }
+
+        window.onclick = e => { if (e.target.id === 'printModal') closePrintModal(); };
+    </script>
+}

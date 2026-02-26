@@ -1,0 +1,283 @@
+@{
+    ViewData["Title"] = "Onboarding Checklist";
+}
+   
+    <div class="card p-2">
+
+    <div class="d-flex justify-content-start">
+        <a href='@Url.Action("Checklist", "Administration")' class="text-decoration-none text-dark d-flex align-items-center">
+            <i class="hgi hgi-stroke hgi-arrow-left-double me-2 fw-semibold fs-4"></i>
+            <span class="">Create Checklist</span>
+        </a>
+    </div>
+
+
+        <div class="mb-4 row">
+            <label for="DesigName" class="col-md-2 d-flex align-items-center">Select Designation</label>
+            <div class="col-md-4">
+                <select class="form-select" id="DesigName">
+                    <option value="" disabled selected>Please Select</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="checklistsContainer"></div>
+
+        <div class="text-end mt-4">
+            <button id="addChecklistBtn" type="button" class="btn btn-outline-primary">
+                <i class="bi bi-plus-circle me-1"></i> Add
+            </button>
+            <button id="saveChecklistsBtn" type="button" class="btn btn-outline-primary">
+                    <i class="hgi hgi-stroke hgi-bookmark-01"></i>Save
+            </button>
+        </div>
+    </div>
+
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        function initializeSelect2() {
+            select2Initializer("#DesigName", '@Url.Action("GetDesignations", "Designation")', "", "");
+        }
+
+        $(document).ready(function () {
+            initializeSelect2();
+        });
+
+        document.addEventListener("DOMContentLoaded", function () {
+            var checklistsContainer = document.getElementById("checklistsContainer");
+            var addChecklistBtn = document.getElementById("addChecklistBtn");
+            var saveChecklistsBtn = document.getElementById("saveChecklistsBtn");
+
+            // Fetch employees for contact dropdown
+            var employeeList = [];
+            $.ajax({
+                url: '@Url.Action("GetEmployeesWithEmail", "HandoverTemplate")',
+                type: 'GET',
+                async: false,
+                success: function (response) {
+                    if (response.success) {
+                        employeeList = response.data.map(function (emp) {
+                            return {
+                                id: emp.id,
+                                text: emp.employeeCode + ' - ' + emp.firstName + ' ' + emp.lastName,
+                                email: emp.primaryEmail || ''
+                            };
+                        });
+                    }
+                },
+                error: function () {
+                    toastr.error("Failed to load employees");
+                }
+            });
+
+            // Default onboarding checklists
+            var defaultChecklists = [
+                { title: "Before Start Date", tasks: ["Send welcome email", "Prepare workstation and equipment"] },
+                { title: "First Day", tasks: ["HR orientation", "Office tour and introductions"] },
+                { title: "First Week", tasks: ["Set up company accounts", "Assign mentor/buddy"] },
+                { title: "First Month", tasks: ["Review performance goals", "Check-in meeting with manager"] },
+                { title: "First 90 Days", tasks: ["Complete mandatory training", "Gather feedback on onboarding experience"] }
+            ];
+
+            function initializeSelect2Contact(selectElement, selectedId) {
+                $(selectElement).select2({
+                    data: [{ id: '', text: 'Select Contact' }].concat(employeeList),
+                    placeholder: "Select Contact",
+                    allowClear: true,
+                    dropdownCssClass: "select2-dropdown",
+                    width: '100%'
+                });
+
+                if (selectedId) {
+                    $(selectElement).val(selectedId).trigger('change');
+                }
+            }
+
+            function createChecklist(title, tasks, inDays) {
+                title = title || "";
+                tasks = tasks || [];
+                inDays = inDays || "";
+
+                var checklistElement = document.createElement("div");
+                checklistElement.classList.add("task-1", "task-2", "task-3");
+
+                checklistElement.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex align-items-center gap-3 flex-grow-1">
+                            <i class="bi fs-4 bi-arrow-right-circle"></i>
+                            <input type="text" class="form-control checklist-title w-300px" value="${title}" placeholder="Enter Checklist Title">
+                          <label>In Days: </label>  <input type="number" min="0" class="form-control" placeholder="In Days" value="${inDays}">
+                        </div>
+                        <button class="btn remove-checklist"><i class="bi bi-x-circle fs-4"></i></button>
+                    </div>
+                    <table class="tasks-table">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Notes</th>
+                                <th>Contact Person</th>
+                                <th>Point of Contact Email</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                `;
+
+                var tasksTableBody = checklistElement.querySelector(".tasks-table tbody");
+                var removeChecklistBtn = checklistElement.querySelector(".remove-checklist");
+
+                function addTaskRow(taskTitle = "", notes = "", contact = "", email = "") {
+                    var row = document.createElement("tr");
+                    row.innerHTML = `
+                        <td><input type="text" class="task-title" value="${taskTitle}" placeholder="Enter Task" required></td>
+                        <td><input type="text" class="task-notes" value="${notes}" placeholder="Enter Notes"></td>
+                        <td><select class="task-contact js-select2-contact"></select></td>
+                        <td><input type="text" class="task-email" value="${email}" ></td>
+                        <td><button class="delete-row-btn"><i class="bi bi-x-circle"></i></button></td>
+                    `;
+
+                    var contactSelect = row.querySelector(".task-contact");
+                    initializeSelect2Contact(contactSelect, contact);
+
+                    $(contactSelect).on("change", function () {
+                        var selectedEmpId = this.value;
+                        var emailInput = row.querySelector(".task-email");
+                        var selectedEmp = employeeList.find(emp => emp.id === selectedEmpId);
+                        emailInput.value = selectedEmp ? selectedEmp.email : "";
+                    });
+
+                    row.querySelector(".delete-row-btn").addEventListener("click", function () {
+                        $(contactSelect).select2('destroy');
+                        row.remove();
+                    });
+
+                    tasksTableBody.appendChild(row);
+                }
+
+                tasks.forEach(task => addTaskRow(task));
+
+                var addRowButton = document.createElement("button");
+                addRowButton.classList.add("btn", "mt-2");
+                addRowButton.innerHTML = '<i class="bi fs-4 bi-plus-circle"></i>';
+                addRowButton.addEventListener("click", function () {
+                    addTaskRow();
+                });
+                checklistElement.appendChild(addRowButton);
+
+                removeChecklistBtn.addEventListener("click", function () {
+                    checklistElement.querySelectorAll('.js-select2-contact').forEach(select => {
+                        $(select).select2('destroy');
+                    });
+                    checklistElement.remove();
+                });
+
+                checklistsContainer.appendChild(checklistElement);
+            }
+
+            defaultChecklists.forEach(function (checklist) {
+                createChecklist(checklist.title, checklist.tasks);
+            });
+
+            addChecklistBtn.addEventListener("click", function () {
+                createChecklist();
+            });
+
+          saveChecklistsBtn.addEventListener("click", function () {
+                var checklists = [];
+                var DesignationId = document.getElementById("DesigName").value;
+                var CompanyId = comid;
+                var UserId = userid;
+                var isValid = true;
+                var firstInvalidEmailId = null;
+
+                if (!DesignationId) {
+                    toastr.error("Please select a Designation.");
+                    return;
+                }
+
+                document.querySelectorAll(".task-1.task-2.task-3").forEach(function (checklist) {
+                    var title = checklist.querySelector(".checklist-title").value.trim();
+                    var inDaysInput = checklist.querySelector(".checklist-indays");
+                    var inDaysValue = inDaysInput && inDaysInput.value ? parseInt(inDaysInput.value) : null;
+                    var rows = checklist.querySelectorAll(".tasks-table tbody tr");
+
+                    rows.forEach(function (row) {
+                        var taskTitle = row.querySelector(".task-title").value.trim();
+                        if (taskTitle) {
+                            var notes = row.querySelector(".task-notes").value.trim() || "";
+                            var pointofContact = row.querySelector(".task-contact").value || "";
+                            var pocEmail = row.querySelector(".task-email").value || "";
+                            var emailInputId = row.querySelector(".task-email").id;
+
+                            if (pocEmail && !validateEmail(pocEmail)) {
+                                if (!firstInvalidEmailId) {
+                                    firstInvalidEmailId = emailInputId;
+                                }
+                                isValid = false;
+                            }
+
+                            checklists.push({
+                                title: title,
+                                InDays: inDaysValue,
+                                Tasks: [taskTitle],
+                                Notes: notes,
+                                PointofContact: pointofContact,
+                                PocEmail: pocEmail
+                            });
+                        }
+                    });
+                });
+
+                if (!isValid) {
+                    toastr.error("this checklist mail is invalid");
+                    if (firstInvalidEmailId) {
+                        document.getElementById(firstInvalidEmailId).focus();
+                    }
+                    return;
+                }
+
+                var requestData = {
+                    DesignationId: DesignationId,
+                    CompanyId: CompanyId,
+                    UserId: UserId,
+                    Checklists: checklists
+                };
+
+                $.ajax({
+                    url: '/Administration/SaveEmployeeChecklistAdmin',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(requestData),
+                    success: function (response) {
+                        toastr.success(response.message, 'Success');
+                        window.location.href = '/Administration/Checklist';
+                    },
+                    error: function (xhr, status, error) {
+                        let errorMessage = "An unexpected error occurred.";
+
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            // ✅ If API returned JSON with a message
+                            errorMessage = xhr.responseJSON.message;
+                        } else if (xhr.responseText) {
+                            try {
+                                // ✅ Try parsing JSON if responseText contains it
+                                let json = JSON.parse(xhr.responseText);
+                                if (json.message) errorMessage = json.message;
+                            } catch (e) {
+                                // Otherwise just use raw response text
+                                errorMessage = xhr.responseText;
+                            }
+                        }
+
+                        toastr.error(errorMessage, 'Error');
+                    }
+                });
+            });
+        });
+    </script>
+}

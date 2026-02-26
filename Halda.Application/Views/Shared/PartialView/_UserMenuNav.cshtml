@@ -1,0 +1,283 @@
+﻿@using Halda.Core.DTO.Auth.UserMenusDTO
+@using Microsoft.AspNetCore.DataProtection;
+@using Newtonsoft.Json;
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+@inject IDataProtectionProvider provider
+@{
+    var protector = provider.CreateProtector("UserMenuPermissionProtector");
+    var menu = new List<UserMenusDTO>();
+
+    // Retrieve the encrypted UserMenus data from session
+    var sessionData = Context.Session.GetString("ProtectedMenus");
+
+    if (!string.IsNullOrEmpty(sessionData))
+    {
+        // Decrypt and deserialize the menu data
+        var decryptedData = protector.Unprotect(sessionData);
+        menu = JsonConvert.DeserializeObject<List<UserMenusDTO>>(decryptedData);
+    }
+
+    // Group menus by feature and ensure distinct menu items based on MenuId
+    var groupedMenus = menu
+        .Where(m => m.IsDisplay && m.ProductId == "3a786493-fcc2-4089-981d-847f7b939d6b") // Case-insensitive comparison
+        .OrderBy(m => m.ViewId) // Sort by ViewId in ascending order
+        .GroupBy(m => m.FeatureName) // Group by FeatureName
+        .Select(group => new
+        {
+            FeatureName = group.Key,
+            MenuItems = group.DistinctBy(m => m.MenuItemId) // Ensure distinct MenuId within each group
+        })
+        .ToList();
+}
+
+
+<ul class="menu-inner py-1">
+
+    <!-- Dashboards -->
+    <li class="menu-item active open">
+        <a href="javascript:void(0);" class="menu-link menu-toggle">
+            @* <i class="menu-icon tf-icons bx bx-home-smile"></i> *@
+            <img src="~/User/img/Dashboard.svg" alt="Image 1" class="img-fluid menu-img ">
+            <div class="text-truncate" data-i18n="Dashboards">Dashboards</div>
+            @*  <span class="badge rounded-pill bg-danger ms-auto">5</span> *@
+        </a>
+        <ul class="menu-sub">
+            <li class="menu-item active">
+                <a asp-area="" asp-controller="Home" asp-action="QuickDashboard" class="menu-link">Quick DashBoard</a>
+            </li>
+            <li class="menu-item">
+                <a asp-area="" asp-controller="Home" asp-action="SmartDashboard" class="menu-link">Smart DashBoard</a>
+            </li>
+        </ul>
+    </li>
+    @* <li class="menu-item">
+        <a href="javascript:void(0);" class="menu-link menu-toggle">
+            <i class="menu-icon tf-icons bx bx-brain"></i>
+            <div class="text-truncate" data-i18n="AI Feature">AI Feature</div>
+        </a>
+        <ul class="menu-sub">
+            <li class="menu-item">
+                <a asp-area="" asp-controller="AI" asp-action="Index" class="menu-link">
+                    <i class="bx bx-file-find me-2"></i>Ai 
+                </a>
+            </li>
+        </ul>
+    </li> *@
+
+    @*<li class="menu-item"> 
+         <a href="javascript:void(0);" class="menu-link menu-toggle"> 
+            <i class="menu-icon tf-icons bx bx-brain"></i> 
+             <div class="text-truncate" data-i18n="AI Feature">Process</div> 
+         </a> 
+        <ul class="menu-sub"> 
+            
+             <li class="menu-item"> 
+                 <a asp-area="" asp-controller="ProcessIndex" asp-action="Index" class="menu-link"> 
+                    <i class="bx bx-file-find me-2"></i>Process List 
+                 </a>
+                <a asp-area="" asp-controller="ProcessSetup" asp-action="Index" class="menu-link">
+                    <i class="bx bx-file-find me-2"></i>Process Setup
+                </a>
+            </li> 
+            
+         </ul> 
+    </li> *@
+
+    @if (groupedMenus != null && groupedMenus.Any())
+    {
+        foreach (var featureGroup in groupedMenus)
+        {
+            // Filter out non-display menus
+            var visibleMenus = featureGroup.MenuItems.Where(menuItem => menuItem.IsDisplay).ToList();
+
+            if (visibleMenus.Any()) // Only render if there are visible menus
+            {
+                <li class="menu-item">
+                    <a href="javascript:void(0);" class="menu-link menu-toggle">
+                        <img src="~/User/img/@(featureGroup.FeatureName).svg" alt="Feature Icon" class="img-fluid menu-img">
+                        <div class="text-truncate" data-i18n="@featureGroup.FeatureName">
+                            @(string.IsNullOrEmpty(featureGroup.FeatureName) ? "Feature" : featureGroup.FeatureName)
+                        </div>
+                    </a>
+                    <ul class="menu-sub">
+                        @foreach (var menuItem in visibleMenus)
+                        {
+                            <li class="menu-item">
+                                <a asp-area="" asp-controller="@menuItem.Controller" asp-action="@menuItem.Action" class="menu-link">
+                                    @menuItem.Title
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </li>
+            }
+        }
+    }
+
+    @*          <li class="menu-item  ">
+             <a href="javascript:void(0);" class="menu-link menu-toggle">
+                 <img src="~/User/img/Core HR.svg" alt="Image 1" class="img-fluid menu-img">
+                 <div class="text-truncate" data-i18n="Dashboards">Core HR</div>
+             </a>
+             <ul class="menu-sub">
+                 <li class="menu-item ">
+                <a asp-area="" asp-controller="EmployeeAdmin" asp-action="AdminEmployeeList" class="menu-link">Employee List</a>
+               
+                 </li>
+            <li class="menu-item ">
+                <a asp-area="" asp-controller="Employee" asp-action="Index" class="menu-link">My Information </a>
+
+            </li>
+             </ul>
+         </li>
+
+         <li class="menu-item  ">
+             <a href="javascript:void(0);" class="menu-link menu-toggle">
+                 <img src="~/User/img/Onboarding.svg" alt="Image 1" class="img-fluid menu-img">
+                  <div class="text-truncate" data-i18n="Dashboards">Onboarding</div>
+             </a>
+             <ul class="menu-sub">
+                 <li class="menu-item ">
+                <a asp-area="" asp-controller="EmployeeAdmin" asp-action="EmployeeList" class="menu-link">Resource & CheckList Managment</a>
+               
+                 </li>
+            <li class="menu-item ">
+                <a asp-area="" asp-controller="Employee" asp-action="UserInfo" class="menu-link">My Information </a>
+
+            </li>
+             </ul>
+         </li>
+          *@
+
+
+
+</ul>
+
+@*  @if (groupedMenus != null && groupedMenus.Any())
+    {
+        foreach (var featureGroup in groupedMenus)
+        {
+            // Filter out menu items where IsDisplay is false
+            var visibleMenus = featureGroup.Where(menuItem => menuItem.IsDisplay).ToList();
+
+            if (visibleMenus.Any()) // Only render the feature group if it has visible menus
+            {
+                <li class="menu-item">
+                    <a href="javascript:void(0);" class="menu-link menu-toggle">
+                        <img src="~/User/img/@(featureGroup.Key).svg" alt="Feature Icon" class="img-fluid menu-img">
+                        <div class="text-truncate" data-i18n="@featureGroup.Key">
+                            @(string.IsNullOrEmpty(featureGroup.Key) ? "Feature" : featureGroup.Key)
+                        </div>
+                    </a>
+                    <ul class="menu-sub">
+                        @foreach (var menuItem in visibleMenus)
+                        {
+                            <li class="menu-item">
+                                <a asp-area="" asp-controller="@menuItem.Controller" asp-action="@menuItem.Action" class="menu-link">
+                                    @menuItem.Title
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </li>
+            }
+        }
+    }
+   *@
+
+
+
+<!--  Apps Store -->
+@* <li class="menu-item">
+    <a class="menu-link" asp-controller="Home" asp-action="Maintenance">
+
+        <img src="~/User/img/Apps Store.svg" alt="Image 1" class="img-fluid menu-img">
+        <div class="text-truncate" data-i18n=" Apps Store"> Apps Store</div>
+    </a>
+</li> *@
+</ul>
+
+
+
+
+
+
+
+
+
+
+@* @using Halda.Core.DTO.Auth.UserMenusDTO
+@using Microsoft.AspNetCore.DataProtection;
+@using Newtonsoft.Json;
+@inject IDataProtectionProvider provider
+@{
+    var protector = provider.CreateProtector("UserMenuPermissionProtector");
+    var menu = new List<UserMenusDTO>();
+
+    // Retrieve the encrypted UserMenus data from session
+    var sessionData = Context.Session.GetString("ProtectedMenus");
+
+
+    if (!string.IsNullOrEmpty(sessionData))
+    {
+        // Decrypt and deserialize the menu data
+        var decryptedData = protector.Unprotect(sessionData);
+        menu = JsonConvert.DeserializeObject<List<UserMenusDTO>>(decryptedData);
+    }
+
+    // Group menus by feature
+    var groupedMenus = menu.GroupBy(m => m.FeatureName).ToList();
+}
+
+<ul class="menu-inner py-1">
+    <!-- Dashboards -->
+    <li class="menu-item active open">
+        <a href="javascript:void(0);" class="menu-link menu-toggle">
+            <!-- <i class="menu-icon tf-icons bx bx-home-smile"></i> -->
+            <img src="~/User/img/Dashboard.svg" alt="Image 1" class="img-fluid menu-img">
+            <div class="text-truncate" data-i18n="Dashboards">Dashboards</div>
+            <!-- <span class="badge rounded-pill bg-danger ms-auto">5</span> -->
+        </a>
+        <ul class="menu-sub">
+            <li class="menu-item active">
+                <a asp-area="" asp-controller="Home" asp-action="Maintenance" class="menu-link">
+                    Coming Soon
+                </a>
+            </li>
+        </ul>
+    </li>
+
+    @if (groupedMenus != null && groupedMenus.Any())
+    {
+        foreach (var featureGroup in groupedMenus)
+        {
+            // Filter out menu items where IsDisplay is false
+            var visibleMenus = featureGroup.Where(menuItem => menuItem.IsDisplay).ToList();
+
+            if (visibleMenus.Any()) // Only render the feature group if it has visible menus
+            {
+                <li class="menu-item">
+                    <a href="javascript:void(0);" class="menu-link menu-toggle">
+                        <img src="~/User/img/@(featureGroup.Key).svg" alt="Feature Icon" class="img-fluid menu-img">
+                        <div class="text-truncate" data-i18n="@featureGroup.Key">
+                            @(string.IsNullOrEmpty(featureGroup.Key) ? "Feature" : featureGroup.Key)
+                        </div>
+                    </a>
+                    <ul class="menu-sub">
+                        @foreach (var menuItem in visibleMenus)
+                        {
+                            <li class="menu-item">
+                                <a asp-area="" asp-controller="@menuItem.Controller" asp-action="@menuItem.Action" class="menu-link">
+                                    @menuItem.Title
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </li>
+            }
+        }
+    }
+</ul>
+
+ *@

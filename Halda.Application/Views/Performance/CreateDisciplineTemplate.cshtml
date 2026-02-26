@@ -1,0 +1,563 @@
+﻿@model Halda.Core.DTO.Performance.SaveDisciplineTemplatesModel
+@{
+    ViewData["Title"] = "Create Discipline Templates";
+}
+<style>
+    .custom-pills .custom-nav-link {
+        color: #414042;
+        font-weight: 400;
+        font-size: 16px;
+        padding: 6px 12px;
+        background-color: transparent !important;
+    }
+
+    .tabulator {
+        border: 1px solid #ddd;
+        margin-bottom: 10px;
+    }
+
+    .tabulator-header {
+        background-color: #f2f2f2;
+        font-weight: 500;
+    }
+
+    .tabulator-cell {
+        padding: 8px;
+        border: 1px solid #ddd;
+    }
+
+    .select2-container {
+        width: 100% !important;
+    }
+
+    .select2-selection--single {
+        border: none !important;
+        height: 30px !important;
+        display: flex;
+        align-items: center;
+    }
+
+    .select2-selection__rendered {
+        line-height: 28px !important;
+        padding-left: 5px !important;
+    }
+
+    .select2-selection__arrow {
+        height: 28px !important;
+    }
+
+    .total-weightage.valid {
+        color: #4AA147;
+        font-weight: bold;
+        font-size: 1.2em;
+    }
+
+    .total-weightage.invalid {
+        color: #dc3545;
+        font-weight: bold;
+        font-size: 1.2em;
+    }
+
+    .total-weightage-container {
+        font-size: 1.1em;
+        font-weight: 600;
+    }
+</style>
+
+<div class="custom-container-box mt-2 p-2">
+    <div class="mb-2 d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <a href="@Url.Action("DisciplineTemplateList", "Performance")" class="text-decoration-none d-flex align-items-center">
+                <i style="font-weight: 600; font-size: 20px;" class="hgi hgi-stroke hgi-arrow-left-double me-2"></i>
+                <span style="font-weight: 600; font-size: 20px;">Discipline Template</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <div class="card p-4">
+            <div class="mb-4 row">
+                <label for="DesigName" class="col-md-2 d-flex align-items-center">
+                    Select Designation <span class="text-danger">*</span>
+                </label>
+                <div class="col-md-4">
+                    <select class="form-select" id="DesigName" name="DesignationId">
+                        <option value="" disabled selected>Please Select</option>
+                    </select>
+                </div>
+                <div class="col-md-6 designation-warning">
+                    <small>Please select designation before adding templates</small>
+                </div>
+            </div>
+
+            <h4 class="mt-4">Discipline Templates:</h4>
+            <div id="discipline-table"></div>
+
+            <div class="form-group mb-3 total-weightage-container">
+                <label><strong>Total Weightage: </strong><span id="totalWeightage" class="total-weightage">0</span>%</label>
+            </div>
+
+            <div class="text-end mt-4">
+                <button id="addDisciplineBtn" type="button" class="btn btn-light me-2">
+                    Add Discipline
+                </button>
+                <button id="saveDisciplineBtn" type="button" class="btn btn-success">
+                    Save Templates
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        // ===================== DRAG-TO-ADJUST WEIGHTAGE (0 ALLOWED) =====================
+        function modernWeightageProgress(min = 0, max = 100, color = "#4AA147") {
+            const formatter = function (cell) {
+                const raw = cell.getValue();
+                if (raw === null || raw === undefined || isNaN(raw)) {
+                    return `<span style="color:#999;">0%</span>`;
+                }
+                const value = Math.round(Number(raw));
+                const clamped = Math.max(min, Math.min(max, value));
+                const percent = ((clamped - min) / (max - min)) * 100;
+                const cellId = `pg_${cell.getRow().getIndex()}_${cell.getField()}`;
+                return `
+                    <div class="drag-progress" data-cellid="${cellId}" style="
+                        position:relative; width:100%; height:24px;
+                        background:#e0e0e0; border-radius:4px; overflow:hidden;
+                        cursor:pointer; user-select:none;
+                    ">
+                        <div class="drag-fill" style="
+                            width:${percent}%; height:100%; background:${color};
+                            transition:width .15s ease;
+                        "></div>
+                        <div class="drag-thumb" style="
+                            position:absolute; top:0; left:${percent}%;
+                            width:16px; height:100%; margin-left:-8px;
+                            background:${color}; border-radius:4px; cursor:grab;
+                            box-shadow:0 0 0 2px white, 0 0 6px rgba(0,0,0,.2);
+                        "></div>
+                        <div style="
+                            position:absolute; top:0; left:0; right:0; bottom:0;
+                            display:flex; align-items:center; justify-content:center;
+                            font-weight:600; font-size:12px; color:#333; pointer-events:none;
+                        ">
+                            ${value}%
+                        </div>
+                    </div>`;
+            };
+
+            const editor = function (cell, onRendered, success, cancel) {
+                const cellEl = cell.getElement();
+                const cellId = `pg_${cell.getRow().getIndex()}_${cell.getField()}`;
+                const container = cellEl.querySelector(`.drag-progress[data-cellid="${cellId}"]`);
+                if (!container) return;
+
+                const fill = container.querySelector('.drag-fill');
+                const thumb = container.querySelector('.drag-thumb');
+
+                const finish = val => {
+                    success(val);
+                    document.body.style.cursor = '';
+                    if (thumb) thumb.style.cursor = 'grab';
+                    updateTotalWeightage();
+                };
+
+                const moveHandler = e => {
+                    const rect = container.getBoundingClientRect();
+                    const offsetX = e.clientX - rect.left;
+                    let percent = (offsetX / rect.width) * 100;
+                    percent = Math.max(0, Math.min(100, percent));
+                    const stepCount = max - min;
+                    const rawVal = min + (percent / 100) * stepCount;
+                    const rounded = Math.round(rawVal);
+                    const newPercent = ((rounded - min) / stepCount) * 100;
+                    fill.style.width = `${newPercent}%`;
+                    if (thumb) thumb.style.left = `${newPercent}%`;
+                    container.querySelector('div:last-child').textContent = `${rounded}%`;
+                };
+
+                const upHandler = () => {
+                    document.removeEventListener('mousemove', moveHandler);
+                    document.removeEventListener('mouseup', upHandler);
+                    const finalPercent = parseFloat(fill.style.width) || 0;
+                    const stepCount = max - min;
+                    const finalVal = Math.round(min + (finalPercent / 100) * stepCount);
+                    finish(finalVal);
+                };
+
+                const downHandler = e => {
+                    e.preventDefault();
+                    document.addEventListener('mousemove', moveHandler);
+                    document.addEventListener('mouseup', upHandler);
+                    document.body.style.cursor = 'grabbing';
+                    if (thumb) thumb.style.cursor = 'grabbing';
+                };
+
+                container.addEventListener('mousedown', downHandler);
+                if (thumb) thumb.addEventListener('mousedown', downHandler);
+
+                onRendered(() => { });
+                return () => {
+                    container.removeEventListener('mousedown', downHandler);
+                    if (thumb) thumb.removeEventListener('mousedown', downHandler);
+                };
+            };
+
+            return { formatter, editor };
+        }
+
+        // ===================== DOCUMENT FORMATTER =====================
+        function documentFormatter(cell, field) {
+            const filePath = cell.getValue();
+            const row = cell.getRow();
+            const data = row.getData();
+            const fileField = 'DocumentFile';
+            const fileExt = filePath ? filePath.split('.').pop().toLowerCase() : '';
+            const container = document.createElement('div');
+            container.style.display = 'flex';
+            container.style.alignItems = 'center';
+            container.style.justifyContent = 'center';
+            container.style.gap = '8px';
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = "application/pdf,image/jpeg,image/png,image/gif," +
+                "application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation," +
+                "application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet," +
+                "application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            fileInput.style.display = 'none';
+
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files[0];
+                if (!file) return;
+                const allowed = [
+                    'application/pdf','image/jpeg','image/png','image/gif',
+                    'application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                    'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                ];
+                if (!allowed.includes(file.type)) {
+                    toastr.error('Invalid file type. Allowed: PDF, JPG, PNG, GIF, PPT/PPTX, XLS/XLSX, DOC/DOCX');
+                    fileInput.value = ''; return;
+                }
+                if (file.size > 10 * 1024 * 1024) {
+                    toastr.error('File size exceeds 10 MB'); fileInput.value = ''; return;
+                }
+                data[fileField] = file;
+                cell.setValue(file.name, true);
+                row.update({ [field]: file.name, [fileField]: file });
+                toastr.success(`"${file.name}" selected`);
+            });
+
+            if (filePath) {
+                let icon = '';
+                switch (fileExt) {
+                    case 'pdf': icon = `<i class="bi bi-filetype-pdf" style="font-size:24px;cursor:pointer;color:#dc3545;"></i>`; break;
+                    case 'jpg': case 'jpeg': case 'png': case 'gif':
+                        icon = `<i class="bi bi-file-image" style="font-size:24px;cursor:pointer;color:#17a2b8;"></i>`; break;
+                    case 'ppt': case 'pptx':
+                        icon = `<i class="bi bi-filetype-ppt" style="font-size:24px;cursor:pointer;color:#fd7e14;"></i>`; break;
+                    case 'xls': case 'xlsx':
+                        icon = `<i class="bi bi-filetype-xls" style="font-size:24px;cursor:pointer;color:#28a745;"></i>`; break;
+                    case 'doc': case 'docx':
+                        icon = `<i class="bi bi-filetype-doc" style="font-size:24px;cursor:pointer;color:#007bff;"></i>`; break;
+                    default: icon = `<i class="bi bi-file-earmark" style="font-size:24px;cursor:pointer;"></i>`; break;
+                }
+                const iconWrapper = document.createElement('div');
+                iconWrapper.innerHTML = icon;
+                iconWrapper.querySelector('i').addEventListener('click', () => {
+                    if (data[fileField] instanceof File) {
+                        const url = URL.createObjectURL(data[fileField]);
+                        window.open(url, '_blank');
+                        setTimeout(() => URL.revokeObjectURL(url), 100);
+                    } else if (filePath) {
+                        downloadFile(filePath);
+                    }
+                });
+                const reuploadBtn = document.createElement('button');
+                reuploadBtn.className = 'btn btn-warning btn-sm';
+                reuploadBtn.textContent = 'Re-upload';
+                reuploadBtn.addEventListener('click', () => fileInput.click());
+                container.appendChild(iconWrapper);
+                container.appendChild(reuploadBtn);
+                container.appendChild(fileInput);
+            } else {
+                const uploadBtn = document.createElement('button');
+                uploadBtn.className = 'btn btn-success btn-sm';
+                uploadBtn.textContent = 'Upload File';
+                uploadBtn.addEventListener('click', () => fileInput.click());
+                container.appendChild(uploadBtn);
+                container.appendChild(fileInput);
+            }
+            return container;
+        }
+
+        function downloadFile(filePath) {
+            if (!filePath) { toastr.error("No file to download"); return; }
+            fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`, {
+                method: 'GET',
+                headers: { 'Accept': '*/*' }
+            })
+            .then(r => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const cd = r.headers.get('content-disposition');
+                let fn = filePath.split('/').pop();
+                if (cd) {
+                    const m = cd.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (m?.[1]) fn = m[1].replace(/['"]/g, '');
+                }
+                return r.blob().then(b => ({ blob: new Blob([b], { type: r.headers.get('content-type') || 'application/octet-stream' }), filename: fn }));
+            })
+            .then(({ blob, filename }) => {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(a.href), 100);
+            })
+            .catch(() => toastr.error('Failed to download file'));
+        }
+
+        // ===================== VARIABLE EDITOR =====================
+        function variableEditor(type, fieldId, fieldText, placeholder = "Select") {
+            return function (cell, onRendered, success, cancel) {
+                const editor = document.createElement("select");
+                editor.className = "select2";
+                editor.id = "p-" + cell.getRow().getPosition();
+                editor.style.width = "100%";
+                onRendered(() => {
+                    $(editor).select2({
+                        placeholder: placeholder,
+                        allowClear: true,
+                        closeOnSelect: true,
+                        ajax: {
+                            delay: 400,
+                            url: '@Url.Action("SearchVariableByCom", "Variable")',
+                            dataType: 'json',
+                            data: params => ({
+                                type: type,
+                                searchTerm: params.term || '',
+                                page: params.page || 1
+                            }),
+                            processResults: data => ({
+                                results: (data || []).map(item => ({ id: item.id, text: item.text })),
+                                pagination: { more: false }
+                            }),
+                            cache: true
+                        }
+                    });
+                    $(editor).select2('open');
+                    const curId = cell.getValue();
+                    const curText = cell.getData()[fieldText];
+                    if (curId && curText) {
+                        VarDefaultSelected(editor, curId, curText);
+                    }
+                });
+                $(editor).on("select2:select", e => {
+                    const selected = e.params.data;
+                    const row = cell.getRow();
+                    row.update({
+                        [fieldId]: selected.id,
+                        [fieldText]: selected.text
+                    });
+                    success(selected.id);
+                    $(editor).select2('close');
+                });
+                $(editor).on("select2:close", () => {
+                    cancel();
+                    cell.navigateRight();
+                });
+                return editor;
+            };
+        }
+
+        function VarDefaultSelected(selectElement, value, text) {
+            const option = new Option(text, value, true, true);
+            $(selectElement).append(option).trigger('change');
+        }
+
+        // ===================== SELECT2 INITIALIZER =====================
+        function initializeSelect2() {
+            select2Initializer("#DesigName", '@Url.Action("SearchDesignation", "Designation")', "", "");
+        }
+        initializeSelect2();
+
+        // ===================== TABULATOR TABLE =====================
+        const table = new Tabulator("#discipline-table", {
+            layout: "fitColumns",
+            data: [],
+            columns: [
+                {
+                    title: "Discipline Name",
+                    field: "DisciplineName",
+                    editor: "input",
+                    headerHozAlign: "center",
+                    width: 300,
+                    validator: "required",
+                    cellEdited: c => { if (!c.getValue()?.trim()) toastr.warning("Discipline Name required"); }
+                },
+                {
+                    title: "Weightage (%)",
+                    field: "Weightage",
+                    hozAlign: "center",
+                    headerHozAlign: "center",
+                    width: 250,
+                    ...modernWeightageProgress(0, 100, "#4AA147"),
+                    validator: ["required", "numeric", "min:0", "max:100"],
+                    cellEdited: function(cell) {
+                        const value = parseFloat(cell.getValue()) || 0;
+                        if (value < 0) {
+                            toastr.error("Weightage cannot be negative");
+                            cell.setValue(0);
+                        } else if (value > 100) {
+                            toastr.error("Weightage cannot exceed 100%");
+                            cell.setValue(100);
+                        }
+                        updateTotalWeightage();
+                    }
+                },
+                {
+                    title: "Document",
+                    field: "AdminDocument",
+                    headerHozAlign: "center",
+                    width: 250,
+                    formatter: c => documentFormatter(c, 'AdminDocument')
+                },
+                {
+                    title: "Expectation",
+                    field: "AdminExpectation",
+                    headerHozAlign: "center",
+                    width: 200,
+                    editor: variableEditor("Discipline Expectation", "AdminExpectation", "AdminExpectationText"),
+                    formatter: cell => cell.getData().AdminExpectationText || "N/A"
+                },
+                {
+                    title: "Action",
+                    formatter: () => '<button class="btn btn-sm btn-light"><i class="hgi hgi-stroke hgi-delete-02"></i></button>',
+                    headerHozAlign: "center",
+                    width: 390,
+                    cellClick: (e, cell) => {
+                        cell.getRow().delete();
+                        toastr.success("Discipline row removed.");
+                        updateTotalWeightage();
+                    }
+                }
+            ],
+            dataChanged: updateTotalWeightage
+        });
+
+        // ===================== ADD ROW =====================
+        $("#addDisciplineBtn").on("click", () => {
+            const desigId = $("#DesigName").val();
+            if (!desigId) {
+                toastr.warning("Please select designation first");
+                return;
+            }
+            table.addRow({
+                DisciplineName: "",
+                Weightage: 0,
+                AdminDocument: "",
+                DocumentFile: null,
+                AdminExpectation: "",
+                AdminExpectationText: "",
+                DesignationId: desigId
+            });
+        });
+
+        // ===================== TOTAL WEIGHTAGE =====================
+        function updateTotalWeightage() {
+            const total = table.getData().reduce((s, r) => s + (parseFloat(r.Weightage) || 0), 0);
+            const el = $("#totalWeightage");
+            el.text(total.toFixed(2));
+            const isValid = Math.abs(total - 100) < 0.01;
+            el.toggleClass("valid", isValid).toggleClass("invalid", !isValid);
+        }
+
+        // ===================== SAVE =====================
+        $("#saveDisciplineBtn").on("click", () => {
+            const desigId = $("#DesigName").val();
+            if (!desigId) { toastr.error("Select designation"); $("#DesigName").select2('open'); return; }
+
+            const data = table.getData();
+            if (!data.length) { toastr.error("Add at least one discipline"); return; }
+
+            const errors = [], seen = new Set();
+            let totalW = 0;
+
+            data.forEach((r, i) => {
+                if (!r.DisciplineName?.trim()) {
+                    errors.push(`Row ${i+1}: Discipline Name required`);
+                } else if (seen.has(r.DisciplineName.trim().toLowerCase())) {
+                    errors.push(`Row ${i+1}: Duplicate Discipline`);
+                } else {
+                    seen.add(r.DisciplineName.trim().toLowerCase());
+                }
+
+                const w = parseFloat(r.Weightage) || 0;
+                if (w < 0 || w > 100) errors.push(`Row ${i+1}: Weightage must be 0–100%`);
+                totalW += w;
+            });
+
+        // ✅ Total weightage must be exactly 100% or 0%
+        if (totalW !== 0 && Math.abs(totalW - 100) > 0.1) {
+            toastr.error(`Total weightage must be exactly 100% or 0%. Current: ${totalW}%`);
+            return;
+        }
+
+            if (errors.length) { errors.forEach(e => toastr.error(e)); return; }
+
+            const fd = new FormData();
+            fd.append("mode", "Create");
+            fd.append("CompanyId", comid);
+            fd.append("UserId", userid);
+
+            data.forEach((r, i) => {
+                fd.append(`disciplineTemplates[${i}].DisciplineName`, r.DisciplineName);
+                fd.append(`disciplineTemplates[${i}].Weightage`, r.Weightage);
+                fd.append(`disciplineTemplates[${i}].AdminExpectation`, r.AdminExpectation || "");
+                fd.append(`disciplineTemplates[${i}].AdminDocument`, r.AdminDocument || "");
+                fd.append(`disciplineTemplates[${i}].DesignationId`, desigId);
+                fd.append(`disciplineTemplates[${i}].CompanyId`, comid);
+                fd.append(`disciplineTemplates[${i}].CreatedBy`, userid);
+                fd.append(`disciplineTemplates[${i}].CreatedDate`, new Date().toISOString());
+                if (r.DocumentFile) fd.append(`disciplineTemplates[${i}].DocumentFile`, r.DocumentFile);
+            });
+
+            toastr.info("Saving...");
+            $.ajax({
+                url: '@Url.Action("SaveDisciplineTemplates", "Performance")',
+                type: 'POST',
+                data: fd,
+                processData: false,
+                contentType: false,
+                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                success: res => {
+                    if (!res.error) {
+                        Swal.fire({
+                            title: 'Success!', text: res.message || "Saved!", icon: 'success',
+                            showCancelButton: true, confirmButtonText: 'Create New', cancelButtonText: 'Back'
+                        }).then(r => {
+                            if (!r.isConfirmed) {
+                                window.location.href = '@Url.Action("DisciplineTemplateList", "Performance")';
+                            } else {
+                                table.setData([]);
+                                $("#DesigName").val(null).trigger('change');
+                                updateTotalWeightage();
+                            }
+                        });
+                    } else toastr.error(res.message || "Save failed");
+                },
+                error: xhr => toastr.error(xhr.responseJSON?.message || "Server error")
+            });
+        });
+
+        updateTotalWeightage();
+    </script>
+}

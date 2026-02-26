@@ -1,0 +1,1403 @@
+﻿@{
+    ViewData["Title"] = "Chart";
+    Layout = "_LayoutAdminHalda";
+}
+<style>
+    /* Scroll container style */
+    .ps-scroll-container {
+        width: 360px;
+        height: 390px;
+        overflow: hidden;
+        cursor: pointer;
+    }
+
+    /* Main card styles */
+    .ps-main-card {
+        background-color: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        padding: 20px;
+        text-align: center;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: center;
+        align-self: center;
+    }
+
+        .ps-main-card img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 10px;
+        }
+
+        .ps-main-card h5 {
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .ps-main-card .text-muted {
+            font-size: 0.85rem;
+        }
+
+    /* Sub card styles */
+    .ps-sub-card {
+        background-color: #fff;
+        border-radius: 12px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        margin-bottom: 10px;
+        position: relative;
+    }
+
+        .ps-sub-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 8px;
+            bottom: 8px;
+            width: 6px;
+            border-radius: 6px;
+            background-color: var(--border-color);
+        }
+
+        .ps-sub-card img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            margin: 0 10px;
+            object-fit: cover;
+        }
+
+        .ps-sub-card .flex-grow-1 {
+            font-size: 0.85rem;
+        }
+
+            .ps-sub-card .flex-grow-1 .fw-semibold {
+                font-weight: 600;
+            }
+
+        .ps-sub-card .text-muted {
+            font-size: 0.75rem;
+        }
+
+        .ps-sub-card svg {
+            width: 18px;
+            height: 18px;
+            fill: #bbb;
+        }
+</style>
+<!-- Top Bar -->
+<div id="designation-toolbar" class="container-fluid p-3 border-bottom d-flex align-items-center gap-3">
+    <!-- Search Box with Icon -->
+    <div id="search-container" class="input-group w-auto">
+        <input id="search-input" type="text" class="form-control" placeholder="Search" />
+        <button id="search-button" class="btn btn-outline-success" type="button">
+            <i class="bi bi-search"></i>
+        </button>
+    </div>
+
+    <!-- Dropdowns -->
+    <select id="design-view-dropdown" class="form-select w-auto">
+        <option selected>Design view</option>
+    </select>
+
+    <select id="summary-dropdown" class="form-select w-auto">
+        <option value="Designation_Summery" selected>Designation Summery</option>
+        <option value="Department_Summery">Department Summery</option>
+    </select>
+
+    <select id="standard-dropdown" class="form-select w-auto">
+        <option value="standard" selected>Standard</option>
+        <option value="details">Details</option>
+        <option value="vacancy">Vacancy</option>
+        <option value="performance">Performance</option>
+        <option value="retirement">Retirement</option>
+    </select>
+
+    <!-- Right Icons -->
+    <div id="toolbar-icons" class="ms-auto d-flex align-items-center gap-3">
+        <button id="play-button" class="btn btn-outline-success rounded-circle p-2" title="Play">
+            <i class="bi bi-play-circle"></i>
+        </button>
+        <button id="info-button" class="btn btn-outline-success rounded-circle p-2" title="Info">
+            <i class="bi bi-info-circle"></i>
+        </button>
+    </div>
+</div>
+
+<!-- Header Section -->
+<div id="designation-header" class="container-fluid mt-3">
+    <h5 class="fw-semibold">
+        <i class="bi bi-diagram-3 me-2 text-primary"></i>Designation Summery
+    </h5>
+    <div id="chart-container"> </div>
+</div>
+
+
+
+
+
+@section scripts {
+
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-org-chart@3.0.1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-org-chart@3.0.1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-3.0.1.min.js" charset="utf-8"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.0/font/bootstrap-icons.css">
+    <!-- THEN your script: -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+
+        const urls = {
+            GetDesignationsWithEmployees: '/OrganizationFlowchart/GetDesignationsWithEmployees',
+            GetDesignationsWithEmployeesDetails: '/OrganizationFlowchart/GetDesignationsWithEmployeesDetails',
+            GetDepartmentsWithEmployees: '/OrganizationFlowchart/GetDepartmentsWithEmployees',
+            GetDepartmentsWithEmployeesDetails: '/OrganizationFlowchart/GetDepartmentsWithEmployeesDetails',
+            GetEmployeesByIds: '/OrganizationFlowchart/GetEmployeesByIds',
+            fetchGetEmployeeRetirementInfobyEmployee: '/OrganizationFlowchart/fetchGetEmployeeRetirementInfobyEmployee',
+            GetAllAttributeValues: (attribute) => `/OrganizationFlowchart/GetAllAttributeValues?attribute=${encodeURIComponent(attribute)}`,
+        }
+
+
+        // General Data
+
+
+        //Data Fetch
+
+        function fetchDesignationsWithEmployees() {
+            $.ajax({
+                url: urls.GetDesignationsWithEmployees,
+                type: 'GET',
+                success: function (response) {
+                    console.log('Designations with Employees:', response);
+                                clearChart();
+                    StandardDesignationChart(response);
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching designations:', error);
+                }
+            });
+        }
+
+        
+
+        function fetchDesignationsWithEmployeesDetails() {
+            $.ajax({
+                url: urls.GetDesignationsWithEmployeesDetails,
+                type: 'GET',
+                success: function (response) {
+                    console.log('Designations with Employees Details:', response);
+                                clearChart();
+                    DetailsDesignationChart(response);
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching designations with employee details:', error);
+                }
+            });
+        }
+
+
+
+        function fetchDepartmentsWithEmployees() {
+            $.ajax({
+                url: urls.GetDepartmentsWithEmployees,
+                type: 'GET',
+                success: function (response) {
+                    console.log('Departments with Employees:', response);
+                                clearChart();
+                    StandardDepartmentChart(response);
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching departments:', error);
+                }
+            });
+        }
+
+
+        function fetchDepartmentsWithEmployeesDetails() {
+            $.ajax({
+                url: urls.GetDepartmentsWithEmployeesDetails,
+                type: 'GET',
+                success: function (response) {
+                    console.log('Departments with Employees Details:', response);
+                                clearChart();
+                    DetailsDepartmentChart(response);
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching departments with employee details:', error);
+                }
+            });
+        }
+
+
+
+        function fetchDepartmentsWithEmployeesVacencyChart() {
+            $.ajax({
+                url: urls.GetDepartmentsWithEmployees,
+                type: 'GET',
+                success: function (response) {
+                    console.log('Departments with Employees:', response);
+                                clearChart();
+                    VacencyChart(response);
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching departments:', error);
+                }
+            });
+        }
+
+        function fetchDepartmentsWithEmployeesPerformanceChart() {
+            $.ajax({
+                url: urls.GetDepartmentsWithEmployees,
+                type: 'GET',
+                success: function (response) {
+                    console.log('Departments with Employees:', response);
+                                clearChart();
+                    PerformanceChart(response);
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching departments:', error);
+                }
+            });
+        }
+
+        function fetchDepartmentsWithEmployeesRetirementChart() {
+            $.ajax({
+                url: urls.GetDepartmentsWithEmployees,
+                type: 'GET',
+                success: function (response) {
+                    console.log('Departments with Employees:', response);
+                                clearChart();
+                    RetirementChart(response);
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching departments:', error);
+                }
+            });
+        }
+
+        function fetchGetEmployeeRetirementInfobyEmployee() {
+            $.ajax({
+                url: urls.fetchGetEmployeeRetirementInfobyEmployee,
+                type: 'GET',
+                success: function (response) {
+                    console.log('GetEmployeeRetirementInfo:', response);
+                                clearChart();
+                    RetirementChartBYEmployee(response);
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching departments:', error);
+                }
+            });
+        }
+   
+
+        // Component
+
+        function createProfileScrollComponent(containerId, people) {
+            const container = document.createElement("div");
+            container.className = "container d-flex justify-content-center p-4";
+
+            const scrollContainer = document.createElement("div");
+            scrollContainer.className = "ps-scroll-container";
+            container.appendChild(scrollContainer);
+
+            const cardContainer = document.createElement("div");
+            cardContainer.id = `${containerId}-cardContainer`;
+            scrollContainer.appendChild(cardContainer);
+
+            let psPeople = [...(people || [])];
+
+            if (!psPeople || psPeople.length === 0) {
+                return `
+              <div class="d-flex justify-content-center align-items-center border rounded-3 bg-white text-dark fw-medium fs-5"
+                   style="width: 360px; height: 280px;">
+                No Employee
+              </div>
+            `;
+            }
+
+            const getPhotoBaseUrl = '@Url.Action("GetPhoto", "Home")';
+            function renderCards() {
+                cardContainer.innerHTML = "";
+                const visible = psPeople.slice(0, 3);
+
+                // Main card
+                const main = visible[0];
+                let department_name = '';
+                let designation_name = '';
+                if (main && main.department && main.department.deptName) {
+                    department_name = main.department.deptName;
+                }
+                if (main && main.designation && main.designation.desigName) {
+                    designation_name = main.designation.desigName;
+                }
+                const photoUrl = main.photoPath && main.photoPath.trim()
+                    ? `${getPhotoBaseUrl}?photoPath=${encodeURIComponent(main.photoPath)}`
+                    : 'https://markwinitskytherapy.com/wp-content/uploads/2018/06/bio-portrait-placeholder.jpg';
+                const mainCard = document.createElement("div");
+                mainCard.className = "ps-main-card";
+
+                mainCard.innerHTML = `
+                  <img src="${photoUrl}" alt="${main.firstName} ${main.lastName}">
+                  <div class="d-flex flex-column align-items-start" style="margin-left: 30px;">
+                    <h5 class="mb-1">${main.firstName} ${main.lastName}</h5>
+                    <div class="text-muted mb-1">${department_name}</div>
+                    <div class="text-muted">${designation_name}</div>
+                  </div>
+                `;
+                cardContainer.appendChild(mainCard);
+                const borderColors = ['#FF5733', '#33A1FF', '#28A745', '#FFC107', '#6610f2', '#20c997'];
+
+                // Sub cards
+                for (let i = 1; i < visible.length; i++) {
+                    const p = visible[i];
+
+                    let department_name = '';
+                    let designation_name = '';
+                    if (p && p.department && p.department.deptName) {
+                        department_name = p.department.deptName;
+                    }
+                    if (p && p.designation && p.designation.desigName) {
+                        designation_name = p.designation.desigName;
+                    }
+                    const photoUrl = p.photoPath && p.photoPath.trim()
+                        ? `${getPhotoBaseUrl}?photoPath=${encodeURIComponent(p.photoPath)}`
+                        : 'https://markwinitskytherapy.com/wp-content/uploads/2018/06/bio-portrait-placeholder.jpg';
+                    const mainCard = document.createElement("div");
+                    const subCard = document.createElement("div");
+                    subCard.className = "ps-sub-card";
+                    const randomColor = borderColors[Math.floor(Math.random() * borderColors.length)];
+                    subCard.style.setProperty('--border-color', randomColor);
+
+                    subCard.innerHTML = `
+                    <img src="${photoUrl}" alt="${p.firstName} ${p.lastName}">
+                    <div class="flex-grow-1">
+                      <div class="fw-semibold">${p.firstName} ${p.lastName}</div>
+                      <div class="text-muted">${department_name}</div>
+                      <div class="text-muted">${designation_name}</div>
+                    </div>
+                    <div class="text-end ms-2 d-flex align-items-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <path d="M9 16.2l-3.5-3.5L4 14.2l5 5L20 8.2l-1.5-1.5z" />
+                      </svg>
+                      <span class="ms-1 fw-semibold small">15</span>
+                    </div>
+                  `;
+                    cardContainer.appendChild(subCard);
+                }
+            }
+
+            function scrollNext() {
+                const first = psPeople.shift();
+                psPeople.push(first);
+                renderCards();
+            }
+
+            renderCards();
+
+            scrollContainer.addEventListener("wheel", (e) => {
+                e.preventDefault();
+                scrollNext();
+            }, { passive: false });
+
+            return container.outerHTML;
+        }
+
+
+        // Render Chart
+
+
+        function clearChart() {
+            d3.select('#chart-container').selectAll('*').remove();
+        }
+
+        function StandardDesignationChart(data) {
+            const levelColors = ['#2E8B57', '#3CB371', '#20B2AA', '#1E90FF', '#9370DB', '#FF8C00', '#DC143C'];
+
+            return new d3.OrgChart()
+                .nodeId((dataItem) => dataItem.designation.id)
+                .parentNodeId((dataItem) => dataItem.designation.parentDesignationId)
+                .initialExpandLevel(Infinity)
+                .nodeWidth(() => 200)
+                .nodeHeight(() => 50)
+                .nodeContent((node) => {
+                    // Use modulo to cycle colors if depth exceeds levelColors length
+                    const color = levelColors[node.depth % levelColors.length];
+
+                    return `
+                            <div style="
+                                background-color:${color};
+                                color:white;
+                                width:${node.width}px;
+                                height:${node.height}px;
+                                text-align:center;
+                                padding-top:15px;
+                                border-radius:5px;
+                                font-size:12px;
+                                font-weight:bold;
+                            ">
+                                ${node.data.designation.desigName} (${node.data.employeeCount || 0})
+                            </div>
+                        `;
+                })
+                .container('#chart-container')
+                .data(data)
+                .render();
+        }
+
+        function DetailsDesignationChart(data) {
+
+            return new d3.OrgChart()
+                .nodeId((dataItem) => dataItem.designation.id)
+                .parentNodeId((dataItem) => dataItem.designation.parentDesignationId)
+                .initialExpandLevel(Infinity)
+                .nodeWidth(() => 360)
+                .nodeHeight(() => 290)
+                .nodeContent((node) => {
+                    return createProfileScrollComponent(node.data.designation.desigName, node.data.employees);
+                })
+                .container('#chart-container')
+                .data(data)
+                .render();
+        }
+
+
+        function StandardDepartmentChart(data) {
+            const levelColors = ['#4B0082', '#6A5ACD', '#4682B4', '#5F9EA0', '#66CDAA', '#8FBC8F', '#BDB76B'];
+
+            return new d3.OrgChart()
+                .nodeId((dataItem) => dataItem.department.id)
+                .parentNodeId((dataItem) => dataItem.department.parentDepartmentId)
+                .initialExpandLevel(Infinity)
+                .nodeWidth(() => 220)
+                .nodeHeight(() => 55)
+                .nodeContent((node) => {
+                    const color = levelColors[node.depth % levelColors.length];
+                    return `
+                            <div style="
+                                background-color:${color};
+                                color:white;
+                                width:${node.width}px;
+                                height:${node.height}px;
+                                text-align:center;
+                                padding-top:15px;
+                                border-radius:5px;
+                                font-size:13px;
+                                font-weight:bold;
+                            ">
+                                ${node.data.department.deptName} (${node.data.employeeCount || 0})
+                            </div>
+                        `;
+                })
+                .container('#chart-container')
+                .data(data)
+                .render();
+        }
+
+
+        
+        function DetailsDepartmentChart(data) {
+
+            return new d3.OrgChart()
+                .nodeId((dataItem) => dataItem.department.id)
+                .parentNodeId((dataItem) => dataItem.department.parentDepartmentId)
+                .initialExpandLevel(Infinity)
+                .nodeWidth(() => 360)
+                .nodeHeight(() => 290)
+                .nodeContent((node) => {
+                    return createProfileScrollComponent(node.data.department.deptName, node.data.employees);
+                })
+                .container('#chart-container')
+                .data(data)
+                .render();
+        }
+
+
+        function VacencyChart(data){
+            return new d3.OrgChart()
+            .nodeId((dataItem) => dataItem.department.id)
+                .parentNodeId((dataItem) => dataItem.department.parentDepartmentId)
+                .initialExpandLevel(Infinity)
+                .nodeWidth(() => 400)
+                .nodeHeight(() => 280)
+                .nodeContent((node) => {
+                    return `
+                                 <div class="card p-4 rounded-4 shadow-sm" style="width: 400px;">
+          <!-- Top: Image and Details -->
+          <div class="d-flex align-items-center mb-4">
+            <img src="https://randomuser.me/api/portraits/men/9.jpg" class="rounded-circle me-3" width="80" height="80" alt="Theresa Webb">
+            <div>
+              <h5 class="mb-0 fw-bold">Theresa Webb</h5>
+              <div class="text-muted">Design Lead</div>
+              <div class="text-muted">Business Operation</div>
+            </div>
+          </div>
+
+          <!-- Bottom: Vacant positions and roles -->
+          <div class="d-flex">
+            <!-- Left: Vacancy Count -->
+            <div class="text-center me-4" style="margin-top: 30px;">
+              <h1 class="display-4 fw-bold text-secondary mb-0">3</h1>
+              <div class="text-muted">Vacant Positions</div>
+            </div>
+
+            <!-- Right: Role Cards -->
+            <div class="d-flex flex-column gap-2 flex-grow-1">
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #34A853; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                 <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">1</div>
+                <div class="ms-2 text-muted">Product Designer</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #4285F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                 <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">1</div>
+                <div class="ms-2 text-muted">UI/UX Designer</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #A142F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                 <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">1</div>
+                <div class="ms-2 text-muted">Sr. UI/UX Designer</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+                        `;
+                })
+                .container('#chart-container')
+                .data(data)
+                .render();
+            
+        }
+
+
+        function PerformanceChart(data){
+            return new d3.OrgChart()
+            .nodeId((dataItem) => dataItem.department.id)
+                .parentNodeId((dataItem) => dataItem.department.parentDepartmentId)
+                .initialExpandLevel(Infinity)
+                .nodeWidth(() => 400)
+                .nodeHeight(() => 280)
+                .nodeContent((node) => {
+                    return `
+         <div class="card p-4 rounded-4 shadow-sm" style="width: 400px; height:280px;">
+          <!-- Top Row: Image + Name + Role -->
+          <div class="d-flex align-items-center mb-4">
+            <img src="https://randomuser.me/api/portraits/men/11.jpg" class="rounded-circle me-3" width="60" height="60" alt="Rubayet Faisal">
+            <div>
+              <h5 class="mb-0 fw-bold">Rubayet Faisal</h5>
+              <div class="text-muted">Chairman</div>
+              <div class="text-muted">Management</div>
+            </div>
+          </div>
+
+          <!-- Bottom Row -->
+          <div class="d-flex">
+            <!-- Left: Count & Grid -->
+            <div class="text-center me-4 d-flex flex-column align-items-center justify-content-between" style="margin-top: 30px;">
+              <h1 class="display-5 fw-bold text-secondary mb-1">6</h1>
+              <div class="text-muted mb-2 small"># Top Talents</div>
+              <!-- Dynamic Grid -->
+              <div class="d-grid" style="grid-template-columns: repeat(3, 10px); gap: 2px;">
+                <!-- 9 cells, 1 green -->
+                <div class="bg-success" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+              </div>
+            </div>
+
+            <!-- Right: Talent Tags -->
+            <div class="d-flex flex-column gap-2 flex-grow-1">
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #34A853; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">4</div>
+                <div class="ms-2 text-muted">Accounts</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #4285F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">3</div>
+                <div class="ms-2 text-muted">HR</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #A142F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                 <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">4</div>
+                <div class="ms-2 text-muted">SD</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+                        `;
+                })
+                .container('#chart-container')
+                .data(data)
+                .render();
+
+        }
+
+        function RetirementChart(data){
+            return new d3.OrgChart()
+            .nodeId((dataItem) => dataItem.department.id)
+                .parentNodeId((dataItem) => dataItem.department.parentDepartmentId)
+                .initialExpandLevel(Infinity)
+                .nodeWidth(() => 400)
+                .nodeHeight(() => 280)
+                .nodeContent((node) => {
+                    return `
+                                 <div class="card p-4 rounded-4 shadow-sm" style="width: 400px;">
+          <!-- Top: Image and Details -->
+          <div class="d-flex align-items-center mb-4">
+            <img src="https://randomuser.me/api/portraits/men/9.jpg" class="rounded-circle me-3" width="80" height="80" alt="Theresa Webb">
+            <div>
+              <h5 class="mb-0 fw-bold">Theresa Webb</h5>
+              <div class="text-muted">Design Lead</div>
+              <div class="text-muted">Business Operation</div>
+            </div>
+          </div>
+
+          <!-- Bottom: Vacant positions and roles -->
+          <div class="d-flex">
+            <!-- Left: Vacancy Count -->
+            <div class="text-center me-4" style="margin-top: 30px;">
+              <h1 class="display-4 fw-bold text-secondary mb-0">41 %</h1>
+              <div class="text-muted">Eligeble within 5 years</div>
+            </div>
+
+            <!-- Right: Role Cards -->
+            <div class="d-flex flex-column gap-2 flex-grow-1">
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #34A853; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">1</div>
+                <div class="ms-2 text-muted">Now</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #4285F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">1</div>
+                <div class="ms-2 text-muted">Eligeble 1-2 years</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #A142F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">1</div>
+                <div class="ms-2 text-muted">Eligeble 2-5 years</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+                        `;
+                })
+                .container('#chart-container')
+                .data(data)
+                .render();
+
+        }
+
+        function RetirementChartBYEmployee(data){
+            return new d3.OrgChart()
+            .nodeId((dataItem) => dataItem.employeeId)
+                .parentNodeId((dataItem) => dataItem.parentEmployeeId)
+                .initialExpandLevel(Infinity)
+                .nodeWidth(() => 400)
+                .nodeHeight(() => 280)
+                .nodeContent((node) => {
+
+            const getPhotoBaseUrl = '@Url.Action("GetPhoto", "Home")';
+                       const photoUrl = node.data.photoPath &&  node.data.photoPath.trim()
+                    ? `${getPhotoBaseUrl}?photoPath=${encodeURIComponent( node.data.photoPath)}`
+                    : 'https://markwinitskytherapy.com/wp-content/uploads/2018/06/bio-portrait-placeholder.jpg';
+
+                    return `
+                                 <div class="card p-4 rounded-4 shadow-sm" style="width: 400px;">
+          <!-- Top: Image and Details -->
+          <div class="d-flex align-items-center mb-4">
+            <img src="${photoUrl}" class="rounded-circle me-3" width="80" height="80" alt="Theresa Webb">
+            <div>
+              <h5 class="mb-0 fw-bold">${node.data.fullName}</h5>
+              <div class="text-muted">${node.data.designation}</div>
+              <div class="text-muted">${node.data.department}</div>
+            </div>
+          </div>
+
+          <!-- Bottom: Vacant positions and roles -->
+          <div class="d-flex">
+            <!-- Left: Vacancy Count -->
+            <div class="text-center me-4" style="margin-top: 30px;">
+              <h1 class="display-4 fw-bold text-secondary mb-0">${node.data.percentageWillBe65In5Years} %</h1>
+              <div class="text-muted">Eligeble within 5 years</div>
+            </div>
+
+            <!-- Right: Role Cards -->
+            <div class="d-flex flex-column gap-2 flex-grow-1">
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #34A853; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">${node.data.countAge65}</div>
+                <div class="ms-2 text-muted">Now</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #4285F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">${node.data.countWillBe65In1To2Years}</div>
+                <div class="ms-2 text-muted">Eligeble 1-2 years</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #A142F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 d-flex flex-column">
+                <div class="ms-3 fw-bold">${node.data.countWillBe65In3To5Years}</div>
+                <div class="ms-2 text-muted">Eligeble 3-5 years</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+                        `;
+                })
+                .container('#chart-container')
+                .data(data)
+                .render();
+
+        }
+       
+        $(document).ready(function () {
+
+        });
+
+
+    </script>
+
+}
+
+
+
+
+
+
+
+
+
+<script>
+
+    function handleStandard() {
+        console.log("Standard selected");
+        if ($('#summary-dropdown').val() === 'Designation_Summery') {
+
+            fetchDesignationsWithEmployees();
+        } else if ($('#summary-dropdown').val() === 'Department_Summery') {
+            fetchDepartmentsWithEmployees();
+        }
+    }
+
+    function handleDetails() {
+        console.log("Details selected");
+        if ($('#summary-dropdown').val() === 'Designation_Summery') {
+            fetchDesignationsWithEmployeesDetails();
+        } else if ($('#summary-dropdown').val() === 'Department_Summery') {
+             fetchDepartmentsWithEmployeesDetails();
+        }
+     
+
+    }
+
+    function handleVacancy() {
+        console.log("Vacancy selected");
+         if ($('#summary-dropdown').val() === 'Designation_Summery') {
+
+          
+        } else if ($('#summary-dropdown').val() === 'Department_Summery') {
+          fetchDepartmentsWithEmployeesVacencyChart();
+        }
+
+    }
+
+    function handlePerformance() {
+        console.log("Performance selected");
+         if ($('#summary-dropdown').val() === 'Designation_Summery') {
+
+        } else if ($('#summary-dropdown').val() === 'Department_Summery') {
+           fetchDepartmentsWithEmployeesPerformanceChart();
+        }
+    }
+    function handleRetirement() {
+        console.log("Retirement selected");
+         if ($('#summary-dropdown').val() === 'Designation_Summery') {
+
+        } else if ($('#summary-dropdown').val() === 'Department_Summery') {
+             // fetchDepartmentsWithEmployeesRetirementChart();
+             fetchGetEmployeeRetirementInfobyEmployee();
+
+        }
+    }
+
+    document.getElementById('standard-dropdown').addEventListener('change', function () {
+        const selectedValue = this.value;
+
+        switch (selectedValue) {
+            case 'standard':
+                handleStandard();
+                break;
+            case 'details':
+                handleDetails();
+                break;
+            case 'vacancy':
+                handleVacancy();
+                break;
+            case 'performance':
+                handlePerformance();
+                break;
+            case 'retirement':
+                handleRetirement();
+                break;
+        }
+    });
+</script>
+
+
+
+
+@*
+@section scripts{
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-org-chart@3.0.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js"></script>
+<script>
+
+
+    // Render UI
+
+    function renderOrgChart(data) {
+        const levelColors = ['green', '#228B22', '#006400', '#1E90FF', '#87CEEB'];
+
+        new d3.OrgChart()
+            .nodeId((dataItem) => dataItem.customId)
+            .parentNodeId((dataItem) => dataItem.customParentId)
+            .initialExpandLevel(Infinity)
+            .nodeWidth((node) => 150)
+            .nodeHeight((node) => 50)
+            .nodeContent((node) => {
+                const color = levelColors[node.depth] || levelColors[levelColors.length - 1];
+                return `<div
+                style="background-color:${color};color:white;width:${node.width}px;height:${node.height}px;text-align:center;padding-top:15px;"
+              >
+                ${node.data.customName} (${node.data.count || 1})
+              </div>`;
+            })
+            .container('#chart-container')
+            .data(data)
+            .render();
+    }
+
+    const orgData = [
+        { customId: 1, customParentId: null, customName: 'Chairman', count: 1 },
+        { customId: 2, customParentId: 1, customName: 'Managing Director', count: 1 },
+        { customId: 3, customParentId: 2, customName: 'Director', count: 1 },
+        { customId: 4, customParentId: 3, customName: 'Design Manager', count: 1 },
+        { customId: 5, customParentId: 3, customName: 'HR Manager', count: 1 },
+        { customId: 6, customParentId: 3, customName: 'Sales Manager', count: 1 },
+        { customId: 7, customParentId: 4, customName: 'Product Designer', count: 3 },
+        { customId: 8, customParentId: 4, customName: 'UI/UX Designer', count: 7 },
+        { customId: 9, customParentId: 5, customName: 'Executive', count: 2 },
+        { customId: 10, customParentId: 5, customName: 'Trainee', count: 3 },
+        { customId: 11, customParentId: 6, customName: 'Sales Executive', count: 7 }
+    ];
+
+
+
+
+
+    function renderNewOrgChart(data) {
+        // Define colors for each level (depth)
+        const levelColors = ['#ffffff', '#ffffff', '#ffffff', '#e6f3ff'];
+
+        new d3.OrgChart()
+            .nodeId((dataItem) => dataItem.customId)
+            .parentNodeId((dataItem) => dataItem.customParentId)
+            .initialExpandLevel(Infinity)
+            .nodeWidth((node) => 200)
+            .nodeHeight((node) => 100)
+            .nodeContent((node) => {
+                const color = levelColors[node.depth] || levelColors[levelColors.length - 1];
+                const hasChildren = node.children && node.children.length > 0;
+                return `<div
+                style="background-color:${color};width:${node.width}px;height:${node.height}px;text-align:left;padding:10px;border:1px solid #ddd;border-radius:5px;box-shadow:0 2px 5px rgba(0,0,0,0.1);"
+              >
+                <div style="display:flex;align-items:center;">
+                  <img src="${node.data.image}" style="width:40px;height:40px;border-radius:50%;margin-right:10px;" />
+                  <div>
+                    <div style="font-weight:bold;color:#333;">${node.data.customName}</div>
+                    <div style="color:#666;font-size:12px;">${node.data.role}</div>
+                    ${hasChildren ? `<div style="display:flex;align-items:center;color:#666;font-size:12px;margin-top:5px;">
+                      <span style="width:10px;height:10px;border-radius:50%;background-color:${node.depth === 3 ? '#1E90FF' : '#32CD32'};margin-right:5px;"></span>
+                      ${node.children.length}
+                    </div>` : ''}
+                  </div>
+                </div>
+              </div>`;
+            })
+            .container('#chart-container')
+            .data(data)
+            .render();
+    }
+
+    const orgData2 = [
+        { customId: 1, customParentId: null, customName: 'Rubayet Faisal', role: 'Chairman', image: 'https://randomuser.me/api/portraits/men/1.jpg' },
+        { customId: 2, customParentId: 1, customName: 'Robert Fox', role: 'Managing Director', image: 'https://randomuser.me/api/portraits/men/2.jpg' },
+        { customId: 3, customParentId: 2, customName: 'Darlene Robertson', role: 'Director', image: 'https://randomuser.me/api/portraits/women/3.jpg' },
+        { customId: 4, customParentId: 3, customName: 'Theresa Webb', role: 'Business Operation', image: 'https://randomuser.me/api/portraits/women/4.jpg' },
+        { customId: 5, customParentId: 3, customName: 'Jerome Bell', role: 'HR Manager', image: 'https://randomuser.me/api/portraits/men/5.jpg' },
+        { customId: 6, customParentId: 3, customName: 'Ronald Richards', role: 'Sales', image: 'https://randomuser.me/api/portraits/men/6.jpg' },
+        { customId: 7, customParentId: 4, customName: 'Esther Howard', role: 'Sales Manager', image: 'https://randomuser.me/api/portraits/women/7.jpg' },
+        { customId: 8, customParentId: 4, customName: 'Courtney Henry', role: 'Dog Trainer', image: 'https://randomuser.me/api/portraits/women/8.jpg' },
+        { customId: 9, customParentId: 5, customName: 'Jenny Wilson', role: 'Sales Manager', image: 'https://randomuser.me/api/portraits/women/9.jpg' },
+        { customId: 10, customParentId: 5, customName: 'Kristin Watson', role: 'Dog Trainer', image: 'https://randomuser.me/api/portraits/women/10.jpg' },
+        { customId: 11, customParentId: 6, customName: 'Savannah Nguyen', role: 'Sales Manager', image: 'https://randomuser.me/api/portraits/women/11.jpg' },
+        { customId: 12, customParentId: 6, customName: 'Kathryn Murphy', role: 'Dog Trainer', image: 'https://randomuser.me/api/portraits/women/12.jpg' }
+    ];
+    function renderCardOrgChart(data) {
+        new d3.OrgChart()
+            .nodeId((dataItem) => dataItem.customId)
+            .parentNodeId((dataItem) => dataItem.customParentId)
+            .initialExpandLevel(Infinity)
+            .nodeWidth((node) => 250)
+            .nodeHeight((node) => 150)
+            .nodeContent((node) => {
+                const hasChildren = node.children && node.children.length > 0;
+                return `<div
+                style="background-color:#fff;width:${node.width}px;height:${node.height}px;text-align:left;padding:10px;border:1px solid #ddd;border-radius:5px;box-shadow:0 2px 5px rgba(0,0,0,0.1);"
+              >
+                <div style="display:flex;align-items:center;">
+                  <img src="${node.data.image}" style="width:50px;height:50px;border-radius:50%;margin-right:15px;" />
+                  <div>
+                    <div style="font-weight:bold;color:#333;">${node.data.customName}</div>
+                    <div style="color:#666;font-size:12px;">${node.data.role}</div>
+                    ${hasChildren ? `<div style="display:flex;align-items:center;color:#666;font-size:12px;margin-top:5px;">
+                      <span style="width:10px;height:10px;border-radius:50%;background-color:${node.depth === 2 ? '#32CD32' : '#1E90FF'};margin-right:5px;"></span>
+                      ${node.children.length}
+                      <span style="margin-left:5px;">&#10003; ${node.children.length}</span>
+                    </div>` : ''}
+                  </div>
+                </div>
+              </div>`;
+            })
+            .container('#chart-container')
+            .data(data)
+            .render();
+    }
+
+    const orgData3 = [
+        { customId: 1, customParentId: null, customName: 'Theresa Webb', role: 'Design Manager', image: 'https://randomuser.me/api/portraits/women/4.jpg' },
+        { customId: 2, customParentId: 1, customName: 'Esther Howard', role: 'Business Operation', image: 'https://randomuser.me/api/portraits/women/7.jpg' },
+        { customId: 3, customParentId: 1, customName: 'Courtney Henry', role: 'Dog Trainer', image: 'https://randomuser.me/api/portraits/women/8.jpg' }
+    ];
+
+    $(document).ready(function () {
+        // renderCardOrgChart(orgData3);
+    });
+
+
+
+
+
+
+
+
+    function renderOrgChart1(containerId = '#chart-container', customData = null) {
+        // Demo data
+        const demoData = [
+            {
+                id: '1',
+                parentId: null,
+                name: 'Ronald Richards',
+                role: 'Sales Manager',
+                department: 'Sales',
+                image: 'https://randomuser.me/api/portraits/men/1.jpg'
+            },
+            {
+                id: '2',
+                parentId: '1',
+                name: 'Savannah Nguyen',
+                role: 'Sales Manager',
+                department: 'Business Operation',
+                image: 'https://randomuser.me/api/portraits/men/2.jpg'
+            },
+            {
+                id: '3',
+                parentId: '1',
+                name: 'Kathryn Murphy',
+                role: 'Dog Trainer',
+                department: 'Business Operation',
+                image: 'https://randomuser.me/api/portraits/women/3.jpg'
+            }
+        ];
+
+        // Use custom data if provided, otherwise use demo data
+        const data = customData || demoData;
+
+        // Initialize D3 OrgChart
+        new d3.OrgChart()
+            .nodeId(d => d.id)
+            .parentNodeId(d => d.parentId)
+            .initialExpandLevel(Infinity)
+            .nodeWidth(d => d.depth === 0 ? 400 : 400) // Slightly increased width to accommodate content
+            .nodeHeight(d => d.depth === 0 ? 350 : 350) // Adjusted height for root and children
+            .compact(true) // Enable compact mode to optimize layout
+            .nodeContent(d => {
+                const isRoot = d.depth === 0;
+                const hasChildren = d.children && d.children.length > 0;
+                const borderColor = d.depth === 1 ? (d.data.name === 'Savannah Nguyen' ? 'blue' : 'green') : 'transparent';
+                const sidebarColor = d.depth === 1 ? (d.data.name === 'Savannah Nguyen' ? '#34A853' : '#4285F4') : 'transparent';
+
+                return `
+            <div class="container d-flex justify-content-center p-4">
+              <div style="width: 380px; font-size: 0.9rem;">
+                <!-- Top Profile Card (Main) -->
+                <div class="card mb-4 shadow rounded-4 p-2 text-center bg-light border-0" style="min-height: 100px;">
+                  <div class="d-flex flex-row align-items-center">
+                    <img src="https://randomuser.me/api/portraits/men/1.jpg" class="rounded-circle m-4" width="85" height="85" alt="Ronald Richards">
+                    <div>
+                      <h5 class="fw-bold mb-1">Ronald Richards</h5>
+                      <div class="text-muted">Sales Manager</div>
+                      <div class="text-muted">Sales</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Sub Profile 1 -->
+                <div class="card mb-3 shadow-sm rounded-3 py-2 px-3 d-flex flex-row align-items-center" style="border-left: 12px solid ${borderColor};">
+                  <div class="rounded-start-4" style="background-color: ${sidebarColor}; width: 6px; height: 100%;"></div>
+                  <img src="https://randomuser.me/api/portraits/men/2.jpg" class="rounded-circle mx-2" width="32" height="32" alt="Savannah Nguyen">
+                  <div class="flex-grow-1">
+                    <div class="fw-semibold small">Savannah Nguyen</div>
+                    <div class="text-muted small">Business Operation</div>
+                    <div class="text-muted small">Sales Manager</div>
+                  </div>
+                  <div class="text-end ms-2 d-flex align-items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="#bbb" viewBox="0 0 24 24">
+                      <path d="M9 16.2l-3.5-3.5L4 14.2l5 5L20 8.2l-1.5-1.5z" />
+                    </svg>
+                    <span class="ms-1 fw-semibold small">14</span>
+                  </div>
+                </div>
+
+                <!-- Sub Profile 2 -->
+                <div class="card shadow-sm rounded-3 py-2 px-3 d-flex flex-row align-items-center" style="border-left: 12px solid ${borderColor};">
+                  <div class="rounded-start-4" style="background-color: ${sidebarColor}; width: 6px; height: 100%;"></div>
+                  <img src="https://randomuser.me/api/portraits/women/3.jpg" class="rounded-circle mx-2" width="32" height="32" alt="Kathryn Murphy">
+                  <div class="flex-grow-1">
+                    <div class="fw-semibold small">Kathryn Murphy</div>
+                    <div class="text-muted small">Business Operation</div>
+                    <div class="text-muted small">Dog Trainer</div>
+                  </div>
+                  <div class="text-end ms-2 d-flex align-items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="#bbb" viewBox="0 0 24 24">
+                      <path d="M9 16.2l-3.5-3.5L4 14.2l5 5L20 8.2l-1.5-1.5z" />
+                    </svg>
+                    <span class="ms-1 fw-semibold small">11</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+            })
+            .container(containerId)
+            .data(data)
+            .render();
+    }
+
+    function renderOrgChart2(containerId = '#chart-container', customData = null) {
+        // Demo data
+        const demoData = [
+            {
+                id: '1',
+                parentId: null,
+                name: 'Ronald Richards',
+                role: 'Sales Manager',
+                department: 'Sales',
+                image: 'https://randomuser.me/api/portraits/men/1.jpg'
+            },
+            {
+                id: '2',
+                parentId: '1',
+                name: 'Savannah Nguyen',
+                role: 'Sales Manager',
+                department: 'Business Operation',
+                image: 'https://randomuser.me/api/portraits/men/2.jpg'
+            },
+            {
+                id: '3',
+                parentId: '1',
+                name: 'Kathryn Murphy',
+                role: 'Dog Trainer',
+                department: 'Business Operation',
+                image: 'https://randomuser.me/api/portraits/women/3.jpg'
+            }
+        ];
+
+        // Use custom data if provided, otherwise use demo data
+        const data = customData || demoData;
+
+        // Initialize D3 OrgChart
+        new d3.OrgChart()
+            .nodeId(d => d.id)
+            .parentNodeId(d => d.parentId)
+            .initialExpandLevel(Infinity)
+            .nodeWidth(d => d.depth === 0 ? 200 : 200) // Slightly increased width to accommodate content
+            .nodeHeight(d => d.depth === 0 ? 50 : 50) // Adjusted height for root and children
+            .compact(true) // Enable compact mode to optimize layout
+            .nodeContent(d => {
+                const isRoot = d.depth === 0;
+                const hasChildren = d.children && d.children.length > 0;
+                const borderColor = d.depth === 1 ? (d.data.name === 'Savannah Nguyen' ? 'blue' : 'green') : 'transparent';
+                const sidebarColor = d.depth === 1 ? (d.data.name === 'Savannah Nguyen' ? '#34A853' : '#4285F4') : 'transparent';
+
+                return `
+                    <div class="bg-success text-white text-center py-3 shadow-sm rounded-2 p-4" style="width: 200px;">
+          Department (25)
+        </div>
+          `;
+            })
+            .container(containerId)
+            .data(data)
+            .render();
+    }
+    function renderOrgChart3(containerId = '#chart-container', customData = null) {
+        // Demo data
+        const demoData = [
+            {
+                id: '1',
+                parentId: null,
+                name: 'Ronald Richards',
+                role: 'Sales Manager',
+                department: 'Sales',
+                image: 'https://randomuser.me/api/portraits/men/1.jpg'
+            },
+            {
+                id: '2',
+                parentId: '1',
+                name: 'Savannah Nguyen',
+                role: 'Sales Manager',
+                department: 'Business Operation',
+                image: 'https://randomuser.me/api/portraits/men/2.jpg'
+            },
+            {
+                id: '3',
+                parentId: '1',
+                name: 'Kathryn Murphy',
+                role: 'Dog Trainer',
+                department: 'Business Operation',
+                image: 'https://randomuser.me/api/portraits/women/3.jpg'
+            }
+        ];
+
+        // Use custom data if provided, otherwise use demo data
+        const data = customData || demoData;
+
+        // Initialize D3 OrgChart
+        new d3.OrgChart()
+            .nodeId(d => d.id)
+            .parentNodeId(d => d.parentId)
+            .initialExpandLevel(Infinity)
+            .nodeWidth(d => d.depth === 0 ? 400 : 400) // Slightly increased width to accommodate content
+            .nodeHeight(d => d.depth === 0 ? 300 : 300) // Adjusted height for root and children
+            .compact(true) // Enable compact mode to optimize layout
+            .nodeContent(d => {
+                const isRoot = d.depth === 0;
+                const hasChildren = d.children && d.children.length > 0;
+                const borderColor = d.depth === 1 ? (d.data.name === 'Savannah Nguyen' ? 'blue' : 'green') : 'transparent';
+                const sidebarColor = d.depth === 1 ? (d.data.name === 'Savannah Nguyen' ? '#34A853' : '#4285F4') : 'transparent';
+
+                return `
+                            <div class="card p-4 rounded-4 shadow-sm" style="width: 400px;">
+          <!-- Top: Image and Details -->
+          <div class="d-flex align-items-center mb-4">
+            <img src="https://randomuser.me/api/portraits/men/9.jpg" class="rounded-circle me-3" width="80" height="80" alt="Theresa Webb">
+            <div>
+              <h5 class="mb-0 fw-bold">Theresa Webb</h5>
+              <div class="text-muted">Design Lead</div>
+              <div class="text-muted">Business Operation</div>
+            </div>
+          </div>
+
+          <!-- Bottom: Vacant positions and roles -->
+          <div class="d-flex">
+            <!-- Left: Vacancy Count -->
+            <div class="text-center me-4">
+              <h1 class="display-4 fw-bold text-secondary mb-0">3</h1>
+              <div class="text-muted">Vacant Positions</div>
+            </div>
+
+            <!-- Right: Role Cards -->
+            <div class="d-flex flex-column gap-2 flex-grow-1">
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #34A853; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 fw-bold">1</div>
+                <div class="ms-2 text-muted">Product Designer</div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #4285F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 fw-bold">1</div>
+                <div class="ms-2 text-muted">UI/UX Designer</div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #A142F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 fw-bold">1</div>
+                <div class="ms-2 text-muted">Sr. UI/UX Designer</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+          `;
+            })
+            .container(containerId)
+            .data(data)
+            .render();
+    }
+    function renderOrgChart4(containerId = '#chart-container', customData = null) {
+        // Demo data
+        const demoData = [
+            {
+                id: '1',
+                parentId: null,
+                name: 'Ronald Richards',
+                role: 'Sales Manager',
+                department: 'Sales',
+                image: 'https://randomuser.me/api/portraits/men/1.jpg'
+            },
+            {
+                id: '2',
+                parentId: '1',
+                name: 'Savannah Nguyen',
+                role: 'Sales Manager',
+                department: 'Business Operation',
+                image: 'https://randomuser.me/api/portraits/men/2.jpg'
+            },
+            {
+                id: '3',
+                parentId: '1',
+                name: 'Kathryn Murphy',
+                role: 'Dog Trainer',
+                department: 'Business Operation',
+                image: 'https://randomuser.me/api/portraits/women/3.jpg'
+            }
+        ];
+
+        // Use custom data if provided, otherwise use demo data
+        const data = customData || demoData;
+
+        // Initialize D3 OrgChart
+        new d3.OrgChart()
+            .nodeId(d => d.id)
+            .parentNodeId(d => d.parentId)
+            .initialExpandLevel(Infinity)
+            .nodeWidth(d => d.depth === 0 ? 400 : 400) // Slightly increased width to accommodate content
+            .nodeHeight(d => d.depth === 0 ? 300 : 300) // Adjusted height for root and children
+            .compact(true) // Enable compact mode to optimize layout
+            .nodeContent(d => {
+                const isRoot = d.depth === 0;
+                const hasChildren = d.children && d.children.length > 0;
+                const borderColor = d.depth === 1 ? (d.data.name === 'Savannah Nguyen' ? 'blue' : 'green') : 'transparent';
+                const sidebarColor = d.depth === 1 ? (d.data.name === 'Savannah Nguyen' ? '#34A853' : '#4285F4') : 'transparent';
+
+                return `
+                    <div class="card p-4 rounded-4 shadow-sm" style="width: 450px;">
+          <!-- Top Row: Image + Name + Role -->
+          <div class="d-flex align-items-center mb-4">
+            <img src="https://randomuser.me/api/portraits/men/11.jpg" class="rounded-circle me-3" width="60" height="60" alt="Rubayet Faisal">
+            <div>
+              <h5 class="mb-0 fw-bold">Rubayet Faisal</h5>
+              <div class="text-muted">Chairman</div>
+              <div class="text-muted">Management</div>
+            </div>
+          </div>
+
+          <!-- Bottom Row -->
+          <div class="d-flex">
+            <!-- Left: Count & Grid -->
+            <div class="text-center me-4 d-flex flex-column align-items-center justify-content-between">
+              <h1 class="display-5 fw-bold text-secondary mb-1">6</h1>
+              <div class="text-muted mb-2 small"># Top Talents</div>
+              <!-- Dynamic Grid -->
+              <div class="d-grid" style="grid-template-columns: repeat(3, 10px); gap: 2px;">
+                <!-- 9 cells, 1 green -->
+                <div class="bg-success" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+                <div class="border" style="width:10px; height:10px;"></div>
+              </div>
+            </div>
+
+            <!-- Right: Talent Tags -->
+            <div class="d-flex flex-column gap-2 flex-grow-1">
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #34A853; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 fw-bold">4</div>
+                <div class="ms-2 text-muted">Accounts</div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #4285F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 fw-bold">3</div>
+                <div class="ms-2 text-muted">HR</div>
+              </div>
+              <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                <div style="background-color: #A142F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                <div class="ms-3 fw-bold">4</div>
+                <div class="ms-2 text-muted">SD</div>
+              </div>
+            </div>
+          </div>
+        </div>
+          `;
+            })
+            .container(containerId)
+            .data(data)
+            .render();
+    }
+    $(document).ready(function () {
+        // renderOrgChart(orgData);
+        // renderNewOrgChart(orgData2);
+        renderOrgChart1();
+    });
+
+</script>
+} *@

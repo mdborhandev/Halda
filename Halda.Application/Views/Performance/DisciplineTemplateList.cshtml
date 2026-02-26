@@ -1,0 +1,842 @@
+﻿@* DisciplineTemplate.cshtml - Full Unified View (List + Offcanvas Create/Edit) *@
+@{
+    ViewData["Title"] = "Discipline Templates";
+}
+<style>
+
+
+</style>
+
+<div class="card p-3">
+    @await Html.PartialAsync("~/Views/Shared/PartialView/_CommonDataModal.cshtml")
+    <!-- Header -->
+    <!-- Page Header -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4"></i>
+                <span>Back</span>
+            </div>
+            <span>Discipline Templates</span>
+        </div>
+
+        <!-- Search + Buttons -->
+        <div class="d-flex align-items-center gap-2">
+            <!-- Search Input -->
+            <div class="input-group input-group-merge" style="width: 250px;">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input id="searchInput" type="text" class="form-control" placeholder="Search..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+            </div>
+
+            <!-- Add Discipline Template Button -->
+            <button type="button"
+                    class="btn btn-outline-primary px-4 d-flex align-items-center"
+                    onclick="openDisciplineOffcanvas('create')">
+                <i class="hgi hgi-stroke hgi-plus-sign fs-5 me-1"></i>
+                Add Discipline Template
+            </button>
+
+            <!-- Quick Menu Dropdown -->
+            <div class="dropdown">
+                <button class="btn btn-outline-primary border rounded-circle d-flex align-items-center justify-content-center"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                        style="width: 40px; height: 40px;">
+                    <i class="hgi hgi-stroke hgi-menu-circle fs-4"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <!-- Competency Expectation -->
+                    <li>
+                        <button class="dropdown-item"
+                                data-toggle="common-data-modal"
+                                data-type="Discipline Expectation"
+                                data-button-text="Discipline Expectation">
+                            <i class="hgi hgi-stroke hgi-plus-sign me-1"></i> Add Discipline  Expectation
+                        </button>
+                    </li>
+                    <li>
+                        <a href="@Url.Action("ExcelUploadDisciplineTemplate", "Performance")"
+                           class="dropdown-item d-flex align-items-center">
+                            <i class="hgi hgi-stroke hgi-google-sheet me-1"></i> Upload Excel Template
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- List Container -->
+    <div id="discipline-container" class="row mt-4"></div>
+    <ul id="pagination" class="pagination-container pagination justify-content-center"></ul>
+    <div id="messageBox" class="text-center mt-4 text-muted"></div>
+</div>
+
+<!-- Offcanvas: Create/Edit Discipline Template -->
+<div class="offcanvas offcanvas-top" tabindex="-1" id="disciplineOffcanvas" aria-labelledby="disciplineOffcanvasLabel" style="height:100vh;">
+    <div class="offcanvas-header">
+        <h5 id="disciplineOffcanvasLabel">Create Discipline Template</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body scrollb">
+        <div class="card mx-auto" style="max-width:1100px;border-radius:12px;">
+            <div class="p-4">
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <label class="form-label">Select Designation <span class="text-danger">*</span></label>
+                        <select class="form-select" id="DesigName"></select>
+                    </div>
+                </div>
+                <h5>Discipline Items:</h5>
+                <div id="discipline-table-offcanvas"></div>
+
+                <div class="mt-4 total-weightage-container">
+                    <strong>Total Weightage: </strong>
+                    <span id="totalWeightage" class="total-weightage">0</span>%
+                </div>
+
+                <div class="text-end mt-4">
+                    <button id="addRowBtn" class="btn btn-outline-primary me-2"><i class="hgi hgi-stroke hgi-plus-sign me-1"></i>Add Row</button>
+                    <button id="saveBtn" class="btn btn-outline-primary"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i>Save Templates</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const comid = '@ViewBag.CompanyId';
+        const userid = '@ViewBag.UserId';
+        let table = null;
+        let currentMode = 'create';
+        let currentDesigId = null;
+
+        // ===================== LIST APP =====================
+        const app = {
+            container: document.getElementById('discipline-container'),
+            currentPage: 1, pageSize: 4, search: "",
+            init() {
+                this.load();
+                $('#searchInput').on('input', () => {
+                    clearTimeout(this.debounce);
+                    this.debounce = setTimeout(() => {
+                        this.search = $('#searchInput').val().trim();
+                        this.currentPage = 1;
+                        this.load();
+                    }, 400);
+                });
+            },
+            load() {
+                $.get('@Url.Action("GetDisciplineTemplatesByDesignation", "Performance")', {
+                    searchquery: this.search,
+                    page: this.currentPage,
+                    size: this.pageSize,
+                    companyId: comid
+                }).done(res => {
+                    $('#discipline-container, #pagination, #messageBox').empty();
+                    if (res.success && res.data?.length) {
+                        this.render(res.data);
+                        const pc = res.pageCount || 1;
+                        for (let i = 1; i <= pc; i++) {
+                            const act = i === this.currentPage ? 'active' : '';
+                            $('#pagination').append(`<li class="page-item ${act}"><a class="page-link" href="javascript:void(0)" onclick="app.currentPage=${i};app.load()">${i}</a></li>`);
+                        }
+                    } else {
+                        $('#messageBox').html('<h5>No discipline templates found.</h5>');
+                    }
+                }).fail(() => $('#messageBox').html('<h5>Error loading data.</h5>'));
+            },
+            render(data) {
+                const html = data.map(d => {
+                    const items = (d.disciplineTemplates || []).map(p => ({
+                        DisciplineName: p.disciplineName || 'N/A',
+                        Weightage: parseFloat(p.weightage) || 0
+                    }));
+                    const totalW = items.reduce((s, i) => s + i.Weightage, 0);
+                    const tableId = 'tbl-' + d.designationID + '-' + Math.random().toString(36).substr(2, 5);
+                    setTimeout(() => {
+                        new Tabulator('#' + tableId, {
+                            data: items,
+                            layout: "fitColumns",
+                            height: "250px",
+                            columns: [
+                                { title: "Discipline Name", field: "DisciplineName" },
+                                { title: "Weightage", field: "Weightage", formatter: c => c.getValue() + '%' }
+                            ]
+                        });
+                    }, 0);
+        return `
+            <div class="col-lg-6 mb-4">
+                <div class="card border shadow-sm h-100 rounded-3 overflow-hidden">
+                    <div class="d-flex justify-content-between align-items-center py-3 px-4">
+                        <h5 class="mb-0 fw-semibold ">
+                            ${d.designationName || 'Unknown Designation'}
+                        </h5>
+                        <div class="d-flex gap-3">
+                            <i class="hgi hgi-stroke hgi-edit-02 text-primary fs-5 icon-hover"
+                               role="button" title="Edit"
+                               onclick="openDisciplineOffcanvas('edit', '${d.designationID}')"></i>
+                            <i class="hgi hgi-stroke hgi-delete-02 text-danger fs-5 icon-hover"
+                               role="button" title="Delete"
+                               onclick="deleteTemplate('${d.designationID}', '${d.designationName || 'Unknown'}')"></i>
+                        </div>
+                    </div>
+                    <div class="p-4 pt-3">
+                        <div id="${tableId}" class="tabulator" style="min-height:180px;"></div>
+                        <div class="mt-4 pt-3 border-top text-end">
+                            <small class="text-muted">
+                                Total Weightage:
+                                <strong class="${Math.abs(totalW - 100) < 0.01 ? 'text-success' : 'text-danger'}">
+                                    ${totalW.toFixed(2)}%
+                                </strong>
+                                ${Math.abs(totalW - 100) < 0.01
+                                    ? '<i class="bi bi-check-circle-fill text-success ms-2"></i>'
+                                    : '<i class="bi bi-exclamation-triangle-fill text-danger ms-2"></i>'
+                                }
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+                }).join('');
+                this.container.innerHTML = html;
+            }
+        };
+
+        // ===================== OFFCANVAS =====================
+        function openDisciplineOffcanvas(mode, desigId = null) {
+            currentMode = mode;
+            currentDesigId = desigId;
+            $('#disciplineOffcanvasLabel').text(mode === 'create' ? 'Create Discipline Template' : 'Edit Discipline Template');
+            $('#DesigName').prop('disabled', mode === 'edit');
+            $('#DesigName').val(null).trigger('change');
+            if (table) table.setData([]);
+
+            if (mode === 'edit' && desigId) {
+                $.get('@Url.Action("GetDisciplineTemplates", "Performance")', { designationId: desigId })
+                    .done(res => {
+                        if (res.success && res.data?.length) {
+                            const first = res.data[0];
+                            DefaultSelected("#DesigName", first.designationId, first.designationName);
+                            const mapped = res.data.map(x => ({
+                                id: x.id,
+                                disciplineName: x.disciplineName || "",
+                                weightage: x.weightage || 0,
+                                adminDocument: x.adminDocument || "",
+                                documentFile: null,
+                                adminExpectation: x.adminExpectation || "",
+                                adminExpectationText: x.adminExpectationText || ""
+                            }));
+                            table.setData(mapped);
+                            updateTotal();
+                        }
+                    });
+            }
+            new bootstrap.Offcanvas('#disciplineOffcanvas').show();
+        }
+
+        // ===================== DOCUMENT FORMATTER =====================
+        function documentFormatter(cell, field) {
+            const filePath = cell.getValue();
+            const row = cell.getRow();
+            const data = row.getData();
+            const fileField = 'DocumentFile'; // আমাদের ক্ষেত্রে সবসময় DocumentFile
+            const fileExtension = filePath ? filePath.split('.').pop().toLowerCase() : '';
+
+            const container = document.createElement('div');
+            container.style.display = 'flex';
+            container.style.alignItems = 'center';
+            container.style.justifyContent = 'center';
+            container.style.gap = '8px';
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = "application/pdf,image/jpeg,image/png,image/gif," +
+                                "application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation," +
+                                "application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet," +
+                                "application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            fileInput.style.display = 'none';
+
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files[0];
+                if (file) {
+                    const allowedTypes = [
+                        'application/pdf', 'image/jpeg', 'image/png', 'image/gif',
+                        'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                        'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    ];
+                    if (!allowedTypes.includes(file.type)) {
+                        toastr.error('Invalid file type. Allowed: PDF, JPG, PNG, GIF, PPT/PPTX, XLS/XLSX, DOC/DOCX');
+                        fileInput.value = '';
+                        return;
+                    }
+                    if (file.size > 10 * 1024 * 1024) {
+                        toastr.error('File size exceeds 10MB limit');
+                        fileInput.value = '';
+                        return;
+                    }
+
+                    data[fileField] = file;
+                    cell.setValue(file.name, true);
+                    row.update({ [field]: file.name, [fileField]: file });
+                    toastr.success(`"${file.name}" selected successfully`);
+                }
+            });
+
+            if (filePath) {
+                let icon = '';
+                switch (fileExtension) {
+                    case 'pdf':  icon = `<i class="hgi hgi-stroke hgi-pdf-02 fs-4"></i>`; break;
+                    case 'jpg': case 'jpeg': case 'png': case 'gif':
+                        icon = `<i class="hgi hgi-stroke hgi-jpg-02 fs-4 "></i>`; break;
+                    case 'ppt': case 'pptx':
+                        icon = `<i class="hgi hgi-stroke hgi-ppt-02 fs-4 "></i>`; break;
+                    case 'xls': case 'xlsx':
+                        icon = `<i class="hgi hgi-stroke hgi-xls-02 fs-4 "></i>`; break;
+                    case 'doc': case 'docx':
+                        icon = `<i class="hgi hgi-stroke hgi-doc-02 fs-4 "></i>`; break;
+                    default:
+                        icon = `<i class="hgi hgi-stroke hgi-file-02 fs-4 "></i>`; break;
+                }
+
+                const iconWrapper = document.createElement('div');
+                iconWrapper.innerHTML = icon;
+                iconWrapper.style.cursor = 'pointer';
+                iconWrapper.title = 'View File';
+                iconWrapper.onclick = () => {
+                    if (data[fileField] instanceof File) {
+                        const url = URL.createObjectURL(data[fileField]);
+                        window.open(url, '_blank');
+                        setTimeout(() => URL.revokeObjectURL(url), 100);
+                    } else if (filePath) {
+                        downloadFile(filePath);
+                    }
+                };
+
+                const downloadIcon = document.createElement('div');
+                downloadIcon.innerHTML = `<i class="hgi hgi-stroke hgi-download-circle-01 fs-4"></i>`;
+                downloadIcon.style.cursor = 'pointer';
+                downloadIcon.title = 'Download File';
+                downloadIcon.onclick = () => {
+                    if (data[fileField] instanceof File) {
+                        const url = URL.createObjectURL(data[fileField]);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = filePath || data[fileField].name;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                    } else if (filePath) {
+                        downloadFile(filePath);
+                    }
+                };
+
+                const reuploadBtn = document.createElement('button');
+                reuploadBtn.className = 'btn btn-outline-primary btn-sm';
+                reuploadBtn.textContent = 'Re-upload';
+                reuploadBtn.onclick = () => fileInput.click();
+
+                container.appendChild(iconWrapper);
+                container.appendChild(downloadIcon);
+                container.appendChild(reuploadBtn);
+                container.appendChild(fileInput);
+            } else {
+                const uploadBtn = document.createElement('button');
+                uploadBtn.className = 'btn btn-outline-primary btn-sm';
+                uploadBtn.textContent = 'Upload File';
+                uploadBtn.onclick = () => fileInput.click();
+                container.appendChild(uploadBtn);
+                container.appendChild(fileInput);
+            }
+
+            return container;
+        }
+
+        function downloadFile(path) {
+            fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(path)}`)
+                .then(r => r.blob()).then(b => {
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(b);
+                    a.download = path.split('/').pop();
+                    a.click();
+                }).catch(() => toastr.error("Download failed"));
+        }
+
+                 function modernWeightageProgress(min = 0, max = 100, color = "#4AA147") {
+                       const formatter = function(cell) {
+                   let value = Number(cell.getValue()) || 0;
+                   value = Math.max(min, Math.min(max, Math.round(value)));
+                   const percent = ((value - min) / (max - min)) * 100;
+
+                   return `
+                       <div class="weightage-cell" style="
+                           width: 100%;
+                           height: 100%;
+                           display: flex;
+                           align-items: center;
+                           justify-content: space-between;
+                           padding: 0 10px;
+                           gap: 12px;
+                           font-family: system-ui, sans-serif;
+                       ">
+                           <div class="progress-track" style="
+                               flex: 1;
+                               height: 8px;
+                               background: #e3e6ec;
+                               border-radius: 4px;
+                               overflow: hidden;
+                               position: relative;
+                           ">
+                               <div class="progress-fill" style="
+                                   position: absolute;
+                                   inset: 0;
+                                   width: ${percent}%;
+                                   background: ${color};
+                                   border-radius: 4px;
+                                   transition: width 0.18s ease;
+                               "></div>
+                           </div>
+                           <div class="value-box" style="
+                               min-width: 54px;
+                               padding: 4px 8px;
+                               background: #f8f9fa;
+                               border-radius: 6px;
+                               font-weight: 600;
+                               font-size: 13.5px;
+                               color: #1f1f1f;
+                               text-align: center;
+                               border: 1px solid #dadce0;
+                           ">
+                               ${value}%
+                           </div>
+                       </div>
+                   `;
+               };
+
+               const editor = function(cell, onRendered, success, cancel) {
+                   let value = Number(cell.getValue()) || 0;
+                   value = Math.max(min, Math.min(max, Math.round(value)));
+
+                   const percent = ((value - min) / (max - min)) * 100;
+                   const cellEl = cell.getElement();
+                   const originalHTML = cellEl.innerHTML;
+
+                   cellEl.innerHTML = `
+                       <div class="weightage-editor" style="
+                           display: flex;
+                           align-items: center;
+                           gap: 12px;
+                           padding: 0 8px;
+                           height: 100%;
+                           background: #fff;
+                           position: relative;
+                       ">
+                           <input type="range" min="${min}" max="${max}" value="${value}" step="1"
+                               style="
+                                   flex: 1;
+                                   height: 8px;
+                                   -webkit-appearance: none;
+                                   background: #e3e6ec;
+                                   border-radius: 4px;
+                                   outline: none;
+                                   margin: 0;
+                               "
+                           />
+                           <style>
+                               .weightage-editor input[type="range"]::-webkit-slider-thumb {
+                                   -webkit-appearance: none;
+                                   width: 20px;
+                                   height: 20px;
+                                   background: white;
+                                   border: 2.5px solid ${color};
+                                   border-radius: 50%;
+                                   box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+                                   cursor: grab;
+                               }
+                               .weightage-editor input[type="range"]::-webkit-slider-thumb:active {
+                                   cursor: grabbing;
+                                   transform: scale(1.15);
+                               }
+                               .weightage-editor input[type="range"]::-moz-range-thumb {
+                                   width: 20px;
+                                   height: 20px;
+                                   background: white;
+                                   border: 2.5px solid ${color};
+                                   border-radius: 50%;
+                                   box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+                                   cursor: grab;
+                               }
+                           </style>
+
+                           <input type="number" min="${min}" max="${max}" value="${value}"
+                               style="
+                                   width: 64px;
+                                   padding: 6px 8px;
+                                   font-size: 14px;
+                                   font-weight: 600;
+                                   text-align: center;
+                                   border: 1.5px solid ${color};
+                                   border-radius: 6px;
+                                   outline: none;
+                                   transition: all 0.15s;
+                               "
+                           />
+
+                           <div class="suffix" style="
+                               font-weight: 500;
+                               color: #5f6368;
+                               font-size: 13px;
+                           ">%</div>
+                       </div>
+                   `;
+
+                   const range = cellEl.querySelector('input[type="range"]');
+                   const numberInput = cellEl.querySelector('input[type="number"]');
+
+                   // Sync both controls
+                   const update = (newVal) => {
+                       const clamped = Math.max(min, Math.min(max, Math.round(newVal)));
+                       range.value = clamped;
+                       numberInput.value = clamped;
+                   };
+
+                   range.addEventListener('input', () => update(range.value));
+                   numberInput.addEventListener('input', () => {
+                       let v = numberInput.value === '' ? min : Number(numberInput.value);
+                       update(v);
+                   });
+
+                   // Commit on...
+                   const commit = () => {
+                       const finalValue = Math.round(Number(range.value));
+                       success(finalValue);
+                   };
+
+                   const cancelEdit = () => {
+                       cellEl.innerHTML = originalHTML;
+                       cancel();
+                   };
+
+                   range.addEventListener('change', commit);
+                   numberInput.addEventListener('change', commit);
+                   numberInput.addEventListener('blur', commit);
+                   numberInput.addEventListener('keydown', e => {
+                       if (e.key === 'Enter') {
+                           e.preventDefault();
+                           commit();
+                       }
+                       if (e.key === 'Escape') {
+                           e.preventDefault();
+                           cancelEdit();
+                       }
+                   });
+
+                   // Auto focus number input (most people prefer typing)
+                   onRendered(() => {
+                       numberInput.focus();
+                       numberInput.select();
+                   });
+
+                   return cancelEdit; // cleanup function
+               };
+
+               return { formatter, editor };
+           }
+
+
+        // ===================== VARIABLE EDITOR (Expectation) =====================
+        function expectationEditor(cell, onRendered, success, cancel) {
+            const editor = document.createElement("select");
+            editor.className = "form-select";
+            onRendered(() => {
+                $(editor).select2({
+                    dropdownParent: $('#disciplineOffcanvas'),
+                    placeholder: "Select expectation",
+                    allowClear: true,
+                    ajax: {
+                        delay: 400,
+                        url: '@Url.Action("SearchVariableByCom", "Variable")',
+                        data: p => ({ type: "Discipline Expectation", searchTerm: p.term || '', page: p.page || 1 }),
+                        processResults: d => ({ results: d.map(i => ({ id: i.id, text: i.text })) })
+                    }
+                });
+                const curId = cell.getValue();
+                const curText = cell.getData().adminExpectationText;
+                if (curId && curText) {
+                    const opt = new Option(curText, curId, true, true);
+                    $(editor).append(opt).trigger('change');
+                }
+                $(editor).select2('open');
+            });
+            $(editor).on("select2:select", e => {
+                const sel = e.params.data;
+                cell.getRow().update({ adminExpectation: sel.id, adminExpectationText: sel.text });
+                success(sel.id);
+            });
+            $(editor).on("select2:unselecting", () => {
+                cell.getRow().update({ adminExpectation: "", adminExpectationText: "" });
+                cancel();
+            });
+            return editor;
+        }
+
+        // ===================== TABULATOR TABLE =====================
+        function initTable() {
+            table = new Tabulator("#discipline-table-offcanvas", {
+                layout: "fitColumns",
+                data: [],
+                columns: [
+                    { title: "Discipline Name", field: "disciplineName", editor: "input", validator: "required", width: 280 },
+                    {
+                        title: "Weightage",
+                        field: "weightage",
+                        hozAlign: "center",
+                        width: 250,
+                        ...modernWeightageProgress(0, 100, "#4AA147"),
+                        cellEdited: () => updateTotal()
+                    },
+                    { title: "Document", field: "adminDocument", formatter: documentFormatter, width: 180 },
+                    { title: "Expectation", field: "adminExpectation", editor: expectationEditor, formatter: c => c.getData().adminExpectationText || "<small class='text-muted'>Click to select</small>", width: 220 },
+                    { title: "Action", formatter: () => '<button class="btn btn-sm btn-outline-danger p-1"><i class="hgi hgi-stroke hgi-delete-02"></i></button>', width: 90, cellClick: (e, c) => { c.getRow().delete(); updateTotal(); } }
+                ]
+            });
+        }
+
+        function updateTotal() {
+            const total = table.getData().reduce((s, r) => s + (parseFloat(r.weightage) || 0), 0);
+            const el = $('#totalWeightage');
+            el.text(total.toFixed(2));
+            el.toggleClass('valid', Math.abs(total - 100) < 0.1 || total === 0).toggleClass('invalid', !(Math.abs(total - 100) < 0.1 || total === 0));
+        }
+
+        $('#addRowBtn').on('click', () => {
+            table.addRow({ disciplineName: "", weightage: 0, adminDocument: "", documentFile: null, adminExpectation: "", adminExpectationText: "" });
+        });
+
+        $('#saveBtn').on('click', () => {
+            const desigId = currentMode === 'edit' ? currentDesigId : $('#DesigName').val();
+            if (!desigId) {
+                $("#DesigName").select2('open');
+                // toastr.warning("Please select a designation first");
+                return;
+            }
+            const data = table.getData();
+            if (!data.length) return toastr.error("Add at least one item");
+
+            const errs = [], seen = new Set();
+            let totalW = 0;
+            data.forEach((r, i) => {
+                if (!r.disciplineName?.trim()) errs.push(`Row ${i+1}: Name required`);
+                else if (seen.has(r.disciplineName.trim().toLowerCase())) errs.push(`Row ${i+1}: Duplicate`);
+                else seen.add(r.disciplineName.trim().toLowerCase());
+                totalW += parseFloat(r.weightage) || 0;
+            });
+            if (totalW !== 0 && Math.abs(totalW - 100) > 0.1) return toastr.error(`Total weightage must be 100% (current: ${totalW.toFixed(1)}%)`);
+            if (errs.length) return errs.forEach(e => toastr.error(e));
+
+            const fd = new FormData();
+            fd.append("mode", currentMode);
+            fd.append("CompanyId", comid);
+            fd.append("UserId", userid);
+            fd.append("DesignationId", desigId);
+            data.forEach((r, i) => {
+                if (r.id) fd.append(`disciplineTemplates[${i}].Id`, r.id);
+                fd.append(`disciplineTemplates[${i}].DisciplineName`, r.disciplineName);
+                fd.append(`disciplineTemplates[${i}].Weightage`, r.weightage);
+                fd.append(`disciplineTemplates[${i}].AdminExpectation`, r.adminExpectation || "");
+                fd.append(`disciplineTemplates[${i}].AdminDocument`, r.adminDocument || "");
+                if (r.documentFile) fd.append(`disciplineTemplates[${i}].DocumentFile`, r.documentFile);
+                fd.append(`disciplineTemplates[${i}].DesignationId`, desigId);
+            });
+
+            toastr.info("Saving...");
+        $.ajax({
+            url: '@Url.Action("SaveDisciplineTemplates", "Performance")',
+            type: 'POST',
+            data: fd,
+            processData: false,
+            contentType: false,
+            success: res => {
+                if (res && !res.error) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Saved!',
+                        text: res.message || "Discipline templates saved!",
+                        timer: 2000,
+                        showConfirmButton: false
+                    }).then(() => {
+                        bootstrap.Offcanvas.getInstance('#disciplineOffcanvas').hide();
+                        app.load();
+                    });
+                } else {
+                    const msg = res?.message || "Save failed";
+                    toastr.error(msg);
+                    Swal.fire("Error", msg, "error");
+                }
+            },
+            error: xhr => {
+                let errorMsg = "Server error";
+
+                if (xhr.responseJSON?.message) {
+                    errorMsg = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        const parsed = JSON.parse(xhr.responseText);
+                        errorMsg = parsed.message || errorMsg;
+                    } catch { }
+                }
+
+                toastr.error(errorMsg);
+                Swal.fire("Oops!", errorMsg, "error");
+            }
+        });
+
+        });
+
+        function deleteTemplate(id, name) {
+            Swal.fire({
+                title: 'Delete?', text: `Discipline template for "${name}" will be deleted.`,
+                icon: 'warning', showCancelButton: true
+            }).then(r => {
+                if (r.isConfirmed) {
+                    $.post('@Url.Action("DeleteDisciplineTemplatesByDesignationId", "Performance")', { designationId: id })
+                        .done(res => {
+                            if (res.success) { Swal.fire('Deleted!', '', 'success'); app.load(); }
+                            else toastr.error(res.message || "Delete failed");
+                        });
+                }
+            });
+        }
+
+        // ===================== INIT =====================
+        $(() => {
+            app.init();
+            initTable();
+            select2Initializer("#DesigName", '@Url.Action("GetDesignations", "Designation")', "Select Designation", "#disciplineOffcanvas");
+            $('#disciplineOffcanvas').on('hidden.bs.offcanvas', () => {
+                $('#DesigName').val(null).trigger('change');
+                if (table) table.setData([]);
+                updateTotal();
+            });
+        });
+
+                         // Trigger modal from any button with data-toggle="common-data-modal"
+         $(document).on('click', '[data-toggle="common-data-modal"]', function () {
+             const button = $(this);
+
+             const type = button.data('type');                    // Required
+             const id = button.data('id') || null;
+             const value = button.data('value') || '';
+             const order = button.data('order') || null;
+             const displayName = button.data('button-text') || type;
+
+             // Open modal
+             $('#commonDataModal').modal('show');
+
+             // Set modal content
+             $('#modalTitle').text(id ? 'Edit' : 'Add New');
+             $('#modalTypeDisplay').text(displayName);
+
+             $('#dataId').val(id || '');
+             $('#dataType').val(type);
+             $('#dataValue').val(value);
+             $('#slNo').val(order || '');
+
+             // Fetch next serial number only when adding new
+             if (!id && type) {
+                 GetTotal(type);
+             }
+         });
+
+         // Fetch next serial number
+         function GetTotal(type) {
+             if (!type) {
+                 $("#slNo").val('');
+                 return;
+             }
+
+             $.ajax({
+                 url: '/Administration/GetVariableSLNo',
+                 type: 'GET',
+                 data: { type: type },
+                 success: function (response) {
+                     $("#slNo").val(response || 1);
+                 },
+                 error: function () {
+                     toastr.error("Failed to fetch serial number. Please enter manually.");
+                     $("#slNo").val('');
+                 }
+             });
+         }
+
+         // Form submission
+         $('#commonDataForm').on('submit', function (e) {
+             e.preventDefault();
+
+             const formData = {
+                 Id: $('#dataId').val() || null,
+                 Type: $('#dataType').val(),
+                 Value: $('#dataValue').val().trim(),
+                 Order: parseInt($('#slNo').val()) || 0
+             };
+
+             if (!formData.Type) {
+                 toastr.warning("Type is missing.");
+                 return;
+             }
+             if (!formData.Value) {
+                 toastr.error("Name is required.");
+                 return;
+             }
+             if (formData.Order < 1) {
+                 toastr.error("Serial No. must be 1 or greater.");
+                 return;
+             }
+
+             $('#loadingSpinner').show();
+             $('#saveBtn').prop('disabled', true);
+             $('#saveBtnText').text('Saving...');
+
+             $.ajax({
+                 url: '/Administration/SaveCommonData',
+                 type: 'POST',
+                 contentType: 'application/json',
+                 data: JSON.stringify(formData),
+                 success: function (res) {
+                     if (!res.error) {
+                         toastr.success(res.message || "Saved successfully!");
+                         $('#commonDataModal').modal('hide');
+
+                         // Optional: Reload your table/list
+                         if (typeof reloadCommonDataTable === 'function') {
+                             reloadCommonDataTable(formData.Type);
+                         }
+                     } else {
+                         toastr.error(res.message || "Save failed.");
+                     }
+                 },
+                 error: function () {
+                     toastr.error("Server error. Please try again.");
+                 },
+                 complete: function () {
+                     $('#loadingSpinner').hide();
+                     $('#saveBtn').prop('disabled', false);
+                     $('#saveBtnText').text('Save');
+                 }
+             });
+         });
+
+         // Reset form when modal is closed
+         $('#commonDataModal').on('hidden.bs.modal', function () {
+             $('#commonDataForm')[0].reset();
+             $('#dataId').val('');
+             $('#modalTitle').text('Add New');
+             $('#modalTypeDisplay').text('');
+             $('#loadingSpinner').hide();
+             $('#saveBtn').prop('disabled', false);
+             $('#saveBtnText').text('Save');
+         });
+    </script>
+}

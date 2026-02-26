@@ -1,0 +1,613 @@
+@{
+    ViewData["Title"] = "Approval Setup";
+    // Layout = "_LayoutAdmin";
+}
+
+<div class="card p-2">
+    <!-- Back link with icon -->
+    <div class="row align-items-center">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span >Back</span>
+            </div>
+            <span>Approval Setup</span>
+        </div>
+        <div class="col-6 d-flex justify-content-end">
+        </div>
+    </div>
+
+    <div class="row p-2">
+        <!-- Left section: Approval Type dropdown + Load button -->
+        <div class="col-4">
+            <div class="d-flex align-items-end">
+                <div class="me-2 flex-grow-1">
+                    <label for="approvalTypeInput" class="form-label">Approval Type</label>
+                    <select class="form-select w-100 d-none" id="approvalTypeInput">
+                        <!-- Options go here -->
+                    </select>
+                </div>
+                <button id="loadApprovalBtn" class="btn btn-outline-primary">
+                    Load
+                </button>
+            </div>
+        </div>
+
+
+        <!-- Right section: Create New button -->
+        <div class="col-8 d-flex justify-content-end align-items-end">
+            <button class="btn btn-outline-primary" data-bs-toggle="offcanvas" data-bs-target="#CreateOffcanvas"
+                    aria-controls="CreateOffcanvas" onclick="resetForm();">
+                <i class="fa-solid fa-plus me-1"></i> Create New
+            </button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div id="Data-Table"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="CreateOffcanvas" aria-labelledby="CreateOffcanvas">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title">Create Approval Setup</h5>
+        <button type="button" class="btn-close text-reset" id="closedButton" data-bs-dismiss="offcanvas"
+                aria-label="Close"></button>
+    </div>
+    
+    <div class="offcanvas-body mx-0 flex-grow-0">
+        <!-- Static Fields -->
+        <div class="mb-3 row">
+            <label for="approvalType" class="form-label">Approval Type</label>
+            <div>
+                <select class="form-control" id="ApprovalType">
+                </select>
+            </div>
+        </div>
+
+        <div class="mb-3 row">
+            <label for="criteriaType" class="form-label">Criteria</label>
+            <div>
+                <select class="form-control" id="criteriaType">
+                    <option value="All">All</option>
+                    <option value="Department">Department</option>
+                    <option value="Designation">Designation</option>
+                    <option value="Employee">Employee</option>
+                    <option value="Line">Line</option>
+                    <option value="Section">Section</option>
+                    <option value="Floor">Floor</option>
+                    <option value="Unit">Unit</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="mb-3 row" id="valueContainer">
+            <label for="criteriaValue" class="form-label" id="valueLabel">Option</label>
+            <div>
+                <select class="form-control" id="criteriaValue">
+                </select>
+            </div>
+        </div>
+
+        <div class="mb-3 row">
+            <label class="form-label">Description</label>
+            <div>
+                <textarea rows="2" class="form-control description" placeholder="Enter Description"></textarea>
+            </div>
+        </div>
+
+        <!-- Dynamic Approval Levels -->
+        <div id="approvalLevelsContainer">
+            <!-- Approval levels will be dynamically added here -->
+        </div>
+
+        <div class="d-flex justify-content-end w-100 gap-2">
+            <button type="button" class="btn btn-outline-dark flex-fill" id="addLevelButton">Add Level</button>
+            <button type="button" class="btn btn-outline-primary flex-fill" id="saveAllButton">Save</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+                                        var comid = '@ViewBag.CompanyId';
+                                        var userid = '@ViewBag.UserId';
+                                        var levelCounter = 0; // Global level counter
+
+                                        $(document).ready(function () {
+                                            initializeSelect2Fields();
+                                            initializeAddLevelButton();
+                                            initializeRemoveLevelButton();
+                                            initializeSaveAllButton();
+                                            select2Initializer("#approvalTypeInput", "@Url.Action("SearchVariable", "Variable")", "approval", "");
+                                            $('#ApprovalType').select2({
+                                                placeholder: "Select an approval type",
+                                                allowClear: true,
+                                                dropdownParent: $('#CreateOffcanvas')
+                                            });
+                                            select2Initializer("#ApprovalType", "@Url.Action("SearchVariable", "Variable")", "approval", "#CreateOffcanvas");
+
+                                            // Handle ApprovalType change to update Criteria options
+                                            $('#ApprovalType').on('change', function () {
+                                                var selectedText = $(this).find('option:selected').text();
+                                                console.log('ApprovalType changed to:', selectedText); // Debugging
+                                                updateCriteriaOptions(selectedText);
+                                            });
+
+                                            // Ensure criteriaType dropdown is selectable
+                                            $('#criteriaType').on('select2:select', function (e) {
+                                                console.log('criteriaType selected:', e.params.data.text); // Debugging
+                                            });
+                                        });
+
+                                        // Initialize Select2 for criteria type
+                                        function initializeSelect2Fields() {
+                                            $("#criteriaType").select2({
+                                                dropdownParent: $('#CreateOffcanvas'),
+                                                placeholder: "Select a criteria",
+                                                allowClear: true
+                                            }).on('select2:open', function () {
+                                                console.log('criteriaType dropdown opened'); // Debugging
+                                            });
+                                        }
+
+                                        // Function to update Criteria dropdown options based on Approval Type
+                                        function updateCriteriaOptions(approvalType) {
+                                            console.log('Updating criteria options for:', approvalType); // Debugging
+                                            const allCriteriaOptions = [
+                                                { id: "All", text: "All" },
+                                                { id: "Department", text: "Department" },
+                                                { id: "Designation", text: "Designation" },
+                                                { id: "Employee", text: "Employee" },
+                                                { id: "Line", text: "Line" },
+                                                { id: "Section", text: "Section" },
+                                                { id: "Floor", text: "Floor" },
+                                                { id: "Unit", text: "Unit" }
+                                            ];
+
+                                            let filteredOptions;
+                                            if (approvalType === "Forecasting") {
+                                                filteredOptions = allCriteriaOptions.filter(option =>
+                                                    ["All"].includes(option.id)
+                                                );
+                                            } else if (approvalType === "Recruitment") {
+                                                filteredOptions = allCriteriaOptions.filter(option =>
+                                                    ["All"].includes(option.id)
+                                                );
+                                            } else if (approvalType === "Requisition") {
+                                            filteredOptions = allCriteriaOptions.filter(option =>
+                                                ["All"].includes(option.id)
+                                                );
+                                            } else {
+                                                filteredOptions = allCriteriaOptions;
+                                            }
+
+                                            console.log('Filtered criteria options:', filteredOptions); // Debugging
+
+                                            // Destroy existing Select2 instance to avoid conflicts
+                                            $("#criteriaType").select2('destroy');
+
+                                            // Clear and repopulate the dropdown
+                                            $("#criteriaType").empty();
+                                            filteredOptions.forEach(option => {
+                                                $("#criteriaType").append(new Option(option.text, option.id, false, false));
+                                            });
+
+                                            // Reinitialize Select2
+                                            $("#criteriaType").select2({
+                                                data: filteredOptions,
+                                                placeholder: "Select a criteria",
+                                                allowClear: true,
+                                                dropdownParent: $('#CreateOffcanvas')
+                                            });
+
+                                            // Reset the selection and trigger change
+                                            $("#criteriaType").val(null).trigger('change');
+                                        }
+
+                                        // Handle criteriaType change
+                                        $("#criteriaType").on('change', function () {
+                                            const selectedCriteria = $(this).val();
+                                            console.log('criteriaType changed to:', selectedCriteria); // Debugging
+                                            const urlMappings = {
+                                                'Department': '@Url.Action("SearchDepartment", "Department")',
+                                                'Line': '@Url.Action("SearchLine", "Line")',
+                                                'Employee': '@Url.Action("SearchEmployee", "EmployeeAdmin")',
+                                                'Designation': '@Url.Action("SearchDesignation", "Designation")',
+                                                'Section': '@Url.Action("SearchSection", "Section")',
+                                                'Floor': '@Url.Action("SearchFloor", "Floor")',
+                                                'Unit': '@Url.Action("SearchUnit", "Administration")',
+                                            };
+
+                                            const labelMappings = {
+                                                'Department': 'Select Department',
+                                                'Employee': 'Select Employee',
+                                                'Line': 'Select Line',
+                                                'Designation': 'Select Designation',
+                                                'Section': 'Select Section',
+                                                'Floor': 'Select Floor',
+                                                'Unit': 'Select Unit',
+                                            };
+
+                                            if (selectedCriteria === "" || selectedCriteria === "All") {
+                                                $("#valueContainer").hide();
+                                                $("#criteriaValue").empty().append('<option value=""></option>');
+                                            } else {
+                                                $("#valueContainer").show();
+                                                $("#valueLabel").text(labelMappings[selectedCriteria] || 'Option');
+                                                select2Initializer("#criteriaValue", urlMappings[selectedCriteria], "", "#CreateOffcanvas");
+                                            }
+                                        });
+
+                                        function initializeAddLevelButton() {
+                                            $('#addLevelButton').click(function () {
+                                                levelCounter++;
+                                                const levelHtml = getApprovalLevelHtml(levelCounter);
+
+                                                $('#approvalLevelsContainer').append(levelHtml);
+
+                                                select2Initializer(
+                                                    `.approval-level[data-level="${levelCounter}"] .employeeSelect`,
+                                                    '@Url.Action("SearchEmployee", "EmployeeAdmin")',
+                                                    "",
+                                                    "#CreateOffcanvas"
+                                                );
+
+                                                select2Initializer(
+                                                    `.approval-level[data-level="${levelCounter}"] .approvalStateSelect`,
+                                                    '@Url.Action("SearchVariableByCom", "Variable")',
+                                                    "Approval State",
+                                                    "#CreateOffcanvas"
+                                                );
+                                            });
+                                        }
+
+                                        function getApprovalLevelHtml(levelCounter) {
+                                            return `
+                                                <div class="approval-level mb-4 p-3 border border-secondary rounded" data-level="${levelCounter}">
+                                                    <div class="row align-items-center">
+                                                        <div class="col-12 mb-3">
+                                                            <label for="employeeSelect" class="form-label">Select Approver</label>
+                                                            <select class="form-select employeeSelect">
+                                                                <option value="">Select Employee</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-12 mb-3">
+                                                                <label for="approvalStateSelect-${levelCounter}" class="form-label">Approval State</label>
+                                                            <select class="form-select approvalStateSelect" id="approvalStateSelect-${levelCounter}">
+                                                                <option value=""></option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-8 mb-3">
+                                                            <label for="levelOrder-${levelCounter}" class="form-label">Order</label>
+                                                            <input type="number"
+                                                                id="levelOrder-${levelCounter}"
+                                                                class="form-control levelOrder"
+                                                                min="1"
+                                                                value="${levelCounter}"
+                                                                placeholder="Level Order"
+                                                                title="Level Order">
+                                                        </div>
+
+                                                        <div class="col-4 text-center">
+                                                            <button type="button" class="removeLevelButton btn btn-outline-danger">
+                                                               <i class="hgi hgi-stroke hgi-delete-02 halda-delete-icon"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            `;
+                                        }
+
+                                        $(document).on("input", ".levelOrder", function () {
+                                            if ($(this).val() < 1) {
+                                                $(this).val(1);
+                                            }
+                                        });
+
+                                        function initializeRemoveLevelButton() {
+                                            $('#approvalLevelsContainer').on('click', '.removeLevelButton', function () {
+                                                $(this).closest('.approval-level').remove();
+                                                updateLevelOrders();
+                                            });
+                                        }
+
+                                        function updateLevelOrders() {
+                                            let currentLevel = 1;
+                                            $('#approvalLevelsContainer .approval-level').each(function () {
+                                狸
+                                                $(this).find('.levelOrder').val(currentLevel);
+                                                currentLevel++;
+                                            });
+                                        }
+
+                                        function initializeSaveAllButton() {
+                                            $('#saveAllButton').click(function () {
+                                                const approvalType = $("#ApprovalType option:selected").text();
+                                                const criteriaType = $('#criteriaType').val();
+                                                const criteriaValue = $('#criteriaValue').val();
+                                                const associatedName = $('#criteriaValue option:selected').text() || "All";
+                                                const description = $('.description').val();
+
+                                                if (!approvalType || !criteriaType) {
+                                                    alert('Please fill out all static fields.');
+                                                    return;
+                                                }
+
+                                                if (criteriaType !== "All" && !criteriaValue) {
+                                                    alert('Please select a criteria value.');
+                                                    return;
+                                                }
+
+                                                const approversList = [];
+                                                let valid = true;
+
+                                                $('#approvalLevelsContainer .approval-level').each(function () {
+                                                    const levelOrder = parseInt($(this).find('.levelOrder').val());
+                                                    const approverId = $(this).find('.employeeSelect').val();
+                                                    const approvalState = $(this).find('.approvalStateSelect option:selected').text();
+
+                                                    if (!approverId) {
+                                                        alert('Please select an approver for all levels.');
+                                                        valid = false;
+                                                        return false;
+                                                    }
+
+                                                    let approvalData = {
+                                                        Id: null,
+                                                        LevelOrder: levelOrder,
+                                                        Description: description,
+                                                        ApproverId: approverId,
+                                                        ApprovalType: approvalType,
+                                                        ApprovalStepName: approvalState,
+                                                        AssociatedName: associatedName,
+                                                        CriteriaType: criteriaType,
+                                                        CriteriaValue: criteriaType === "All" ? "all" : criteriaValue,
+                                                        CompanyId: comid,
+                                                        CreatedByUserId: userid,
+                                                        AssociatedType: criteriaType,
+                                                        AssociatedId: criteriaType === "All" ? null : criteriaValue
+                                                    };
+
+                                                    switch (criteriaType) {
+                                                        case "Department":
+                                                            approvalData.DepartmentId = criteriaValue;
+                                                            break;
+                                                        case "Line":
+                                                            approvalData.LineId = criteriaValue;
+                                                            break;
+                                                        case "Designation":
+                                                            approvalData.DesignationId = criteriaValue;
+                                                            break;
+                                                        case "Section":
+                                                            approvalData.SectionId = criteriaValue;
+                                                            break;
+                                                        case "Employee":
+                                                            approvalData.EmployeeId = criteriaValue;
+                                                            break;
+                                                        case "Floor":
+                                                            approvalData.FloorId = criteriaValue;
+                                                            break;
+                                                        case "Unit":
+                                                            approvalData.UnitId = criteriaValue;
+                                                            break;
+                                                    }
+
+                                                    approversList.push(approvalData);
+                                                });
+
+                                                if (!valid || approversList.length === 0) {
+                                                    return;
+                                                }
+
+                                                saveApprovalLevels(approversList);
+                                            });
+                                        }
+
+                                        function saveApprovalLevels(approversList) {
+                                            $.ajax({
+                                                url: '/Administration/SaveApprovalLevels',
+                                                type: 'POST',
+                                                contentType: 'application/json',
+                                                data: JSON.stringify(approversList),
+                                                success: function (response) {
+                                                    if (!response.error) {
+                                                        toastr.success(response.message, 'Success');
+                                                        DataList();
+                                                    } else {
+                                                        toastr.error(response.message, 'Error');
+                                                    }
+                                                    resetOffcanvas();
+                                                },
+                                                error: function (xhr) {
+                                                    console.error('Error:', xhr.responseText);
+                                                    let errorMessage = 'An unexpected error occurred. Please try again.';
+                                                    if (xhr.responseText) {
+                                                        try {
+                                                            let errorResponse = JSON.parse(xhr.responseText);
+                                                            if (errorResponse && errorResponse.message) {
+                                                                errorMessage = errorResponse.message;
+                                                            }
+                                                        } catch (e) {
+                                                            console.warn('Error parsing response:', e);
+                                                        }
+                                                    }
+                                                    toastr.error(errorMessage, 'Error');
+                                                }
+                                            });
+                                        }
+
+                                        var TableFields = [
+                                            { title: "", field: "id", headerHozAlign: "left", widthGrow: 1, vertAlign: "middle", visible: false, hozAlign: "left" },
+                                            { title: "Approver Name", field: "approverName", headerHozAlign: "left", widthGrow: 1, vertAlign: "middle", hozAlign: "left" },
+                                            { title: "Level Order", field: "levelOrderText", headerHozAlign: "left", widthGrow: 1, vertAlign: "middle", hozAlign: "left" },
+                                            { title: "Approval Type", field: "approvalType", headerHozAlign: "left", widthGrow: 1, vertAlign: "middle", hozAlign: "left" },
+                                            { title: "Approval State", field: "approvalStepName", headerHozAlign: "left", widthGrow: 1, vertAlign: "middle", hozAlign: "left" },
+                                            { title: "Associated Type", field: "associatedType", headerHozAlign: "left", widthGrow: 1, vertAlign: "middle", hozAlign: "left" },
+                                            { title: "Associated Name", field: "associatedName", headerHozAlign: "left", widthGrow: 1, vertAlign: "middle", hozAlign: "left" },
+                                            {
+                                                title: "Info",
+                                                headerHozAlign: "center",
+                                                vertAlign: "middle",
+                                                hozAlign: "center",
+                                                frozen: true,
+                                                widthGrow: 1,
+                                                formatter: function () {
+                                                    return `
+                                                        <a href="/Administration/SubApprovalLevel"
+                                                           target="_blank" rel="noopener noreferrer"
+                                                           class="text-decoration-none text-dark d-flex align-items-center justify-content-center"
+                                                           title="View Employees' Approval Level">
+                                                            <i class="hgi hgi-stroke hgi-link-01 me-2 fw-semibold "></i>
+                                                            <span class="fw-semibold ">View</span>
+                                                        </a>
+                                                    `;
+                                                }
+                                            },
+                                            {
+                                                title: "Actions",
+                                                headerHozAlign: "center",
+                                                vertAlign: "middle",
+                                                hozAlign: "center",
+                                                frozen: true,
+                                                widthGrow: 0.5,
+                                                formatter: function (cell) {
+                                                    return `
+                                                        <button class="deletebtn btn btn-outline-danger">
+                                                            <i class="hgi hgi-stroke hgi-delete-02 halda-delete-icon"></i>
+                                                        </button>
+                                                    `;
+                                                },
+                                            }
+                                        ];
+
+                                        function DataList() {
+                                            var Datalisturl = '@Url.Action("GetApprovalLevelList", "Administration")';
+                                            Table = new Tabulator("#Data-Table", {
+                                                layout: "fitColumns",
+                                                resizableColumnFit: true,
+                                                pagination: true,
+                                                paginationMode: "remote",
+                                                paginationSize: 10,
+                                                paginationInitialPage: 1,
+                                                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                                                paginationCounter: "rows",
+                                                ajaxURL: Datalisturl,
+                                                ajaxConfig: "get",
+                                                ajaxContentType: "json",
+                                                ajaxResponse: function (url, params, response) {
+                                                    console.log("Data from server:", response.data);
+                                                    return {
+                                                        data: response.data,
+                                                        last_page: response.pageCount,
+                                                        last_row: response.totalRecordCount
+                                                    };
+                                                },
+                                                columns: TableFields,
+                                                groupBy: ["approvalType", "associatedName"],
+                                                groupHeader: function (value, count, data, group) {
+                                                    if (group._group.level === 0) {
+                                                        return "Approval Type: " + value + " (" + count + ")";
+                                                    } else if (group._group.level === 1) {
+                                                        return "Associated Name: " + value + " (" + count + ")";
+                                                    }
+                                                    return value + " (" + count + ")";
+                                                },
+                                            });
+                                        }
+
+                                        $("#Data-Table").on("click", ".deletebtn", function () {
+                                            var row = Table.getRow(this.closest(".tabulator-row"));
+                                            var rowData = row.getData();
+                                            var approvallevelid = rowData.id;
+                                            var approvalType = rowData.approvalType;
+                                            var associatedType = rowData.associatedType;
+                                            var associatedId = rowData.associatedId || null;
+                                            var levelOrder = rowData.levelOrder;
+
+                                            if (!approvallevelid) {
+                                                toastr.warning("No Level found to delete.");
+                                                return;
+                                            }
+
+                                            Swal.fire({
+                                                title: 'Are you sure?',
+                                                text: "Do you really want to delete this Level?",
+                                                icon: 'warning',
+                                                showCancelButton: true,
+                                                confirmButtonColor: '#4AA147',
+                                                cancelButtonColor: '#d33',
+                                                cancelButtonText: 'Cancel',
+                                                confirmButtonText: 'Yes, delete it!'
+                                            }).then((result) => {
+                                                if (result.isConfirmed) {
+                                                    $.ajax({
+                                                        url: '/Administration/DeleteApprovallevel',
+                                                        type: 'GET',
+                                                        data: {
+                                                            approvallevelid: approvallevelid,
+                                                            approvalType: approvalType,
+                                                            associatedType: associatedType,
+                                                            associatedId: associatedId,
+                                                            levelOrder: levelOrder
+                                                        },
+                                                        success: function (response) {
+                                                            if (response && response.msg) {
+                                                                if (response.success === "1") {
+                                                                    toastr.success(response.msg);
+                                                                    row.delete();
+                                                                } else {
+                                                                    toastr.error(response.msg);
+                                                                }
+                                                            } else {
+                                                                toastr.error("No response message from server.");
+                                                            }
+                                                        },
+                                                        error: function (xhr) {
+                                                            var msg = "An error occurred while deleting the Level.";
+                                                            if (xhr.responseJSON && xhr.responseJSON.msg) {
+                                                                msg = xhr.responseJSON.msg;
+                                                            } else if (xhr.responseText) {
+                                                                msg = xhr.responseText;
+                                                            }
+                                                            toastr.error(msg);
+                                                            console.error('Error:', xhr);
+                                                        }
+                                                    });
+                                                }
+                                            });
+                                        });
+
+                                        function resetOffcanvas() {
+                                            $('#CreateOffcanvas input').val('');
+                                            $('#CreateOffcanvas textarea').val('');
+                                            $('#CreateOffcanvas select').each(function () {
+                                                $(this).val(null).trigger('change');
+                                            });
+                                            $("#valueContainer").hide();
+                                            $('#approvalLevelsContainer').empty();
+                                            levelCounter = 0;
+                                            updateCriteriaOptions(""); // Reset criteria options
+                                        }
+
+                                        $('#loadApprovalBtn').click(function () {
+                                            const approvalType = $("#approvalTypeInput option:selected").text();
+                                            if (!approvalType) {
+                                                toastr.warning("Please select an approval type.");
+                                                return;
+                                            }
+                                            Table.setData('@Url.Action("GetApprovalLevelList", "Administration")', { associatedType: approvalType });
+                                        });
+
+                                        // Initialize table
+                                        DataList();
+
+                                        // Placeholder for resetForm function
+                                        function resetForm() {
+                                            resetOffcanvas();
+                                        }
+    </script>
+}

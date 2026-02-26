@@ -1,0 +1,454 @@
+﻿
+<div class="card  p-2">
+    <div class="row">
+        <div class="col-6 d-flex align-items-center justify-content-start gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>Upload Approval Levels</span>
+        </div>
+        <div class="col-6 d-flex align-items-center justify-content-end gap-2">
+            <button id="generate-excel" class="btn btn-outline-primary">Download Sample</button>
+            <input type="file" id="excel-file" class="form-control w-auto" accept=".xlsx, .xls" />
+        </div>
+    </div>
+
+    <!-- Modal for Column Mapping -->
+    <div class="modal fade" tabindex="-1" id="mapping-modal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Map Excel Columns to Table Fields</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body mx-3">
+                    <div class="row custom-border-file-upload justify-content-center mb-1">
+                        <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-2">
+                            <span>Table Fields</span>
+                        </div>
+                        <div class="col-7 d-flex align-items-center justify-content-center p-2">
+                            <span>Your Excel Columns</span>
+                        </div>
+                    </div>
+                    <div id="mapping-body"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-primary" id="save-mapping">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabulator table container -->
+    <div class="col-12 my-2 px-1">
+        <div id="example-table"></div>
+    </div>
+
+    <!-- Save and Cancel buttons -->
+    <div class="d-flex justify-content-end my-2 d-none" id="action-buttons">
+        <button type="button" class="btn btn-outline-dark me-2" id="cancel-upload" onclick="window.location.href='@Url.Action("SubApprovalLevel", "Administration")';">Cancel</button>
+        <button type="button" class="btn btn-outline-primary" id="save-table">Save</button>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- XLSX.js for Excel file processing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.1/xlsx.full.min.js"></script>
+
+    <script>
+        let uploadedData = [];
+        let columnMapping = {};
+        let tabulatorTable;
+
+        const mandatoryFields = [
+            "ApprovalType",
+            "ApproverEmployeeCode",
+            "EmployeeCode",
+            "LevelOrder"
+        ];
+
+        // Define Tabulator columns based on SubApprovalLevel table (excluding AssociatedType and AssociatedName)
+        const tabulatorColumns = [
+            {
+                title: "Select",
+                field: "isSelected",
+                headerHozAlign: "center",
+                width: 80,
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: "tickCross",
+                editor: true,
+                cellClick: function(e, cell) {
+                    cell.setValue(!cell.getValue());
+                },
+                headerSort: false
+            },
+            {
+                title: "Approval Type",
+                field: "ApprovalType",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "input",
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "Approver Employee Code",
+                field: "ApproverEmployeeCode",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "input",
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "Employee Code",
+                field: "EmployeeCode",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "input",
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "Level Order",
+                field: "LevelOrder",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "number",
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "Approval Step Name",
+                field: "ApprovalStepName",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "input",
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "Delete",
+                field: "delete",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function() {
+                    return `<img alt="delete" src="/User/img/delete.svg" class="halda-delete-icon">`;
+                },
+                cellClick: function(e, cell) {
+                    tabulatorTable.deleteRow(cell.getRow());
+                }
+            }
+        ];
+
+        const modifiedTabulatorColumns = tabulatorColumns; // Static columns
+
+        const companyId = '@ViewBag.CompanyId';
+        const userId = '@ViewBag.UserId';
+
+        $(document).ready(function() {
+            document.getElementById('excel-file').addEventListener('change', function(e) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const data = e.target.result;
+                    const workbook = XLSX.read(data, { type: 'binary' });
+                    const sheetName = workbook.SheetNames[0];
+                    const sheet = workbook.Sheets[sheetName];
+                    uploadedData = XLSX.utils.sheet_to_json(sheet);
+
+                    const excelHeaders = Object.keys(uploadedData[0]);
+                    let mappingHtml = '';
+
+                    const initialMapping = {};
+                    const mappableColumns = modifiedTabulatorColumns.filter(col => col.field !== 'delete' && col.field !== 'isSelected');
+
+                    mappableColumns.forEach(tabCol => {
+                        const exactMatch = excelHeaders.find(header => header === tabCol.title);
+                        if (exactMatch) {
+                            initialMapping[tabCol.field] = exactMatch;
+                        }
+                    });
+
+                    mappableColumns.forEach(tabCol => {
+                        const initialValue = initialMapping[tabCol.field] || '';
+                        const isMandatory = mandatoryFields.includes(tabCol.field);
+                        mappingHtml += `
+                            <div class="form-group row mb-1 custom-border-file-upload">
+                                <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-1">
+                                    <label for="mapping-${tabCol.field}" class="form-label m-0">${tabCol.title} ${isMandatory ? '<span class="text-danger">*</span>' : ''}</label>
+                                </div>
+                                <div class="col-7 p-1 d-flex justify-content-center align-items-center">
+                                    <select class="form-select mapping-select" id="mapping-${tabCol.field}" ${isMandatory ? 'required' : ''}>
+                                        <option value="">Select Excel Column</option>
+                                        ${excelHeaders.map(header => `
+                                            <option value="${header}"
+                                                ${header === initialValue ? 'selected' : ''}
+                                                ${Object.values(initialMapping).includes(header) && header !== initialValue ? 'hidden' : ''}>
+                                                ${header}
+                                            </option>
+                                        `).join('')}
+                                    </select>
+                                </div>
+                            </div>`;
+                    });
+
+                    document.getElementById('mapping-body').innerHTML = mappingHtml;
+                    columnMapping = initialMapping;
+                    $('#mapping-modal').modal('show');
+                    document.getElementById('action-buttons').classList.remove('d-none');
+                };
+                reader.readAsBinaryString(this.files[0]);
+            });
+
+            // Handle mapping select change
+            document.getElementById('mapping-body').addEventListener('change', function(e) {
+                if (e.target.classList.contains('mapping-select')) {
+                    const selectedValue = e.target.value;
+                    const currentSelectId = e.target.id;
+                    const previousValue = columnMapping[currentSelectId.split('-')[1]];
+
+                    // Update columnMapping
+                    const tabulatorField = currentSelectId.split('-')[1];
+                    columnMapping[tabulatorField] = selectedValue;
+
+                    // Update visibility in all selects
+                    document.querySelectorAll('.mapping-select').forEach(select => {
+                        if (previousValue) {
+                            select.querySelectorAll(`option[value="${previousValue}"]`).forEach(option => {
+                                option.hidden = false;
+                            });
+                        }
+                        if (selectedValue && select.id !== currentSelectId) {
+                            select.querySelectorAll(`option[value="${selectedValue}"]`).forEach(option => {
+                                option.hidden = true;
+                            });
+                        }
+                    });
+                }
+            });
+
+            // Save mapping and generate table
+            document.getElementById('save-mapping').addEventListener('click', function() {
+                const unmappedMandatoryFields = mandatoryFields.filter(field => !columnMapping[field]);
+
+                if (unmappedMandatoryFields.length > 0) {
+                    toastr.error(`Please map the following mandatory fields: ${unmappedMandatoryFields.join(', ')}`);
+                    return;
+                }
+
+                generateTabulatorTable();
+                $('#mapping-modal').modal('hide');
+            });
+
+            // Generate Tabulator table
+            function generateTabulatorTable() {
+                const mappedData = uploadedData.map(row => {
+                    const mappedRow = { isSelected: true, AssociatedType: "Employee", AssociatedName: null };
+                    const mappableColumns = modifiedTabulatorColumns.filter(col => col.field !== 'delete' && col.field !== 'isSelected');
+                    for (const tabCol of mappableColumns) {
+                        const excelColumn = columnMapping[tabCol.field];
+                        if (excelColumn && row[excelColumn] !== undefined) {
+                            mappedRow[tabCol.field] = row[excelColumn] || "";
+                        } else {
+                            mappedRow[tabCol.field] = "";
+                        }
+                    }
+                    return mappedRow;
+                });
+
+                tabulatorTable = new Tabulator("#example-table", {
+                    data: mappedData,
+                    layout: "fitColumns",
+                    resizableColumnFit: true,
+                    placeholder: "No Data Available",
+                    pagination: true,
+                    paginationMode: "remote",
+                    paginationSize: 10,
+                    paginationInitialPage: 1,
+                    paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                    paginationCounter: "rows",
+                    ajaxURL: "/ApprovalAdmin/GetApprovalLevelList",
+                    ajaxParams: { companyId: companyId },
+                    ajaxConfig: {
+                        method: "GET",
+                        headers: { "Content-Type": "application/json" }
+                    },
+                    columns: modifiedTabulatorColumns,
+                });
+            }
+
+        document.getElementById('save-table').addEventListener('click', function() {
+            const saveButton = document.getElementById('save-table');
+            saveButton.disabled = true;
+
+            const loadingSwal = Swal.fire({
+                title: 'Saving...',
+                text: 'Please wait while the data is being saved.',
+                didOpen: () => {
+                    Swal.showLoading();
+                },
+                allowOutsideClick: false,
+                showConfirmButton: false,
+            });
+
+            const tableData = tabulatorTable.getData().filter(row => row.isSelected);
+
+            const formattedData = tableData.map(row => ({
+                Id: row.Id || null,
+                ApprovalType: row.ApprovalType ? String(row.ApprovalType) : null,
+                ApproverEmployeeCode: row.ApproverEmployeeCode ? String(row.ApproverEmployeeCode) : null,
+                EmployeeCode: row.EmployeeCode ? String(row.EmployeeCode) : null,
+                LevelOrder: row.LevelOrder ? parseInt(row.LevelOrder, 10) : null,
+                AssociatedType: "Employee", // Fixed value
+                ApprovalStepName: row.ApprovalStepName ? String(row.ApprovalStepName) : null,
+                AssociatedName: null // Fixed to null
+            }));
+
+            console.log('Formatted Approval Level Data:', formattedData);
+
+            $.ajax({
+                url: '/Administration/SaveApprovalLevelList',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(formattedData),
+                success: function(response) {
+                    console.log("Data saved successfully:", response);
+                    loadingSwal.close();
+                    Swal.fire({
+                        icon: "success",
+                        title: "Success!",
+                        text: "Approval level list saved successfully.",
+                        confirmButtonText: "OK"
+                    }).then(() => {
+                        window.location.href = '/Administration/SubApprovalLevel';
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error saving data:", xhr, status, error);
+
+                    // Initialize a default error message
+                    let errorMessage = "An error occurred while saving the approval level list. Please try again.";
+
+                    // Handle different types of server responses
+                    if (xhr.responseJSON && typeof xhr.responseJSON === 'object') {
+                        // Extract message from JSON response
+                        errorMessage = xhr.responseJSON.Message || xhr.responseJSON.message || xhr.responseJSON.error || "An error occurred while processing the request.";
+                    } else if (xhr.responseText) {
+                        // Handle raw response text
+                        try {
+                            // Try parsing responseText as JSON
+                            const parsedError = JSON.parse(xhr.responseText);
+                            errorMessage = parsedError.Message || parsedError.message || parsedError.error || xhr.responseText;
+                        } catch (e) {
+                            // If responseText is not JSON, use it directly
+                            errorMessage = xhr.responseText;
+                        }
+                    }
+
+                    // Clean up the error message to avoid JSON-like content
+                    if (errorMessage && (errorMessage.includes('{') || errorMessage.includes('}'))) {
+                        errorMessage = "An error occurred while saving the approval level list. Please contact support.";
+                    }
+
+                    // Trim and validate the error message
+                    errorMessage = errorMessage.trim() || "An unexpected error occurred. Please try again.";
+
+                    loadingSwal.close();
+                    Swal.fire({
+                        icon: "error",
+                        title: "Error!",
+                        text: errorMessage,
+                        confirmButtonText: "OK"
+                    });
+                },
+                complete: function() {
+                    saveButton.disabled = false;
+                }
+            });
+        });
+
+            // Generate Excel sample file
+            function generateExcel() {
+                const headers = tabulatorColumns
+                    .filter(col => col.field && col.field !== "isSelected" && col.field !== "delete")
+                    .map(col => col.title);
+
+                const demoData = [
+                    {
+                        "Approval Type": "Leave Request",
+                        "Approver Employee Code": "APP001",
+                        "Employee Code": "EMP001",
+                        "Level Order": 1,
+                        "Approval Step Name": "Team Lead Approval"
+                    },
+                    {
+                        "Approval Type": "Leave Request",
+                        "Approver Employee Code": "APP005",
+                        "Employee Code": "EMP005",
+                        "Level Order": 2,
+                        "Approval Step Name": "Manager Approval"
+                    },
+                    {
+                        "Approval Type": "Forecasting",
+                        "Approver Employee Code": "APP002",
+                        "Employee Code": "EMP002",
+                        "Level Order": 1,
+                        "Approval Step Name": "Finance Approval"
+                    },
+                    {
+                        "Approval Type": "Recruitment",
+                        "Approver Employee Code": "APP003",
+                        "Employee Code": "EMP003",
+                        "Level Order": 1,
+                        "Approval Step Name": "HR Approval"
+                    },
+                    {
+                        "Approval Type": "Recruitment",
+                        "Approver Employee Code": "APP006",
+                        "Employee Code": "EMP006",
+                        "Level Order": 2,
+                        "Approval Step Name": "Procurement Approval"
+                    },
+                    {
+                        "Approval Type": "Employee Course",
+                        "Approver Employee Code": "APP004",
+                        "Employee Code": "EMP004",
+                        "Level Order": 1,
+                        "Approval Step Name": "HR Approval"
+                    },
+                    {
+                        "Approval Type": "Employee Course",
+                        "Approver Employee Code": "APP007",
+                        "Employee Code": "EMP007",
+                        "Level Order": 2,
+                        "Approval Step Name": "Training Department Approval"
+                    }
+                ];
+
+                const ws = XLSX.utils.json_to_sheet(demoData, { header: headers });
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "ApprovalLevels");
+                XLSX.writeFile(wb, "ApprovalLevels.xlsx");
+
+                console.log('Excel file generated successfully!');
+            }
+
+            // Add event listener to the Generate Excel button
+            $('#generate-excel').on('click', generateExcel);
+        });
+    </script>
+}

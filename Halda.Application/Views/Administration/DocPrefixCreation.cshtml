@@ -1,0 +1,256 @@
+﻿@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    ViewData["Title"] = "Document Prefix Creation";
+
+    var Id = ViewBag.Id as string;
+    var actiontype = ViewBag.ActionType as string;
+}
+
+@* <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"> *@
+
+<div class="row  d-flex justify-content-center">
+    <div class="col-md-5">
+<div class="card">
+    <div class="card-header text-center py-2">
+                <span>Document Prefix @ViewBag.ActionType</span>
+                <input id="Id" value="0" class="d-none" />
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-12">
+                        <div class="mb-3">
+                            <input class="form-check-input" type="checkbox" id="allowManualEntry">
+                            <label class="form-check-label">
+                                Allow Manual Entry
+                            </label>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Doc Type</label>
+                            <select id="doc_type" class="form-select">
+                                <option value="">Select Doc Type</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Doc Prefix</label>
+                            <input class="form-control" id="docPrefix">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Last Doc No</label>
+                            <input class="form-control" id="lastDocNo">
+                        </div>
+                        <div class="mb-3 d-flex">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="yearsuffix">
+                                <label class="form-check-label">
+                                    Year suffix required?
+                                </label>
+                            </div>
+                            <div class="ps-2">
+                                @Html.DropDownList("yearformat", ViewBag.yearformat as List<SelectListItem>, new { id = "YearFormat", @class = "form-select d-none" })
+                            </div>
+                        </div>
+                        <div class="mb-3 d-flex">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="" id="monthsuffix">
+                                <label class="form-check-label">
+                                    Month suffix required?
+                                </label>
+                            </div>
+                            <div class="ps-2">
+                                @Html.DropDownList("monthformat", ViewBag.monthformat as List<SelectListItem>, new { id = "MonthFormat", @class = "wide-dropdown form-select d-none" })
+
+                            </div>
+                        </div>
+                        <div class="mb-3 d-flex">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="" id="dailysuffix">
+                                <label class="form-check-label">
+                                    Daily suffix required?
+                                </label>
+                            </div>
+                            <div class="ps-2">
+                                @Html.DropDownList("dateformat", ViewBag.dateformat as List<SelectListItem>, new { id = "DateFormat", @class = "wide-dropdown form-select d-none" })
+
+                            </div>
+                        </div>
+                        @if (ViewBag.ActionType == "Edit")
+                        {
+                            <button class="btn btn-outline-primary float-end" id="BtnSave">Update</button>
+                        }
+                        else if (ViewBag.ActionType == "Create")
+                        {
+                            <button class="btn btn-outline-primary float-end" id="BtnSave">Save</button>
+                        }
+                        <button class="btn btn-outline-dark float-end me-1" onclick="gotoInvoiceList()"><span>Back to List</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
+@section Scripts {
+
+@*     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script type="text/javascript" src="https://oss.sheetjs.com/sheetjs/xlsx.full.min.js"></script> *@
+    <script>
+        $('#doc_type').select2();
+
+        const actionType = '@ViewBag.ActionType';
+
+        function gotoInvoiceList() {
+            var editUrl = '@Url.Action("DocPrefix", "Administration")';
+            window.location.href = editUrl;
+        }
+
+        $.ajax({
+            type: "GET",
+            url: '@Url.Action("GetDocType", "Administration")',
+            datatype: "Json",
+            success: function (data) {
+                //$('#doc_type').append('<option value="">Select Doc Type</option>');
+                $.each(data, function (index, value) {
+                    $('#doc_type').append('<option value="' + value.id + '" >' + value.docType + '</option>');
+                });
+            }
+        });
+
+        $(document).ready(function () {
+            $('#yearsuffix').click(function () {
+                if ($(this).prop('checked')) {
+                    $('#monthsuffix').prop('checked', false);
+                    $('#dailysuffix').prop('checked', false);
+
+                    $("#YearFormat").removeClass("d-none");
+                    $("#MonthFormat").addClass("d-none");
+                    $("#DateFormat").addClass("d-none");
+                }
+            });
+
+            $('#monthsuffix').click(function () {
+                if ($(this).prop('checked')) {
+                    $('#yearsuffix').prop('checked', false);
+                    $('#dailysuffix').prop('checked', false);
+
+                    $("#YearFormat").addClass("d-none");
+                    $("#MonthFormat").removeClass("d-none");
+                    $("#DateFormat").addClass("d-none");
+                }
+            });
+
+            $('#dailysuffix').click(function () {
+                if ($(this).prop('checked')) {
+                    $('#yearsuffix').prop('checked', false);
+                    $('#monthsuffix').prop('checked', false);
+
+                    $("#YearFormat").addClass("d-none");
+                    $("#MonthFormat").addClass("d-none");
+                    $("#DateFormat").removeClass("d-none");
+                }
+            });
+
+            if (actionType === "Edit") {
+
+                docPrefixDetails();
+
+                function docPrefixDetails() {
+
+                    function fetchColumnsData() {
+                        var id = "@ViewBag.Id";
+                        return $.ajax({
+                            url: '@Url.Action("GetDocPrefixDetails", "Administration")',
+                            data: { id: id },
+                            method: 'GET',
+                            dataType: 'json',
+                        });
+                    }
+
+                    fetchColumnsData()
+                        .done(function (response) {
+                            if (response.success == 1) {
+                                var model = response.data;
+                                $("#doc_type").val(model.docTypeId).trigger('change');
+                                $("#allowManualEntry").prop("checked", model.isManual).trigger("change");
+                                $("#docPrefix").val(model.docPrefix);
+                                $("#Id").val(model.id);
+                                $("#lastDocNo").val(model.lastDocNo);
+                                if (model.yearSuffix === true) {
+                                    $("#yearsuffix").prop("checked", true);
+                                    $("#YearFormat").removeClass("d-none");
+                                    $("#YearFormat").val(model.format);
+                                }
+                                if (model.monthSuffix === true) {
+                                    $("#monthsuffix").prop("checked", true);
+                                    $("#MonthFormat").removeClass("d-none");
+                                    $("#MonthFormat").val(model.format);
+                                }
+                                if (model.dateSuffix === true) {
+                                    $("#dailysuffix").prop("checked", true);
+                                    $("#DateFormat").removeClass("d-none");
+                                    $("#DateFormat").val(model.format);
+                                }
+                            }
+                        })
+                        .fail(function (error) {
+                            console.error('Error fetching column data:', error);
+                        });
+
+                }
+
+            }
+        });
+
+        function gatherData() {
+            var object = {
+                Id: actionType === "Edit" ? $("#Id").val() : null,
+                IsManual: $("#allowManualEntry").prop("checked"),
+                DocTypeId: $("#doc_type").val(),
+                DocPrefix: $("#docPrefix").val(),
+                LastDocNo: $("#lastDocNo").val(),
+                FirstDocNo: $("#lastDocNo").val(),
+                YearSuffix: $('#yearsuffix').prop('checked'),
+                MonthSuffix: $('#monthsuffix').prop('checked'),
+                DateSuffix: $('#dailysuffix').prop('checked'),
+                Format: $('#yearsuffix').prop('checked') == true ? $("#YearFormat").val() : $('#monthsuffix').prop('checked') == true ? $("#MonthFormat").val() : $("#DateFormat").val()
+            };
+
+            return object;
+        }
+
+        function sendDataToServer() {
+            var objData = gatherData();
+
+            var data = JSON.stringify(objData);
+
+        $.ajax({
+            url: '@Url.Action("DocumentPrefixCreation", "Administration")',
+            type: 'POST',
+            data: JSON.stringify(objData),
+            contentType: "application/json; charset=utf-8",
+            dataType: 'json',
+            success: function (response) {
+                toastr.success(response.message, "", { "toastClass": "toast-green" });
+                setTimeout(function () {
+                    window.location.href = '@Url.Action("DocPrefix", "Administration")';
+                }, 1000);
+            },
+            error: function (xhr, status, error) {
+                console.log("Error:", error);
+                toastr.error("Something went wrong!", "Error");
+            }
+        });
+        }
+
+        const saveButton = document.getElementById('BtnSave');
+        saveButton.addEventListener('click', function () {
+            sendDataToServer();
+        });
+
+        $("#allowManualEntry").change(function(){
+            isAllowedManualEntry = $(this).prop("checked");
+            $(".col-md-12").find("input, select").not("#allowManualEntry").prop("disabled", isAllowedManualEntry);
+        });
+    </script>
+}

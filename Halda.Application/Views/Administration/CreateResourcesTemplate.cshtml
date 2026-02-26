@@ -1,0 +1,271 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+
+    <div class="card p-2">
+
+
+        <div class="d-flex justify-content-start">
+            <a href='@Url.Action("ResourcesTemplate", "Administration")' class="text-decoration-none text-dark d-flex align-items-center">
+                <i class="hgi hgi-stroke hgi-arrow-left-double me-2 fw-semibold fs-4"></i>
+                <span class="">Create Resource Template</span>
+            </a>
+        </div>
+
+
+@* 
+        <div class="mb-3 d-flex align-items-center">
+            <a href='@Url.Action("generalsetting", "Administration")'
+               class="text-decoration-none d-flex align-items-center me-3">
+                <img class="me-2" alt="back" width="25" height="25" src="/User/img/ep_back.svg">
+                <span style="font-weight: 600; font-size: 20px;">Home</span>
+            </a>
+            <span style="font-weight: 600; font-size: 20px;">Onboarding Resources</span>
+        </div> *@
+
+
+        <div class="mb-4 row">
+            <label for="DesigName" class="col-md-2 d-flex align-items-center">Select Designation</label>
+            <div class="col-md-4">
+                <select class="form-select" id="DesigName">
+                    <option value="" disabled selected>Please Select</option>
+                </select>
+            </div>
+        </div>
+
+        <h4 class="mt-4">Resources:</h4>
+        <div id="resources-table"></div>
+
+        <div class="text-end mt-4">
+            <button id="addResourceBtn" type="button" class="btn btn-outline-primary">
+                <i class="bi bi-plus-circle me-1"></i> Add
+            </button>
+            <button id="saveResourceBtn" type="button" class="btn btn-outline-primary">
+                    <i class="hgi hgi-stroke hgi-bookmark-01"></i>Save
+            </button>
+        </div>
+    </div>
+
+
+@section Scripts {
+
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        function initializeSelect2() {
+            select2Initializer("#DesigName", '@Url.Action("SearchDesignation", "Designation")', "", "");
+        }
+        $(document).ready(function () {
+            initializeSelect2();
+        });
+
+        function downloadFile(path) {
+            window.open(path, "_blank");
+        }
+
+        function documentFormatter(cell) {
+            const filePath = cell.getValue();
+            const row = cell.getRow();
+            const data = row.getData();
+            const fileExtension = filePath ? filePath.split('.').pop().toLowerCase() : '';
+
+            const container = document.createElement('div');
+            container.style.display = 'flex';
+            container.style.alignItems = 'center';
+            container.style.justifyContent = 'center';
+            container.style.gap = '8px';
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = "application/pdf, image/*";
+            fileInput.style.display = 'none';
+
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files[0];
+                if (file) {
+                    data.documentFile = file;
+                    cell.setValue(file.name, true);
+                    data.documentName = file.name;
+                    row.update({ documentName: file.name });
+                }
+            });
+
+            if (filePath) {
+                let icon;
+                switch (fileExtension) {
+                    case 'pdf':
+                        icon = `<i class="bi bi-filetype-pdf fs-3 cursor-pointer text-danger me-2"></i>`;
+                        break;
+                    case 'jpg':
+                    case 'jpeg':
+                    case 'png':
+                    case 'gif':
+                        icon = `<i class="bi bi-file-image fs-3 cursor-pointer text-danger me-2"></i>`;
+                        break;
+                    case 'doc':
+                    case 'docx':
+                        icon = `<i class="bi bi-file-earmark-word fs-3 cursor-pointer text-danger me-2"></i>`;
+                        break;
+                    case 'xls':
+                    case 'xlsx':
+                        icon = `<i class="bi bi-file-earmark-excel fs-3 cursor-pointer text-danger me-2"></i>`;
+                        break;
+                    default:
+                        icon = `<i class="bi bi-file-earmark fs-3 cursor-pointer text-danger me-2"></i>`;
+                }
+
+                const iconWrapper = document.createElement('div');
+                iconWrapper.innerHTML = icon;
+
+                iconWrapper.querySelector("i").addEventListener("click", () => {
+                    if (data.documentFile) {
+                        const fileURL = URL.createObjectURL(data.documentFile);
+                        window.open(fileURL, "_blank");
+                    } else if (data.documentPath) {
+                        downloadFile(data.documentPath);
+                    }
+                });
+
+                const reuploadBtn = document.createElement('button');
+                reuploadBtn.className = 'btn btn-warning btn-sm';
+                reuploadBtn.textContent = 'Re-upload';
+                reuploadBtn.addEventListener('click', () => fileInput.click());
+
+                container.appendChild(iconWrapper);
+                container.appendChild(reuploadBtn);
+                container.appendChild(fileInput);
+            } else {
+                const uploadBtn = document.createElement('button');
+                uploadBtn.className = 'btn btn-outline-primary';
+                uploadBtn.textContent = 'Upload File';
+                uploadBtn.addEventListener('click', () => fileInput.click());
+
+                container.appendChild(uploadBtn);
+                container.appendChild(fileInput);
+            }
+
+            return container;
+        }
+
+        var table = new Tabulator("#resources-table", {
+            layout: "fitColumns",
+            columns: [
+                { title: "Resource Name", field: "resource_name", editor: "input" },
+                { title: "Description", field: "description", editor: "input" },
+                { title: "Onboarding Task", field: "onboarding_task", editor: "input" },
+                {
+                    title: "Document",
+                    field: "documentPath",
+                    headerHozAlign: "center",
+                    formatter: documentFormatter,
+                    widthGrow: 1
+                },
+                {
+                    title: "Actions",
+                    field: "button",
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    frozen: true,
+                    width: 100,
+                    visible: true,
+                    formatter: function (cell) {
+                        const rowData = cell.getRow().getData();
+                        if (rowData.desigName === "N/A") {
+                            return "";
+                        }
+                        // Create the button element
+                        const button = document.createElement("button");
+                        button.className = "btn btn-outline-danger m-1 p-1";
+                        button.innerHTML = '<i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>';
+                        // Add click event listener to delete the row
+                        button.addEventListener("click", function () {
+                            cell.getRow().delete();
+                        });
+                        return button;
+                    }
+                }
+            ]
+        });
+
+        document.getElementById("addResourceBtn").addEventListener("click", function () {
+            table.addRow({ resource_name: "", description: "", onboarding_task: "", documentPath: "" });
+        });
+
+        $(document).ready(function () {
+            // When the save button is clicked
+            $('#saveResourceBtn').click(function () {
+                const designationId = $('#DesigName').val();
+                if (!designationId) {
+                    toastr.error("Please select a designation!");
+                    return;
+                }
+
+                // Collect data from the table
+                var resourceData = [];
+                var isValid = true;
+                table.getData().forEach(function (row) {
+                    // Validate required fields: All fields and document
+                    if (!row.resource_name || !row.description || !row.onboarding_task || !row.documentPath || !row.documentFile) {
+                        toastr.error("Please fill all data and upload a file for each resource row!");
+                        isValid = false;
+                        return;
+                    }
+
+                    var rowData = {
+                        Id: null, // Send null for Id
+                        ResourceName: row.resource_name,
+                        Description: row.description,
+                        OnboardingTask: row.onboarding_task,
+                        File: row.documentFile ? row.documentFile : null, // File data
+                        DesignationId: designationId
+                    };
+                    resourceData.push(rowData);
+                });
+
+                // Check if the resource data is valid
+                if (!isValid || resourceData.length === 0) {
+                    return; // If invalid or no resources, stop execution
+                }
+
+                // Prepare form data to send in the AJAX request
+                var formData = new FormData();
+                resourceData.forEach(function (item, index) {
+                    formData.append("models[" + index + "].Id", item.Id || "");
+                    formData.append("models[" + index + "].ResourceName", item.ResourceName);
+                    formData.append("models[" + index + "].Description", item.Description);
+                    formData.append("models[" + index + "].OnboardingTask", item.OnboardingTask);
+                    formData.append("models[" + index + "].DesignationId", item.DesignationId);
+
+                    // Append the file (if any)
+                    if (item.File) {
+                        formData.append("models[" + index + "].File", item.File);
+                    }
+                });
+
+                // Make the AJAX request to save the resources
+                $.ajax({
+                    url: '@Url.Action("SaveResourceTemplates", "Administration")', // Replace with your actual controller and action
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        if (!response.error) {
+                            toastr.success(response.message); // Success message
+                        } else {
+                            toastr.error(response.message); // Error message
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error(error);
+                        toastr.error('An error occurred while saving resource templates.');
+                    }
+                });
+            });
+        });
+
+    </script>
+}

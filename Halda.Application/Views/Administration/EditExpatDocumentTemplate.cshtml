@@ -1,0 +1,153 @@
+﻿<div class="custom-container-box mt-2 p-4">
+    <form id="editDocumentTemplateForm">
+
+
+
+        <div class="d-flex justify-content-start">
+            <a href='@Url.Action("ExpatDocumentTemplate", "Administration")' class="text-decoration-none text-dark d-flex align-items-center">
+                <i class="hgi hgi-stroke hgi-arrow-left-double me-2" style="font-weight: 600; font-size: 20px;"></i>
+                <span style="font-weight: 600; font-size: 20px;">Edit Expat Document Template</span>
+            </a>
+        </div>
+
+
+       @*  <div class="mb-3 d-flex align-items-center">
+            <a href='@Url.Action("generalsetting", "Administration")'
+               class="text-decoration-none d-flex align-items-center me-3">
+                <img class="me-2" alt="back" width="25" height="25" src="/User/img/ep_back.svg">
+                <span style="font-weight: 600; font-size: 20px;">Home</span>
+            </a>
+            <span style="font-weight: 600; font-size: 20px;">Onboarding Resources</span>
+        </div> *@
+
+        <!-- Designation Name -->
+        <div class="row mb-2 d-flex justify-content-center">
+            <div class="col-6 d-flex align-items-center">
+                <label class="col-form-label custom-label me-2">Designation</label>
+                <input type="text" id="designationName" class="form-control" readonly>
+                <input type="hidden" id="designationId">
+            </div>
+        </div>
+
+        <!-- Document Table -->
+        <div class="col-12 mt-2">
+            <div id="documentTable"></div>
+        </div>
+
+        <!-- Add Row Button -->
+        <div class="mt-3">
+            <button type="button" class="btn btn-primary" id="addRow">Add New Row</button>
+        </div>
+
+        <!-- Buttons -->
+        <div class="d-flex justify-content-end mt-3">
+            <button type="button" class="btn btn-secondary me-2">Cancel</button>
+            <button type="button" class="btn btn-primary" id="updateDocument">Update</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var designationId = new URLSearchParams(window.location.search).get("designationId");
+            if (!designationId) {
+                toastr.error("Invalid Designation ID.");
+                return;
+            }
+
+            // Fetch Document Templates
+            $.ajax({
+                url: `/Administration/GetExpatDocumentTemplatesByDesignation?designationId=${designationId}`,
+                type: "GET",
+                success: function (response) {
+                    if (response.success) {
+                        $("#designationId").val(response.data.designationId);
+                        $("#designationName").val(response.data.designationName);
+                        documentTable.setData(response.data.documentTemplates);
+                    } else {
+                        toastr.warning(response.message || "No documents found.");
+                    }
+                },
+                error: function () {
+                    toastr.error("Failed to load document templates.");
+                }
+            });
+
+            // Initialize Tabulator
+            var documentTable = new Tabulator("#documentTable", {
+                minHeight: 250,
+                layout: "fitColumns",
+                columns: [
+                    { title: "Document Name", field: "documentName", editor: "input", headerHozAlign: "center", widthGrow: 1 },
+                    {
+                        title: "Is Required", field: "isRequired", hozAlign: "center", headerHozAlign: "center", widthGrow: 1,
+                        formatter: function (cell) {
+                            var checked = cell.getValue() ? "checked" : "";
+                            return `
+                                <div class="form-check d-flex justify-content-center">
+                                    <input class="form-check-input is-required-checkbox" type="checkbox" ${checked} data-id="${cell.getRow().getIndex()}">
+                                </div>`;
+                        },
+                        cellClick: function (e, cell) {
+                            var checkbox = $(e.target).closest('.is-required-checkbox');
+                            if (checkbox.length) {
+                                cell.setValue(checkbox.prop("checked"));
+                            }
+                        }
+                    }
+                ],
+                data: []
+            });
+
+            // Add new row
+            $("#addRow").on('click', function () {
+                documentTable.addRow({ documentName: "", isRequired: false });
+            });
+
+            // Update Document Templates
+            $("#updateDocument").on('click', function () {
+                var tableData = documentTable.getData();
+
+                if (tableData.length === 0) {
+                    toastr.warning("Please add at least one document.");
+                    return;
+                }
+
+                var formattedData = tableData.map(item => ({
+                    id: item.id || null,
+                    DesignationId: designationId,
+                    DocumentName: item.documentName,
+                    IsRequired: item.isRequired
+                }));
+
+                console.log("Updating Document Template:", formattedData);
+
+                $.ajax({
+                    url: "/Administration/SaveExpatDocumentTemplates",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(formattedData),
+                    success: function (response) {
+                        if (!response.error) {
+                            Swal.fire({
+                                title: 'Success!',
+                                text: response.message || "Document Template updated successfully!",
+                                icon: 'success',
+                                confirmButtonText: 'OK'
+                            }).then(() => {
+                                window.location.href = '@Url.Action("ExpatDocumentTemplate", "Administration")';
+                            });
+                        } else {
+                            toastr.error(response.message || "Failed to update template.");
+                        }
+                    },
+                    error: function (xhr) {
+                        var errorMessage = xhr.responseJSON?.message || "An error occurred.";
+                        toastr.error(errorMessage);
+                    }
+                });
+            });
+        });
+    </script>
+}

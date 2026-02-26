@@ -1,0 +1,875 @@
+﻿@{
+    ViewData["Title"] = "Overtime Settings";
+}
+
+
+<div class="card p-2">
+    <div class="row mb-3">
+        <div class="col-12 d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span class="fw-bold">Back</span>
+            </div>
+            <span class="fw-semibold fs-4">Overtime Settings</span>
+            <button class="btn btn-primary" type="button" data-bs-toggle="offcanvas" data-bs-target="#assignEmployeesOffcanvas" aria-controls="assignEmployeesOffcanvas">
+                Assign Employees
+            </button>
+        </div>
+    </div>
+
+    <div class="row mb-3 mx-3">
+        <!-- Is Minute -->
+        <div class="col-12 mb-3">
+            <label class="form-label d-block">Is Overtime Calculated in Minutes?</label>
+            <div class="btn-group" role="group">
+                <input type="radio" class="btn-check" name="IsMinute" id="MinuteYes" value="true" onclick="toggleMinuteSettings()">
+                <label class="btn btn-outline-success" for="MinuteYes">✔ Yes</label>
+                <input type="radio" class="btn-check" name="IsMinute" id="MinuteNo" value="false" checked onclick="toggleMinuteSettings()">
+                <label class="btn btn-outline-danger" for="MinuteNo">✖ No</label>
+            </div>
+        </div>
+
+        <!-- Grace Time -->
+        <div id="GraceTimeSection" class="row mb-3 d-none">
+            <div class="col-md-6 mb-3">
+                <label for="GraceFrom" class="form-label">Grace From (mins)</label>
+                <input type="number" id="GraceFrom" class="form-control" min="0"/>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="GraceTo" class="form-label">Grace To (mins)</label>
+                <input type="number" id="GraceTo" class="form-control" min="0"/>
+            </div>
+        </div>
+
+        <!-- OT Start -->
+        <div id="OtStartSection" class="col-md-6 mb-3">
+            <label for="OtStart" class="form-label">OT Start</label>
+            <input type="number" id="OtStart" class="form-control" min="0"/>
+        </div>
+
+        <!-- Time Slots -->
+        <div id="TimeSlotsSection" class="row mb-3">
+            @for (int i = 1; i <= 5; i++)
+            {
+                <div class="col-12 mb-2">
+                    <label class="form-label d-block">Overtime Slot @i</label>
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <input type="number" class="form-control" id="FromTime@(i)" placeholder="From Time (Minutes)" min="0"/>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <input type="number" class="form-control" id="ToTime@(i)" placeholder="To Time (Minutes)" min="0"/>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <input type="number" class="form-control" id="OtTime@(i)" placeholder="OT Duration (Hours) i.e: 0.2" min="0"/>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Save Button -->
+        <div class="col-12 d-flex justify-content-end">
+            <button type="button" class="btn btn-success me-2" id="saveButton" onclick="saveOtSettings()">Save</button>
+            <a href="@Url.Action("generalsetting", "Administration")" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </div>
+
+    <!-- Offcanvas for Assign Employees -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="assignEmployeesOffcanvas"
+         aria-labelledby="assignEmployeesOffcanvasLabel">
+        <div class="offcanvas-header mx-3">
+            <h5 class="offcanvas-title" id="assignEmployeesOffcanvasLabel">Assign Employee Overtime</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body mx-3">
+            <form id="empOvertimeForm">
+                <div class="mb-3">
+                    <label class="form-label d-block">Is Overtime Payment Amount Fixed?</label>
+                    <div class="btn-group" role="group">
+                        <input type="radio" class="btn-check" name="EmpIsFixed" id="EmpFixedYes" value="true" onclick="toggleEmpFixedSettings()">
+                        <label class="btn btn-outline-success" for="EmpFixedYes">✔ Yes</label>
+                        <input type="radio" class="btn-check" name="EmpIsFixed" id="EmpFixedNo" value="false" checked onclick="toggleEmpFixedSettings()">
+                        <label class="btn btn-outline-danger" for="EmpFixedNo">✖ No</label>
+                    </div>
+                </div>
+                <div id="EmpOtAmountSection" class="mb-3 d-none">
+                    <label for="EmpOtAmount" class="form-label">OT Amount (per unit i.e: Hour or Minute)</label>
+                    <input type="number" step="0.01" id="EmpOtAmount" class="form-control" min="0" />
+                </div>
+                <div id="EmpOtFormulaSection" class="mb-3">
+                    <label for="EmpOtFormula" class="form-label">OT Formula</label>
+                    <div class="input-group">
+                        <input type="text" id="EmpOtFormula" class="form-control" placeholder="e.g., (BasicSalary / 104)" />
+                        <button class="btn btn-outline-secondary" type="button" id="showEmpComponentsBtn">+</button>
+                    </div>
+                    <div id="componentSuggestions" class="list-group d-none"></div>
+                    <input type="hidden" id="EmpOtColumnFormulaHidden" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label d-block">Is Overtime Active?</label>
+                    <div class="btn-group" role="group">
+                        <input type="radio" class="btn-check" name="EmpIsOtActive" id="EmpOtActiveYes" value="true" checked>
+                        <label class="btn btn-outline-success" for="EmpOtActiveYes">✔ Yes</label>
+                        <input type="radio" class="btn-check" name="EmpIsOtActive" id="EmpOtActiveNo" value="false">
+                        <label class="btn btn-outline-danger" for="EmpOtActiveNo">✖ No</label>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="EmpEffectiveDate" class="form-label">Effective Date</label>
+                        <input type="date" id="EmpEffectiveDate" class="form-control" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div id="employeeFilterContainer" class="filter-container"></div>
+                </div>
+                <div class="mb-3 position-relative">
+                    <label class="form-label">Select Employees</label>
+                    <div id="employeeTableContainer">
+                        <div class="loading-overlay" id="tableLoading">
+                            <span>Loading employees...</span>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="offcanvas-footer p-3 border-top">
+            <div class="d-flex justify-content-end">
+                <button type="button" class="btn btn-outline-secondary me-2" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="button" class="btn btn-success" id="assignEmployeesBtn" onclick="assignOvertimeToEmployees()">Assign Overtime</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/tabulator-tables@5.5.2/dist/js/tabulator.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/filter.js"></script>
+    <script>
+        let salaryComponentsData = [];
+        let autocompleteSuggestions = [];
+        let columnMapping = {};
+        let selectedSuggestionIndex = -1;
+        let employeeTable = null;
+        let empOvertimeSettings = [];
+        let isLoading = false;
+
+        $(document).ready(function () {
+            try {
+                fetchSalaryComponents();
+                fetchEmpOvertimeSettings();
+                $.get('/Administration/GetOvertimeSettingsSetupByCompanyId')
+                    .done(function (response) {
+                        if (!response.error) {
+                            populateAttendanceForm(response.data);
+                        } else {
+                            console.error('Fetch settings error:', response.message);
+                            toastr.error(response.message || 'Error fetching data', 'Error');
+                        }
+                    })
+                    .fail(function (xhr, status, error) {
+                        console.error('Fetch settings failed:', { status, error, responseText: xhr.responseText });
+                        toastr.error('Error fetching data: ' + (xhr.responseText || error), 'Error');
+                    });
+
+                // Input listener to prevent negative input
+                $('.form-control[type="number"]').on("input", function() {
+                    const value = $(this).val();
+                    if(value < 0){
+                        $(this).val(-1 * value);
+                    }
+                });
+
+                $('#EmpOtFormula').on('input', function () {
+                    try {
+                        updateEmpOtColumnFormula();
+                        selectedSuggestionIndex = -1;
+                        showMatchingSuggestions($(this).val());
+                    } catch (e) {
+                        console.error('EmpOtFormula input error:', e);
+                    }
+                });
+
+                $('#EmpOtFormula').on('keydown', function (e) {
+                    try {
+                        const suggestions = $('#componentSuggestions .list-group-item');
+                        if (suggestions.length === 0) return;
+
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            if (selectedSuggestionIndex < suggestions.length - 1) {
+                                selectedSuggestionIndex++;
+                                updateSuggestionHighlight(suggestions);
+                            }
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            if (selectedSuggestionIndex > 0) {
+                                selectedSuggestionIndex--;
+                                updateSuggestionHighlight(suggestions);
+                            } else if (selectedSuggestionIndex === -1 && suggestions.length > 0) {
+                                selectedSuggestionIndex = 0;
+                                updateSuggestionHighlight(suggestions);
+                            }
+                        } else if (e.key === 'Enter' && selectedSuggestionIndex >= 0) {
+                            e.preventDefault();
+                            const selectedText = suggestions.eq(selectedSuggestionIndex).text();
+                            insertComponentAtCursor(selectedText);
+                            toggleSuggestionsList(false);
+                            selectedSuggestionIndex = -1;
+                        } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            toggleSuggestionsList(false);
+                            selectedSuggestionIndex = -1;
+                        }
+                    } catch (e) {
+                        console.error('EmpOtFormula keydown error:', e);
+                    }
+                });
+
+                $('#showEmpComponentsBtn').on('click', function () {
+                    try {
+                        const allComponents = salaryComponentsData.map(c => c.salaryComponentName);
+                        if (allComponents.length === 0) {
+                            toastr.warning('No salary components available', 'Warning');
+                            return;
+                        }
+                        renderSuggestionsList(allComponents);
+                        toggleSuggestionsList(true);
+                        selectedSuggestionIndex = -1;
+                    } catch (e) {
+                        console.error('Show emp components button error:', e);
+                    }
+                });
+
+                $('#assignEmployeesOffcanvas').on('shown.bs.offcanvas', function () {
+                    console.log('Offcanvas shown, initializing table and filter');
+                    loadEmployeeTable();
+                    $('#EmpEffectiveDate').val(new Date().toISOString().split('T')[0]);
+                    toggleEmpFixedSettings();
+                });
+
+                $(document).on('click', function (e) {
+                    if (!$(e.target).closest('#EmpOtFormulaSection, #componentSuggestions').length) {
+                        toggleSuggestionsList(false);
+                        selectedSuggestionIndex = -1;
+                    }
+                });
+            } catch (e) {
+                console.error('Document ready error:', e);
+                toastr.error('Initialization error: ' + e.message, 'Error');
+            }
+        });
+
+        function loadEmployeeTable(filter = {}) {
+            try {
+                if (isLoading) return;
+                isLoading = true;
+                $('#tableLoading').show();
+
+                if (employeeTable) {
+                    employeeTable.destroy();
+                    employeeTable = null;
+                }
+
+                $("#employeeTableContainer").empty().append('<div class="loading-overlay d-block" id="tableLoading"><span>Loading employees...</span></div>');
+
+                employeeTable = new Tabulator("#employeeTableContainer", {
+                    ajaxURL: '/EmployeeAdmin/GetEmployeeList',
+                    ajaxConfig: "GET",
+                    ajaxContentType: "json",
+                    layout: "fitColumns",
+                    movableColumns: true,
+                    pagination: true,
+                    paginationMode: "remote",
+                    paginationSize: 10,
+                    paginationSizeSelector: [5, 10, 25, 50, 100,1000, true],
+                    paginationCounter: function (pageSize, currentRow, currentPage, totalRows, totalPages) {
+                        const startRow = (currentPage - 1) * pageSize + 1;
+                        const endRow = Math.min(currentPage * pageSize, totalRows);
+                        return `Results: ${startRow}-${endRow} of ${totalRows}`;
+                    },
+                    filterMode: "remote",
+                    ajaxURLGenerator: function (url, config, params) {
+                        const filterParams = window.employeeTagFilter ? {
+                            searchquery: window.employeeTagFilter.currentSearchTerm,
+                            filterData: Object.keys(window.employeeTagFilter.currentFilters).length > 0
+                                ? JSON.stringify(window.employeeTagFilter.currentFilters)
+                                : null
+                        } : {};
+                        return `${url}?${new URLSearchParams({
+                            page: params.page || 1,
+                            size: params.size || 10,
+                            ...filterParams
+                        })}`;
+                    },
+                    ajaxResponse: function (url, params, response) {
+                        console.log('AJAX response:', response);
+                        isLoading = false;
+                        $('#tableLoading').hide();
+
+                        if (!response || response.error) {
+                            toastr.error(response.message || 'Error loading employees', 'Error');
+                            return { data: [], last_page: 0 };
+                        }
+
+                        const data = Array.isArray(response.data) ? response.data : [];
+                        const last_page = typeof response.last_page === 'number' ? response.last_page : 0;
+                        employeeTable.setMaxPage(last_page);
+                        return {
+                            data: data,
+                            last_page: last_page,
+                            last_row: response.totalRecordCount
+                        };
+                    },
+                    ajaxError: function (xhr, textStatus, errorThrown) {
+                        console.error('AJAX error:', { xhr, textStatus, errorThrown });
+                        isLoading = false;
+                        $('#tableLoading').hide();
+                        toastr.error('Failed to load employees: ' + (xhr.responseJSON?.message || errorThrown), 'Error');
+                    },
+                    columns: [
+                        {
+                            formatter: "rowSelection",
+                            titleFormatter: "rowSelection",
+                            titleFormatterParams: { selectAll: true },
+                            hozAlign: "center",
+                            headerSort: false,
+                            width: 60
+                        },
+                        {
+                            title: "Employee",
+                            field: "employeeInfo",
+                            headerSort: false,
+                            widthGrow: 2,
+                            hozAlign: "center",
+                            headerHozAlign: "center",
+                            formatter: function (cell) {
+                                var data = cell.getRow().getData();
+                                var empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                                var designation = data.desigName || 'N/A';
+                                var department = data.deptName || 'N/A';
+                                var photoPath = data.photoPath;
+                                var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                                var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                                var initials = (firstLetter + lastLetter) || 'N/A';
+                                var imageElement = photoPath ?
+                                    `<img src="${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;"
+                                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                                    : '';
+                                var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                                    background-color: #D4D4D4; display: ${photoPath ? 'none' : 'flex'}; align-items: center;
+                                    justify-content: center; font-size: 20px; color: #414042; font-weight: bold;">
+                                    ${initials}
+                                </div>`;
+                                return `
+                                <div class="employee-info">
+                                    <div class="position-relative">
+                                        ${imageElement}
+                                        ${letterAvatar}
+                                    </div>
+                                    <div class="employee-details">
+                                        <span class="employee-name">${empName}</span>
+                                        <span class="employee-department">${department}</span>
+                                        <span class="employee-designation">${designation}</span>
+                                    </div>
+                                </div>
+                                `;
+                            },
+                            cellClick: function (e, cell) {
+                                e.stopPropagation();
+                            }
+                        },
+                        {
+                            title: "Employee Type",
+                            field: "employeeType",
+                            widthGrow: 1, // Relative width for Employee Type
+                            headerHozAlign: "center",
+                            vertAlign: "middle",
+                            hozAlign: "center",
+                            visible: true
+                        },
+                        {
+                            title: "OT Active",
+                            field: "isOtActive",
+                            hozAlign: "center",
+                            headerHozAlign: "center",
+                            formatter: function(cell) {
+                                const employeeId = cell.getRow().getData().id;
+                                const otSetting = empOvertimeSettings.find(ot => ot.employeeId === employeeId);
+                                return otSetting && otSetting.isOtActive
+                                    ? '<span class="text-success">✔</span>'
+                                    : '<span class="text-danger">✖</span>';
+                            }
+                        },
+                        {
+                            title: "Effective Date",
+                            field: "effectiveDates",
+                            hozAlign: "center",
+                            headerHozAlign: "center",
+                            formatter: function(cell) {
+                                const employee = cell.getRow().getData();
+                                const otSetting = empOvertimeSettings.find(ot => ot.employeeId === employee.id);
+                                const defaultInactiveDate = otSetting && otSetting.isOtActive? 'N/A' : employee.joiningDate;
+                                const activeDate = otSetting && otSetting.effectiveActiveDate ? new Date(otSetting.effectiveActiveDate).toLocaleDateString("en-GB",{
+                                    day: '2-digit',
+                                    month: 'short',
+                                    year: 'numeric'
+                                }) : null;
+                                const inactiveDate = otSetting && otSetting.effectiveInactiveDate ? new Date(otSetting.effectiveInactiveDate).toLocaleDateString("en-GB", {
+                                    day: '2-digit',
+                                    month: 'short',
+                                    year: 'numeric'
+                                }) : defaultInactiveDate;
+                                return `${activeDate ?? inactiveDate}`;
+                            }
+                        }
+                    ]
+                });
+
+                employeeTable.on("tableBuilt", function () {
+                    try {
+                        if (window.employeeTagFilter && typeof window.employeeTagFilter.destroy === 'function') {
+                            window.employeeTagFilter.destroy();
+                        }
+                        window.employeeTagFilter = new TabulatorTagFilter(employeeTable, {
+                            container: document.getElementById('employeeFilterContainer'),
+                            excludeColumns: ['isOtActive', 'effectiveDates']
+                        });
+                        if (window.employeeTagFilter.onFilterChange) {
+                            window.employeeTagFilter.onFilterChange(function () {
+                                employeeTable.setPage(1);
+                                employeeTable.replaceData();
+                            });
+                        }
+                    } catch (error) {
+                        console.error("Error initializing tag filter:", error);
+                        toastr.error('Error initializing filter: ' + error.message, 'Error');
+                    }
+                });
+
+                employeeTable.on("rowSelectionChanged", function (data, rows) {
+                    $("#assignEmployeesBtn").prop("disabled", data.length === 0);
+                });
+
+                $("#assignEmployeesBtn").prop("disabled", true);
+            } catch (e) {
+                console.error('Load employee table error:', e);
+                isLoading = false;
+                $('#tableLoading').hide();
+                toastr.error('Error loading table: ' + e.message, 'Error');
+            }
+        }
+
+        async function fetchSalaryComponents() {
+            try {
+                const response = await $.ajax({
+                    url: '/Increment/GetSalaryComponents',
+                    type: 'GET',
+                    dataType: 'json'
+                });
+
+                if (response.success) {
+                    salaryComponentsData = response.data || [];
+                    autocompleteSuggestions = salaryComponentsData.map(c => c.salaryComponentName) || [];
+                    columnMapping = {};
+                    salaryComponentsData.forEach(c => {
+                        if (c.salaryComponentName && c.columnName) {
+                            columnMapping[c.salaryComponentName] = c.columnName;
+                        }
+                    });
+                } else {
+                    console.error('Fetch salary components error:', response.message);
+                    toastr.error(response.message || 'Error fetching salary components', 'Error');
+                }
+            } catch (error) {
+                console.error('Fetch salary components failed:', error);
+                toastr.error('Error fetching salary components: ' + error.message, 'Error');
+            }
+        }
+
+        async function fetchEmpOvertimeSettings() {
+            try {
+                const response = await $.ajax({
+                    url: '/Administration/GetOvertimeSettingsForEmploees',
+                    type: 'GET',
+                    dataType: 'json'
+                });
+
+                if (!response.error) {
+                    empOvertimeSettings = response.data || [];
+                } else {
+                    console.error('Fetch overtime settings error:', response.message);
+                    toastr.error(response.message || 'Error fetching overtime settings', 'Error');
+                }
+            } catch (error) {
+                console.error('Fetch overtime settings failed:', error);
+                toastr.error('Error fetching overtime settings: ' + error.message, 'Error');
+            }
+        }
+
+        function extractLastTerm(term) {
+            try {
+                const tokens = (term || '').split(/[\s\+\-\*\/\(\)]/);
+                return tokens[tokens.length - 1] || '';
+            } catch (e) {
+                console.error('Extract last term error:', e);
+                return '';
+            }
+        }
+
+        function showMatchingSuggestions(text) {
+            try {
+                const lastTerm = extractLastTerm(text);
+                if (lastTerm && lastTerm.length > 0) {
+                    const matches = autocompleteSuggestions.filter(item =>
+                        item.toLowerCase().includes(lastTerm.toLowerCase())
+                    );
+                    if (matches.length > 0) {
+                        renderSuggestionsList(matches);
+                        toggleSuggestionsList(true);
+                    } else {
+                        toggleSuggestionsList(false);
+                    }
+                } else {
+                    toggleSuggestionsList(false);
+                }
+            } catch (e) {
+                console.error('Show matching suggestions error:', e);
+            }
+        }
+
+        function renderSuggestionsList(matches) {
+            try {
+                const suggestionsList = $('#componentSuggestions');
+                suggestionsList.empty();
+
+                matches.forEach(match => {
+                    const item = $('<a>')
+                        .addClass('list-group-item list-group-item-action')
+                        .text(match)
+                        .on('click', function () {
+                            try {
+                                insertComponentAtCursor(match);
+                                toggleSuggestionsList(false);
+                                selectedSuggestionIndex = -1;
+                            } catch (e) {
+                                console.error('Suggestion click error:', e);
+                            }
+                        });
+                    suggestionsList.append(item);
+                });
+            } catch (e) {
+                console.error('Render suggestions list error:', e);
+            }
+        }
+
+        function updateSuggestionHighlight(suggestions) {
+            try {
+                suggestions.removeClass('active').css('background-color', '');
+                if (selectedSuggestionIndex >= 0 && selectedSuggestionIndex < suggestions.length) {
+                    suggestions.eq(selectedSuggestionIndex)
+                        .addClass('active')
+                        .css('background-color', '#e9ecef');
+                }
+            } catch (e) {
+                console.error('Update suggestion highlight error:', e);
+            }
+        }
+
+        function toggleSuggestionsList(show) {
+            try {
+                const suggestionsList = $('#componentSuggestions');
+                if (show && suggestionsList.children().length > 0) {
+                    suggestionsList.show();
+                } else {
+                    suggestionsList.hide();
+                    selectedSuggestionIndex = -1;
+                }
+            } catch (e) {
+                console.error('Toggle suggestions list error:', e);
+            }
+        }
+
+        function insertComponentAtCursor(componentName) {
+            try {
+                const formulaInput = $('#EmpOtFormula');
+                const formula = formulaInput.val() || '';
+                const cursorPos = formulaInput[0].selectionStart || formula.length;
+
+                let termStart = cursorPos;
+                while (termStart > 0 && !/[\s\+\-\*\/\(\)]/.test(formula.charAt(termStart - 1))) {
+                    termStart--;
+                }
+
+                const newFormula = formula.substring(0, termStart) +
+                    componentName +
+                    formula.substring(cursorPos);
+
+                formulaInput.val(newFormula);
+
+                const newCursorPos = termStart + componentName.length;
+                formulaInput[0].setSelectionRange(newCursorPos, newCursorPos);
+                formulaInput.focus();
+
+                updateEmpOtColumnFormula();
+            } catch (e) {
+                console.error('Insert component at cursor error:', e);
+            }
+        }
+
+        function updateEmpOtColumnFormula() {
+            try {
+                const formula = $('#EmpOtFormula').val();
+                if (!formula) {
+                    $('#EmpOtColumnFormulaHidden').val('');
+                    return;
+                }
+
+                let columnFormula = formula;
+                for (const componentName in columnMapping) {
+                    if (Object.prototype.hasOwnProperty.call(columnMapping, componentName)) {
+                        const columnName = columnMapping[componentName];
+                        const escapedComponentName = componentName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const regex = new RegExp('\\b' + escapedComponentName + '\\b', 'g');
+                        columnFormula = columnFormula.replace(regex, columnName);
+                    }
+                }
+
+                $('#EmpOtColumnFormulaHidden').val(columnFormula);
+            } catch (e) {
+                console.error('Update Emp OT column formula error:', e);
+            }
+        }
+
+        function populateAttendanceForm(data) {
+            try {
+                if (!data) return;
+
+                if (data.isMinute) {
+                    $('#MinuteYes').prop('checked', true);
+                    toggleMinuteSettings();
+                } else {
+                    $('#MinuteNo').prop('checked', true);
+                    toggleMinuteSettings();
+                }
+
+                $('#GraceFrom').val(data.graceFrom || '');
+                $('#GraceTo').val(data.graceTo || '');
+                $('#OtStart').val(data.otStart || '');
+
+                for (let i = 1; i <= 5; i++) {
+                    $(`#FromTime${i}`).val(data[`fromTime${i}`] !== undefined && data[`fromTime${i}`] !== null ? data[`fromTime${i}`] : '');
+                    $(`#ToTime${i}`).val(data[`toTime${i}`] !== undefined && data[`toTime${i}`] !== null ? data[`toTime${i}`] : '');
+                    $(`#OtTime${i}`).val(data[`otTime${i}`] !== undefined && data[`otTime${i}`] !== null ? data[`otTime${i}`] : '');
+                }
+            } catch (e) {
+                console.error('Populate attendance form error:', e);
+                toastr.error('Error populating form: ' + e.message, 'Error');
+            }
+        }
+
+        function toggleMinuteSettings() {
+            try {
+                const isMinute = $('input[name="IsMinute"]:checked').val() === "true";
+                if (isMinute) {
+                    //$('#GraceTimeSection').show();
+                    if($('#GraceTimeSection').hasClass("d-none")){
+                        $("#GraceTimeSection").removeClass("d-none");
+                    }
+                    $('#TimeSlotsSection').hide();
+                    $('#OtStartSection').hide();
+                } else {
+                    //$('#GraceTimeSection').hide();
+                    if(!$('#GraceTimeSection').hasClass("d-none")){
+                        $("#GraceTimeSection").addClass("d-none");
+                    }
+                    $('#TimeSlotsSection').show();
+                    $('#OtStartSection').show();
+                }
+            } catch (e) {
+                console.error('Toggle minute settings error:', e);
+            }
+        }
+
+        function toggleEmpFixedSettings() {
+            try {
+                const isFixed = $('input[name="EmpIsFixed"]:checked').val() === "true";
+                if (isFixed) {
+                    //$('#EmpOtAmountSection').show();
+                    if($('#EmpOtAmountSection').hasClass("d-none")){
+                        $("#EmpOtAmountSection").removeClass("d-none");
+                    }
+                    //$('#EmpOtFormulaSection').hide();
+                    if(!$('#EmpOtFormulaSection').hasClass("d-none")){
+                        $("#EmpOtFormulaSection").addClass("d-none");
+                    }
+                } else {
+                    //$('#EmpOtAmountSection').hide();
+                    if(!$('#EmpOtAmountSection').hasClass("d-none")){
+                        $("#EmpOtAmountSection").addClass("d-none");
+                    }
+                    //$('#EmpOtFormulaSection').show();
+                    if($('#EmpOtFormulaSection').hasClass("d-none")){
+                        $("#EmpOtFormulaSection").removeClass("d-none");
+                    }
+                }
+            } catch (e) {
+                console.error('Toggle emp fixed settings error:', e);
+            }
+        }
+
+        function saveOtSettings() {
+            try {
+                const otData = {
+                    Id: $('#OtSettingsId').val(),
+                    IsMinute: $('input[name="IsMinute"]:checked').val() === "true",
+                    OtStart: parseInt($('#OtStart').val()) || null,
+                    GraceFrom: parseInt($('#GraceFrom').val()) || null,
+                    GraceTo: parseInt($('#GraceTo').val()) || null,
+                    FromTime1: parseInt($('#FromTime1').val()) || null,
+                    ToTime1: parseInt($('#ToTime1').val()) || null,
+                    OtTime1: parseFloat($('#OtTime1').val()) || null,
+                    FromTime2: parseInt($('#FromTime2').val()) || null,
+                    ToTime2: parseInt($('#ToTime2').val()) || null,
+                    OtTime2: parseFloat($('#OtTime2').val()) || null,
+                    FromTime3: parseInt($('#FromTime3').val()) || null,
+                    ToTime3: parseInt($('#ToTime3').val()) || null,
+                    OtTime3: parseFloat($('#OtTime3').val()) || null,
+                    FromTime4: parseInt($('#FromTime4').val()) || null,
+                    ToTime4: parseInt($('#ToTime4').val()) || null,
+                    OtTime4: parseFloat($('#OtTime4').val()) || null,
+                    FromTime5: parseInt($('#FromTime5').val()) || null,
+                    ToTime5: parseInt($('#ToTime5').val()) || null,
+                    OtTime5: parseFloat($('#OtTime5').val()) || null
+                };
+
+                $.ajax({
+                    url: '/Administration/SaveOvertimeSettings',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(otData),
+                    success: function (res) {
+                        if (res.error) {
+                            console.error('Save settings error:', res.message);
+                            toastr.error(res.message || 'Error saving settings', 'Error');
+                        } else {
+                            toastr.success('Settings saved successfully', 'Success');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Save settings failed:', { status, error, responseText: xhr.responseText });
+                        toastr.error('Error saving settings: ' + (xhr.responseText || error), 'Error');
+                    }
+                });
+            } catch (e) {
+                console.error('Save OT settings error:', e);
+                toastr.error('Error saving settings: ' + e.message, 'Error');
+            }
+        }
+
+        function assignOvertimeToEmployees() {
+            try {
+                updateEmpOtColumnFormula();
+                const selectedEmployees = employeeTable ? employeeTable.getSelectedRows() : [];
+
+                if (!employeeTable) {
+                    Swal.fire({
+                        title: 'Error!',
+                        text: 'Employee table is not properly initialized.',
+                        icon: 'error',
+                        confirmButtonText: 'OK'
+                    });
+                    return;
+                }
+
+                if (selectedEmployees.length === 0) {
+                    Swal.fire({
+                        title: 'Error!',
+                        text: 'Please select at least one employee.',
+                        icon: 'error',
+                        confirmButtonText: 'OK'
+                    });
+                    return;
+                }
+
+                Swal.fire({
+                    title: 'Processing...',
+                    text: 'Assigning overtime to selected employees',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                const formData = new FormData();
+                const isOtActive = $('input[name="EmpIsOtActive"]:checked').val() === "true";
+                const overtimeData = {
+                    IsFixed: $('input[name="EmpIsFixed"]:checked').val() === "true",
+                    OtAmount: parseFloat($('#EmpOtAmount').val()) || null,
+                    OtFormula: $('#EmpOtFormula').val(),
+                    OtColumnFormula: $('#EmpOtColumnFormulaHidden').val(),
+                    IsOtActive: isOtActive,
+                    EffectiveActiveDate: isOtActive? $('#EmpEffectiveDate').val() : null,
+                    EffectiveInactiveDate: !isOtActive? $('#EmpEffectiveDate').val() : null
+                };
+                const employeeIds = selectedEmployees.map(row => row.getData().id);
+                formData.append('employeeIds', JSON.stringify(employeeIds));
+                formData.append('overtimeData', JSON.stringify(overtimeData));
+
+                $.ajax({
+                    url: '/Administration/AssignMultipleEmployeeOvertime',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        if (response.success) {
+                            Swal.fire({
+                                title: 'Success!',
+                                text: response.message || 'Overtime assigned successfully.',
+                                icon: 'success',
+                                confirmButtonText: 'OK'
+                            });
+                            fetchEmpOvertimeSettings().then(() => {
+                                employeeTable.redraw(true);
+                            });
+                            var offcanvasInstance = bootstrap.Offcanvas.getInstance(document.getElementById('assignEmployeesOffcanvas'));
+                            offcanvasInstance.hide();
+                            $('#empOvertimeForm')[0].reset();
+                            if (window.employeeTagFilter) {
+                                window.employeeTagFilter.clearFilters();
+                            }
+                            location.reload();
+                        } else {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: response.message || 'Failed to assign overtime.',
+                                icon: 'error',
+                                confirmButtonText: 'OK'
+                            });
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Assign overtime error:', { status, error, responseText: xhr.responseText });
+                        Swal.fire({
+                            title: 'Error!',
+                            text: 'An error occurred while assigning overtime: ' + (xhr.responseText || error),
+                            icon: 'error',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                });
+            } catch (e) {
+                console.error('Assign overtime error:', e);
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Error assigning overtime: ' + e.message,
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+            }
+        }
+    </script>
+}

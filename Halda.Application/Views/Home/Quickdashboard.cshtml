@@ -1,0 +1,2703 @@
+﻿@{
+    ViewData["Title"] = "Quickdash board";
+}
+
+<h6 class="btn border">Employee Board</h6>
+
+<style>
+    #ld-tbl th {
+        text-transform: none !important;
+    }
+
+    .clickable-logo {
+        cursor: pointer; /* shows hand on hover */
+        transition: transform 0.2s; /* optional smooth effect */
+    }
+
+        .clickable-logo:hover {
+            transform: scale(1.1); /* optional hover zoom effect */
+        }
+
+    .form-check-input.column-toggle:checked::after {
+        content: "" !important; /* Remove default checkmark */
+    }
+
+    /* Ensure the generic rule doesn't interfere */
+    input[type="checkbox"]:checked::after {
+        content: none; /* Clear any global default checkmark */
+    }
+
+    .form-switch .form-check-input:checked {
+        background-color: #4AA147 !important;
+        border-color: #4AA147 !important;
+    }
+
+    .button-like {
+        display: inline-block;
+        padding: 10px 20px;
+      /*   background-color: #EDEDED;
+        color: black; */
+        border: none;
+        border-radius: 5px;
+        text-align: center;
+        font-size: 14px;
+        transition: background 0.3s;
+    }
+
+    .approval-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+        .approval-card .card-body {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .approval-card .approval-actions {
+            margin-top: auto;
+            text-align: right;
+        }
+    /* force one row */
+    .pill-track {
+        display: flex;
+        flex-wrap: nowrap !important;
+    }
+
+        /* prevent shrinking & text wrapping */
+        .pill-track .nav-item {
+            flex: 0 0 auto;
+        }
+
+        .pill-track .btn {
+            white-space: nowrap;
+        }
+
+    /* viewport shows only the visible slice */
+    .pill-viewport {
+        overflow: hidden;
+    }
+
+
+    /* Active state (selected) */
+    .filter-pill.btn-primary.active {
+        background-color: #D3F6D2 !important;
+        border-color: #D3F6D2 !important;
+        color: black !important;
+    }
+
+    /* Hover effect */
+    .filter-pill:hover {
+        background-color: #4AA147 !important;
+        border-color: #4AA147 !important;
+        color: black !important;
+    }
+
+
+    .pms-gradient-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        background: linear-gradient(90deg, #4AA147, #3C8DBC);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    #myAppraisalsCarousel .carousel-control-prev,
+    #myAppraisalsCarousel .carousel-control-next,
+    #teamAppraisalsCarousel .carousel-control-prev,
+    #teamAppraisalsCarousel .carousel-control-next {
+        width: auto;
+        background: none;
+        border: none;
+        top: 40%;
+        transform: translateY(-40%);
+        position: absolute;
+        z-index: 1;
+    }
+
+    #myAppraisalsCarousel .carousel-control-prev,
+    #teamAppraisalsCarousel .carousel-control-prev {
+        left: 0;
+    }
+
+    #myAppraisalsCarousel .carousel-control-next,
+    #teamAppraisalsCarousel .carousel-control-next {
+        right: 0;
+    }
+</style>
+
+
+<div class="col-md-12">
+    <div class="card border">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 d-flex justify-content-center align-items-center">
+                    <span class="font-small" id="weather-info">
+                        @DateTime.Now.ToString("dddd, MMMM dd")
+                        <i id="weather-icon" class="bi bi-brightness-high text-warning"></i>
+                        <span id="temp">Loading...</span>
+                    </span>
+                </div>
+                <div class="col-md-8 border rounded">
+                    <div id="qd-menu" class=""></div>
+                </div>
+                <div class="col-md-1 d-flex justify-content-center align-items-center">
+                    <a>
+                        <img src="~/adminLayoutHalda/assets/img/quickdbicon.png"
+                             id="erpLogo"
+                             class="img-fluid float-end clickable-logo"
+                             alt="ERP Logo"
+                             width="35" />
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="col-md-12 py-3">
+    <div class="card position-relative border">
+        @* bg-gradient-qb1 *@
+        <div class="card-body">
+            <div id="myCarousel" class="carousel slide">
+                <div class="carousel-inner" id="celebrationContainer">
+                    <!-- Items will be added here dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Absolute Positioned Top-Right Buttons -->
+        <div class="position-absolute d-flex gap-2 z-3" style="top: 0.5rem; right: 0.5rem;">
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-target="#myCarousel" data-bs-slide="prev">
+                &#10094;
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-target="#myCarousel" data-bs-slide="next">
+                &#10095;
+            </button>
+            <!-- Gear Button -->
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#messageModal">
+                <i class="bi bi-gear"></i>
+            </button>
+
+        </div>
+    </div>
+</div>
+
+
+<div class="col-12 py-3">
+    <div class="row align-items-center">
+        <!-- Title -->
+        <div class="col-md-4">
+            <div class="qd-title">
+                Seek Your Attention:
+            </div>
+        </div>
+
+        <!-- Pills aligned to the end -->
+        <div class="col-md-8 d-flex justify-content-end align-items-center gap-2">
+            <div class="pill-viewport">
+                <ul class="nav nav-pills pill-track" id="myTab" role="tablist"></ul>
+            </div>
+
+            <div class="btn-group">
+                <button id="pillLeft" class="btn btn-sm btn-light d-none">&lt;</button>
+                <button id="pillRight" class="btn btn-sm btn-light d-none">&gt;</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content p-0 mt-2" id="myTabContent">
+        <div class="tab-pane fade show active" id="tab2" role="tabpanel">
+            <div id="leaveRequestContainer" class="row g-3"></div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<div class="col-md-12 pt-3">
+    <div id="dashboard" class="qd-title">
+        My Dashboard:
+    </div>
+</div>
+
+<div id="attendanceDiv" class="col-md-12 pt-3">
+    <div class="card ">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="qd-title">
+                        <span class="rounded-pill border p-2 me-2">
+                            <i class="bi bi-currency-exchange"></i>
+                        </span>
+                        Attendance & Leave
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span class=""> <a href="/Attendance/UserProfile">  <i class="bi bi-fullscreen"></i></a></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-3 px-1">
+                    <div class="card shadow-none border"> @* bg-success-subtle *@
+                        <div class="card-body">
+                            <div id="present" class="attL-bln-text text-success">0 Days <span id="earlyDaysOut" class="attL-Ptext text-danger">(0 Early Out’s)</span> </div>
+                            <div class="attL-Ptext">Present</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 px-1">
+                    <div class="card shadow-none border">
+                        <div class="card-body">
+                            <div id="late" class="attL-bln-text">0 Days</div>
+                            <div class="attL-Ptext">Late</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 px-1">
+                    <div class="card shadow-none border">
+                        <div class="card-body">
+                            <div id="lateHours" class="attL-bln-text">0 hr 00 min</div>
+                            @* <div class="attL-Ptext">Difference</div> *@
+                            <div class="attL-Ptext">Late Hours</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 px-1">
+                    <div class="card shadow-none border">
+                        <div class="card-body">
+                            <div id="incompleteRecords" class="attL-bln-text text-danger">0</div>
+                            <div class="attL-Ptext"><i class="bi bi-exclamation-circle text-danger"></i> Incomplete records</div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row py-3">
+                <div class="col-md-3 px-1">
+                    <div class="card shadow-none border"> @* border *@
+                        <div class="card-body">
+                            <div id="absent" class="attL-bln-text text-danger">0 Days </div>
+                            <div class="attL-Ptext">Absent</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 px-1">
+                    <div class="card shadow-none border">
+                        <div class="card-body">
+                            <div id="leave" class="attL-bln-text">0 Days</div>
+                            <div class="attL-Ptext">Leave</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 px-1">
+                    <div class="row">
+                        <div class="col-md-6 pe-1">
+                            <div class="card shadow-none border">
+                                <div class="card-body">
+                                    <div id="missedShift" class="attL-bln-text">0</div>
+                                    <div class="attL-Ptext">Missed shift</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 ps-1">
+                            <div class="card shadow-none border">
+                                <div class="card-body">
+                                    <div id="overTime" class="attL-bln-text">0 Day</div>
+                                    <div class="attL-Ptext">Overtime</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="col-md-3 px-1">
+                    <div class="card shadow-none border">
+                        <div class="card-body">
+                            <div id="approvedOT" class="attL-bln-text">0 hr 00 min</div>
+                            <div class="attL-Ptext">Approved OT</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="payrollDiv" class="col-md-12 pt-3">
+    <div class="card ">        @* bg-gradient-qb3 *@
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="qd-title">
+                        <span class="rounded-pill border p-2 me-2">
+                            <i class="bi bi-calendar"></i>
+                        </span>
+                        Payroll
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span class=""> <a href="/LoanManagementUser">  <i class="bi bi-fullscreen"></i></a></span>
+                </div>
+            </div>
+            <div class="row position-relative">
+
+                <div id="cardSlider" class="carousel slide" data-bs-ride="carousel">
+
+                    <div class="carousel-inner">
+
+                        <!-- Slide 1 -->
+                        <div class="carousel-item active">
+                            <div class="row g-2 mb-6">
+                                <div class="col-sm-6 col-md px-2">
+                                    <div class="card border-start-green border">
+                                        <div class="card-body p-2">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="card-info">
+
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <div id="earnings" class="car-ctitle mb-0 me-2">0</div>
+                                                    </div>
+                                                    <span class="car-csub">Earnings</span>
+                                                </div>
+                                                <div class="card-icon">
+                                                    <i class="bi bi-arrow-up-circle text-success"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6 col-md">
+                                    <div class="card border-start-red border">
+                                        <div class="card-body p-2">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="card-info">
+
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <div id="additions" class="car-ctitle mb-0 me-2">0</div>
+                                                    </div>
+                                                    <span class="car-csub">Additions</span>
+                                                </div>
+                                                <div class="card-icon">
+                                                    <i class="bi bi-arrow-down-circle text-danger"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6 col-md">
+                                    <div class="card border-start-blue border">
+                                        <div class="card-body p-2">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="card-info">
+
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <div id="deductions" class="car-ctitle mb-0 me-2">0</div>
+                                                    </div>
+                                                    <span class="car-csub">Deductions</span>
+                                                </div>
+                                                <div class="card-icon">
+                                                    <i class="bi bi-arrow-right-circle text-info"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                @*                                 <div class="col-sm-6 col-md">
+                                    <div class="card border-start-purple">
+                                        <div class="card-body p-2">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="card-info">
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <div class="car-ctitle mb-0 me-2"><span>8%</span> <span class="badge bg-label-primary" style="font-size:10px;">Company</span></div>
+                                                    </div>
+                                                    <span class="car-csub">Benefit</span>
+                                                </div>
+                                                <div class="card-icon">
+                                                    <i class="bi bi-pause-circle text-primary"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div> *@
+                                <div class="col-sm-6 col-md">
+                                    <div class="card border-start-orange border">
+                                        <div class="card-body p-2">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="card-info">
+
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <div id="netPay" class="car-ctitle mb-0 me-2">0</div>
+                                                    </div>
+                                                    <span class="car-csub">Net Payable</span>
+                                                </div>
+                                                <div class="card-icon">
+                                                    <i class="bi bi-arrow-right-circle text-warning"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Slide 2 -->
+                        <!--       <div class="carousel-item">
+                                                    <div class="row g-2 mb-6">
+                                                        <div class="col-sm-6 col-md">
+                                                            <div class="card border-start-green">
+                                                                <div class="card-body p-2">
+                                                                    <div class="d-flex justify-content-between">
+                                                                        <div class="card-info">
+
+                                                                            <div class="d-flex align-items-center mb-1">
+                                                                                <div class="car-ctitle mb-0 me-2">20,000</div>
+                                                                            </div>
+                                                                            <span class="car-csub">Earnings</span>
+                                                                        </div>
+                                                                        <div class="card-icon">
+                                                                            <i class="bi bi-arrow-up-circle text-success"></i>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-sm-6 col-md">
+                                                            <div class="card border-start-red">
+                                                                <div class="card-body p-2">
+                                                                    <div class="d-flex justify-content-between">
+                                                                        <div class="card-info">
+
+                                                                            <div class="d-flex align-items-center mb-1">
+                                                                                <div class="car-ctitle mb-0 me-2">2500</div>
+                                                                            </div>
+                                                                            <span class="car-csub">Additions</span>
+                                                                        </div>
+                                                                        <div class="card-icon">
+                                                                            <i class="bi bi-arrow-down-circle text-danger"></i>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-sm-6 col-md">
+                                                            <div class="card border-start-blue">
+                                                                <div class="card-body p-2">
+                                                                    <div class="d-flex justify-content-between">
+                                                                        <div class="card-info">
+
+                                                                            <div class="d-flex align-items-center mb-1">
+                                                                                <div class="car-ctitle mb-0 me-2">1500</div>
+                                                                            </div>
+                                                                            <span class="car-csub">Deductions</span>
+                                                                        </div>
+                                                                        <div class="card-icon">
+                                                                            <i class="bi bi-arrow-right-circle text-info"></i>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                        @*                                 <div class="col-sm-6 col-md">
+                                    <div class="card border-start-purple">
+                                        <div class="card-body p-2">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="card-info">
+
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <div class="car-ctitle mb-0 me-2">8% <span class="badge bg-label-primary" style="font-size:10px;">Company</span></div>
+                                                    </div>
+                                                    <span class="car-csub">Benefit</span>
+                                                </div>
+                                                <div class="card-icon">
+                                                    <i class="bi bi-pause-circle text-primary"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div> *@
+                                                        <div class="col-sm-6 col-md">
+                                                            <div class="card border-start-orange">
+                                                                <div class="card-body p-2">
+                                                                    <div class="d-flex justify-content-between">
+                                                                        <div class="card-info">
+
+                                                                            <div class="d-flex align-items-center mb-1">
+                                                                                <div class="car-ctitle mb-0 me-2">30,000</div>
+                                                                            </div>
+                                                                            <span class="car-csub">Net Payable</span>
+                                                                        </div>
+                                                                        <div class="card-icon">
+                                                                            <i class="bi bi-arrow-right-circle text-warning"></i>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                                        </div>  -->
+
+                    </div>
+
+                    <!-- Prev Button OUTSIDE col-md, positioned left -->
+                    <button class="btn position-absolute top-40 start-0 translate-middle-y text-success z-1" type="button" data-bs-target="#cardSlider" data-bs-slide="prev">
+                        <i class="bi bi-arrow-left-circle fs-4"></i>
+                    </button>
+
+                    <!-- Next Button OUTSIDE col-md, positioned right -->
+                    <button class="btn position-absolute top-40 end-0 translate-middle-y text-success z-1" type="button" data-bs-target="#cardSlider" data-bs-slide="next">
+                        <i class="bi bi-arrow-right-circle fs-4"></i>
+                    </button>
+
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
+
+<div id="performanceDiv" class="col-md-12 pt-3">
+    <div class="card">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="qd-title">
+                        <span class="rounded-pill border p-2 me-2">
+                            <i class="bi bi-circle-square"></i>
+                        </span>
+                        Performance
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span> <a href="/Performance/Index"> <i class="bi bi-fullscreen"></i></a></span>
+                </div>
+            </div>
+            <div class="row">
+                <!-- My Appraisals -->
+                <div class="col-md-6 mb-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">My Appraisals</h5>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-primary dropdown-toggle btn-sm" type="button" id="myAppraisalsFilter" data-bs-toggle="dropdown">
+                                Active
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item my-appraisal-status-filter" href="#" data-status="">All</a></li>
+                                <li><a class="dropdown-item my-appraisal-status-filter active" href="#" data-status="2">Active</a></li>
+                                <li><a class="dropdown-item my-appraisal-status-filter" href="#" data-status="5">Under Review</a></li>
+                                <li><a class="dropdown-item my-appraisal-status-filter" href="#" data-status="0">Not Started</a></li>
+                                <li><a class="dropdown-item my-appraisal-status-filter" href="#" data-status="4">Completed</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div id="myAppraisalsCarousel" class="carousel slide mt-1" data-bs-ride="carousel">
+                        <div class="carousel-inner" id="myAppraisalsContainer">
+                            <!-- My Appraisals cards will be loaded here -->
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#myAppraisalsCarousel" data-bs-slide="prev">
+                            <i class="bi bi-arrow-left-circle-fill text-dark fs-3"></i>
+                            <span class="visually-hidden">Previous</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#myAppraisalsCarousel" data-bs-slide="next">
+                            <i class="bi bi-arrow-right-circle-fill text-dark fs-3"></i>
+                            <span class="visually-hidden">Next</span>
+                        </button>
+                    </div>
+                </div>
+                <!-- Team Appraisals -->
+                <div class="col-md-6">
+                     <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Reviewer Employees Appraisal</h5>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-primary dropdown-toggle btn-sm" type="button" id="teamAppraisalsFilter" data-bs-toggle="dropdown">
+                                Submitted
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item team-appraisal-status-filter active" href="#" data-status="0">Submitted</a></li>
+                                <li><a class="dropdown-item team-appraisal-status-filter" href="#" data-status="2">Finalized</a></li>
+                                <li><a class="dropdown-item team-appraisal-status-filter" href="#" data-status="1">Pending</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div id="teamAppraisalsCarousel" class="carousel slide mt-1" data-bs-ride="carousel">
+                        <div class="carousel-inner" id="teamAppraisalsContainer">
+                            <!-- Team Appraisals cards will be loaded here -->
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#teamAppraisalsCarousel" data-bs-slide="prev">
+                            <i class="bi bi-arrow-left-circle-fill text-dark fs-3"></i>
+                            <span class="visually-hidden">Previous</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#teamAppraisalsCarousel" data-bs-slide="next">
+                            <i class="bi bi-arrow-right-circle-fill text-dark fs-3"></i>
+                            <span class="visually-hidden">Next</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="learningDiv" class="col-md-12 pt-3">
+    <div class="card ">       @*  bg-gradient-qb5 *@
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="qd-title">
+                        <span class="rounded-pill border p-2 me-2">
+                            <i class="bi bi-book"></i>
+                        </span>
+                        Learning & Development
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span class=""> <a href="/Learninguser/index">  <i class="bi bi-fullscreen"></i></a></span>
+                </div>
+            </div>
+            <div class="row position-relative mb-5">
+
+                <div id="LdSlider" class="carousel slide" data-bs-ride="carousel">
+
+                    <div class="carousel-inner ">
+
+                        <!-- Slide 1 -->
+                        <div class="carousel-item active">
+                            <div class="row g-1 ">
+                                <div class="col-sm-6 col-md-3">
+                                    <div class="card border-start-green border">
+                                        <div class="card-body p-2">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="card-info">
+
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <div id="enrolledCount" class="car-ctitle mb-0 me-2">0</div>
+                                                    </div>
+                                                    <span class="car-csub">Enrolled Course </span>
+                                                </div>
+                                                <div class="card-icon">
+                                                    <i class="bi bi-arrow-up-circle text-success"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6 col-md-3">
+                                    <div class="card border-start-red border">
+                                        <div class="card-body p-2">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="card-info">
+
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <div id="ongoingTrainingCount" class="car-ctitle mb-0 me-2">0</div>
+                                                    </div>
+                                                    <span class="car-csub">Ongoing Trainings</span>
+                                                </div>
+                                                <div class="card-icon">
+                                                    <i class="bi bi-arrow-down-circle text-danger"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6 col-md-3">
+                                    <div class="card border-start-blue border">
+                                        <div class="card-body p-2">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="card-info">
+
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <div id="completedTrainingCount" class="car-ctitle mb-0 me-2">0</div>
+                                                    </div>
+                                                    <span class="car-csub">Completed Trainings</span>
+                                                </div>
+                                                <div class="card-icon">
+                                                    <i class="bi bi-arrow-right-circle text-info"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6 col-md-3 ">
+                                    <div class="card border-start-purple border">
+                                        <div class="card-body p-2">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="card-info">
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <div id="basedLearning" class="car-ctitle mb-0 me-2">0 hrs of learning</div>
+                                                    </div>
+                                                    <span class="car-csub">Based on your learning so far</span>
+                                                </div>
+                                                <div class="card-icon">
+                                                    <i class="bi bi-pause-circle text-primary"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Prev Button OUTSIDE col-md, positioned left -->
+                    <button class="btn position-absolute top-30 start-0 translate-middle-y text-success z-1" type="button" data-bs-target="#LdSlider" data-bs-slide="prev">
+                        <i class="bi bi-arrow-left-circle fs-4"></i>
+                    </button>
+
+                    <!-- Next Button OUTSIDE col-md, positioned right -->
+                    <button class="btn position-absolute top-30 end-0 translate-middle-y text-success z-1" type="button" data-bs-target="#LdSlider" data-bs-slide="next">
+                        <i class="bi bi-arrow-right-circle fs-4"></i>
+                    </button>
+
+
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-8 px-1">
+                    @* <div class="col-md-6 px-1"> *@
+                    <div class="card h-100 border sha shadow-none">
+                        <div class="card-body p-1">
+                            <table class="table table-sm  rounded" id="ld-tbl">
+                                <caption class="caption-top text-start font-small text-dark rounded-top py-1 px-3">
+                                    <span class="align-middle">Ongoing Training & Courses</span>
+
+                                </caption>
+                                <thead>
+                                    <tr>
+                                        <th colspan="3">
+                                            <div class="row small text-dark">
+                                                <div class="col-5 fw-semibold ">Training & Courses</div>
+                                                <div class="col-4 fw-semibold ">Duration</div>
+                                                <div class="col-3 fw-semibold ">Progress</div>
+                                            </div>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody class="p-2">
+                                    @*                                     <tr>
+
+                                        <td colspan="3">
+                                            <div class="row">
+                                                <div class="col-md-5">
+                                                    <div class="fw-semibold text-dark small">UIUX Design Learning</div>
+                                                    <div class="text-muted small">29 Nov - 5 Dec, at 5 pm</div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <span class="text-dark small">2 Weeks</span>
+                                                    <span class="badge bg-light text-dark ms-1 small">Online</span>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                                            <div class="progress-bar bg-success" style="width: 70%;"></div>
+                                                        </div>
+                                                        <span class="fw-semibold small">70%</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="3">
+                                            <div class="row">
+                                                <div class="col-md-5">
+                                                    <div class="fw-semibold text-dark small">Graphic Design Learning</div>
+                                                    <div class="text-muted small">29 Nov - 5 Dec, at 5 pm</div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <span class="text-dark small">1 Month</span>
+                                                    <span class="badge bg-light text-dark ms-1 small">Online</span>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                                            <div class="progress-bar bg-success" style="width: 40%;"></div>
+                                                        </div>
+                                                        <span class="fw-semibold small">40%</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                        </td>
+                                    </tr> *@
+                                </tbody>
+                            </table>
+                        </div>
+
+
+                    </div>
+                </div>
+
+                <div class="col-md-4 px-1">
+                    @* <div class="col-md-3 px-1"> *@
+                    <div class="card p-2 h-100 border shadow-none">
+
+                        <div class="row">
+                            <div class="col-md-12">
+                                <h6 class="font-small mb-0">Batch</h6>
+                                <div id="batchPercentage" class="fw-bold qd-title">0%</div>
+                            </div>
+
+                            <!-- Labels on Left -->
+                            <div class="col-md-5 pe-1" style="font-size:11px;">
+                                <div class="mb-2">
+                                    <i class="fa-solid fa-minus text-success"></i> <span class="ps-2">Completed</span>
+                                </div>
+                                <div class="mb-2">
+                                    <i class="fa-solid fa-minus text-warning"></i> <span class="ps-2">Ongoing</span>
+                                </div>
+                                <div class="mb-2">
+                                    <i class="fa-solid fa-minus text-danger"></i> <span class="ps-2">Pending</span>
+                                </div>
+                            </div>
+
+                            <!-- Doughnut Chart on Right -->
+                            <div class="col-md-7 text-center">
+                                <div style="position: relative; height:150px; width:150px; margin: 0 auto;">
+                                    <canvas id="batchChart"></canvas>
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+                @*                 <div class="col-md-3 px-1">
+                    <div class="card p-2 h-100">
+                        <h5 class="mb-3 font-small">Skill</h5>
+                        <canvas id="barChart" width="200" height="200"></canvas>
+                    </div>
+                </div> *@
+            </div>
+
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="menuModal" tabindex="-1" aria-labelledby="menuModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-md">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="menuModalLabel">Quick Menu Settings</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="menuSettings"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="saveMenuSettings">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="messageModal" tabindex="-1" aria-labelledby="messageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="messageModalLabel">Message Settings</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Birthday Section -->
+                <h6>🎂 Birthday Message</h6>
+                <div class="mb-3">
+                    <label class="form-label">Heading</label>
+                    <input type="text" id="birthdayHeading" class="form-control" placeholder="Enter birthday heading">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Body</label>
+                    <textarea id="birthdayBody" class="form-control" rows="3" placeholder="Enter birthday body"></textarea>
+                    <small class="text-muted">Use <code>@@@@EmpName@@@@</code> in the message body to generate personalized messages correctly.</small>
+                </div>
+
+                <hr>
+
+                <!-- Anniversary Section -->
+                <h6>🎉 Anniversary Message</h6>
+                <div class="mb-3">
+                    <label class="form-label">Heading</label>
+                    <input type="text" id="anniversaryHeading" class="form-control" placeholder="Enter anniversary heading">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Body</label>
+                    <textarea id="anniversaryBody" class="form-control" rows="3" placeholder="Enter anniversary body"></textarea>
+                    <small class="text-muted">Use <code>@@@@EmpName@@@@</code> and <code>@@@@Years@@@@</code> in the message body to generate personalized messages correctly.</small>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" id="saveMessages" class="btn btn-primary">Save</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+@section Scripts {
+
+    <script>
+        let totalApprovalRequests = 0;
+        const employeeId = '@ViewBag.employeeId';
+        const companyId = '@ViewBag.companyId';
+
+
+
+        // function fetchApprovalRequests() {
+        //     $('#leaveRequestContainer').html('<div class="loading-spinner"><i class="bi bi-arrow-repeat"></i> Loading approval requests...</div>');
+        //     totalApprovalRequests = 0;
+
+        //     $.ajax({
+        //         url: '/Home/GetApprovalLevelsForLeaveRequest',
+        //         type: 'GET',
+        //         data: { approvalType: 'Leave Request' },
+        //         dataType: 'json',
+        //         success: function (response) {
+        //             if (response.success && Array.isArray(response.data) && response.data.length > 0) {
+        //                 $('#leaveRequestContainer').empty();
+        //                 response.data.forEach(function (level) {
+        //                     if (typeof level.associatedType === 'string' && level.associatedType.trim() &&
+        //                         typeof level.associatedId === 'string' && level.associatedId.trim()) {
+        //                         fetchApprovalRequestsForLevel(level.associatedType.trim(), level.associatedId.trim());
+        //                     }
+        //                 });
+        //             } else {
+        //                 $('#leaveRequestContainer').html('<p class="text-center">No approval requests found: </p>');
+        //                 // updateTabCount(0);
+        //             }
+        //         },
+        //         error: function (xhr, status, error) {
+        //             $('#leaveRequestContainer').html('<p class="text-center text-danger">Error fetching approval levels: ' + error + '</p>');
+        //             // updateTabCount(0);
+        //         }
+        //     });
+        // }
+
+               function fetchApprovalRequestsForLevel() {
+            $.ajax({
+                url: '/Administration/GetApprvaerReqDataList',
+                type: 'GET',
+                data: {
+                    associatedType: 'All',
+                    searchquery: ''
+                },
+                dataType: 'json',
+                success: function (response) {
+                    console.log('GetApprvaerDataList Response:', response.data);
+                    const typeCounts = {};
+                    totalApprovalRequests = 0;
+                    $('#leaveRequestContainer').empty();
+
+                    if (response.success && Array.isArray(response.data) && response.data.length > 0) {
+                        response.data.forEach(function (item) {
+                            appendApprovalRequestCard(item);
+                            totalApprovalRequests++;
+
+                            const t = item.type || 'Unknown';
+                            typeCounts[t] = (typeCounts[t] || 0) + 1;
+                        });
+
+                        buildFilterTabs(typeCounts);
+                    }
+
+                    if (totalApprovalRequests === 0) {
+                        $('#leaveRequestContainer').html('<p class="text-center">No approval requests found.</p>');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    $('#leaveRequestContainer').html('<p class="text-center text-danger">Error fetching approval requests: ' + error + '</p>');
+                }
+            });
+        }
+
+
+        // function appendApprovalRequestCard(item) {
+        //     var duration = formatDate(item.fromDate) + ' - ' + formatDate(item.toDate);
+        //     var id = item.id || 'Unknown';
+        //     var status = item.leaveStatus === 6 ? 'Pending' : (item.leaveStatus || 'Unknown');
+
+        //     var cardHtml = `
+        //         <div class="col-md-4">
+        //             <div class="card mb-3">
+        //                 <div class="card-header border-bottom d-flex align-items-center justify-content-between">
+        //                     <div class="seekAtt-title d-flex align-items-center">
+        //                         <span class="rounded-pill bg-success-subtle p-2 me-2">
+        //                             <i class="bi bi-people"></i>
+        //                         </span>
+        //                         Leave Request
+        //                     </div>
+        //                 </div>
+        //                 <div class="card-body py-2">
+        //                     <div class="row seekAtt-sub mb-1">
+        //                         <div class="col-4 fw-semibold">Employee:</div>
+        //                         <div class="col-8">${item.employeeName || 'Unknown'} (${item.employeeCode || 'N/A'})</div>
+        //                     </div>
+        //                     <div class="row seekAtt-sub mb-1">
+        //                         <div class="col-4 fw-semibold">Department:</div>
+        //                         <div class="col-8">${item.departmentName || 'N/A'}</div>
+        //                     </div>
+        //                     <div class="row seekAtt-sub mb-1">
+        //                         <div class="col-4 fw-semibold">Designation:</div>
+        //                         <div class="col-8">${item.designationName || 'N/A'}</div>
+        //                     </div>
+        //                     <div class="row seekAtt-sub mb-1">
+        //                         <div class="col-4 fw-semibold">Duration:</div>
+        //                         <div class="col-8">${duration}</div>
+        //                     </div>
+        //                     <div class="row seekAtt-sub mb-1">
+        //                         <div class="col-4 fw-semibold">Leave Type:</div>
+        //                         <div class="col-4">${item.leaveName || 'Unknown'}</div>
+        //                         <div class="col-2 fw-semibold">Days:</div>
+        //                         <div class="col-2">${item.totalDays || 'N/A'}</div>
+        //                     </div>
+        //                     <div class="row seekAtt-sub mb-2">
+        //                         <div class="col-4 fw-semibold">Status:</div>
+        //                         <div class="col-8">${status}</div>
+        //                     </div>
+        //                     <div class="text-end">
+        //                         <a href="#" class="btn btn-sm bg-success-subtle me-2 approve-btn" data-id="${id}">Approve</a>
+        //                         <a href="#" class="btn btn-sm bg-danger-subtle reject-btn" data-id="${id}">Reject</a>
+        //                     </div>
+        //                 </div>
+        //             </div>
+        //         </div>
+        //     `;
+
+        //     $('#leaveRequestContainer').append(cardHtml);
+        // }
+
+        function appendApprovalRequestCard(item) {
+            const type = (item.type || 'Unknown').toLowerCase().replace(/\s+/g, '');
+            const data = item.data || {};
+            const id = data.id || data.tblvalueid || data.batchId || 'unknown';
+
+            let title = item.type || 'Approval Request';
+            let bodyHtml = '';
+            let employee = data.employeeName || data.employee?.name || data.empName || 'Unknown';
+            let code = data.employeeCode || data.employee?.code || data.empCode || '';
+
+            // Per-type body builder
+            switch (type) {
+                case 'leaverequest':
+                    const duration = `${data.formattedFromDate} - ${data.formattedToDate}`;
+                    bodyHtml = `
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Employee:</div><div class="col-8">${employee} (${code})</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Designation:</div><div class="col-8">${data.designationName || ''}${data.departmentName ? ` (${data.departmentName})` : ''}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Leave Type:</div><div class="col-8">${data.leaveName || ' '}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Duration:</div><div class="col-8">${duration}</div></div>`;
+                    break;
+
+                case 'recruitment':
+                    bodyHtml = `
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Candidate:</div><div class="col-8">${data.prefix || ''} ${data.name || ''}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Job Title:</div><div class="col-8">${data.applyingPosition || ' '}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Date of Acceptance:</div><div class="col-8">${formatDate(data.anySuggestion)}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Date of Joining:</div><div class="col-8">${data.offerLetter || ' '}</div></div>
+                        `;
+                    break;
+
+                case 'employeecourse':
+                    bodyHtml = `
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Employee:</div><div class="col-8">${employee} (${code})</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Designation:</div><div class="col-8">${data.designationName || ' '}${(data.departmentName) || ' '}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Course:</div><div class="col-8">${data.courseName || ' '}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Institute:</div><div class="col-8">${data.institute || ' '}</div></div>`;
+                    break;
+
+                case 'resignrequest':
+                    bodyHtml = `
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Employee:</div><div class="col-8">${employee} (${code})</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Designation:</div><div class="col-8">${data.designation || ''}${data.department ? ` (${data.department})` : ''}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Resignation Date:</div><div class="col-8">${(data.formattedResignDate)}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Submit Date:</div><div class="col-8">${(data.formattedSubmitDate)}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Last Working Day:</div><div class="col-8">${(data.formattedLastWorkDay)}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Resignation Reason:</div><div class="col-8">${formatDate(data.resignationReason)}</div></div>`;
+                    break;
+
+                case 'loanrequest':
+                    bodyHtml = `
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Employee:</div><div class="col-8">${employee} (${code})</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Designation:</div><div class="col-8">${data.designation || ''}${data.department ? ` (${data.department})` : ''}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Loan Type:</div><div class="col-8">${data.loanType || ' '}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Total Loan:</div><div class="col-8">${data.totalLoan || ' '}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Installments:</div><div class="col-8">${data.installments || ' '}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Loan Duration:</div><div class="col-8">${data.formattedStartDate && data.formattedEndDate ? `${data.formattedStartDate} - ${data.formattedEndDate}`: ''}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Pay Back:</div><div class="col-8">${getPaybackText(data.payback)}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Payment Method:</div><div class="col-8">${getPaymentMethodText(data.insPaymentMethod)}</div></div>
+                        `;
+                    break;
+
+                case 'loanhaltrequest':
+                    bodyHtml = `
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Employee:</div><div class="col-8">${employee} (${code})</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Designation:</div><div class="col-8">${data.designation || ''}${data.department ? ` (${data.department})` : ''}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Loan Name:</div><div class="col-8">${data.loanName || ' '}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Loan Amount:</div><div class="col-8">${data.loanAmount || ' '}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Installment Month:</div><div class="col-8">${getInstallmentMonthText(data.loanProcessDate)}</div></div>
+                        `;
+                    break;
+
+                case 'forecasting':
+                    bodyHtml = `
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Fiscal Year:</div><div class="col-8">${data.fiscalYear}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Duration:</div><div class="col-8">${getDurationText(data.startDate, data.endDate)}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Create Date:</div><div class="col-8">${data.dateAdded}</div></div>`;
+                    break;
+
+                case 'careerpathtaskrequest':
+                    bodyHtml = `
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Employee:</div><div class="col-8">${employee} (${code})</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Designation:</div><div class="col-8">${data.designationName || ' '}${(data.departmentName) || ' '}</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Path Name:</div><div class="col-8">${data.path}</div></div>
+                        `;
+                    break;
+
+                case 'fixedattendance':
+                    bodyHtml = `
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Employee:</div><div class="col-8">${employee} (${code})</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Designation:</div><div class="col-8">${data.designationName || ' '}${(data.departmentName) || ' '}</div></div>`;
+                    break;
+
+                case 'requisition':
+                    bodyHtml = `
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Employee:</div><div class="col-8">${employee} (${code})</div></div>
+                        <div class="row mb-1"><div class="col-4 fw-semibold">Designation:</div><div class="col-8">${data.designationName || ' '}${(data.departmentName) || ' '}</div></div>`;
+                    break;
+
+                default:
+                    bodyHtml = `<div class="row"><div class="col-12">No card layout defined for ${item.type}</div></div>`;
+            }
+
+            const cardHtml = `
+                <div class="col-md-4 d-flex">
+                    <div class="card approval-card w-100 mb-3" data-type="${type}">
+                        <div class="card-header border-bottom d-flex align-items-center justify-content-between">
+                            <div class="seekAtt-title d-flex align-items-center">
+                                <span class="rounded-pill bg-success-subtle p-2 me-2"><i class="bi bi-people"></i></span>
+                                ${title}
+                            </div>
+                        </div>
+                        <div class="card-body py-2">
+                            <div>
+                                ${bodyHtml}
+                            </div>
+                            <div class="approval-actions">
+                                <a class="btn btn-sm bg-success-subtle me-2 approve-btn" data-id="${id}" data-type="${type}">Approve</a>
+                                <a class="btn btn-sm bg-danger-subtle reject-btn" data-id="${id}" data-type="${type}">Reject</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+
+
+            $('#leaveRequestContainer').append(cardHtml);
+        }
+
+
+        function formatDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            try {
+                return moment(dateStr).format('DD MMMM YYYY'); // e.g., 22 July 2025
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        // function updateTabCount(count) {
+        //     $('#leaveRequestCount').text(count);
+        // }
+
+        $(document).ready(function () {
+            fetchLearningDevelopmentStats(employeeId);
+            GetAttendanceData();
+            loadMenus();
+
+                    const formatDatePay = (date) => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`; // YYYY-MM-DD
+        };
+
+        // Get first and last day of last month
+        const now = new Date();
+        const fromDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const toDate = new Date(now.getFullYear(), now.getMonth(), 0);
+
+        $.ajax({
+            url: '/LoanManagementUser/GetEmployeePayrollSummary',
+            type: 'GET',
+            data: {
+                employeeId: employeeId,
+                from: formatDatePay(fromDate),
+                to: formatDatePay(toDate)
+            },
+            success: function (data) {
+                $("#earnings").text(data.earnings);
+                $("#additions").text(data.additions);
+                $("#deductions").text(data.deductions);
+                $("#netPay").text(data.netPayable);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error fetching payroll summary:', error);
+                toastr.error('Failed to fetch payroll summary.', 'Error');
+            }
+        });
+
+
+        $.ajax({
+            url: '/home/GetTodayCelebrations',
+            method: 'GET',
+                   success: function (data) {
+            var container = $('#celebrationContainer');
+
+                        // Get frequent activities from localStorage
+            var topVisited = getTopVisited();
+            var activitiesHtml = '';
+
+            if (topVisited.length > 0) {
+                $.each(topVisited, function (i, [url, count]) {
+                    // Split URL by '/', filter empty, take last 2 parts
+                    let parts = url.split("/").filter(Boolean);
+                    let displayParts = parts.slice(-2).join(' '); // last 2 portions
+                    let displayName = displayParts || "Home";
+
+                    // ✅ Title case
+                    displayName = toTitleCase(displayName);
+
+                    activitiesHtml += `<a href="${url}" class="btn btn-sm qb-wbtn">${displayName}</a> `;
+                });
+            } else {
+                activitiesHtml = `<span class="text-muted">No recent activities</span>`;
+            }
+
+
+            if (data && data.length > 0) {
+                $.each(data, function (index, item) {
+                    var activeClass = index === 0 ? 'active' : '';
+
+
+
+                    var html = `
+                        <div class="carousel-item ${activeClass}">
+                            <div class="row align-items-start">
+                                <div class="col-md-6">
+                                    <div class="qd-wel">${item.wish}</div>
+                                    <div class="qd-pname">${item.fullName}</div>
+                                    <div>
+                                        <div class="qd-act">Activities</div>
+                                        <div>
+                                            ${activitiesHtml}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="fw-semibold mb-1" style="font-size: 14px;">${item.messageTitle}</div>
+                                    <div class="text-muted" style="font-size: 12px;">
+                                        ${item.messageBody}
+                                    </div>
+                                    <div class="text-end pt-3">
+                                        <button type="button"
+                                                class="btn btn-success btn-sm btn-congratulate"
+                                                data-email="${item.email}"
+                                                data-message="${item.messageBody}">
+                                            Congratulate
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    container.append(html);
+                });
+            } else {
+                container.append(`
+                    <div class="carousel-item active">
+                        <div class="row align-items-start">
+                            <div class="col-md-6">
+                                <div class="qd-wel">WELCOME</div>
+                                <div class="qd-pname">${getCookie("FullName")}</div>
+                                <div>
+                                    <div class="qd-act">Activities</div>
+                                    <div>
+                                        ${activitiesHtml}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="fw-semibold mb-1" style="font-size: 14px;">
+                                    Anniversary Notifications! 🎉
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `);
+
+            }
+        },
+
+            error: function () {
+                console.error('Failed to load celebrations.');
+            }
+        });
+
+
+        // Delegated click handler for dynamic buttons
+        $('#celebrationContainer').on('click', '.btn-congratulate', function () {
+            var subject = $(this).closest('.col-md-6').find('.fw-semibold').text();
+            var email = $(this).data('email');
+            var message = $(this).data('message');
+            $.ajax({
+                url: '/Home/SendEmail',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    Email: email,
+                    Subject: subject,
+                    HtmlMessage: message
+                }),
+                success: function () {
+                    toastr.success('Your congratulations has been sent!');
+                },
+                error: function (xhr, status, error) {
+                            var errorMessage = xhr.responseJSON?.message || error || '';
+                            toastr.error('Email address not found. ' + errorMessage);
+                            console.error('AJAX Error:', status, error, xhr.responseText);
+                        }
+            });
+        });
+
+        function getCookie(name) {
+            let match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            if (match) return decodeURIComponent(match[2]);
+            return "";
+        }
+
+              // Approve or Reject buttons with SweetAlert input for remarks and toastr for notifications
+        $(document).on('click', '.approve-btn, .reject-btn', function (e) {
+            e.preventDefault();
+
+            const isApprove = $(this).hasClass('approve-btn');
+            const actionText = isApprove ? 'approve' : 'reject';
+            const tableValueId = $(this).data('id');
+            const requestType = $(this).data('type'); // already set in card
+
+            if (!tableValueId) {
+                toastr.error('Invalid request ID.');
+                return;
+            }
+
+            // Map request type to API endpoint + status values (NO isSingle anymore)
+            const apiConfig = {
+                leaverequest: { url: '/administration/ApproveOrReject', approve: 2, reject: 3 },
+                recruitment: { url: '/administration/RecruitmentApproveOrReject', approve: 2, reject: 3 },
+                employeecourse: { url: '/administration/ApproveOrRejectCourse', approve: 2, reject: 3 },
+                resignrequest: { url: '/administration/ApproveOrRejectResignation', approve: 2, reject: 3 },
+                loanrequest: { url: '/administration/ApproveOrRejectLoan', approve: 4, reject: 3 },
+                loanhaltrequest: { url: '/administration/ApproveOrRejectLoanHalt', approve: 4, reject: 3 },
+                forecasting: { url: '/administration/ForecastingApproveOrReject', approve: 2, reject: 3 },
+                careerpathtaskrequest: { url: '/administration/ApproveOrRejectCareerPathTask', approve: 2, reject: 3 }
+            };
+
+            const config = apiConfig[requestType];
+            if (!config) {
+                toastr.error(`No API endpoint defined for type: ${requestType}`);
+                return;
+            }
+
+            const statusValue = isApprove ? config.approve : config.reject;
+
+            // Ask for remarks
+            Swal.fire({
+                title: `Please enter remarks to ${actionText}`,
+                input: 'textarea',
+                inputPlaceholder: 'Enter your remarks here...',
+                inputAttributes: { 'aria-label': 'Remarks' },
+                showCancelButton: true,
+                confirmButtonText: 'Submit',
+                cancelButtonText: 'Cancel',
+                preConfirm: (remarks) => {
+                    if (!remarks || remarks.trim() === '') {
+                        Swal.showValidationMessage('Remarks cannot be empty');
+                    }
+                    return remarks;
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const remarks = result.value || "";
+
+                    // Always send as array — backend expects List<ApprovalActionRequest>
+                    const requestBody = [{
+                        TableValueId: tableValueId,
+                        Status: statusValue,
+                        ApproverId: null,
+                        Remarks: remarks
+                    }];
+
+                    $.ajax({
+                        url: config.url,
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(requestBody),
+                        success: function (response) {
+                            let successCheck = false;
+                            let message = 'Operation completed.';
+
+                            // Handle different response formats
+                            if (response && response.success === true) {
+                                successCheck = true;
+
+                                // If results array exists (for batch-like responses), check for failures
+                                if (response.results && Array.isArray(response.results)) {
+                                    const failed = response.results.filter(r => !r.success);
+                                    if (failed.length > 0) {
+                                        successCheck = false;
+                                        message = failed.map(f => f.message).join('; ');
+                                    }
+                                }
+                            }
+
+                            if (successCheck) {
+                                toastr.success(`Request ${actionText}d successfully.`);
+                                fetchApprovalRequestsForLevel();
+                            } else {
+                                toastr.error(message || response.message || 'Unknown error');
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            let errorMsg = 'Failed to process request.';
+                            if (xhr.responseJSON && xhr.responseJSON.message) {
+                                errorMsg = xhr.responseJSON.message;
+                            } else if (error) {
+                                errorMsg = error;
+                            }
+                            toastr.error(`${actionText.charAt(0).toUpperCase() + actionText.slice(1)} failed: ${errorMsg}`);
+                        }
+                    });
+                }
+            });
+        });
+
+
+
+            // Initial load
+            fetchApprovalRequestsForLevel();
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function (position) {
+                    console.log(position);
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    $.ajax({
+                        url: `/home/getweather?lat=${lat}&lon=${lon}`,
+                        method: 'GET',
+                        success: function (data) {
+                            const temp = data.current.temperature_2m;
+                            const weatherCode = data.current.weather_code;
+
+                            // Set temperature
+                            $('#temp').text(`${temp}°C`);
+
+                            // Set icon class
+                            const iconClass = getWeatherIcon(weatherCode);
+                            $('#weather-icon').removeClass().addClass(`bi ${iconClass} text-warning`);
+                        },
+                        error: function () {
+                            $('#temp').text("N/A");
+                            $('#weather-icon').removeClass().addClass("bi bi-exclamation-triangle text-danger");
+                        }
+                    });
+                }, function (error) {
+                    console.error("Geolocation error:", error);
+                    $('#temp').text("Location error");
+                    $('#weather-icon').removeClass().addClass("bi bi-geo-alt text-secondary");
+                });
+            } else {
+                $('#temp').text("Unsupported");
+                $('#weather-icon').removeClass().addClass("bi bi-x-octagon text-muted");
+            }
+
+                   // When modal opens, load existing messages
+        $('#messageModal').on('show.bs.modal', function () {
+          $.ajax({
+            url: '/home/GetCelebrationMessages',   // 🔹 Replace with your backend endpoint
+            type: 'GET',
+            success: function (data) {
+              // Assuming response looks like:
+              // { birthday: { heading: "...", body: "..." }, anniversary: { heading: "...", body: "..." } }
+
+              $('#birthdayHeading').val(data.birthday.heading);
+              $('#birthdayBody').val(data.birthday.body);
+              $('#anniversaryHeading').val(data.anniversary.heading);
+              $('#anniversaryBody').val(data.anniversary.body);
+            },
+            error: function (xhr) {
+              console.error("Error loading messages:", xhr.responseText);
+            }
+          });
+        });
+
+        // Save messages
+        $('#saveMessages').click(function () {
+          let payload = {
+            birthday: {
+              heading: $('#birthdayHeading').val(),
+              body: $('#birthdayBody').val()
+            },
+            anniversary: {
+              heading: $('#anniversaryHeading').val(),
+              body: $('#anniversaryBody').val()
+            }
+          };
+
+          $.ajax({
+            url: '/home/SaveCelebrationMessages',   // 🔹 Replace with your backend endpoint
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function (res) {
+              $('#messageModal').modal('hide');
+              window.location.reload();
+              toastr.success("Messages saved successfully!");
+
+            },
+            error: function (xhr) {
+              console.error("Error saving messages:", xhr.responseText);
+              toastr.error("Failed to save messages.");
+            }
+          });
+        });
+
+
+
+        });
+
+
+
+        // chart design by shahinur
+
+
+        //                     const ctx = document.getElementById('batchChart').getContext('2d');
+        //                                new Chart(ctx, {
+        //                                  type: 'doughnut',
+        //                                  data: {
+        //                                    labels: ['Completed', 'Ongoing', 'Pending'],
+        //                                    datasets: [{
+        //                                      data: [50, 30, 20],
+        //                                      backgroundColor: [
+        //                                        'rgba(73, 188, 99, 1)',   // green
+        //                                        'rgba(244, 189, 73, 1)',   // orange
+        //                                        'rgba(254, 143, 115, 1)'    // danger
+        //                                      ],
+        //                                      borderWidth: 1.5,
+        //                                      spacing: 4,
+        // borderRadius: 4
+        //                                          }]
+        //                                  },
+        //                                  options: {
+        //                                    plugins: {
+        //                                      legend: { display: false }
+        //                                    },
+        //                                    cutout: '60%',
+        //                                    responsive: true
+        //                                  }
+        //                                });
+
+        //                                       // Bar Chart
+        // const barCtx = document.getElementById('barChart').getContext('2d');
+        // new Chart(barCtx, {
+        //   type: 'bar',
+        //   data: {
+        //     labels: [' Al', 'Graphic', 'UIUX', 'Motion'],
+        //     datasets: [{
+        //       label: 'Progress %',
+        //       data: [31, 73, 100, 60],
+        //       backgroundColor: [
+        //         'rgba(13, 110, 253, 0.8)', // blue
+        //         'rgba(255, 193, 7, 0.8)',  // yellow
+        //         'rgba(220, 53, 69, 0.8)',  // red
+        //         'rgba(25, 135, 84, 0.8)'   // green
+        //       ],
+        //       // borderRadius: 5,
+        //         barThickness: 17
+        //     }]
+        //   },
+        //   options: {
+        //     scales: {
+        //   x: {
+        //     grid: { display: true }
+        //   },
+        //   y: {
+        //     display: true,       // hides y-axis line and ticks
+        //     beginAtZero: true
+        //   }
+        // },
+        //     responsive: true,
+        //     plugins: {
+        //       legend: { display: false }
+        //     }
+        //   }
+        // });
+
+            function getWeatherIcon(weatherCode) {
+            if ([0, 1].includes(weatherCode)) return "bi-brightness-high";        // Clear/Sunny
+            if ([2].includes(weatherCode)) return "bi-cloud-sun";                 // Partly Cloudy
+            if ([3].includes(weatherCode)) return "bi-cloud";                     // Overcast
+            if ([45, 48].includes(weatherCode)) return "bi-cloud-fog2";           // Fog/Mist
+            if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(weatherCode)) return "bi-cloud-rain"; // Rain
+            if ([71, 73, 75, 85, 86].includes(weatherCode)) return "bi-snow";     // Snow
+            if ([95, 96, 99].includes(weatherCode)) return "bi-lightning-charge-fill"; // Thunderstorm
+            return "bi-question-circle";                                          // Unknown
+        }
+
+
+        function renderMenuButtons(permissions, savedSettings = null) {
+            const $menu = $('#qd-menu');
+            const $settings = $('#menuSettings'); // modal container
+            $menu.empty();
+            $settings.empty();
+
+            const menuMap = [
+                { controller: 'Home', action: 'Smartdashboard', title: 'Dashboard', icon: '@Url.Content("~/User/img/elements.svg")' },
+                { controller: 'Recruitment', action: 'JobTemplate', title: 'Pre-Onboarding',  iconClass : 'hgi hgi-stroke hgi-user' },
+                { controller: 'EmployeeAdmin', action: 'EmployeeList', title: 'Onboarding', icon: '@Url.Content("~/User/img/Union (1).svg")' },
+                { controller: 'Forecasting', action: 'Simulation', title: 'Manpower & Budgeting', icon: '@Url.Content("~/User/img/Union (2).svg")' },
+                { controller: 'Attendance', action: 'UserProfile', title: 'Attendance & Leave', icon: '@Url.Content("~/User/img/fluent-mdl2_leave-user (1).svg")' },
+                { controller: 'LoanManagementUser', action: 'Index', title: 'Payroll & Finance', icon: '@Url.Content("~/User/img/elements (1).svg")' },
+                { controller: 'Learning', action: 'Index', title: 'Learning & Development', icon: '@Url.Content("~/User/img/elements (2).svg")' },
+                { controller: 'Performance', action: 'Index', title: 'Performance Management', icon: '@Url.Content("~/User/img/user-group.svg")' },
+                { controller: 'ResignRequestUser', action: 'Index', title: 'Offboarding', icon: '@Url.Content("~/User/img/elements (3).svg")' },
+                { controller: 'Administration', action: 'generalsetting', title: 'Administration', icon: '@Url.Content("~/User/img/microsoft-admin.svg")' }
+            ];
+
+            // Parse savedSettings
+            let saved = {};
+            if (savedSettings) {
+                if (typeof savedSettings === 'string') {
+                    const parsed = JSON.parse(savedSettings);
+                    parsed.colDefs.forEach(col => {
+                        saved[col.title] = col.visible;
+                    });
+                } else if (typeof savedSettings === 'object') {
+                    saved = savedSettings;
+                }
+            }
+
+            menuMap.forEach((menu, idx) => {
+                // Match any permission with the same controller
+                const match = permissions.find(p =>
+                    p.controller.toLowerCase() === menu.controller.toLowerCase()
+                );
+
+                if (match) {
+                    const menuId = `menu-${idx}`;
+                    let content = `<img src="${menu.icon}" />`;
+                            // suppose menu.iconClass = "hgi hgi-stroke hgi-user"
+                    //let content = `<i class="${menu.iconClass}"></i>`;
+
+
+                    // Visibility: savedSettings > default true
+                    let visible = saved.hasOwnProperty(menu.title) ? saved[menu.title] : true;
+
+                    // Main menu button
+                    if(visible){
+                        const link = `<a class="btn" id="${menuId}" title="${menu.title}" href="/${menu.controller}/${menu.action}" style="display:${visible ? 'inline-block' : 'none'}">${content}</a>`;
+                        $menu.append(link);
+                    }
+
+                    // Toggle in modal
+                    const toggle = `
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                            <span><img src="${menu.icon}" width="20" class="me-2"/> ${menu.title}</span>
+                            <div class="form-check form-switch">
+                                <input
+                                    class="form-check-input custom-menu"
+                                    type="checkbox"
+                                    data-target="${menuId}"
+                                    data-title="${menu.title}"
+                                    ${visible ? 'checked' : ''}>
+                            </div>
+
+                        </div>`;
+                    $settings.append(toggle);
+                }
+            });
+
+             $('#learningDiv').hide();
+             $('#attendanceDiv').hide();
+             $('#payrollDiv').hide();
+             $('#dashboard').hide();
+
+            // Attendance Div show/hide
+            const attendancePermission = permissions.find(p =>
+                p.controller.toLowerCase() === 'attendance' &&
+                p.action.toLowerCase() === 'userprofile' &&
+                p.view === true
+            );
+            if (attendancePermission) {
+                $('#dashboard').show();
+                $('#attendanceDiv').show();
+            } else {
+                $('#attendanceDiv').hide();
+            }
+
+            // Payroll Div show/hide
+            const payrollPermission = permissions.find(p =>
+                p.controller.toLowerCase() === 'loanmanagementuser' &&
+                p.action.toLowerCase() === 'index' &&
+                p.view === true
+            );
+            if (payrollPermission) {
+                $('#dashboard').show();
+                $('#payrollDiv').show();
+            } else {
+                $('#payrollDiv').hide();
+            }
+
+            // learningDiv show/hide
+            const learningPermission = permissions.find(p =>
+                p.controller.toLowerCase() === 'loanmanagementuser' &&
+                p.action.toLowerCase() === 'index' &&
+                p.view === true
+            );
+            if (learningPermission) {
+                $('#dashboard').show();
+                $('#learningDiv').show();
+            } else {
+                $('#learningDiv').hide();
+            }
+
+            // Toggle live
+            $(document).on('change', '.custom-menu', function () {
+                const target = $(this).data('target');
+                $('#' + target).toggle(this.checked);
+            });
+        }
+
+        // Map payback value to text
+        function getPaybackText(value) {
+            switch (value) {
+                case 0: return "Every Month";
+                case 1: return "Every 3 Months";
+                case 2: return "Every 6 Months";
+                default: return "N/A";
+            }
+        }
+
+        // Map payment method value to text
+        function getPaymentMethodText(value) {
+            switch (value) {
+                case 0: return "With Salary";
+                case 1: return "Without Salary";
+                default: return "N/A";
+            }
+        }
+
+        function getDurationText(start, end) {
+            if (start && end) {
+                const startDate = new Date(start);
+                const endDate = new Date(end);
+                const startMonth = startDate.toLocaleString('en-US', { month: 'long' });
+                const endMonth = endDate.toLocaleString('en-US', { month: 'long' });
+                return startMonth !== endMonth ? `${startMonth}-${endMonth}` : startMonth;
+            }
+            return "N/A";
+        }
+
+        function getInstallmentMonthText(rawDate) {
+            if (!rawDate) return "N/A";
+            const date = new Date(rawDate);
+            return date.toLocaleDateString('en-GB', { year: 'numeric', month: 'long' });
+        }
+
+        function buildFilterTabs(typeCounts) {
+            const tabContainer = $('#myTab');
+            tabContainer.empty();
+
+            // "All" Tab
+            const allCount = Object.values(typeCounts).reduce((a, b) => a + b, 0);
+            tabContainer.append(`
+                <li class="nav-item pe-1" role="presentation" data-filter="all">
+                    <button class="btn btn-sm filter-pill btn-primary active">
+                        All <span class="badge rounded-pill bg-light text-dark ms-2">${allCount}</span>
+                    </button>
+                </li>
+            `);
+
+            // Per type tabs
+            Object.keys(typeCounts).forEach(typeName => {
+                const cleanType = typeName.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+                tabContainer.append(`
+                    <li class="nav-item pe-1" role="presentation" data-filter="${cleanType}">
+                        <button class="btn btn-sm filter-pill btn-outline-primary">
+                            ${typeName} <span class="badge rounded-pill bg-light text-dark ms-2">${typeCounts[typeName]}</span>
+                        </button>
+                    </li>
+                `);
+                console.log(`Created tab: ${typeName} -> ${cleanType}`);
+            });
+
+            // Attach filter event on <li> instead of button
+            tabContainer.find('li').off('click').on('click', function (e) {
+                e.preventDefault();
+                const $clickedLi = $(this);
+                const filterType = $clickedLi.data('filter');
+
+                console.log('🔍 FILTERING STARTED');
+                console.log('Filter clicked:', filterType);
+
+                // Update button states (inside li)
+                tabContainer.find('button')
+                    .removeClass('btn-primary active')
+                    .addClass('btn-outline-primary');
+
+                $clickedLi.find('button')
+                    .removeClass('btn-outline-primary')
+                    .addClass('btn-primary active');
+
+                // Cards selection
+                let $cards = $('.approval-card');
+                if ($cards.length === 0) $cards = $('[class*="approval"]');
+                if ($cards.length === 0) $cards = $('.card[data-type]');
+                if ($cards.length === 0) $cards = $('[data-type]');
+
+                if ($cards.length === 0) {
+                    console.error('❌ No filterable cards found!');
+                    return;
+                }
+
+                // Filtering logic
+                if (filterType === 'all') {
+                    $cards.each(function() {
+                        showCardContainer($(this));
+                    });
+                } else {
+                    $cards.each(function() {
+                        const $card = $(this);
+                        const cardType = ($card.data('type') || $card.attr('data-type') || '').toString().toLowerCase();
+                        const cleanCardType = cardType.replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+
+                        if (cleanCardType === filterType.toLowerCase()) {
+                            showCardContainer($card);
+                        } else {
+                            hideCardContainer($card);
+                        }
+                    });
+                }
+
+                console.log('🏁 FILTERING COMPLETED\n');
+            });
+
+            setupPillCarousel();
+        }
+
+
+        // Helper functions to show/hide card containers
+        function showCardContainer($card) {
+            // Try multiple parent levels
+            const $parent = $card.parent();
+            const $grandParent = $card.parent().parent();
+
+            // Show immediate parent
+            $parent.show().removeClass('d-none').addClass('d-block');
+
+            // If parent is a wrapper, also show grandparent
+            if ($parent.hasClass('card-wrapper') || $parent.hasClass('card-container')) {
+                $grandParent.show().removeClass('d-none').addClass('d-block');
+            }
+        }
+
+        function hideCardContainer($card) {
+            // Try multiple parent levels
+            const $parent = $card.parent();
+            const $grandParent = $card.parent().parent();
+
+            // Hide immediate parent
+            $parent.hide().addClass('d-none').removeClass('d-block');
+
+            // If parent is a wrapper, also hide grandparent
+            if ($parent.hasClass('card-wrapper') || $parent.hasClass('card-container')) {
+                $grandParent.hide().addClass('d-none').removeClass('d-block');
+            }
+        }
+
+        // Enhanced debugging function
+        function fullCardDebug() {
+            console.log('🔍 FULL CARD DEBUG');
+
+            // Check different selectors
+            const selectors = ['.approval-card', '.card', '[data-type]', '[class*="approval"]', '[class*="card"]'];
+
+            selectors.forEach(selector => {
+                const $elements = $(selector);
+                console.log(`${selector}: ${$elements.length} elements`);
+
+                if ($elements.length > 0 && $elements.length <= 10) {
+                    $elements.each(function(i) {
+                        const $el = $(this);
+                        console.log(`  ${i + 1}:`, {
+                            classes: $el.attr('class'),
+                            'data-type': $el.data('type') || $el.attr('data-type'),
+                            parent: $el.parent().attr('class')
+                        });
+                    });
+                }
+            });
+
+            console.log('🏁 DEBUG COMPLETE');
+        }
+
+        // Manual filter test
+        function manualFilterTest() {
+            console.log('🧪 MANUAL FILTER TEST');
+
+            // Find any cards with data-type
+            const $cards = $('[data-type]');
+            console.log('Found cards with data-type:', $cards.length);
+
+            if ($cards.length > 0) {
+                console.log('Hiding all cards...');
+                $cards.each(function() {
+                    $(this).parent().hide();
+                });
+
+                setTimeout(() => {
+                    console.log('Showing first card...');
+                    $cards.first().parent().show();
+                }, 2000);
+
+                setTimeout(() => {
+                    console.log('Showing all cards...');
+                    $cards.each(function() {
+                        $(this).parent().show();
+                    });
+                }, 4000);
+            }
+        }
+
+
+        function GetAttendanceData() {
+             const now = new Date();
+            // First day of current month
+            const startDate = new Date(now.getFullYear(), now.getMonth(), 1)
+                .toISOString().split('T')[0];
+
+            // Today
+            const endDate = now.toISOString().split('T')[0];
+
+
+            const offset = -1 * (new Date().getTimezoneOffset()) / 60;
+
+            const url = `@Url.Action("GetJobCardData", "Attendance")` +
+                `?employeeId=${encodeURIComponent(employeeId)}` +
+                `&companyId=${encodeURIComponent(companyId)}` +
+                `&startDate=${encodeURIComponent(startDate)}` +
+                `&endDate=${encodeURIComponent(endDate)}` +
+                `&timezoneOffset=${encodeURIComponent(offset)} + &includeStats=true`;
+
+            $.ajax({
+                url: url,
+                method: 'GET',
+                       success: function (response) {
+                    const data = response.analytics;
+                    console.log(data);
+
+                    // Utility function to format fractional hours as "HH hr MM min"
+                    const formatHoursMinutes = (fractionalHours) => {
+                        const hours = Math.floor(fractionalHours);
+                        const minutes = Math.round((fractionalHours - hours) * 60);
+                        return `${hours} hr ${String(minutes).padStart(2, '0')} min`;
+                    };
+
+                    // Display simple day counts
+                    $('#present').contents().filter(function() {
+                      return this.nodeType === 3;  // Node.TEXT_NODE
+                    }).first().replaceWith(`${data.present} Days `);
+
+                    $('#earlyDaysOut').text(`(${data.daysOut} Early Out's)`);
+
+                    $('#late').text(`${data.lateDays} Days`);
+                    $('#leave').text(`${data.leaveDays} Days`);
+                    $('#absent').text(`${data.absent} Days`);
+                    $('#missedShift').text(`${data.missedShift} Days`);
+
+                    // Calculate and display offDays
+                    const offDaysTotal = Number(data.holidays) + Number(data.weekends);
+                    $('#incompleteRecords').text(`${data.incompleteRecords} `);
+
+                    // Display late hours formatted as "HH hr MM min"
+                    $('#lateHours').text(formatHoursMinutes(Number(data.totalLateDuration)));
+
+
+                    $('#overTime').text(`${data.overtimeDays} Days`);
+
+                    // Display approved overtime similarly (confirm correct data field)
+                    $('#approvedOT').text(formatHoursMinutes(Number(data.totalOvertime)));
+                },
+
+                error: function () {
+                    console.error('Failed to load attendance data.');
+                }
+            });
+        }
+
+
+        function fetchLearningDevelopmentStats(employeeId) {
+          $.ajax({
+            url: `/LearningUser/GetTotalStatusCounts`,
+            type: "GET",
+            data: { employeeId: employeeId },
+            success: function (response) {
+              // Update aggregated counts for the donut chart if needed
+              $("#enrolledCount").text(response.enrolledCount || 0);
+              // If you want an aggregated ongoing count displayed elsewhere,
+              // make sure to have an element with the correct id (e.g., #aggregatedOngoingCount).
+              $("#completedCount").text(response.completedCount || 0);
+
+              // Update detailed breakdown counts
+              $("#ongoingTrainingCount").text(response.ongoingTrainingCount || 0);
+              $("#ongoingCourseCount").text(response.ongoingCourseCount || 0);
+              $("#completedTrainingCount").text(response.completedTrainingCount || 0);
+              $("#completedCourseCount").text(response.completedCourseCount || 0);
+
+              // Calculate totals and percentages for the donut chart
+              const totalSum =
+                response.ongoingCount +
+                response.enrolledCount +
+                response.completedCount;
+              let completedPercentage = 0;
+
+              if (totalSum === 0) {
+                $("#batchMatchText").html(`
+                                        <div style="text-align: left; font-family: 'AirbnbCereal'; margin-bottom: -50px; margin-left:8px;">
+                                          <span style="font-size: 16px; color: #333;">No Trainings</span>
+                                        </div>
+                                      `);
+              } else {
+                completedPercentage = (
+                  (response.completedCount / totalSum) *
+                  100
+                ).toFixed(1);
+                $("#batchMatchText").html(`
+                                        <div style="text-align: left; font-family: 'AirbnbCereal'; margin-bottom: -50px; margin-left:8px;">
+                                          <span style="font-size: 16px; color: #333;">Batch</span><br>
+                                          <span style="font-size: 28px; font-weight: bold; color: #000;">${completedPercentage}%</span>
+                                        </div>
+                                      `);
+              }
+
+              // Chart.js Donut Chart (aggregated data)
+              const ongoing = response.ongoingCount || 0;
+              const pending = response.enrolledCount || 0; // "Pending" is Enrolled
+              const completed = response.completedCount || 0;
+
+        $(document).ready(function () {
+            // ... existing ready function content
+            qd_loadMyAppraisals(2); // Initial load for Active
+            qd_loadTeamAppraisals(0); // Initial load for Submitted
+
+            $('.my-appraisal-status-filter').on('click', function(e) {
+                e.preventDefault();
+                let status = $(this).data('status');
+                let statusText = $(this).text();
+                $('#myAppraisalsFilter').text(statusText);
+                $('.my-appraisal-status-filter').removeClass('active');
+                $(this).addClass('active');
+                qd_loadMyAppraisals(status);
+            });
+
+            $('.team-appraisal-status-filter').on('click', function(e) {
+                e.preventDefault();
+                let status = $(this).data('status');
+                let statusText = $(this).text();
+                $('#teamAppraisalsFilter').text(statusText);
+                $('.team-appraisal-status-filter').removeClass('active');
+                $(this).addClass('active');
+                qd_loadTeamAppraisals(status);
+            });
+        });
+
+        // My Appraisals
+        function qd_loadMyAppraisals(status) {
+             if (status === "") {
+                status = null;
+            }
+            $.ajax({
+                url: '/Performance/GetAppraisalCyclesByEmployeeId',
+                method: 'GET',
+                data: { page: 1, size: 5, status: status, searchquery: "" }, // small page size
+                success: function (response) {
+                    const container = $("#myAppraisalsContainer");
+                    container.empty();
+                    if (response.success && response.data && response.data.length > 0) {
+                        response.data.forEach((item, index) => {
+                            const cardHtml = qd_createMyPerformanceCardHTML(item);
+                            const activeClass = index === 0 ? 'active' : '';
+                            container.append(`<div class="carousel-item ${activeClass}">${cardHtml}</div>`);
+                        });
+                    } else {
+                        container.append('<div class="carousel-item active"><div class="text-center p-5">No appraisal cycles found.</div></div>');
+                    }
+                },
+                error: function () {
+                    $("#myAppraisalsContainer").html('<div class="carousel-item active"><div class="text-center p-5 text-danger">Error loading data.</div></div>');
+                }
+            });
+        }
+
+        function generateAvatar(empName) {
+            const initials = empName?.split(" ").map(n => n.charAt(0).toUpperCase()).slice(0, 2).join("") || "NA";
+            const palette = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEEAD', '#D4A5A5', '#9B59B6', '#3498DB', '#E74C3C', '#2ECC71'];
+            const hash = empName?.split('').reduce((a, c) => a + c.charCodeAt(0), 0) || 0;
+            const color = palette[hash % palette.length];
+            return { initials, color };
+        }
+
+        function qd_loadMyAppraisals(status) {
+             if (status === "") {
+                status = null;
+            }
+            $.ajax({
+                url: '/Performance/GetAppraisalCyclesByEmployeeId',
+                method: 'GET',
+                data: { page: 1, size: 10, status: status, searchquery: "" }, // Load more items for pairing
+                success: function (response) {
+                    const container = $("#myAppraisalsContainer");
+                    container.empty();
+                    if (response.success && response.data && response.data.length > 0) {
+                        let cardsHtml = '';
+                        for (let i = 0; i < response.data.length; i++) {
+                            if (i % 2 === 0) { // Start of a pair
+                                const activeClass = i === 0 ? 'active' : '';
+                                cardsHtml += `<div class="carousel-item ${activeClass}"><div class="row g-2">`;
+                            }
+
+                            cardsHtml += `<div class="col-6">${qd_createMyPerformanceCardHTML(response.data[i])}</div>`;
+
+                            if (i % 2 === 1 || i === response.data.length - 1) { // End of a pair or last item
+                                cardsHtml += `</div></div>`;
+                            }
+                        }
+                        container.append(cardsHtml);
+                    } else {
+                        container.append('<div class="carousel-item active"><div class="text-center p-5">No appraisal cycles found.</div></div>');
+                    }
+                },
+                error: function () {
+                    $("#myAppraisalsContainer").html('<div class="carousel-item active"><div class="text-center p-5 text-danger">Error loading data.</div></div>');
+                }
+            });
+        }
+        
+        function qd_createMyPerformanceCardHTML(item) {
+            const cycleStatus = {
+                0: { text: 'Not Started', class: 'badge bg-secondary' },
+                2: { text: 'Active', class: 'badge bg-success' },
+                4: { text: 'Completed', class: 'badge bg-primary' },
+                5: { text: 'Under Review', class: 'badge bg-warning' }
+            }[item.status] || { text: 'Unknown', class: 'badge bg-secondary' };
+
+            const empStatus = {
+                null: { text: 'Not Submitted', class: 'badge bg-danger' },
+                4: { text: 'Under Review', class: 'badge bg-warning' },
+                7: { text: 'Finalized', class: 'badge bg-success' }
+            }[item.employeeStatus] || { text: 'Not Submitted', class: 'badge bg-danger' };
+
+            let actionButtons = '';
+            if (item.status === 2) { // Active cycle
+                if (item.employeeStatus === 7 || item.employeeStatus === 4 || item.employeeStatus === 5) {
+                    actionButtons += `<button onclick="qd_withdrawAppraisal('${item.id}')" class="btn btn-sm btn-outline-primary me-1">Withdraw</button>`;
+                }
+                if (item.employeeStatus === 7) {
+                    actionButtons += `<a href="/Performance/EmployeeAppraisalDocument?appraisalCycleId=${item.id}&employeeId=${employeeId}" class="btn btn-sm btn-outline-primary">Report</a>`;
+                }
+                if (item.employeeStatus == null || item.employeeStatus === 0 || item.employeeStatus === 9) {
+                    actionButtons = `<a href="/Performance/MyAppraisalcycleDetails?appraisalCycleId=${item.id}" class="btn btn-sm btn-outline-primary">Go to Form</a>`;
+                }
+            } else if (item.status === 4 || (item.status === 5 && item.employeeStatus === 7)) {
+                actionButtons = `<a href="/Performance/EmployeeAppraisalDocument?appraisalCycleId=${item.id}&employeeId=${employeeId}" class="btn btn-sm btn-outline-primary">Report</a>`;
+            }
+
+            return `
+                <div class="card h-100 p-2 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="text-truncate">
+                            <span class="fw-bold d-block">${item.cycleName}</span> 
+                            <small class="text-muted d-block">${item.cycleCode || 'N/A'}</small>
+                        </div>
+                        <span class="${cycleStatus.class} rounded-pill ms-1">${cycleStatus.text}</span>
+                    </div>
+                    <div class="small p-1 rounded mb-2">
+                        <span class="text-muted d-block">Period:</span>
+                        <span class="fw-bold text-dark">${item.startPeriodFormatted} to ${item.endPeriodFormatted}</span>
+                    </div>
+                    <div class="mt-auto d-flex justify-content-between align-items-center ">
+                        <span class="${empStatus.class} rounded-pill">${empStatus.text}</span>
+                        <div>${actionButtons || ''}</div>
+                    </div>
+                </div>`;
+        }
+
+        function qd_withdrawAppraisal(appraisalCycleId) {
+            // This is from UserAppraisalForm.cshtml
+            Swal.fire({
+                title: 'Withdraw Appraisal?',
+                text: 'This will delete all your submissions and feedback. This action cannot be undone.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, withdraw',
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '/Performance/WithdrawAppraisal',
+                        method: 'GET',
+                        data: { appraisalCycleId, empId: employeeId },
+                        success: function (res) {
+                            if (res.success === "1") {
+                                toastr.success(res.msg || "Withdrawn successfully");
+                                qd_loadMyAppraisals($('.my-appraisal-status-filter.active').data('status'));
+                            } else {
+                                toastr.error(res.msg || "Failed to withdraw");
+                            }
+                        },
+                        error: () => toastr.error("Server error")
+                    });
+                }
+            });
+        }
+
+        // Team Appraisals
+        function qd_loadTeamAppraisals(filter) {
+            $.ajax({
+                url: '/Performance/GetSubmittedEmployeeAppraisals',
+                method: 'GET',
+                data: { page: 1, size: 10, searchQuery: "", filter: filter }, // Load more items for pairing
+                success: function (response) {
+                    const container = $("#teamAppraisalsContainer");
+                    container.empty();
+                    if (response.success && response.data && response.data.length > 0) {
+                        let cardsHtml = '';
+                        for (let i = 0; i < response.data.length; i++) {
+                            if (i % 2 === 0) { // Start of a pair
+                                const activeClass = i === 0 ? 'active' : '';
+                                cardsHtml += `<div class="carousel-item ${activeClass}"><div class="row g-2">`;
+                            }
+
+                            cardsHtml += `<div class="col-6">${qd_createTeamPerformanceCardHTML(response.data[i], filter)}</div>`;
+
+                            if (i % 2 === 1 || i === response.data.length - 1) { // End of a pair or last item
+                                cardsHtml += `</div></div>`;
+                            }
+                        }
+                        container.append(cardsHtml);
+                    } else {
+                        container.append('<div class="carousel-item active"><div class="text-center p-5">No team appraisals found.</div></div>');
+                    }
+                },
+                error: function () {
+                    $("#teamAppraisalsContainer").html('<div class="carousel-item active"><div class="text-center p-5 text-danger">Error loading data.</div></div>');
+                }
+            });
+        }
+
+        function qd_createTeamPerformanceCardHTML(item, filter) {
+            const empName = (item.employeeName || "N/A").trim();
+            const { initials, color } = generateAvatar(empName);
+
+            const photoUrl = (item.photoPath && item.photoPath.trim() !== "" && item.photoPath.toLowerCase() !== "null")
+                ? `@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(item.photoPath)}`
+                : "";
+
+            const photoHtml = photoUrl
+                ? `<img src="${photoUrl}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;" onerror="this.outerHTML='<div class=&quot;rounded-circle d-flex align-items-center justify-content-center text-white fw-bold&quot; style=&quot;width: 32px; height: 32px; background-color: ${color}; font-size: 0.8rem;&quot;>${initials}</div>';" />`
+                : `<div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold" style="width: 32px; height: 32px; background-color: ${color}; font-size: 0.8rem;">${initials}</div>`;
+            
+            let statusClass = "";
+            let statusText = "";
+            if (filter === 0) { statusClass = "badge bg-success"; statusText = "Submitted"; }
+            else if (filter === 1) { statusClass = "badge bg-warning"; statusText = "Pending"; }
+            else { statusClass = "badge bg-primary"; statusText = "Finalized"; }
+
+            let actionButton = "";
+            if (filter === 1) { // Pending
+                actionButton = `<button type="button" class="btn btn-sm btn-outline-primary notify-btn">Notify</button>`;
+            } else {
+                const btnText = filter === 0 ? "Review" : "View";
+                const url = filter === 0
+                    ? `/Performance/ReviewAnsScoreEmployee?appraisalCycleId=${item.appraisalCycleId}&employeeId=${item.employeeId}`
+                    : `/Performance/EmployeeReviewDetails?appraisalCycleId=${item.appraisalCycleId}&employeeId=${item.employeeId}`;
+                actionButton = `<a href="${url}" class="btn btn-sm btn-outline-primary">${btnText}</a>`;
+            }
+
+            return `
+            <div class="card h-100 p-2 border">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    ${photoHtml}
+                    <div class="flex-grow-1 overflow-hidden">
+                        <span class="fw-bold d-block text-truncate" title="${item.employeeName || 'N/A'}">${item.employeeName || 'N/A'}</span> 
+                        <small class="text-muted d-block">${item.employeeCode || 'N/A'}</small>
+                    </div>
+                </div>
+                <div class="smallp-1 rounded mb-2">
+                    <span class="text-muted d-block">Cycle:</span>
+                    <span class="fw-bold text-dark text-truncate d-block">${item.cycleName || 'N/A'} -- ${item.cycleCode || 'N/A'}</span>
+                </div>
+                <div class="mt-auto d-flex justify-content-between align-items-center">
+                    <span class="${statusClass} rounded-pill">${statusText}</span>
+                    <div>${actionButton}</div>
+                </div>
+            </div>`;
+        }
+
+        $(document).on("click", ".notify-btn", function () {
+            const empId = $(this).data("empid");
+            const cycleId = $(this).data("cycleid");
+            const $btn = $(this);
+
+            $btn.prop('disabled', true);
+            const originalText = $btn.text();
+            $btn.html('<i class="bi bi-hourglass-split"></i> Sending...');
+
+            const employeesToNotify = [{
+                appraisalCycleId: cycleId,
+                empId: empId
+            }];
+
+            $.ajax({
+                url: '/Performance/SendAppraisalReminder',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(employeesToNotify),
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success(response.message || 'Reminder email sent successfully');
+                        setTimeout(function() {
+                            $btn.prop('disabled', false);
+                            $btn.html(originalText);
+                        }, 3000);
+                    } else {
+                        toastr.error(response.message || 'Failed to send reminder email');
+                        $btn.prop('disabled', false);
+                        $btn.html(originalText);
+                    }
+                },
+                error: function (xhr) {
+                    const errorMsg = xhr.responseJSON?.message || 'Server error occurred.';
+                    toastr.error(errorMsg);
+                    $btn.prop('disabled', false);
+                    $btn.html(originalText);
+                }
+            });
+        });
+              // const totalSum = ongoing + pending + completed;
+
+              // let completedPercentage = totalSum > 0 ? ((completed / totalSum) * 100).toFixed(1) : 0;
+
+              // Update percentage text
+              $("#batchPercentage").text(completedPercentage + "%");
+
+              // Destroy old chart if exists
+              // destroy previous instance if exists
+              if (window.batchChartInstance) window.batchChartInstance.destroy();
+
+              const ctx = document.getElementById("batchChart").getContext("2d");
+              window.batchChartInstance = new Chart(ctx, {
+                type: "doughnut",
+                data: {
+                  labels: ["Completed", "Ongoing", "Pending"], // Pending = Enrolled
+                  datasets: [
+                    {
+                      data: [completed, ongoing, pending],
+                      backgroundColor: [
+                        "rgba(73, 188, 99, 1)", // green
+                        "rgba(244, 189, 73, 1)", // orange
+                        "rgba(254, 143, 115, 1)", // red
+                      ],
+                      borderWidth: 1.5,
+                      spacing: 4,
+                      borderRadius: 4,
+                      hoverOffset: 0, // <-- KEY: no outward bump on hover
+                      hoverBorderWidth: 0, // optional: avoid any border growth on hover
+                    },
+                  ],
+                },
+                options: {
+                  responsive: true,
+                  cutout: "60%",
+                  plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                      callbacks: {
+                        label: (ctx) => {
+                          const value = ctx.raw || 0;
+                          const pct = totalSum
+                            ? ((value / totalSum) * 100).toFixed(1)
+                            : 0;
+                          return `${ctx.label}: ${value} (${pct}%)`;
+                        },
+                      },
+                    },
+                  },
+                  animation: false, // disable all animations
+                  animations: { radius: { duration: 0 } }, // (belt & suspenders)
+                  interaction: { mode: "nearest", intersect: true }, // normal tooltips, no resizing
+                },
+              });
+            },
+            error: function (xhr, status, error) {
+              console.error("Error fetching Learning & Development stats:", error);
+              toastr.error("Failed to load statistics. Please try again.");
+            },
+          });
+          $.ajax({
+            url: "/LearningUser/GetTotalHoursByEmployee",
+            type: "GET",
+            data: { employeeId: employeeId },
+            success: function (response) {
+              // e.g., response.totalHours
+              $("#basedLearning").text(response.totalHours + " hrs of learning");
+            },
+            error: function (xhr, status, error) {
+              console.error("Error fetching total hours:", error);
+            },
+          });
+        }
+
+
+                $(document).ready(function () {
+            const $tbody = $("#ld-tbl tbody");
+            $tbody.empty(); // Clear any static rows
+
+            // API calls
+            var trainingsRequest = $.ajax({
+                url: "/LearningUser/GetTrainingDetails",
+                method: "GET"
+            });
+
+            var coursesRequest = $.ajax({
+                url: "/LearningUser/GetEmployeeCoursesbyStatus",
+                method: "GET",
+                data: { status: "Ongoing" }
+            });
+
+            // Run both together
+            $.when(trainingsRequest, coursesRequest).done(function (trainingsRes, coursesRes) {
+                // trainingsRes[0] is the actual data for the first request
+                var trainings = trainingsRes[0]?.ongoingTrainings || [];
+                var courses = coursesRes[0]?.employeeCourses || [];
+
+                // Merge both into a single array for rendering
+                var allItems = [];
+
+                // Format trainings
+                trainings.forEach(function (t) {
+                    allItems.push({
+                        name: t.trainingTitle,
+                        duration: t.duration + " Days", // adjust to match your duration unit
+                        progress: t.progress,
+                        type: t.type
+                    });
+                });
+
+                // Format courses
+                courses.forEach(function (c) {
+                    allItems.push({
+                        name: c.course.title,
+                        duration: c.course.duration + " " + c.course.duration_unit,
+                        progress: c.progress,
+                        type: c.course.course_Type
+                    });
+                });
+
+                // Append rows
+                allItems.forEach(function (item) {
+                    var row = `
+                        <tr>
+                            <td colspan="3">
+                                <div class="row">
+                                    <div class="col-md-5">
+                                        <div class="fw-semibold text-dark small">${item.name}</div>
+                                        <div class="text-muted small">-</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <span class="text-dark small">${item.duration}</span>
+                                        <span class="badge bg-light text-dark ms-1 small">${item.type}</span>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                                <div class="progress-bar bg-success" style="width: ${item.progress}%;"></div>
+                                            </div>
+                                            <span class="fw-semibold small">${item.progress}%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    $tbody.append(row);
+                });
+
+            }).fail(function () {
+                $tbody.html('<tr><td colspan="3" class="text-center text-muted">Failed to load data</td></tr>');
+            });
+        });
+
+
+        function setupPillCarousel() {
+          const $viewport = $('.pill-viewport');
+          const $track = $('#myTab');           // the <ul>
+          const $items = $track.find('.nav-item');
+          const $left = $('#pillLeft');
+          const $right = $('#pillRight');
+          const visibleCount = 4;
+
+          // Size the viewport to fit exactly 4 pills (their real widths incl. margins)
+          function sizeViewportToFour() {
+            let w = 0;
+            const count = Math.min(visibleCount, $items.length);
+            for (let i = 0; i < count; i++) w += $items.eq(i).outerWidth(true);
+            $viewport.css('width', w + 'px');
+          }
+
+          function updateButtons() {
+            const scrollable = $track[0].scrollWidth > $viewport.innerWidth();
+            $left.toggleClass('d-none', !scrollable);
+            $right.toggleClass('d-none', !scrollable);
+
+            const sl = $viewport.scrollLeft();
+            const vw = $viewport.innerWidth();
+            const sw = $track[0].scrollWidth;
+
+            $left.prop('disabled', sl <= 0);
+            $right.prop('disabled', Math.ceil(sl + vw) >= sw);
+          }
+
+          // Slide by exactly the viewport width
+          $left.off('click').on('click', () => {
+            $viewport.animate({ scrollLeft: Math.max(0, $viewport.scrollLeft() - $viewport.width()) }, 200, updateButtons);
+          });
+
+          $right.off('click').on('click', () => {
+            $viewport.animate({ scrollLeft: $viewport.scrollLeft() + $viewport.width() }, 200, updateButtons);
+          });
+
+          // Initial layout & on resize
+          sizeViewportToFour();
+          updateButtons();
+          $(window).off('resize.pills').on('resize.pills', () => {
+            sizeViewportToFour();
+            updateButtons();
+          });
+        }
+
+        function getTopVisited(limit = 3) {
+            let visits = JSON.parse(localStorage.getItem("visits")) || {};
+            return Object.entries(visits)
+                .sort((a, b) => b[1] - a[1]) // sort by count desc
+                .slice(0, limit);
+        }
+
+        $('#erpLogo').on('click', function () {
+            $('#menuModal').modal('show');
+        });
+
+        $('#saveMenuSettings').on('click', function () {
+            const menuPreferences = {};
+
+            // Collect all toggles, send both true and false
+            $('.custom-menu').each(function () {
+                const title = $(this).data('title');
+                if (title) {
+                    menuPreferences[title] = $(this).is(':checked'); // true or false
+                }
+            });
+
+
+            $.ajax({
+                url: '/DashBoard/SaveMenuPreferences', // your controller/action
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(menuPreferences),
+                success: function (res) {
+                    toastr.success('Menu preferences saved successfully!');
+                    $('#menuModal').modal('hide');
+                    loadMenus(); // reload menus with updated visibility
+                },
+                error: function (err) {
+                    console.error(err);
+                    toastr.error('Failed to save menu preferences.');
+                }
+            });
+        });
+
+
+
+        function loadMenus(){
+                    $.ajax({
+            url: '/Home/GetUserPermissions',
+            type: 'GET',
+            success: function (permissions) {
+                // Now that permissions are loaded, get saved settings
+                $.ajax({
+                    url: '/DashBoard/GetMenuPreferences',
+                    type: 'GET',
+                    success: function (savedSettings) {
+                        renderMenuButtons(permissions, savedSettings);
+                    },
+                    error: function () {
+                        renderMenuButtons(permissions); // fallback if savedSettings fail
+                    }
+                });
+            },
+            error: function () {
+                console.warn("Permission loading failed");
+                // fallback: still try to get saved settings (optional)
+                $.ajax({
+                    url: '/DashBoard/GetMenuPreferences',
+                    type: 'GET',
+                    success: function (savedSettings) {
+                        renderMenuButtons([], savedSettings);
+                    },
+                    error: function () {
+                        renderMenuButtons([]); // no permissions, no saved settings
+                    }
+                });
+            }
+        });
+        }
+
+        function toTitleCase(str) {
+            return str.replace(/\w\S*/g, function(txt) {
+                return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+            });
+        }
+
+    </script>
+}
+
+
+

@@ -1,0 +1,899 @@
+﻿@{
+    ViewData["Title"] = "JobDescription";
+    Layout = "_LayoutAdminHalda";
+}
+
+@* <style>
+    #map-container {
+        display: none; /* Initially hidden */
+        width: 100%;
+        height: 400px;
+        max-width: 100%;
+        position: relative;
+        overflow: hidden;
+        margin-top: 10px;
+        border: 1px solid #ccc;
+    }
+
+    #map {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+
+    .input-error {
+        border: 1px solid red !important; /* Red border */
+        box-shadow: 0 0 5px rgba(255, 0, 0, 0.5) !important; /* Red shadow */
+    }
+
+    /* Custom styles for tags */
+    .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 12px;
+        background-color: #e9ecef;
+        border-radius: 20px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+        .tag.selected {
+            background-color: #0d6efd;
+            color: white;
+        }
+
+        .tag:hover {
+            opacity: 0.8;
+        }
+
+    .remove-tag {
+        margin-left: 8px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+</style> *@
+
+<div class="container-fluid p-4">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="designationDropdown" class="form-label fw-semibold">
+                                    <span class="text-danger">*</span> Select Designation:
+                                </label>
+                                <select id="designationDropdown" class="form-select">
+                                    <option selected disabled>Select Designation</option>
+                                    <!-- Options will be populated here -->
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-lg-6">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    <span class="text-danger">*</span> Job Type:
+                                </label>
+                                <div id="job-types" class="tags"></div> <!-- Job type tags will be loaded here -->
+                                <div id="jobsubtype-container" class="tags mt-2"></div> <!-- Job subtypes will be loaded here -->
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Job Tag:</label>
+                                <div id="job-tags" class="tags d-flex align-items-center flex-wrap">
+                                    <input type="text" class="form-control border-0 bg-light rounded-pill" id="job-tag-input" placeholder="Type and press Enter or comma">
+                                </div>
+                                <small class="text-muted">Type and press Enter or comma</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white border-end-0">
+                                        <i class="bi bi-envelope-fill"></i>
+                                    </span>
+                                    <input type="email" id="email-input" class="form-control border-start-0" placeholder="Enter email">
+                                    <span class="input-group-text bg-white border-start-0 text-danger">*</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <!-- Salary Range Input -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    <span class="text-danger">*</span> Salary Range:
+                                </label>
+                                <div class="row align-items-center">
+                                    <div class="col-5">
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-white border-end-0" id="curr1">$</span>
+                                            <input type="text" id="salary-min" class="form-control border-start-0" placeholder="Min">
+                                        </div>
+                                    </div>
+                                    <div class="col-2 text-center">-</div>
+                                    <div class="col-5">
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-white border-end-0" id="curr2">$</span>
+                                            <input type="text" id="salary-max" class="form-control border-start-0" placeholder="Max">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-check mt-2">
+                                    <input class="form-check-input" type="checkbox" id="negotiable-checkbox">
+                                    <label class="form-check-label" for="negotiable-checkbox">
+                                        Negotiable
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Location Input - Keeping original structure for map -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    <span class="text-danger">*</span> Location:
+                                </label>
+                                <div class="d-flex align-items-center border-bottom p-1">
+                                    <i id="location-icon" class="bi bi-geo-alt-fill" style="font-size: 20px; margin-right: 8px; cursor: pointer;"></i>
+                                    <input type="text" id="location-input" class="form-control border-0" placeholder="Enter location">
+                                </div>
+                                <div id="map-container">
+                                    <div id="map"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Description Section -->
+                    <div class="mb-4">
+                        <div class="card shadow-sm">
+                            <div class="card-header bg-white">
+                                <h5 class="mb-0">Job Details</h5>
+                            </div>
+                            <div class="card-body">
+                                <!-- Description -->
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold">Description:</label>
+                                    <textarea class="form-control" id="description" rows="6"></textarea>
+                                </div>
+
+                                <!-- Responsibilities -->
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold">Responsibilities:</label>
+                                    <div id="responsibilities" class="mb-2">
+                                        <div class="input-group mb-2">
+                                            <input type="text" class="form-control" placeholder="Enter responsibility">
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end">
+                                        <button class="btn btn-sm btn-outline-primary rounded-circle add-responsibility" type="button">
+                                            <i class="bi bi-plus-lg"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Qualifications -->
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold">Qualifications:</label>
+                                    <div id="qualifications" class="mb-2">
+                                        <div class="input-group mb-2">
+                                            <input type="text" class="form-control" placeholder="Enter qualification">
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end">
+                                        <button class="btn btn-sm btn-outline-primary rounded-circle add-qualification" type="button">
+                                            <i class="bi bi-plus-lg"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Benefits -->
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold">Benefits:</label>
+                                    <div id="benefits" class="mb-2">
+                                        <div class="input-group mb-2">
+                                            <input type="text" class="form-control" placeholder="Enter benefit">
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end">
+                                        <button class="btn btn-sm btn-outline-primary rounded-circle add-benefit" type="button">
+                                            <i class="bi bi-plus-lg"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Documents -->
+                                <div class="mb-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <label class="form-label fw-semibold mb-0">Supported Documents:</label>
+                                        <label class="form-label mb-0">Mandatory</label>
+                                    </div>
+                                    <div id="documents">
+                                        <!-- Initial static input -->
+                                        <div class="input-group mb-2">
+                                            <input type="text" class="form-control" value="Resume (CV)" disabled>
+                                            <div class="input-group-append">
+                                                <button class="btn btn-outline-secondary toggle-button" type="button">
+                                                    <i class="bi bi-toggle-on always-on"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end">
+                                        <button class="btn btn-sm btn-outline-primary rounded-circle add-documents" type="button">
+                                            <i class="bi bi-plus-lg"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Other Information -->
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold">Other Information:</label>
+                                    <div id="other-information" class="mb-2">
+                                        <div class="input-group mb-2">
+                                            <input type="text" class="form-control" placeholder="Enter other information">
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end">
+                                        <button class="btn btn-sm btn-outline-primary rounded-circle add-other-information" type="button">
+                                            <i class="bi bi-plus-lg"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-end mt-4">
+                        <a asp-controller="Recruitment" asp-action="Template" class="btn btn-light me-2">Cancel</a>
+                        <button id="saveBtn" type="button" class="btn btn-success">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCciBTh--u6QPbp4StitVrX-UQN52Z0920&libraries=places"></script>
+    <script>
+        $("#curr1").text(currencySign);
+        $("#curr2").text(currencySign);
+
+        // Google Maps API
+        let map, marker, autocomplete, geocoder;
+        let isMapInitialized = false;
+
+        // Initialize Google Map with user location
+        function initializeMap() {
+            map = new google.maps.Map(document.getElementById("map"), {
+                center: { lat: 51.505, lng: -0.09 }, // Default Location (if geolocation fails)
+                zoom: 13,
+            });
+
+            marker = new google.maps.Marker({
+                map: map,
+                draggable: true, // Marker can be moved
+            });
+
+            geocoder = new google.maps.Geocoder();
+
+            // Auto-detect user's location
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function (position) {
+                        let userLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude,
+                        };
+                        placeMarker(userLocation);
+                        map.setCenter(userLocation);
+                    },
+                    function () {
+                        console.warn("Geolocation failed or denied.");
+                    }
+                );
+            } else {
+                console.warn("Geolocation is not supported by this browser.");
+            }
+
+            // Click anywhere on map to select location
+            map.addListener("click", function (event) {
+                placeMarker(event.latLng);
+            });
+
+            // Drag marker to update address
+            marker.addListener("dragend", function () {
+                placeMarker(marker.getPosition());
+            });
+
+            isMapInitialized = true;
+        }
+
+        // Show/hide map when clicking icon - using original structure
+        document.getElementById("location-icon").addEventListener("click", function () {
+            let mapContainer = document.getElementById("map-container");
+
+            if (
+                mapContainer.style.display === "none" ||
+                mapContainer.style.display === ""
+            ) {
+                mapContainer.style.display = "block"; // Show map
+                if (!isMapInitialized) {
+                    initializeMap();
+                } else {
+                    setTimeout(() => {
+                        google.maps.event.trigger(map, "resize");
+                        map.setCenter(marker.getPosition() || { lat: 51.505, lng: -0.09 });
+                    }, 500);
+                }
+            } else {
+                mapContainer.style.display = "none"; // Hide map
+            }
+        });
+
+        // Initialize Places Autocomplete
+        function initializeAutocomplete() {
+            autocomplete = new google.maps.places.Autocomplete(
+                document.getElementById("location-input"),
+                {
+                    types: ["geocode"],
+                }
+            );
+
+            autocomplete.addListener("place_changed", function () {
+                let place = autocomplete.getPlace();
+                if (!place.geometry) return;
+
+                placeMarker(place.geometry.location);
+            });
+        }
+
+        // Set marker & update input field
+        function placeMarker(location) {
+            marker.setPosition(location);
+            map.setCenter(location);
+
+            geocoder.geocode({ location: location }, function (results, status) {
+                if (status === "OK" && results[0]) {
+                    document.getElementById("location-input").value =
+                        results[0].formatted_address;
+                }
+            });
+        }
+
+        // Load the Google Maps API after page loads
+        window.onload = function () {
+            initializeAutocomplete();
+        };
+
+        document
+            .querySelector(".always-on")
+            .addEventListener("click", function (event) {
+                event.stopPropagation(); // Prevents event propagation
+            });
+
+        document
+            .getElementById("negotiable-checkbox")
+            .addEventListener("change", function () {
+                if (this.checked) {
+                    // Clear the Min and Max salary fields when "Negotiable" is selected
+                    document.getElementById("salary-min").value = "";
+                    document.getElementById("salary-max").value = "";
+
+                    // Disable the Min and Max salary inputs
+                    document.getElementById("salary-min").disabled = true;
+                    document.getElementById("salary-max").disabled = true;
+                } else {
+                    // Re-enable the Min and Max inputs when "Negotiable" is unchecked
+                    document.getElementById("salary-min").disabled = false;
+                    document.getElementById("salary-max").disabled = false;
+                }
+            });
+
+        $(".add-responsibility").click(function () {
+            $("#responsibilities").append(`
+                <div class="input-group mb-2">
+                    <input type="text" class="form-control" placeholder="Enter responsibility">
+                    <button class="btn btn-outline-danger remove-field" type="button">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            `);
+        });
+
+        $(".add-qualification").click(function () {
+            $("#qualifications").append(`
+                <div class="input-group mb-2">
+                    <input type="text" class="form-control" placeholder="Enter qualification">
+                    <button class="btn btn-outline-danger remove-field" type="button">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            `);
+        });
+
+        $(".add-benefit").click(function () {
+            $("#benefits").append(`
+                <div class="input-group mb-2">
+                    <input type="text" class="form-control" placeholder="Enter benefit">
+                    <button class="btn btn-outline-danger remove-field" type="button">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            `);
+        });
+
+        $(".add-other-information").click(function () {
+            $("#other-information").append(`
+                <div class="input-group mb-2">
+                    <input type="text" class="form-control" placeholder="Enter other information">
+                    <button class="btn btn-outline-danger remove-field" type="button">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            `);
+        });
+
+        // Attach event to remove button to delete the input field
+        $(document).on("click", ".remove-field", function () {
+            $(this).closest(".input-group").remove();
+        });
+
+        $(document).ready(function () {
+            // Add new document dropdown
+            $(".add-documents").click(function () {
+                $("#documents").append(`
+                    <div class="input-group mb-2">
+                        <select class="form-select document-dropdown">
+                            <option selected disabled value="">Select Supported Document Type</option>
+                        </select>
+                        <input type="hidden" class="selected-id" name="selectedId" />
+                        <input type="hidden" class="selected-text" name="selectedText" />
+                        <button class="btn btn-outline-secondary toggle-button" type="button">
+                            <i class="bi bi-toggle-off"></i>
+                        </button>
+                        <button class="btn btn-outline-danger remove-field" type="button">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                `);
+
+                // Initialize Select2 for the newly added dropdown
+                var $newDropdown = $("#documents .document-dropdown").last();
+                select2Initializer(
+                    $newDropdown,
+                    '@Url.Action("SearchVariable", "Variable")',
+                    "SupportedDoc",
+                    "#documents"
+                );
+
+                // Add change event handler to update hidden fields
+                $newDropdown.on("change", function () {
+                    var $container = $(this).closest(".input-group");
+                    var selectedOption = $(this).find(":selected");
+                    $container.find(".selected-id").val(selectedOption.val());
+                    $container.find(".selected-text").val(selectedOption.text());
+                });
+            });
+
+            // Remove a document field
+            $("#documents").on("click", ".remove-field", function () {
+                $(this).closest(".input-group").remove();
+            });
+
+            // Toggle button functionality
+            $("#documents").on("click", ".toggle-button", function () {
+                var $icon = $(this).find("i");
+                if ($icon.hasClass("bi-toggle-off")) {
+                    $icon.removeClass("bi-toggle-off").addClass("bi-toggle-on");
+                    // Add your logic for when the toggle is on
+                } else {
+                    $icon.removeClass("bi-toggle-on").addClass("bi-toggle-off");
+                    // Add your logic for when the toggle is off
+                }
+            });
+        });
+
+        $(document).ready(function () {
+            select2Initializer(
+                "#designationDropdown",
+                '@Url.Action("GetDesigWithDept", "Designation")'
+            );
+        });
+
+        $(document).ready(function () {
+            function updateSerialNumbers() {
+                $("#milestoneList .milestone-item").each(function (index) {
+                    $(this)
+                        .find(".serial-number")
+                        .text(index + 1);
+                });
+            }
+
+            function addMilestoneItem() {
+                var newItem = $(
+                    '<div class="milestone-item">' +
+                    '<span class="serial-number" style="margin-right: 10px;"></span>' +
+                    '<select class="form-select milestone-dropdown">' +
+                    '<option value="">Select Milestone</option>' +
+                    "</select>" +
+                    '<button class="btn remove-step-btn">' +
+                    '<i class="fas fa-trash-alt"></i>' +
+                    "</button>" +
+                    "</div>"
+                );
+                $("#milestoneList").append(newItem);
+
+                var dropdown = newItem.find(".milestone-dropdown");
+
+                $.each(milestones, function (index, milestone) {
+                    dropdown.append(
+                        $("<option></option>")
+                            .attr("value", milestone.id)
+                            .text(milestone.description)
+                            .data("name", milestone.name)
+                            .data("description", milestone.description)
+                            .data("type", milestone.type)
+                    );
+                });
+                updateSerialNumbers();
+
+                // Refresh sortable after adding a new item
+                $("#milestoneList").sortable("refresh");
+            }
+
+            var milestones; // Define your milestones
+
+            $.ajax({
+                url: "/Recruitment/GetRecruitmentVariables", // Adjust the URL as per your actual endpoint
+                type: "GET",
+                dataType: "json",
+                success: function (data) {
+                    milestones = data;
+
+                    // Populate initial dropdowns
+                    $(".milestone-dropdown").each(function () {
+                        var dropdown = $(this);
+                        $.each(milestones, function (index, data) {
+                            dropdown.append(
+                                $("<option></option>")
+                                    .attr("value", data.id)
+                                    .text(data.description)
+                                    .data("milestone", {
+                                        id: data.id,
+                                        description: data.description,
+                                        name: data.name,
+                                    })
+                            );
+                        });
+                    });
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching recruitment variables: " + error);
+                },
+            });
+
+            $("#addStepBtn").on("click", function () {
+                addMilestoneItem();
+            });
+
+            $("#milestoneList").on("click", ".remove-step-btn", function () {
+                $(this).closest(".milestone-item").remove();
+                updateSerialNumbers();
+            });
+
+            $("#milestoneList")
+                .sortable({
+                    update: function (event, ui) {
+                        updateSerialNumbers();
+                    },
+                })
+                .disableSelection();
+        });
+
+        // Function to create job description
+        function createJobDescription(formData) {
+            let saveBtn = $("#saveBtn");
+
+            // Disable button and show loading text
+            saveBtn
+                .prop("disabled", true)
+                .html('<span class="spinner-border spinner-border-sm me-2"></span> Saving...');
+
+            $.ajax({
+                url: "/Recruitment/CreateJobDescription",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(formData),
+                success: function (response) {
+                    window.location.href = '@Url.Action("Template", "Recruitment")';
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error saving job description: " + error);
+                    toastr.error("Failed to save job description. Please try again.");
+                    saveBtn.prop("disabled", false).html("Save"); // Re-enable button
+                },
+            });
+        }
+
+        $(document).ready(function () {
+            var jobTypeInput = $("#job-type-input");
+            var jobTagInput = $("#job-tag-input");
+
+            jobTypeInput.on("keypress", function (e) {
+                if (e.which === 13 || e.which === 44) {
+                    // Enter key or comma key
+                    e.preventDefault();
+                    var inputVal = $(this).val().trim();
+                    if (inputVal !== "") {
+                        addTag(inputVal, "#job-types");
+                        $(this).val(""); // Clear input field
+                    }
+                }
+            });
+
+            jobTagInput.on("keypress", function (e) {
+                if (e.which === 13 || e.which === 44) {
+                    // Enter key or comma key
+                    e.preventDefault();
+                    var inputVal = $(this).val().trim();
+                    if (inputVal !== "") {
+                        addTag(inputVal, "#job-tags");
+                        $(this).val(""); // Clear input field
+                    }
+                }
+            });
+
+            function addTag(value, containerId) {
+                var container = $(containerId);
+                var tag = $('<span class="tag"></span>').text(value);
+                var removeBtn = $('<span class="remove-tag">&times;</span>').click(
+                    function () {
+                        $(this).parent().remove();
+                    }
+                );
+                tag.append(removeBtn);
+                container.append(tag);
+            }
+        });
+
+        $(document).ready(function () {
+            var jobTypesContainer = $("#job-types");
+            var jobSubtypeContainer = $("#jobsubtype-container");
+
+            // Load job types from API
+            $.ajax({
+                url: "@Url.Action("SearchVariableWithCom", "Variable")" + "?type=JobType", // Replace with your actual API endpoint
+                type: "GET",
+                dataType: "json",
+                success: function (response) {
+                    jobTypesContainer.empty();
+                    response.forEach((jobType) => {
+                        var tag = `<span class="tag job-type" data-value="${jobType.name}" data-id="${jobType.id}">${jobType.text}</span>`;
+                        jobTypesContainer.append(tag);
+                    });
+                },
+                error: function () {
+                    console.error("Error loading job types");
+                },
+            });
+
+            // Handle job type selection
+            jobTypesContainer.on("click", ".job-type", function () {
+                $(".job-type").removeClass("selected");
+                $(this).addClass("selected");
+
+                var selectedId = $(this).data("id"); // Get selected job type ID
+                jobSubtypeContainer.empty();
+
+                // Fetch job subtypes dynamically
+                $.ajax({
+                    url: "@Url.Action("SearchVariableWithCom", "Variable")" + "?type=JobSubType", // Replace with your actual API endpoint
+                    type: "GET",
+                    dataType: "json",
+                    success: function (jobSubtypes) {
+                        if (jobSubtypes.length > 0) {
+                            var jobSubtypeTags = `<div class="form-group mb-2 jobsubtype">
+                                                    <label id="subTypeLabel" class="form-label fw-semibold">
+                                                        <span class="text-danger">*</span> Subtype:
+                                                    </label>`;
+
+                            jobSubtypes.forEach((subtype) => {
+                                jobSubtypeTags += `<span class="tag job-subtype" data-id="${subtype.id}">${subtype.text}</span>`;
+                            });
+
+                            jobSubtypeTags += `</div>`;
+                            jobSubtypeContainer.append(jobSubtypeTags);
+                        }
+                    },
+                    error: function () {
+                        console.error("Error loading job subtypes");
+                    },
+                });
+            });
+
+            // Handle job subtype selection
+            jobSubtypeContainer.on("click", ".job-subtype", function () {
+                $(".job-subtype").removeClass("selected");
+                $(this).addClass("selected");
+            });
+        });
+
+        $("#saveBtn").click(function () {
+            let isValid = true;
+            let errors = []; // Array to store all validation errors
+
+            // Function to add error styling and focus
+            function markAsError(element) {
+                element.addClass("input-error"); // Add red border
+                if (element.is("input, select, textarea, [tabindex]")) {
+                    element.focus(); // Focus on the element if it's focusable
+                } else {
+                    // If the element is not focusable, find the first focusable child and focus on it
+                    element.find("input, select, textarea, [tabindex]").first().focus();
+                }
+                isValid = false;
+            }
+
+            // Clear previous error styles
+            $("input, select").removeClass("input-error");
+
+            // Validate designation
+            var designationId = $("#designationDropdown").val();
+            if (!designationId) {
+                errors.push("Please select a designation.");
+                markAsError($("#designationDropdown"));
+            }
+
+            // Validate job type
+            let jobTypeElement = $("#job-types .selected");
+            if (jobTypeElement.length === 0) {
+                errors.push("Please select a job type.");
+                markAsError($("#job-types"));
+            }
+
+            // Validate job subtypes
+            let jobSubtypes = $("#jobsubtype-container .selected");
+            if (jobSubtypes.length === 0) {
+                errors.push("Please select at least one job subtype.");
+                markAsError($("#jobsubtype-container"));
+            }
+
+            // Validate salary fields if not negotiable
+            const isNegotiable = $("#negotiable-checkbox").prop("checked");
+            const salaryMin = $("#salary-min").val();
+            const salaryMax = $("#salary-max").val();
+
+            if (!isNegotiable) {
+                if (!salaryMin) {
+                    errors.push("Please enter a minimum salary.");
+                    markAsError($("#salary-min"));
+                }
+                if (!salaryMax) {
+                    errors.push("Please enter a maximum salary.");
+                    markAsError($("#salary-max"));
+                }
+            }
+
+            // Validate email
+            const emailPattern = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+            const emailInput = $("#email-input").val();
+            if (!emailInput || !emailPattern.test(emailInput)) {
+                errors.push("Please enter a valid email address.");
+                markAsError($("#email-input"));
+            }
+
+            // If there are validation errors, display them all at once
+            if (errors.length > 0) {
+                toastr.warning(errors.join("<br>"), "Validation Errors", {
+                    timeOut: 5000,
+                    preventDuplicates: true,
+                });
+                return; // Stop further execution
+            }
+
+            // Collect form data
+            var responsibilities = $("#responsibilities input")
+                .map(function () {
+                    return $(this).val();
+                })
+                .get()
+                .filter((value) => value.trim() !== "");
+            var qualifications = $("#qualifications input")
+                .map(function () {
+                    return $(this).val();
+                })
+                .get()
+                .filter((value) => value.trim() !== "");
+            var benefits = $("#benefits input")
+                .map(function () {
+                    return $(this).val();
+                })
+                .get()
+                .filter((value) => value.trim() !== "");
+            var otherInformation = $("#other-information input")
+                .map(function () {
+                    return $(this).val();
+                })
+                .get()
+                .filter((value) => value.trim() !== "");
+
+            let jobType = jobTypeElement.text().trim();
+            let jobSubtypesArray = jobSubtypes
+                .map(function () {
+                    return $(this).text().trim();
+                })
+                .get();
+            let jobData = [jobType, ...jobSubtypesArray];
+
+            // Collect documents data
+            var docs = [];
+            var optionalDocs = [];
+            $("#documents .input-group").each(function (index) {
+                if (index === 0) return; // Skip the first static Resume entry
+                var $dropdown = $(this).find(".document-dropdown");
+                var selectedOption = $dropdown.find(":selected");
+                var $toggleButton = $(this).find(".toggle-button");
+
+                if (selectedOption.length && selectedOption.val()) {
+                    var document = {
+                        id: selectedOption.val(),
+                        text: selectedOption.text(),
+                    };
+                    if ($toggleButton.find("i").hasClass("bi-toggle-on")) {
+                        docs.push(document);
+                    } else {
+                        optionalDocs.push(document);
+                    }
+                }
+            });
+
+            // Ensure docs is not null or empty
+            if (!docs || docs.length === 0) {
+                docs = [{ id: "1", text: "Resume" }];
+            } else if (docs[0].text !== "Resume") {
+                docs.unshift({ id: "1", text: "Resume" });
+            }
+
+            // Collect job tags
+            const jobTags = [];
+            $("#job-tags .tag").each(function () {
+                jobTags.push($(this).clone().children().remove().end().text().trim());
+            });
+
+            // Prepare form data for submission
+            var formData = {
+                designation: $("#designationDropdown option:selected").text(),
+                designationId: designationId,
+                description: $("#description").val(),
+                responsibilities: responsibilities,
+                qualifications: qualifications,
+                benefits: benefits,
+                jobType: jobData,
+                otherInformation: otherInformation,
+                email: emailInput,
+                salaryMin: salaryMin,
+                salaryMax: salaryMax,
+                location: $("#location-input").val(),
+                documentArray: docs,
+                optionalDocumentArray: optionalDocs,
+                jobTags: jobTags,
+            };
+
+            createJobDescription(formData);
+        });
+    </script>
+}

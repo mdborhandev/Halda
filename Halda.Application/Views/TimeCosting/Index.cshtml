@@ -1,0 +1,338 @@
+﻿@{
+    ViewData["Title"] = "TimeCost";
+    // Layout = "_LayoutAdmin";
+}
+
+<style>
+    <style >
+    /* Time Costing Chart - Global font size 12px */
+    .js-plotly-plot .plotly,
+    .js-plotly-plot .plotly .main-svg,
+    .js-plotly-plot .plotly .main-svg .cartesianlayer,
+    .js-plotly-plot .plotly .main-svg .legend,
+    .js-plotly-plot .plotly .main-svg .g-title,
+    .js-plotly-plot .plotly .main-svg .g-xtitle,
+    .js-plotly-plot .plotly .main-svg .g-ytitle,
+    .js-plotly-plot .plotly .main-svg .g-gtitle,
+    .js-plotly-plot .plotly .main-svg .annotation,
+    .js-plotly-plot .plotly .main-svg .legendtext,
+    .js-plotly-plot .plotly .main-svg .xtick text,
+    .js-plotly-plot .plotly .main-svg .ytick text {
+        font-size: 12px !important;
+    }
+
+        /* X-axis tick labels */
+        .js-plotly-plot .plotly .main-svg .xtick text {
+            font-size: 12px !important;
+        }
+
+        /* Y-axis tick labels (task names) */
+        .js-plotly-plot .plotly .main-svg .ytick text {
+            font-size: 12px !important;
+        }
+
+        /* Legend text */
+        .js-plotly-plot .plotly .main-svg .legendtext {
+            font-size: 12px !important;
+        }
+
+    /* Hover text/tooltips */
+    .js-plotly-plot .plotly .hovertext text,
+    .js-plotly-plot .plotly .hoverlayer .hovertext {
+        font-size: 12px !important;
+    }
+
+    /* Mode bar buttons - icon size and gap */
+    .js-plotly-plot .plotly .modebar {
+        display: flex !important;
+        gap: 8px !important;
+    }
+
+    .js-plotly-plot .plotly .modebar-btn {
+        font-size: 12px !important;
+        padding: 4px !important;
+        margin: 0 !important;
+    }
+
+        .js-plotly-plot .plotly .modebar-btn svg {
+            width: 14px !important;
+            height: 14px !important;
+        }
+
+    /* Any text annotations */
+    .js-plotly-plot .plotly .annotation-text {
+        font-size: 12px !important;
+    }
+
+    /* Select2 dropdown font size */
+    .select2-container .select2-selection--single .select2-selection__rendered,
+    .select2-container .select2-results__option {
+        font-size: 12px;
+    }
+
+    /* Form select font size */
+    #designationSelect {
+        font-size: 12px;
+    }
+
+    /* Alert messages font size */
+    .alert {
+        font-size: 12px;
+    }
+
+    /* Mode bar container positioning if needed */
+    .js-plotly-plot .plotly .modebar-container {
+        padding: 4px !important;
+    }
+</style>
+</style>
+
+<div class="card p-2">
+    <div class="row my-3">
+        <div class="col-md-6">
+            <div class="row">
+                <label class="col-sm-4 col-form-label">
+                    <span class="f-head"> Time Costing</span>
+                </label>
+                <div class="col-sm-8" id="designationSelectContainerForTimeCosting">
+                    <!-- Replaced with Select2 compatible select -->
+                    <select class="form-select bg-ass searchable-select" id="designationSelect" name="designation">
+                        <option value="" disabled selected>Select Designation</option>
+                        @foreach (var designation in ViewBag.Designations)
+                        {
+                            <option value="@designation.Id">@designation.Text</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="chart-container border rounded p-3 mt-3 min-h-400">
+        <!-- Chart content will be dynamically loaded -->
+        <div class="" id="time-costing-chart">
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize Select2 for searchable dropdown
+            $('.searchable-select').select2({
+                placeholder: "Search and select designation",
+                allowClear: true,
+                width: '100%'
+            });
+
+            // Get the dropdown select element
+            const designationSelect = $('#designationSelect');
+            const timeCosingChartContainer = $('#time-costing-chart');
+
+            // Add an event listener to the dropdown select
+            designationSelect.on('change', function () {
+                // Reset Chart Container to Empty.
+                timeCosingChartContainer.empty();
+
+                // Get the selected designation ID
+                const designationId = $(this).val();
+
+                // Check if a designation is selected
+                if (!designationId) {
+                    console.error('No designation selected');
+                    return;
+                }
+
+                // Use jQuery AJAX to fetch time costing data
+                $.ajax({
+                    url: '@Url.Action("GetTimeCostingData", "TimeCosting")',
+                    method: 'GET',
+                    data: { designationId: designationId },
+                    dataType: 'json',
+                    success: function (data) {
+                        const isDataEmpty = !data || (!data.forecast && !data.requisition && !data.budget && !data.jobPost);
+                        if (isDataEmpty) {
+                            // Display "No data found" message
+                            timeCosingChartContainer.html(`
+                                <div class="alert alert-danger text-center" role="alert">
+                                    No time costing data found for the selected designation.
+                                </div>
+                            `);
+                            return;
+                        }
+
+                        // Function to parse dates as UTC
+                        function parseUTCDate(dateString) {
+                            if (!dateString) return null;
+                            // Extract only the date part if the input includes time and milliseconds
+                            const datePart = dateString.split('T')[0]; // Keep only the 'YYYY-MM-DD' part
+                            const [year, month, day] = datePart.split('-').map(Number);
+                            return new Date(Date.UTC(year, month - 1, day)); // Month is zero-based
+                        }
+
+                        // Prepare Gantt chart data with the new time ranges
+                        const ganttData = [];
+
+                        // Helper function to add Gantt task only if both dates are valid
+                        function addGanttTask(taskName, startDate, endDate, color) {
+                            if (startDate && endDate) {
+                                ganttData.push({
+                                    Task: taskName,
+                                    Start: startDate,
+                                    End: endDate,
+                                    Color: color
+                                });
+                            }
+                        }
+
+                        // Add tasks to Gantt data with new time ranges
+                        // Requisition: forecast.dateadded - requisition.dateadded
+                        if (data.forecast && data.requisition) {
+                            const forecastStart = parseUTCDate(data.forecast.dateAdded || data.forecast.startDate);
+                            const requisitionEnd = parseUTCDate(data.requisition.dateAdded);
+                            console.log('Requisition', forecastStart, requisitionEnd);
+                            addGanttTask('Requisition', forecastStart, requisitionEnd, '#FFA500');
+                        }
+
+                        // Budget: requisition.dateadded - budget.dateadded
+                        if (data.requisition && data.budget) {
+                            const requisitionStart = parseUTCDate(data.requisition.dateAdded);
+                            const budgetEnd = parseUTCDate(data.budget.dateAdded || data.budget.startDate);
+                            console.log('Budget', requisitionStart, budgetEnd);
+                            addGanttTask('Budget', requisitionStart, budgetEnd, '#9B59B6');
+                        }
+
+                        // JobPost: budget.dateadded - JobPost.dateadded
+                        if (data.budget && data.jobPost) {
+                            const budgetStart = parseUTCDate(data.budget.dateAdded || data.budget.startDate);
+                            const jobPostEnd = parseUTCDate(data.jobPost.dateAdded || data.jobPost.postedDate);
+                            console.log('JobPost', budgetStart, jobPostEnd);
+                            addGanttTask('JobPost', budgetStart, jobPostEnd, '#4CAF50');
+                        }
+
+                        // If no valid data for Gantt chart
+                        if (ganttData.length === 0) {
+                            timeCosingChartContainer.html(`
+                                <div class="alert alert-warning text-center" role="alert">
+                                    Not enough time data available to generate the chart. Please ensure all required dates are set.
+                                </div>
+                            `);
+                            return;
+                        }
+
+                        // Find the earliest start date and latest end date across all tasks
+                        let earliestDate = new Date(Math.min(...ganttData.map(task => task.Start.getTime())));
+                        let latestDate = new Date(Math.max(...ganttData.map(task => task.End.getTime())));
+
+                        // Add buffer to start and end dates to ensure proper visualization
+                        earliestDate.setDate(1); // Set to first day of the month
+                        latestDate.setMonth(latestDate.getMonth() + 1); // Add one month
+                        latestDate.setDate(0); // Set to last day of the month
+
+                        // Generate unique month-year combinations for x-axis
+                        const uniqueMonths = [];
+                        const monthYearFormat = { month: 'short', year: 'numeric' };
+
+                        let currentDate = new Date(earliestDate);
+                        currentDate.setDate(1); // Start from first day of the month
+
+                        while (currentDate <= latestDate) {
+                            // Get formatted month-year (e.g., "Apr 2025")
+                            const monthYear = currentDate.toLocaleDateString('en-US', monthYearFormat);
+
+                            // Add to unique months array if not already present
+                            if (!uniqueMonths.find(m => m.label === monthYear)) {
+                                uniqueMonths.push({
+                                    date: new Date(currentDate),
+                                    label: monthYear
+                                });
+                            }
+
+                            // Move to next month
+                            currentDate.setMonth(currentDate.getMonth() + 1);
+                        }
+
+                        // Define Gantt chart layout with custom month-year ticks
+                        const layout = {
+                            title: '',
+                            height: 400,
+                            autosize: true, // Ensures automatic resizing
+                            xaxis: {
+                                title: '',
+                                type: 'date',
+                                tickformat: '%b %Y', // Month and year only
+                                showgrid: true,
+                                zeroline: false,
+                                showticklabels: true,
+                                ticklen: 5,
+                                range: [earliestDate, latestDate], // Set fixed range
+                                tickvals: uniqueMonths.map(m => m.date), // Use only unique month dates
+                                ticktext: uniqueMonths.map(m => m.label), // Use our formatted month-year labels
+                                tickangle: 0 // Keep labels horizontal
+                            },
+                            yaxis: {
+                                title: '',
+                                showgrid: false,
+                                zeroline: false,
+                                showticklabels: true,
+                                ticklen: 5,
+                                automargin: true
+                            },
+                            showlegend: true,
+                            legend: {
+                                x: 1.02,
+                                y: 1,
+                                xanchor: 'left',
+                                yanchor: 'top',
+                                bgcolor: 'rgba(255, 255, 255, 0.8)'
+                            },
+                            displayModeBar: true,
+                            displaylogo: false, // Hide the Plotly logo
+                            responsive: true, // Enables responsiveness for the chart
+                            margin: {
+                                l: 120, // Increase left margin for task labels
+                                b: 40   // Margin for date labels
+                            }
+                        };
+
+                        // Prepare Plotly traces for Gantt chart
+                        const traces = ganttData.map(task => ({
+                            x: [task.Start, task.End],
+                            y: [task.Task, task.Task],
+                            name: task.Task, // Set the name for the legend
+                            type: 'scatter',
+                            mode: 'lines',
+                            line: {
+                                color: task.Color,
+                                width: 20,
+                                shape: 'hv'
+                            },
+                            fill: 'tozeroy',
+                            fillcolor: task.Color + '50' // Semi-transparent
+                        }));
+
+                        Plotly.newPlot('time-costing-chart', traces, layout, {
+                            displaylogo: false,  // Hide the Plotly logo
+                            responsive: true, // Enables responsiveness for the chart
+                            modeBarButtonsToRemove: ['toImage', 'sendDataToCloud']  // Remove unnecessary buttons
+                        });
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Full error details:', {
+                            status: xhr.status,
+                            statusText: xhr.statusText,
+                            responseText: xhr.responseText,
+                            error: error
+                        });
+
+                        // Display error message
+                        timeCosingChartContainer.html(`
+                            <div class="alert alert-danger text-center" role="alert">
+                                Error loading time costing data. Please try again later.
+                            </div>
+                        `);
+                    }
+                });
+            });
+        });
+    </script>
+}

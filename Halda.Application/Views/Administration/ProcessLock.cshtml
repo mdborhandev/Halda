@@ -1,0 +1,649 @@
+﻿@{
+    ViewData["Title"] = "Process Lock";
+}
+
+
+
+
+    <div class="card p-2">
+        <div class="row">
+                    <div class="col-6 d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                            <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                            <span class="">Back</span>
+                        </div>
+                        <span class="">Process Lock</span>
+                    </div>            
+                    <div class="col-6 d-flex justify-content-end">
+                <button class="btn btn-outline-primary" data-bs-toggle="offcanvas" data-bs-target="#editProcessLockOffcanvas" aria-controls="editProcessLockOffcanvas" onclick="resetProcessLockForm();">
+                    <i class="hgi hgi-stroke hgi-add-01 me-1"></i>Create
+                </button>
+            </div>
+            <div class="col-4 mt-2">
+            <div class="input-group input-group-merge">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input id="SearchProcessLockinpt" type="text"class="form-control"
+                       placeholder="Search" aria-label="Search">
+                </div>
+            </div>
+            <div class="col-8 mt-2 d-flex justify-content-end gap-2">
+                <div title="Settings" class="dropdown1 custom-grid d-block">
+                    <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                    </button>
+                    <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton1">
+                        <div class="row p-4 main-dropdown-size overflow-hidden">
+                            <div class="col">
+                                <span class="fw-bold ms-3">Columns</span>
+                                <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                <ul class="list-unstyled">
+                                    <li>
+                                        <div id="ProcessLockColumnList" class="custom-grid">
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="d-flex">
+                            <div class="p-4">
+                                <button id="saveProcessLockFilter" class="btn btn-outline-primary">Save Filter</button>
+                            </div>
+                            <div class="p-4">
+                                <button id="deleteProcessLockFilter" class="btn btn-outline-dark" onclick="DeleteFilter_ProcessLock('ProcessLock')">Remove Filter</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-outline-primary">
+                        <i id="PDF" class="hgi hgi-stroke hgi-pdf-02 fs-5"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-primary">
+                        <i id="EXEL" class="hgi hgi-stroke hgi-google-sheet fs-5"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-primary">
+                        <i id="PRINT" class="hgi hgi-stroke hgi-printer fs-5"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-12 mt-2">
+                <div id="processlock-table"></div>
+            </div>
+        </div>
+    </div>
+
+
+<!-- Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="editProcessLockOffcanvas" aria-labelledby="editProcessLockOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 id="editProcessLockOffcanvasLabel"></h5>
+        <button type="button" class="btn-close text-reset" id="closeProcessLockButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form>
+            <div class="mb-4 row">
+                <label for="lockTypeinpt" class="form-label">Lock Type<span class="text-danger ms-1"> *</span></label>
+                <div class="col-md-12">
+                    <select class="form-control w-75" id="lockTypeinpt">
+                        <option value="">Select Lock Type</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="lockDateinpt" class="form-label">Lock Date<span class="text-danger ms-1"> *</span></label>
+                <div class="col-md-12">
+                    <input type="date" class="form-control" id="lockDateinpt" required>
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="isLockinpt" class="form-label">Is Locked</label>
+                <div class="col-md-12">
+                    <input type="checkbox" class="form-check-input" id="isLockinpt">
+                </div>
+            </div>
+            <div class="d-flex justify-content-end">
+                <button type="button" class="btn btn-outline-dark me-2" id="cancelProcessLockButton" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="button" class="btn btn-outline-primary" id="SaveProcessLock">                    
+                     <i class="hgi hgi-stroke hgi-bookmark-01 me-1"></i>Save
+                </button>
+                <button type="button" class="btn btn-outline-primary d-none" id="EditProcessLock">Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+  
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var editingProcessLockId = null;
+
+        $(document).ready(function () {
+            select2Initializer("#lockTypeinpt", '@Url.Action("SearchVariable", "Variable")', "processlocktype", "#editProcessLockOffcanvas");
+            ProcessLockGear();
+        });
+
+        var ProcessLockFields = [
+            { title: "Lock Type", field: "lockType", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            {
+                title: "Lock Date",
+                field: "lockDate",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: true,
+                formatter: function(cell) {
+                    const date = new Date(cell.getValue());
+                    const day = date.getDate();
+                    const month = date.toLocaleString('default', { month: 'long' });
+                    const year = date.getFullYear();
+                    return `${day} ${month} ${year}`;
+                }
+            },
+            { title: "Is Locked", field: "isLock", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, formatter: function(cell) { return cell.getValue() ? "Yes" : "No"; } },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                width: 100,
+                visible: true,
+                  download: false,
+                 print: false,
+                formatter: function(cell) {
+                    return `
+                        <button class="editProcessLockBtn btn btn-outline-primary m-1 p-1" aria-label="Edit">
+                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                        </button>
+                        <button class="deleteProcessLockBtn btn btn-outline-danger m-1 p-1">
+                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var ProcessLockTable;
+
+        function ProcessLockGear() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'ProcessLock' },
+                success: function(response) {
+                    if (response.success == 1 && response.data.keyValue) {
+                        ProcessLockFields = JSON.parse(response.data.keyValue).colDefs;
+                        ProcessLockFields = [
+                            { title: "Lock Type", field: "lockType", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                            ...ProcessLockFields.filter(col => !['lockType', 'actions'].includes(col.field)),
+                            {
+                                title: "Actions",
+                                field: "actions",
+                                headerHozAlign: "center",
+                                vertAlign: "middle",
+                                hozAlign: "center",
+                                frozen: true,
+                                width: 100,
+                                visible: true,
+                                  download: false,
+                                print: false,
+                                formatter: function(cell) {
+                                    return `
+                                        <button class="editProcessLockBtn btn btn-outline-primary m-1 p-1" aria-label="Edit">
+                                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                                        </button>
+                                        <button class="deleteProcessLockBtn btn btn-outline-danger m-1 p-1">
+                                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                        </button>
+                                    `;
+                                }
+                            }
+                        ];
+                    }
+                    populateCheckbox();
+                    ProcessLockList();
+                },
+                error: function(error) {
+                    console.error("Error fetching column settings:", error);
+                    populateCheckbox();
+                    ProcessLockList();
+                }
+            });
+        }
+
+        function populateCheckbox() {
+            let items = ProcessLockFields
+                .filter(x => !['lockType', 'actions'].includes(x.field))
+                .map(x => {
+                    return `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                            <span class="d-flex align-items-center cursor-pointer" >
+                                <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                            </span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-column processlock-column" type="checkbox" role="switch"
+                                       id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                       onclick="showHideColumn('${x.field}')">
+                            </div>
+                        </li>`;
+                });
+
+            const columnList = document.getElementById('ProcessLockColumnList');
+            columnList.innerHTML = items.join('');
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            new Sortable(document.getElementById('ProcessLockColumnList'), {
+                animation: 200,
+                handle: '.handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: true,
+                fallbackTolerance: 5,
+                scroll: true,
+                scrollSensitivity: 30,
+                scrollSpeed: 10,
+                onEnd: function(evt) {
+                    updateColumnOrder();
+                }
+            });
+        }
+
+        function updateColumnOrder() {
+            let newOrder = [];
+            document.querySelectorAll('#ProcessLockColumnList .draggable-item').forEach(item => {
+                const field = item.getAttribute('data-field');
+                const title = item.querySelector('span').innerText.trim();
+                const visible = item.querySelector('input').checked;
+                newOrder.push({ field: field, title: title, visible: visible });
+            });
+
+            let allColumns = ProcessLockTable.getColumns().map(col => col.getDefinition());
+            let fixedColumns = allColumns.filter(col => ['lockType', 'actions'].includes(col.field));
+            let newColumns = newOrder.map(col => {
+                let existingColumn = ProcessLockTable.getColumn(col.field);
+                return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+            });
+
+            newColumns = [
+                fixedColumns.find(col => col.field === 'lockType'),
+                ...newColumns,
+                fixedColumns.find(col => col.field === 'actions')
+            ];
+
+            ProcessLockTable.setColumns(newColumns);
+
+            const columnList = document.getElementById('ProcessLockColumnList');
+            columnList.innerHTML = newOrder.map(x => `
+                <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item"
+                    data-field="${x.field}">
+                    <span class="d-flex align-items-center">
+                        <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                    </span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input toggle-column processlock-column" type="checkbox" role="switch"
+                               id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                               onclick="showHideColumn('${x.field}')">
+                    </div>
+                </li>
+            `).join('');
+            enableDragAndDrop();
+        }
+
+        function showHideColumn(colName) {
+            ProcessLockTable.toggleColumn(colName);
+        }
+
+        $("#saveProcessLockFilter").on("click", function() {
+            var columnData = [];
+            var colDefs = ProcessLockTable.getColumnDefinitions();
+
+            $(".processlock-column").each(function() {
+                var field = $(this).val();
+                var isVisible = $(this).is(":checked");
+
+                colDefs.forEach(function(colDef) {
+                    if (colDef.field === field) {
+                        colDef.visible = isVisible;
+                    }
+                });
+            });
+
+            var filteredColDefs = colDefs.filter(colDef => !['lockType', 'actions'].includes(colDef.field));
+            var finaldata = { colDefs: filteredColDefs };
+
+            var jsonData = JSON.stringify(finaldata);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'ProcessLock' }),
+                success: function(response) {
+                    toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                    ProcessLockGear();
+                      $('#dropdownMenuButton1').dropdown('hide');
+
+                },
+                error: function(error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        function DeleteFilter_ProcessLock(data) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: data },
+                success: function(response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                      window.location.reload();
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error(xhr.responseText);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        }
+
+        document.addEventListener("click", function(event) {
+            let dropdown = document.querySelector(".gear-dropdown1");
+            let button = document.getElementById("dropdownMenuButton1");
+            if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                dropdown.classList.remove("show");
+            }
+        });
+
+        document.querySelector(".gear-dropdown1").addEventListener("click", function(event) {
+            event.stopPropagation();
+        });
+        var searchQuery = '';
+        function ProcessLockList() {
+                    var ProcessLocklisturl = '@Url.Action("GetProcessLockList", "Administration")';
+                    ProcessLockTable = new Tabulator("#processlock-table", {
+                        layout: "fitColumns",
+                        resizableColumnFit: true,
+                        placeholder: "No Process Locks Available",
+                        pagination: true,
+                        paginationMode: "remote",
+                        paginationSize: 10,
+                        paginationInitialPage: 1,
+                        paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000, true],
+                        paginationCounter: "rows",
+                        ajaxURL: ProcessLocklisturl,
+                        ajaxConfig: "get",
+                        ajaxContentType: "json",
+                        ajaxURLGenerator: function(url, config, params) {
+                            const sizeParam = params.size === true ? 999999 : params.size;
+                            const queryParams = new URLSearchParams({
+                                page: params.page,
+                                size: sizeParam
+                            });
+                            if (searchQuery) {
+                                queryParams.append('searchquery', searchQuery);
+                            }
+                            const finalUrl = `${url}?${queryParams.toString()}`;
+                            console.log('Generated AJAX URL:', finalUrl);
+                            return finalUrl;
+                        },
+                        ajaxResponse: function(url, params, response) {
+                            console.log("Data from server:", response.data);
+                            return {
+                                data: response.data,
+                                last_page: response.pageCount,
+                                last_row: response.totalRecordCount
+                            };
+                        },
+                        columns: ProcessLockFields
+                    });
+                }
+
+                $("#SearchProcessLockinpt").on("input", function() {
+                    clearTimeout(window.searchDebounce);
+                    window.searchDebounce = setTimeout(() => {
+                        searchQuery = $(this).val().trim();
+                        console.log('Search query updated:', searchQuery);
+                        ProcessLockTable.setData();
+                    }, 300);
+                });
+
+        $("#SaveProcessLock").on("click", function() {
+            $(".invalid-feedback").remove();
+            $(".form-control, .form-select").removeClass("is-invalid");
+
+            const model = {
+                id: null,
+                LockType: $('#lockTypeinpt option:selected').text().trim(),
+                LockDate: $("#lockDateinpt").val(),
+                IsLock: $("#isLockinpt").is(":checked"),
+                CompanyId: comid,
+                UserId: userid
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.LockType) {
+                isValid = addErrorMessage("lockTypeinpt", "Lock Type is required.");
+            }
+
+            if (!model.LockDate) {
+                isValid = addErrorMessage("lockDateinpt", "Lock Date is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: "/Administration/SaveProcesslock",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function(response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Saved!",
+                                text: "Process Lock saved successfully."
+                            });
+                            toastr.success("Process Lock saved successfully.");
+                            $('#editProcessLockOffcanvas').offcanvas('hide');
+                            resetProcessLockForm();
+                            ProcessLockList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        });
+
+        function resetProcessLockForm() {
+            $('#lockTypeinpt').val('').trigger('change');
+            $("#lockDateinpt").val("");
+            $("#isLockinpt").prop("checked", false);
+            $(".invalid-feedback").remove();
+            $(".form-control, .form-select").removeClass("is-invalid");
+            document.getElementById("SaveProcessLock").classList.remove("d-none");
+            document.getElementById("EditProcessLock").classList.add("d-none");
+            editingProcessLockId = null;
+        }
+
+        $("#processlock-table").on("click", ".editProcessLockBtn", function() {
+            var row = ProcessLockTable.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+
+            editingProcessLockId = data.id;
+
+            DefaultSelected("#lockTypeinpt", "", `${data.lockType}`);
+            $("#lockDateinpt").val(data.lockDate ? new Date(data.lockDate).toISOString().split('T')[0] : "");
+            $("#isLockinpt").prop("checked", data.isLock === true);
+
+            var offcanvas = new bootstrap.Offcanvas(document.getElementById('editProcessLockOffcanvas'));
+            offcanvas.show();
+
+            document.getElementById("SaveProcessLock").classList.add("d-none");
+            document.getElementById("EditProcessLock").classList.remove("d-none");
+        });
+
+        function updateProcessLock() {
+            $(".invalid-feedback").remove();
+            $(".form-control, .form-select").removeClass("is-invalid");
+
+            const model = {
+                id: editingProcessLockId,
+                LockType: $('#lockTypeinpt option:selected').text().trim(),
+                LockDate: $("#lockDateinpt").val(),
+                IsLock: $("#isLockinpt").is(":checked"),
+                CompanyId: comid,
+                UserId: userid
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.LockType) {
+                isValid = addErrorMessage("lockTypeinpt", "Lock Type is required.");
+            }
+
+            if (!model.LockDate) {
+                isValid = addErrorMessage("lockDateinpt", "Lock Date is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: "/Administration/SaveProcesslock",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function(response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Updated!",
+                                text: "Process Lock updated successfully."
+                            });
+                            toastr.success("Process Lock updated successfully.");
+                            $('#editProcessLockOffcanvas').offcanvas('hide');
+                            resetProcessLockForm();
+                            ProcessLockList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        }
+
+        $("#EditProcessLock").click(function() {
+            updateProcessLock();
+        });
+
+        $("#cancelProcessLockButton, #closeProcessLockButton").on("click", function() {
+            resetProcessLockForm();
+        });
+
+        $("#processlock-table").on("click", ".deleteProcessLockBtn", function() {
+            var row = ProcessLockTable.getRow(this.closest(".tabulator-row"));
+            var processlockid = row.getData().id;
+
+            if (processlockid) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this Process Lock?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/Administration/DeleteProcessLock',
+                            type: 'GET',
+                            data: { processlockid: processlockid },
+                            success: function(response) {
+                                if (response.success === "1") {
+                                    toastr.success(response.msg);
+                                    row.delete();
+                                } else {
+                                    toastr.error("Error: " + response.msg);
+                                }
+                            },
+                            error: function(xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the Process Lock.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No Process Lock found to delete.");
+            }
+        });
+
+        document.getElementById("PDF").addEventListener("click", function() {
+            ProcessLockTable.download("pdf", "ProcessLock.pdf", { title: "Process Lock List" });
+        });
+
+        document.getElementById("EXEL").addEventListener("click", function() {
+            ProcessLockTable.download("xlsx", "ProcessLock.xlsx", {
+                sheetName: "ProcessLock",
+                columnGroups: true,
+                rowGroups: true
+            });
+        });
+
+        document.getElementById("PRINT").addEventListener("click", function() {
+            ProcessLockTable.print(false, true);
+        });
+    </script>
+}

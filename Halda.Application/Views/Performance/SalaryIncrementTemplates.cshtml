@@ -1,0 +1,768 @@
+﻿@* View for displaying Salary Increment Templates with Offcanvas for Create/Edit *@
+@{
+    ViewData["Title"] = "Salary Increment Templates";
+}
+<style>
+    .form-switch .form-check-input:checked {
+        background-color: #4AA147 !important;
+        border-color: #4AA147 !important;
+    }
+
+    input[type="checkbox"]:checked::after {
+        content: "" !important;
+    }
+
+    .increment-badge {
+        font-size: 0.85em;
+    }
+
+    .rule-card {
+        transition: all 0.3s ease;
+    }
+
+        .rule-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+    .icon-hover:hover {
+        transform: scale(1.1);
+        transition: transform 0.2s;
+    }
+</style>
+
+<div class="card p-3">
+    <!-- Page Header -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4"></i>
+                <span>Back</span>
+            </div>
+            <span>Salary Increment Templates</span>
+        </div>
+        <!-- Search + Buttons -->
+        <div class="d-flex align-items-center gap-2">
+            <!-- Search Input -->
+            <div class="input-group input-group-merge" style="width: 250px;">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input id="searchInput" type="text" class="form-control" placeholder="Search..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+            </div>
+            <!-- Add Increment Template Button -->
+            <button type="button" class="btn btn-outline-primary px-4 d-flex align-items-center" onclick="openIncrementOffcanvas('create')">
+                <i class="hgi hgi-stroke hgi-plus-sign fs-5 me-1"></i>
+                Add Increment Template
+            </button>
+        </div>
+    </div>
+
+    <!-- Increment Templates Container -->
+    <div id="increment-container" class="row"></div>
+    <ul id="pagination" class="pagination-container pagination d-flex justify-content-center mt-4"></ul>
+    <div id="messageBox" class="text-center mt-3 text-muted"></div>
+</div>
+
+<!-- Offcanvas for Create/Edit Increment Template -->
+<div class="offcanvas offcanvas-top scrollTop"
+     tabindex="-1"
+     id="incrementOffcanvas"
+     aria-labelledby="incrementOffcanvasLabel"
+     style="height: 100vh;">
+    <div class="offcanvas-header">
+        <h5 id="incrementOffcanvasLabel">Create Salary Increment Template</h5>
+        <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body scrollb">
+        <div class="card mx-auto" style="width: 90%; max-width: 1100px; margin-top: 2px; border-radius: 12px;">
+            <div class="p-4">
+                <!-- Template Details -->
+                <div class="row mb-4">
+                    <div class="col-4">
+                        <label for="templateName" class="form-label">Template Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="templateName" placeholder="Enter template name">
+                    </div>
+                    <div class="col-4">
+                        <label for="templateCode" class="form-label">Template Code <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="templateCode" placeholder="Leave blank for auto-generation">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label d-block">&nbsp;</label>
+                        <div class="form-check form-check-dark mt-2">
+                            <input class="form-check-input" type="checkbox" value="" id="isDefault" />
+                            <label class="form-check-label" for="isDefault">Set as default template</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <label for="templateDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="templateDescription" rows="3" placeholder="Optional description"></textarea>
+                    </div>
+                </div>
+
+                <h5 class="mt-4 mb-3">Increment Rules (Score Bands)</h5>
+                <div id="increment-rules-table"></div>
+
+                <!-- Buttons -->
+                <div class="text-end mt-4">
+                    <button id="addRuleBtn" type="button" class="btn btn-outline-primary me-2">
+                        <i class="hgi hgi-stroke hgi-plus-sign me-1"></i> Add Rule
+                    </button>
+                    <button id="saveIncrementBtn" type="button" class="btn btn-outline-primary">
+                        <i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save Template
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas for Assigning Template to Cycles -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="assignOffcanvas" aria-labelledby="assignOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 id="assignOffcanvasLabel">Assign Increment Template</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="mb-3">
+            <label class="form-label">Add Appraisal Cycle</label>
+            <select id="cycleSelect" class="form-select">
+                <option value="">Select Cycle to Add</option>
+            </select>
+            <button type="button" id="addCycleBtn" class="btn btn-outline-primary mt-2"><i class="hgi hgi-stroke hgi-plus-sign me-1"></i>Add Cycle</button>
+        </div>
+        <div class="mb-3">
+            <h6>Assigned Cycles</h6>
+            <div id="assignedCyclesList" class="list-group"></div>
+        </div>
+        <div class="text-end mt-4">
+            <button type="button" class="btn btn-outline-primary me-2" data-bs-dismiss="offcanvas">Close</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        let incrementRulesTable = null;
+        let currentMode = 'create';
+        let currentTemplateId = null;
+        let currentAssignTemplateId = null;
+
+        // ===================== MAIN PAGE APP =====================
+        const incrementApp = {
+            container: null,
+            currentPage: 1,
+            pageSize: 4,
+            currentSearch: "",
+
+            init: function () {
+                this.container = document.getElementById('increment-container');
+                this.loadIncrementTemplates();
+
+                let debounceTimeout;
+                document.getElementById('searchInput').addEventListener('input', () => {
+                    clearTimeout(debounceTimeout);
+                    debounceTimeout = setTimeout(() => {
+                        this.currentSearch = document.getElementById('searchInput').value.trim();
+                        this.currentPage = 1;
+                        this.loadIncrementTemplates();
+                    }, 300);
+                });
+            },
+
+            loadIncrementTemplates: function () {
+                const searchquery = this.currentSearch;
+                const page = this.currentPage;
+                const size = this.pageSize;
+
+                $.ajax({
+                    url: '@Url.Action("GetAllIncrementTemplates", "Performance")',
+                    method: 'GET',
+                    data: { searchquery, page, size },
+                    success: (response) => {
+                        const container = $("#increment-container");
+                        const pagination = $("#pagination");
+                        container.empty();
+                        pagination.empty();
+
+                        if (response.success && response.data && Array.isArray(response.data)) {
+                            if (response.data.length > 0) {
+                                this.renderIncrementTemplates(response.data);
+                                const pageCount = response.pageCount || 1;
+                                for (let i = 1; i <= pageCount; i++) {
+                                    const activeClass = i === page ? 'active' : '';
+                                    pagination.append(
+                                        `<li class="page-item ${activeClass}">
+                                            <a class="page-link" href="javascript:void(0)" onclick="incrementApp.currentPage=${i};incrementApp.loadIncrementTemplates()">${i}</a>
+                                        </li>`
+                                    );
+                                }
+                            } else {
+                                this.showNoTemplates('No increment templates found.');
+                            }
+                        } else {
+                            this.showNoTemplates(response.message || 'Failed to load templates.');
+                        }
+                    },
+                    error: (xhr) => {
+                        Swal.fire('Error!', 'Error loading templates: ' + (xhr.responseJSON?.message || 'Server error'), 'error');
+                    }
+                });
+            },
+
+            renderIncrementTemplates: function (data) {
+                let html = data.map(this.createTemplateCard.bind(this)).join('');
+                this.container.innerHTML = html;
+            },
+
+            createTemplateCard: function (template) {
+                const defaultBadge = template.isDefault ? '<span class="badge bg-success ms-2">Default</span>' : '';
+                const tableId = `rule-tab-${template.templateId}-${Math.random().toString(36).substr(2, 9)}`;
+
+                // Prepare rule data for Tabulator
+                const ruleData = (template.rules || []).map(r => ({
+                    order: r.displayOrder,
+                    minScore: r.minScore,
+                    maxScore: r.maxScore,
+                    type: r.incrementType,
+                    value: r.value,
+                    remarks: r.remarks || 'N/A'
+                }));
+
+                setTimeout(() => {
+                    new Tabulator(`#${tableId}`, {
+                        data: ruleData,
+                        layout: "fitColumns",
+                        height: "250px",
+                        maxHeight: "250px",
+                        autoResize: false,
+                        columns: [
+                            { title: "#", field: "order", hozAlign: "center", width: 60 },
+                            { title: "Min Score", field: "minScore", hozAlign: "center", width: 100 },
+                            { title: "Max Score", field: "maxScore", hozAlign: "center", width: 100 },
+                            { title: "Type", field: "type", hozAlign: "center", width: 100 },
+                            {
+                                title: "Value",
+                                field: "value",
+                                hozAlign: "right",
+                                width: 100,
+                                formatter: (cell) => {
+                                    const row = cell.getRow().getData();
+                                    return row.type === "Percent" ? `${row.value}%` : `${row.value}`;
+                                }
+                            },
+                            { title: "Remarks", field: "remarks", hozAlign: "left", width: 150 }
+                        ]
+                    });
+                }, 0);
+
+                return `
+                    <div class="col-lg-6 mb-4">
+                        <div class="card border shadow-sm h-100 rounded-3 overflow-hidden">
+                            <div class="p-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <h5 class="mb-0">${template.name} ${defaultBadge}</h5>
+                                        <small class="text-muted">Code: ${template.code}</small>
+                                    </div>
+                                    <div class="d-flex gap-3">
+                                        <i class="hgi hgi-stroke hgi-link-01 text-success fs-5 icon-hover"
+                                           role="button" title="Assignments"
+                                           onclick="openAssignOffcanvas('${template.templateId}')"></i>
+                                        <i class="hgi hgi-stroke hgi-edit-02 text-primary fs-5 icon-hover"
+                                           role="button" title="Edit"
+                                           onclick="editIncrementTemplate(event, '${template.templateId}')"></i>
+                                        <i class="hgi hgi-stroke hgi-delete-02 text-danger fs-5 icon-hover"
+                                           role="button" title="Delete"
+                                           onclick="deleteIncrementTemplate(event, '${template.templateId}', '${template.name}')"></i>
+                                    </div>
+                                </div>
+                                ${template.description ? `<p class="text-muted small mb-3">${template.description}</p>` : '<p class="text-muted small mb-3"><em>No description</em></p>'}
+                                <div id="${tableId}" class="tabulator" style="min-height:180px;"></div>
+                                <div class="mt-4 pt-3 border-top text-end">
+                                    <small class="text-muted">
+                                        Total Rules: <strong>${template.ruleCount}</strong> |
+                                        Assignments: <strong>${template.assignmentCount}</strong>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            showNoTemplates: function (message) {
+                this.container.innerHTML = `
+                    <div class="text-center p-5">
+                        <h5 class="text-muted">${message}</h5>
+                    </div>
+                `;
+                $("#pagination").empty();
+            }
+        };
+
+        // ===================== INITIALIZE TABULATOR TABLE (Offcanvas) =====================
+        function initializeIncrementRulesTable() {
+            incrementRulesTable = new Tabulator("#increment-rules-table", {
+                layout: "fitColumns",
+                data: [],
+                columns: [
+                    {
+                        title: "Display Order",
+                        field: "displayOrder",
+                        hozAlign: "center",
+                        editable: false, // Make non-editable
+                        widthgrow: 1
+                    },
+                    {
+                        title: "Min Score",
+                        field: "minScore",
+                        hozAlign: "center",
+                        editor: "number",
+                        editorParams: { step: 0.1, min: 0, max: 10 }, // Set step and range for editor
+                        validator: ["required", "numeric", "min:0", "max:10"],
+                        formatter: (cell) => parseFloat(cell.getValue()).toFixed(1), // Display with one decimal place
+                        widthgrow: 1
+                    },
+                    {
+                        title: "Max Score",
+                        field: "maxScore",
+                        hozAlign: "center",
+                        editor: "number",
+                        editorParams: { step: 0.1, min: 0, max: 10 }, // Set step and range for editor
+                        validator: ["required", "numeric", "min:0", "max:10"],
+                        formatter: (cell) => parseFloat(cell.getValue()).toFixed(1), // Display with one decimal place
+                        widthgrow: 1
+                    },
+                    {
+                        title: "Increment Type",
+                        field: "incrementType",
+                        hozAlign: "center",
+                        editor: incrementTypeEditor,
+                        formatter: "select",
+                        formatterParams: {
+                            values: {
+                                "Percentage": "Percentage",
+                                "Fixed": "Fixed"
+                            }
+                        },
+                        validator: "required",
+                        widthgrow: 1
+                    },
+                    {
+                        title: "Increment Amount",
+                        field: "value",
+                        hozAlign: "right",
+                        editor: "number",
+                        validator: ["required", "numeric", "min:0"],
+                        widthgrow: 1,
+                        formatter: (cell) => {
+                            const row = cell.getRow().getData();
+                            return row.incrementType === "Percentage" ? `${cell.getValue()}%` : cell.getValue();
+                        }
+                    },
+                    {
+                        title: "Remarks",
+                        field: "remarks",
+                        hozAlign: "left",
+                        editor: "input",
+                        widthgrow: 1
+                    },
+                    {
+                        title: "Action",
+                        hozAlign: "center",
+                       widthgrow: 1,
+                        formatter: () => '<button class="btn btn-sm btn-outline-primary"><i class="hgi hgi-stroke hgi-delete-02"></i></button>',
+                        cellClick: (e, cell) => {
+                            cell.getRow().delete();
+                            toastr.success("Rule removed");
+                            reindexRules(); // Reindex after deleting a row
+                        }
+                    }
+                ]
+            });
+        }
+
+        function select2Editor(cell, onRendered, success, cancel, options, fieldName) {
+            const cellValue = cell.getValue();
+            const select = $("<select>").attr("id", fieldName);
+
+            options.forEach(function (item) {
+                select.append(new Option(item.text, item.id, false, item.id === cellValue));
+            });
+
+            onRendered(function () {
+                select.select2({ 
+                    width: "100%",
+                    dropdownParent: $("#incrementOffcanvas") 
+                });
+                select.focus();
+                select.on("change", function () {
+                    success(select.val());
+                });
+                select.on("select2:close", function () {
+                    cancel();
+                });
+            });
+
+            return select[0];
+        }
+
+        function incrementTypeEditor(cell, onRendered, success, cancel) {
+            const options = [
+                { id: "Percentage", text: "Percentage" },
+                { id: "Fixed", text: "Fixed" }
+            ];
+            const editor = select2Editor(cell, onRendered, success, cancel, options, "incrementType");
+
+            const rowData = cell.getRow().getData();
+            if (rowData.id === null && (cell.getValue() == null)) {
+                setTimeout(() => success("Percentage"), 50);
+            }
+
+            return editor;
+        }
+
+        function reindexRules() {
+            const rows = incrementRulesTable.getRows(); // Get all row components
+            rows.forEach((row, index) => {
+                row.update({ displayOrder: index + 1 });
+            });
+        }
+
+        // ===================== OFFCANVAS FUNCTIONS =====================
+        function openIncrementOffcanvas(mode, templateId = null) {
+            currentMode = mode;
+            currentTemplateId = templateId;
+
+            $("#templateName").val('');
+            $("#templateCode").val('');
+            $("#templateDescription").val('');
+            $("#isDefault").prop('checked', false);
+
+            if (incrementRulesTable) {
+                incrementRulesTable.clearData();
+            }
+
+            if (mode === 'create') {
+                $("#incrementOffcanvasLabel").text('Create Salary Increment Template');
+            } else {
+                $("#incrementOffcanvasLabel").text('Edit Salary Increment Template');
+                loadTemplateForEdit(templateId);
+            }
+
+            const offcanvas = new bootstrap.Offcanvas(document.getElementById('incrementOffcanvas'));
+            offcanvas.show();
+        }
+
+        function loadTemplateForEdit(templateId) {
+            $.ajax({
+                url: '@Url.Action("GetIncrementTemplateById", "Performance")',
+                type: 'GET',
+                data: { templateId: templateId },
+                success: function (response) {
+                    if (response.success && response.data) {
+                        const t = response.data;
+                        $("#templateName").val(t.name);
+                        $("#templateCode").val(t.code);
+                        $("#templateDescription").val(t.description || '');
+                        $("#isDefault").prop('checked', t.isDefault);
+
+                        const rules = (t.rules || []).map(r => ({
+                            id: r.id,
+                            displayOrder: r.displayOrder,
+                            minScore: r.minScore,
+                            maxScore: r.maxScore,
+                            incrementType: r.incrementType,
+                            value: r.value,
+                            remarks: r.remarks
+                        }));
+                        incrementRulesTable.setData(rules);
+                    }
+                },
+                error: () => Swal.fire('Error!', "Failed to load template details", 'error')
+            });
+        }
+
+        // ===================== ADD RULE =====================
+        $("#addRuleBtn").on("click", function () {
+            incrementRulesTable.addRow({
+                displayOrder: incrementRulesTable.getData().length + 1, // Set initial display order
+                minScore: 0,
+                maxScore: 0,
+                incrementType: "Percentage",
+                value: 0,
+                remarks: ""
+            }).then(() => {
+                reindexRules(); // Reindex after adding a row to ensure sequence
+            });
+        });
+
+        // ===================== SAVE TEMPLATE =====================
+        $("#saveIncrementBtn").on("click", function () {
+            const name = $("#templateName").val().trim();
+            const rules = incrementRulesTable.getData();
+
+            if (!name) {
+                Swal.fire('Error!', "Template name is required", 'error');
+                return;
+            }
+            if (rules.length === 0) {
+                Swal.fire('Error!', "Add at least one increment rule.", 'error');
+                return;
+            }
+
+            // Basic validation for each row
+            for (let r of rules) {
+                const minScore = parseFloat(r.minScore);
+                const maxScore = parseFloat(r.maxScore);
+                if (isNaN(minScore) || isNaN(maxScore)) {
+                    Swal.fire('Error!', "All rule score fields must be valid numbers.", 'error');
+                    return;
+                }
+                if (minScore >= maxScore) {
+                    Swal.fire('Error!', `Min Score (${minScore}) must be less than Max Score (${maxScore}) for all rules.`, 'error');
+                    return;
+                }
+            }
+
+            // Sort rules by minScore for sequential validation
+            rules.sort((a, b) => parseFloat(a.minScore) - parseFloat(b.minScore));
+
+            // === Sequential Score range validation (0-10, no gaps, no overlaps) ===
+
+            // 1. Check if the first rule starts at 0
+            if (parseFloat(rules[0].minScore).toFixed(1) !== (0).toFixed(1)) {
+                Swal.fire('Error!', "The first rule's Min Score must start at 0.0.", 'error');
+                return;
+            }
+
+            // 2. Check for gaps and overlaps in sequence
+            for (let i = 0; i < rules.length - 1; i++) {
+                const currentRule = rules[i];
+                const nextRule = rules[i + 1];
+                const currentMaxScore = parseFloat(currentRule.maxScore);
+                const nextMinScore = parseFloat(nextRule.minScore);
+
+                // New Overlap Check
+                if (nextMinScore <= currentMaxScore) {
+                    Swal.fire('Error!', `Score ranges cannot overlap. Rule ending at ${currentMaxScore.toFixed(1)} overlaps with the next rule starting at ${nextMinScore.toFixed(1)}.`, 'error');
+                    return;
+                }
+
+                // Existing Gap Check
+                if (nextMinScore.toFixed(1) !== (currentMaxScore + 0.1).toFixed(1)) {
+                    Swal.fire('Error!', `Gap detected between rules. One rule ends at ${currentMaxScore.toFixed(1)}, but the next starts at ${nextMinScore.toFixed(1)}. It should start at ${(currentMaxScore + 0.1).toFixed(1)}.`, 'error');
+                    return;
+                }
+            }
+
+            // 3. Check if the last rule ends at 10
+            if (parseFloat(rules[rules.length - 1].maxScore).toFixed(1) !== (10).toFixed(1)) {
+                Swal.fire('Error!', "The final rule's Max Score must end at 10.0.", 'error');
+                return;
+            }
+
+            // === Final check for rule values ===
+            for (let r of rules) {
+                const value = parseFloat(r.value);
+                if (isNaN(value) || value <= 0) {
+                    Swal.fire('Error!', `The 'Increment Amount' for the score range ${parseFloat(r.minScore).toFixed(1)}-${parseFloat(r.maxScore).toFixed(1)} must be a number greater than 0.`, 'error');
+                    return;
+                }
+            }
+
+            const payload = {
+                Id: currentMode === 'edit' ? currentTemplateId : null,
+                Name: name,
+                Code: $("#templateCode").val().trim() || null,
+                Description: $("#templateDescription").val().trim() || null,
+                IsDefault: $("#isDefault").is(":checked"),
+                Rules: rules.map(r => ({
+                    Id: r.id || null,
+                    MinScore: r.minScore,
+                    MaxScore: r.maxScore,
+                    IncrementType: r.incrementType,
+                    Value: r.value,
+                    DisplayOrder: r.displayOrder,
+                    Remarks: r.remarks
+                }))
+            };
+
+            toastr.info("Saving template...");
+            $.ajax({
+                url: '@Url.Action("SaveIncrementTemplate", "Performance")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                success: function (res) {
+                    if (!res.error) {
+                        Swal.fire('Success!', res.message, 'success').then(() => {
+                            bootstrap.Offcanvas.getInstance(document.getElementById('incrementOffcanvas')).hide();
+                            incrementApp.loadIncrementTemplates();
+                        });
+                    } else {
+                        Swal.fire('Error!', res.message || "Save failed", 'error');
+                    }
+                },
+                error: function (xhr) {
+                    Swal.fire('Error!', xhr.responseJSON?.message || "Server error", 'error');
+                }
+            });
+        });
+
+        // ===================== EDIT & DELETE =====================
+        function editIncrementTemplate(event, templateId) {
+            event.stopPropagation();
+            openIncrementOffcanvas('edit', templateId);
+        }
+
+        function deleteIncrementTemplate(event, templateId, templateName) {
+            event.stopPropagation();
+            Swal.fire({
+                title: 'Are you sure?',
+                text: `Delete template "${templateName}"? This cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("DeleteIncrementTemplate", "Performance")',
+                        type: 'POST',
+                        data: { templateId: templateId },
+                        success: (response) => {
+                            if (response.success) {
+                                Swal.fire('Deleted!', response.message, 'success');
+                                incrementApp.loadIncrementTemplates();
+                            } else {
+                                Swal.fire('Error!', response.message || 'Delete failed', 'error');
+                            }
+                        },
+                        error: () => Swal.fire('Error!', 'Server error during delete', 'error')
+                    });
+                }
+            });
+        }
+
+        // ===================== ASSIGNMENT OFFCANVAS =====================
+        function openAssignOffcanvas(templateId) {
+            currentAssignTemplateId = templateId;
+            $('#cycleSelect').val('').trigger('change');
+            $('#assignedCyclesList').empty();
+            initCycleSelect2();
+            loadAssignedCycles(templateId);
+            const offcanvas = new bootstrap.Offcanvas('#assignOffcanvas');
+            offcanvas.show();
+        }
+
+        function initCycleSelect2() {
+            select2Initializer("#cycleSelect", '@Url.Action("SearchAppraisalCycle", "Performance")', "Select Cycle to Add", "#assignOffcanvas");
+        }
+
+        function loadAssignedCycles(templateId) {
+            $.ajax({
+                url: '@Url.Action("GetAllIncrementAssignments", "Performance")',
+                method: 'GET',
+                data: {
+                    templateId: templateId,
+                    searchquery: "",
+                    page: 1,
+                    size: 100
+                },
+                success: (res) => {
+                    if (res.success && res.data?.length > 0) {
+                        let html = res.data.map(assign => `
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>${assign.appraisalCycleName || 'N/A'}</span>
+                                <i class="hgi hgi-stroke hgi-delete-02 text-danger fs-5 icon-hover"
+                                   role="button" title="Remove"
+                                   onclick="deleteIncrementAssignment('${assign.assignmentId}', '${assign.appraisalCycleName}')"></i>
+                            </div>
+                        `).join('');
+                        $('#assignedCyclesList').html(html);
+                    } else {
+                        $('#assignedCyclesList').html('<div class="text-muted">No assigned cycles.</div>');
+                    }
+                },
+                error: () => Swal.fire('Error!', 'Failed to load assignments', 'error')
+            });
+        }
+
+        // === Add Cycle ===
+        $('#addCycleBtn').on('click', function () {
+            const cycleId = $('#cycleSelect').val();
+            if (!cycleId) {
+                Swal.fire('Error!', "Please select an appraisal cycle", 'error');
+                return;
+            }
+
+            const dto = {
+                TemplateId: currentAssignTemplateId,
+                AppraisalCycleId: cycleId
+            };
+
+            toastr.info("Assigning cycle...");
+            $.ajax({
+                url: '@Url.Action("AssignIncrementTemplate", "Performance")',
+                type: 'POST',
+                data: dto,
+                success: res => {
+                    if (!res.error) {
+                        toastr.success(res.message);
+                        loadAssignedCycles(currentAssignTemplateId);
+                        incrementApp.loadIncrementTemplates();
+                    } else {
+                        Swal.fire('Error!', res.message || "Assignment failed", 'error');
+                    }
+                },
+                error: () => Swal.fire('Error!', "Server error during assignment", 'error')
+            });
+        });
+
+        // === Delete Assignment ===
+        function deleteIncrementAssignment(assignmentId, cycleName) {
+            Swal.fire({
+                title: 'Remove Assignment?',
+                text: `Remove cycle "${cycleName}" from this template?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, remove',
+                cancelButtonText: 'Cancel'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("DeleteIncrementAssignment", "Performance")',
+                        type: 'POST',
+                        data: { assignmentId: assignmentId },
+                        success: res => {
+                            if (res.success) {
+                                toastr.success(res.message);
+                                loadAssignedCycles(currentAssignTemplateId);
+                                incrementApp.loadIncrementTemplates();
+                            } else {
+                                Swal.fire('Error!', res.message || "Delete failed", 'error');
+                            }
+                        },
+                        error: () => Swal.fire('Error!', "Server error", 'error')
+                    });
+                }
+            });
+        }
+
+        // ===================== INITIALIZE =====================
+        $(document).ready(() => {
+            incrementApp.init();
+            initializeIncrementRulesTable();
+
+            $('#incrementOffcanvas').on('hidden.bs.offcanvas', function () {
+                $("#templateName, #templateCode, #templateDescription").val('');
+                $("#isDefault").prop('checked', false);
+                if (incrementRulesTable) incrementRulesTable.clearData();
+            });
+        });
+    </script>
+}

@@ -1,0 +1,312 @@
+﻿@{
+    ViewData["Title"] = "Team Hierarchy";
+}
+
+<style>
+    /* vertical tree lines */
+    #hierarchyCanvas ul {
+        list-style: none;
+        margin: 0;
+        padding-left: 1rem;
+        position: relative;
+    }
+
+        #hierarchyCanvas ul::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 1px;
+            background: #ccc;
+        }
+
+    #hierarchyCanvas li {
+        margin: 0.5rem 0;
+        padding-left: 1rem;
+        position: relative;
+    }
+
+        #hierarchyCanvas li::before {
+            content: "";
+            position: absolute;
+            top: 1rem;
+            left: 0;
+            width: 1rem;
+            height: 1px;
+            background: #ccc;
+        }
+    /* highlight selected parent */
+    #hierarchyCanvas .badge.active {
+        outline: 2px dashed #0d6efd;
+    }
+    /* allow overflow within modal */
+    #step2Modal .modal-dialog, #step2Modal .modal-content {
+        overflow: visible !important;
+    }
+    /* action panel styling */
+    #assignEmpForm, #nodeForm {
+        margin-top: 0.5rem;
+    }
+
+    #empCheckboxList {
+        max-height: 200px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        padding: 4px;
+    }
+
+    /* custom level colors */
+    .bg-pink {
+        background-color: #d63384 !important;
+        color: #fff;
+    }
+
+    .bg-orange {
+        background-color: #fd7e14 !important;
+        color: #fff;
+    }
+
+</style>
+
+<button id="createTeamBtn" class="btn btn-primary mt-3">Create Team</button>
+
+<!-- STEP 1: Team Name & Project Name -->
+<div class="modal fade" id="step1Modal" tabindex="-1" aria-labelledby="step1Label" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="margin-top:100px;">
+            <div class="modal-header">
+                <h5 class="modal-title" id="step1Label">Step 1: Define Team</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Team Name</label>
+                    <input id="teamName" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Project Name</label>
+                    <input id="projectName" class="form-control" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="toStep2Btn" class="btn btn-primary" disabled>Next</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- STEP 2: Build Hierarchy -->
+<div class="modal fade" id="step2Modal" tabindex="-1" aria-labelledby="step2Label" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content" style="margin-top:100px;">
+            <div class="modal-header">
+                <h5 class="modal-title" id="step2Label">Step 2: Arrange Hierarchy</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-4 border-end">
+                        <h6>Actions</h6>
+                        <button id="addNodeBtn" class="btn btn-sm btn-outline-primary w-100">+ Add Node</button>
+                        <div id="nodeForm" class="d-none">
+                            <input type="text" id="nodeNameInput" class="form-control mb-2" placeholder="Name">
+                            <select id="nodeEmployeeSelect" class="form-select mb-2">
+                                <option value="">Select employee</option>
+                            </select>
+                            <button id="saveNodeBtn" class="btn btn-sm btn-primary w-100">Save</button>
+                        </div>
+                        <button id="assignEmpBtn" class="btn btn-sm btn-outline-primary w-100 mt-2" disabled>+ Assign Employees</button>
+                        <div id="assignEmpForm" class="d-none">
+                            <input type="text" id="searchEmp" class="form-control form-control-sm mb-2" placeholder="Search employees...">
+                            <div id="empCheckboxList"></div>
+                            <button id="saveAssignEmpBtn" class="btn btn-sm btn-primary w-100 mt-2" disabled>Assign Selected</button>
+                        </div>
+                    </div>
+                    <div class="col-8">
+                        <h6>Hierarchy</h6>
+                        <div id="hierarchyCanvas"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="doneBtn" class="btn btn-success" disabled>Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let employees = [], rootTag = null, hierarchyNodes = [], selectedParentId = null;
+
+    function getChildren(id) { return hierarchyNodes.filter(n => n.parentId === id); }
+    function usedIds() {
+      const ids = new Set();
+      if (rootTag) ids.add(rootTag.employeeId);
+      hierarchyNodes.forEach(n => ids.add(n.employeeId));
+      return ids;
+    }
+        // depth: how deep in the tree this node is (0=root, 1=first child, etc)
+    function renderNode(node, depth = 0) {
+      const children = getChildren(node.id);
+
+      // leaf nodes (assigned employees) stay grey
+      const isLeaf = node.employeeId && node.name === node.employeeName;
+      let badgeClass;
+      if (isLeaf) {
+        badgeClass = 'bg-secondary'; // grey
+      } else {
+        // choose color by depth
+        switch (depth) {
+          case 0: badgeClass = 'bg-primary';  break; // blue
+          case 1: badgeClass = 'bg-success';  break; // green
+          case 2: badgeClass = 'bg-danger';   break; // red
+          case 3: badgeClass = 'bg-pink';     break; // pink
+          case 4: badgeClass = 'bg-warning';  break; // yellow
+          case 5: badgeClass = 'bg-orange';   break; // orange
+          default: badgeClass = 'bg-secondary';      // fallback grey
+        }
+      }
+
+      // display text + remove button
+      const removeBtn = `<button class="btn-close btn-close-white btn-sm ms-1 align-baseline remove-node" data-id="${node.id}" aria-label="Remove"></button>`;
+      const displayText = isLeaf
+        ? node.employeeName
+        : node.name + (node.employeeName ? ` (${node.employeeName})` : '');
+
+      // recurse
+      const childHtml = children.length
+        ? `<ul>${children.map(child => renderNode(child, depth + 1)).join('')}</ul>`
+        : '';
+
+      return `<li data-id="${node.id}"><span class="badge ${badgeClass} me-1">${displayText}${removeBtn}</span>${childHtml}</li>`;
+    }
+
+    // when redrawing the whole tree, kick off at depth=0
+    function rerenderTree() {
+      if (!rootTag) {
+        $('#hierarchyCanvas').empty();
+      } else {
+        $('#hierarchyCanvas').html(`<ul>${renderNode(rootTag, 0)}</ul>`);
+      }
+    }
+
+
+    $(function() {
+      // load employees
+      $.getJSON('/OrganizationFlowchart/GetEmployees', data => { employees = data; });
+
+      // Step1 controls
+      $('#createTeamBtn').click(() => $('#step1Modal').modal('show'));
+      $('#teamName, #projectName').on('input', () => $('#toStep2Btn').prop('disabled', !$('#teamName').val().trim() || !$('#projectName').val().trim()));
+      $('#toStep2Btn').click(() => { $('#step1Modal').modal('hide'); $('#step2Modal').modal('show'); });
+
+      // Add Node: show form with filtered employees
+      $('#addNodeBtn').click(() => {
+        $('#nodeEmployeeSelect').empty().append('<option value="">Select employee</option>');
+        const used = usedIds();
+        employees.filter(e => !used.has(e.id)).forEach(emp => $('#nodeEmployeeSelect').append(`<option value="${emp.id}">${emp.name}</option>`));
+        $('#nodeForm').removeClass('d-none');
+      });
+      $('#saveNodeBtn').click(() => {
+        const name = $('#nodeNameInput').val().trim(), empId = $('#nodeEmployeeSelect').val();
+        if (!name || !empId) return alert('Name and employee required.');
+        const empName = employees.find(e => e.id === empId).name;
+        if (!rootTag) {
+          rootTag = { id:Date.now().toString(), name, employeeId:empId, employeeName:empName };
+          hierarchyNodes = [];
+        } else {
+          if (!selectedParentId) return alert('Select a parent in tree.');
+          const parent = selectedParentId===rootTag.id?rootTag:hierarchyNodes.find(n=>n.id===selectedParentId);
+          if (parent.employeeId && parent.name===parent.employeeName) return alert('Cannot add under an employee.');
+          hierarchyNodes.push({ id:Date.now().toString(), name, employeeId:empId, employeeName:empName, parentId:selectedParentId });
+        }
+        $('#nodeForm').addClass('d-none'); $('#nodeNameInput, #nodeEmployeeSelect').val('');
+        rerenderTree(); $('#doneBtn').prop('disabled', !rootTag);
+      });
+
+      // Badge click
+      $(document).on('click','#hierarchyCanvas .badge',function(e){
+        e.stopPropagation(); $('#hierarchyCanvas .badge').removeClass('active'); $(this).addClass('active');
+        selectedParentId=$(this).closest('li').attr('data-id'); $('#assignEmpForm').addClass('d-none');
+        const parent= selectedParentId===rootTag.id?rootTag:hierarchyNodes.find(n=>n.id===selectedParentId);
+        const isLeaf=parent.employeeId&&parent.name===parent.employeeName;
+        const canAssign=rootTag&&getChildren(selectedParentId).length===0&&!isLeaf;
+        $('#assignEmpBtn').prop('disabled',!canAssign);
+      });
+
+      // Assign Employees
+      $('#assignEmpBtn').click(() => {
+        const used = usedIds();
+        const list = employees.filter(e=>!used.has(e.id)).map(emp =>
+          `<div class='form-check'><input class='form-check-input emp-chk' type='checkbox' id='chk-${emp.id}' value='${emp.id}'><label class='form-check-label' for='chk-${emp.id}'>${emp.name}</label></div>`
+        ).join('');
+        $('#empCheckboxList').html(list); $('#searchEmp').val(''); $('#saveAssignEmpBtn').prop('disabled',true);
+        $('#assignEmpForm').removeClass('d-none');
+      });
+      $(document).on('input','#searchEmp',function(){const term=this.value.toLowerCase();$('#empCheckboxList .form-check').each(function(){ $(this).toggle($(this).text().toLowerCase().includes(term));});});
+      $(document).on('change','.emp-chk',()=>$('#saveAssignEmpBtn').prop('disabled',$('.emp-chk:checked').length===0));
+      $('#saveAssignEmpBtn').click(() => {
+        $('.emp-chk:checked').each(function(){const eid=this.value,emp=employees.find(e=>e.id===eid);
+          hierarchyNodes.push({ id:`emp-${eid}-${Date.now()}-${Math.random().toString(36).slice(2,5)}`, name:emp.name, employeeId:eid, employeeName:emp.name, parentId:selectedParentId });
+        });
+        $('#assignEmpForm').addClass('d-none'); rerenderTree();
+      });
+
+      // remove branch
+      $(document).on('click','.remove-node',function(e){e.stopPropagation();const rid=$(this).attr('data-id');if(rootTag&&rid===rootTag.id){rootTag=null;hierarchyNodes=[];$('#hierarchyCanvas').empty();$('#doneBtn').prop('disabled',true);$('#nodeForm,#assignEmpForm').addClass('d-none');return;}const toRem=[rid];for(let i=0;i<toRem.length;i++)getChildren(toRem[i]).forEach(c=>toRem.push(c.id));hierarchyNodes=hierarchyNodes.filter(n=>!toRem.includes(n.id));if(selectedParentId&&toRem.includes(selectedParentId)){selectedParentId=null;$('#hierarchyCanvas .badge').removeClass('active');$('#assignEmpBtn').prop('disabled',true);}rerenderTree();});
+
+      // Done
+              $('#doneBtn').click(() => {
+      const allRoles = [];
+
+      // 1) Root row (parent = "ROOT")
+      if (rootTag) {
+        allRoles.push({
+          RoleName: rootTag.name,
+          EmployeeId: rootTag.employeeId,
+          ParentId: 'ROOT'
+        });
+      }
+
+      // 2) All other nodes
+      hierarchyNodes.forEach(node => {
+        // if parentId matches the rootTag.id, use rootTag.employeeId
+        // otherwise, look up the parent's employeeId
+        const parentEmpId = (node.parentId === rootTag.id)
+          ? rootTag.employeeId
+          : (hierarchyNodes.find(n => n.id === node.parentId)?.employeeId ?? 'ROOT');
+
+        allRoles.push({
+          RoleName: node.id.startsWith('emp-') ? null : node.name,
+          EmployeeId: node.employeeId,
+          ParentId: parentEmpId
+        });
+      });
+
+      // 3) Send payload
+        const payload = {
+            ProjectName:                   rootNode.name,
+            LeadEmployeeId:                rootNode.employeeId,
+            ProjectEstimationDuration:     rootNode.estimation,
+            ProjectEstimationDurationUnit: rootNode.estimationUnit,   // ← this is critical
+            Modules:                       modules
+        };
+
+      $.ajax({
+        url: '/OrganizationFlowchart/SaveTeamHierarchy',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(payload),
+        success: () => location.reload(),
+        error: x => alert('Error: ' + x.responseText)
+      });
+    });
+
+
+
+      function rerenderTree() { if (rootTag) $('#hierarchyCanvas').html(`<ul>${renderNode(rootTag)}</ul>`); }
+    });
+</script>

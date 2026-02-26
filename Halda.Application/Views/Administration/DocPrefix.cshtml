@@ -1,0 +1,190 @@
+﻿@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    ViewData["Title"] = "Document Prefix Creation";
+}
+
+<div class="card p-2">
+    <div class="row">
+        <div class="col-md-12 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>Document Prefix</span>
+        </div>
+    </div>
+    <div class="row pb-1">
+        <div class="col-md-6">
+            <h5 class="mb-0">Document Prefix Settings</h5>
+        </div>
+        <div class="col-md-6">
+            <div class="d-flex justify-content-end">
+                <button class="btn btn-outline-primary me-2" type="button" onclick="gotoCreateDP()">
+                    New Document Prefix
+                </button>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary" id="salesPrint-pdf" aria-expanded="false">
+                        <i class="hgi hgi-stroke hgi-printer"></i>
+                    </button>
+                    <button class="btn btn-outline-primary" id="salesPrint-excel" aria-expanded="false">
+                        <i class="bi bi-file-earmark-excel"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="example-table"></div>
+</div>
+
+@section Scripts {
+    <!-- SweetAlert2 CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        function gotoCreateDP() {
+            var editUrl = '@Url.Action("DocPrefixCreation", "Administration")';
+            window.location.href = editUrl;
+        }
+
+        // Delete confirmation using SweetAlert2
+        async function confirmDelete(id) {
+            const result = await Swal.fire({
+                title: 'Are you sure?',
+                text: "You want to delete this document prefix? This action cannot be undone.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            });
+
+            if (result.isConfirmed) {
+                var myUrlInactive = '@Url.Action("InactiveDocPrefix", "Administration")';
+
+                $.ajax({
+                    type: "GET",
+                    url: myUrlInactive,
+                    data: { Id: id },
+                    success: function (response) {
+                        if (response.success === "1") {
+                            Swal.fire('Deleted!', response.msg, 'success');
+                        } else {
+                            Swal.fire('Error!', response.msg || 'Failed to delete.', 'error');
+                        }
+                        initTabulator(); // Refresh table
+                    },
+                    error: function () {
+                        Swal.fire('Error!', 'Something went wrong. Please try again.', 'error');
+                    }
+                });
+            }
+        }
+
+        var column = [
+            {
+                title: "Doc Prefix",
+                field: "docPrefix",
+                hozAlign: "center",
+                vertAlign: "middle"
+            },
+            {
+                title: "DocType",
+                field: "docType",
+                hozAlign: "center",
+                vertAlign: "middle"
+            },
+            {
+                title: "Last Doc No",
+                field: "lastDocNo",
+                hozAlign: "center",
+                vertAlign: "middle"
+            },
+            {
+                title: "Actions",
+                field: "button",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                vertAlign: "middle",
+                headerSort: false,
+                resizable: false,
+                frozen: true,
+                width: 130,
+                formatter: function (cell) {
+                    var data = cell.getData();
+                    return `
+                        <button class="editBtn btn btn-outline-primary me-3 p-1" aria-label="Edit">
+                            <i class="hgi hgi-stroke hgi-edit-04 fs-5"></i>
+                        </button>
+                        <button class="deleteBtn btn btn-outline-danger p-1" aria-label="Delete">
+                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                        </button>
+                    `;
+                },
+                cellClick: function (e, cell) {
+                    e.stopPropagation();
+                    const data = cell.getData();
+                    const target = e.target.closest("button");
+
+                    if (!target) return;
+
+                    if (target.classList.contains("editBtn")) {
+                        const editUrl = `@Url.Action("EditDocPrefix", "Administration")?id=${data.id}`;
+                        window.location.href = editUrl;
+                    }
+                    else if (target.classList.contains("deleteBtn")) {
+                        confirmDelete(data.id);
+                    }
+                }
+            }
+        ];
+
+        function initTabulator() {
+            function fetchDataFromServer() {
+                var MyAppUrlSettings = {
+                    MyUsefulUrl: '@Url.Action("GetDocPrefixList", "Administration")'
+                };
+                return $.ajax({
+                    url: MyAppUrlSettings.MyUsefulUrl,
+                    dataType: "json"
+                });
+            }
+
+            fetchDataFromServer().done(function (response) {
+                var dataTable = response.data || [];
+
+                // Destroy previous instance if exists
+                if (window.salesTable) {
+                    window.salesTable.destroy();
+                }
+
+                window.salesTable = new Tabulator("#example-table", {
+                    layout: "fitColumns",
+                    minHeight: 400,
+                    pagination: true,
+                    paginationSize: 10,
+                    movableColumns: true,
+                    data: dataTable,
+                    columns: column
+                });
+
+                // Print & Export Buttons
+                document.getElementById("salesPrint-pdf").onclick = function () {
+                    salesTable.print(false, true);
+                };
+
+                document.getElementById("salesPrint-excel").onclick = function () {
+                    salesTable.download("xlsx", "DocumentPrefixes.xlsx", { sheetName: "Prefixes" });
+                };
+            });
+        }
+
+        // Initialize on document ready
+        $(document).ready(function () {
+            initTabulator();
+        });
+    </script>
+}

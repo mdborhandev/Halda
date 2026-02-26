@@ -1,0 +1,677 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    // Layout = "_LayoutAdmin";
+}
+
+    <div class="card p-2">
+        <div class="row">
+                    <div class="col-6 d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                            <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                            <span class="">Back</span>
+                        </div>
+                        <span class="">Line</span>
+                    </div>            <div class="col-6 d-flex justify-content-end">
+                <button class="btn btn-outline-primary" data-bs-toggle="offcanvas" data-bs-target="#CreateOffcanvas" aria-controls="CreateOffcanvas" onclick="resetForm();">
+                    <i class="hgi hgi-stroke hgi-add-01 me-1"></i>Create
+                </button>
+            </div>
+            <div class="col-4 mt-2">
+            <div class="input-group input-group-merge">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input id="Searchinput" type="text" class="form-control"
+                       placeholder="Search" aria-label="Search">
+                </div>
+            </div>
+            <div class="col-8 mt-2 d-flex justify-content-end gap-2">
+                <div title="Settings" class="dropdown1 custom-grid d-block">
+                    <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                    </button>
+                    <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton1">
+                    <div class="row p-4 main-dropdown-size overflow-hidden">
+                            <div class="col">
+                                <span class="fw-bold ms-3">Columns</span>
+                                <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                <ul class="list-unstyled">
+                                    <li>
+                                        <div id="LineColumnList" class="custom-grid"></div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="d-flex">
+                            <div class="p-4">
+                                <button id="saveLineFilter" class="btn btn-outline-primary">Save Filter</button>
+                            </div>
+                            <div class="p-4">
+                                <button id="deleteLineFilter" class="btn btn-outline-dark" onclick="DeleteFilter_Line('Line')">Remove Filter</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-outline-primary">
+                        <i id="PDF" class="hgi hgi-stroke hgi-pdf-02 fs-5"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-primary">
+                        <i id="EXEL" class="hgi hgi-stroke hgi-google-sheet fs-5"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-primary">
+                        <i id="PRINT" class="hgi hgi-stroke hgi-printer fs-5"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-12 mt-2">
+                <div id="Data-Table"></div>
+            </div>
+        </div>
+    </div>
+
+
+<!-- Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="CreateOffcanvas" aria-labelledby="CreateOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 id="CreateOffcanvasLabel"></h5>
+        <button type="button" class="btn-close text-reset" id="closedButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body mx-3">
+        <form>
+            <div class="mb-4 row">
+                <label for="lineName" class="form-label ">Line Name<span class="text-danger"> *</span></label>
+                <div class="col-md-12">
+                    <input type="text" class="form-control" id="lineName" placeholder="Enter Line Name">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="LinesCode" class="form-label">Line Code</label>
+                <div class="col-md-12">
+                    <input type="text" class="form-control" id="LinesCode" placeholder="Enter Line Code">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="LinelocalName" class="form-label">Local Name</label>
+                <div class="col-md-12">
+                    <input type="text" class="form-control" id="LinelocalName" placeholder="Enter Local Name">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="siNo" class="form-label">SL No</label>
+                <div class="col-md-12">
+                    <input type="number" class="form-control" id="siNo" min="0" placeholder="Enter SL No">
+                </div>
+            </div>
+            <div class="d-flex justify-content-end">
+                <button type="button" class="btn btn-outline-dark me-2" id="cancelButton" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="button" class="btn btn-outline-primary" id="SaveButton">                    
+                     <i class="hgi hgi-stroke hgi-bookmark-01 me-1"></i>Save
+                </button>
+                <button type="button" class="btn btn-outline-primary d-none" id="EditButton">Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+   
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var editid = null;
+
+        $(document).ready(function () {
+            LineGear();
+        });
+
+        var TableFields = [
+            { title: "SL No", field: "order", headerHozAlign: "center", width: 100, vertAlign: "middle", hozAlign: "center", visible: true },
+            { title: "Line Name", field: "lineName", headerHozAlign: "center", widthGrow: 1, minWidth: 200, vertAlign: "middle", visible: true },
+            { title: "Line Code", field: "lineCode", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            { title: "Local Name", field: "localName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            {
+                title: "Actions",
+                field: "button",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                width: 100,
+                visible: true,
+                download: false,  
+                print: false,     
+                formatter: function (cell) {
+                      const rowdata=cell.getRow().getData();
+                                    if( rowdata.lineName == "N/A"){
+                                        return ""
+                                    }
+                    return `
+                        <button class="editBtn btn btn-outline-primary m-1 p-1" aria-label="Edit">
+                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                        </button>
+                        <button class="deleteBtn btn btn-outline-danger m-1 p-1">
+                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var Table;
+
+        function LineGear() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'Line' },
+                success: function (response) {
+                    if (response.success == 1 && response.data.keyValue) {
+                        TableFields = JSON.parse(response.data.keyValue).colDefs;
+                        TableFields = [
+                            { title: "SL No", field: "order", headerHozAlign: "center", width: 100, vertAlign: "middle", hozAlign: "center", visible: true },
+                            { title: "Line Name", field: "lineName", headerHozAlign: "center", widthGrow: 1, minWidth: 200, vertAlign: "middle", visible: true },
+                            ...TableFields.filter(col => !['order', 'lineName', 'button'].includes(col.field)),
+                            {
+                                title: "Actions",
+                                field: "button",
+                                headerHozAlign: "center",
+                                vertAlign: "middle",
+                                hozAlign: "center",
+                                frozen: true,
+                                width: 100,
+                                visible: true,
+                                 download: false,
+                                print: false,
+                                formatter: function (cell) {
+                                     const rowdata=cell.getRow().getData();
+                                    if( rowdata.lineName == "N/A"){
+                                        return ""
+                                    }
+                                    return `
+                                        <button class="editBtn btn btn-outline-primary m-1 p-1" aria-label="Edit">
+                                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                                        </button>
+                                        <button class="deleteBtn btn btn-outline-danger m-1 p-1">
+                                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                        </button>
+                                    `;
+                                }
+                            }
+                        ];
+                    }
+                    populateCheckbox();
+                    DataList();
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    populateCheckbox();
+                    DataList();
+                }
+            });
+        }
+
+        function populateCheckbox() {
+            let items = TableFields
+                .filter(x => !['order', 'lineName', 'button'].includes(x.field))
+                .map(x => {
+                    return `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                            <span class="d-flex align-items-center cursor-pointer">
+                                <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                            </span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-column line-column" type="checkbox" role="switch"
+                                       id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                       onclick="showHideColumn('${x.field}')">
+                            </div>
+                        </li>`;
+                });
+
+            const columnList = document.getElementById('LineColumnList');
+            columnList.innerHTML = items.join('');
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            new Sortable(document.getElementById('LineColumnList'), {
+                animation: 200,
+                handle: '.handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: true,
+                fallbackTolerance: 5,
+                scroll: true,
+                scrollSensitivity: 30,
+                scrollSpeed: 10,
+                onEnd: function (evt) {
+                    updateColumnOrder();
+                }
+            });
+        }
+
+        function updateColumnOrder() {
+            let newOrder = [];
+            document.querySelectorAll('#LineColumnList .draggable-item').forEach(item => {
+                const field = item.getAttribute('data-field');
+                const title = item.querySelector('span').innerText.trim();
+                const visible = item.querySelector('input').checked;
+                newOrder.push({ field: field, title: title, visible: visible });
+            });
+
+            let allColumns = Table.getColumns().map(col => col.getDefinition());
+            let fixedColumns = allColumns.filter(col => ['order', 'lineName', 'button'].includes(col.field));
+            let newColumns = newOrder.map(col => {
+                let existingColumn = Table.getColumn(col.field);
+                return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+            });
+
+            newColumns = [
+                fixedColumns.find(col => col.field === 'order'),
+                fixedColumns.find(col => col.field === 'lineName'),
+                ...newColumns,
+                fixedColumns.find(col => col.field === 'button')
+            ];
+
+            Table.setColumns(newColumns);
+
+            const columnList = document.getElementById('LineColumnList');
+            columnList.innerHTML = newOrder.map(x => `
+                <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item"
+                    data-field="${x.field}">
+                    <span class="d-flex align-items-center">
+                        <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                    </span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input toggle-column line-column" type="checkbox" role="switch"
+                               id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                               onclick="showHideColumn('${x.field}')">
+                    </div>
+                </li>
+            `).join('');
+            enableDragAndDrop();
+        }
+
+        function showHideColumn(colName) {
+            Table.toggleColumn(colName);
+        }
+
+        $("#saveLineFilter").on("click", function () {
+            var columnData = [];
+            var colDefs = Table.getColumnDefinitions();
+
+            $(".line-column").each(function () {
+                var field = $(this).val();
+                var isVisible = $(this).is(":checked");
+
+                colDefs.forEach(function (colDef) {
+                    if (colDef.field === field) {
+                        colDef.visible = isVisible;
+                    }
+                });
+            });
+
+            var filteredColDefs = colDefs.filter(colDef => !['order', 'lineName', 'button'].includes(colDef.field));
+            var finaldata = { colDefs: filteredColDefs };
+
+            var jsonData = JSON.stringify(finaldata);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'Line' }),
+                success: function (response) {
+                    toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                    LineGear();
+                             $('#dropdownMenuButton1').dropdown('hide');    
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        function DeleteFilter_Line(data) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: data },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                        window.location.reload();
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error(xhr.responseText);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        }
+
+        document.addEventListener("click", function (event) {
+            let dropdown = document.querySelector(".gear-dropdown1");
+            let button = document.getElementById("dropdownMenuButton1");
+            if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                dropdown.classList.remove("show");
+            }
+        });
+
+        document.querySelector(".gear-dropdown1").addEventListener("click", function (event) {
+            event.stopPropagation();
+        });
+        var searchQuery = '';
+        function DataList() {
+                    var Datalisturl = '@Url.Action("GetLineList", "Line")';
+                    Table = new Tabulator("#Data-Table", {
+                        layout: "fitColumns",
+                        resizableColumnFit: true,
+                        pagination: true,
+                        paginationMode: "remote",
+                        paginationSize: 10,
+                        paginationInitialPage: 1,
+                        paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000, true],
+                        paginationCounter: "rows",
+                        ajaxURL: Datalisturl,
+                        ajaxConfig: "get",
+                        ajaxContentType: "json",
+                        ajaxURLGenerator: function(url, config, params) {
+                            const sizeParam = params.size === true ? 999999 : params.size;
+                            const queryParams = new URLSearchParams({
+                                page: params.page,
+                                size: sizeParam
+                            });
+                            if (searchQuery) {
+                                queryParams.append('searchquery', searchQuery);
+                            }
+                            const finalUrl = `${url}?${queryParams.toString()}`;
+                            console.log('Generated AJAX URL:', finalUrl);
+                            return finalUrl;
+                        },
+                        ajaxResponse: function(url, params, response) {
+                            console.log("Data from server:", response.data);
+                            return {
+                                data: response.data,
+                                last_page: response.pageCount,
+                                last_row: response.totalRecordCount
+                            };
+                        },
+                        columns: TableFields
+                    });
+                }
+
+                $("#Searchinput").on("input", function() {
+                    clearTimeout(window.searchDebounce);
+                    window.searchDebounce = setTimeout(() => {
+                        searchQuery = $(this).val().trim();
+                        console.log('Search query updated:', searchQuery);
+                        Table.setData();
+                    }, 300);
+                });
+
+        $("#SaveButton").on("click", function () {
+            $(".invalid-feedback").remove();
+            $(".form-control, .form-select").removeClass("is-invalid");
+
+            const model = {
+                id: null,
+                CompanyId: comid,
+                UserId: userid,
+                LineName: $("#lineName").val().trim(),
+                LineCode: $("#LinesCode").val().trim() || "N/A",
+                LocalName: $("#LinelocalName").val().trim() || "N/A",
+                Order: parseInt($("#siNo").val()) || 0
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.LineName) {
+                isValid = addErrorMessage("lineName", "Line Name is required.");
+            } else if (model.LineName.length > 100) {
+                isValid = addErrorMessage("lineName", "Line Name must not exceed 100 characters.");
+            }
+
+            if (model.LineCode && model.LineCode.length > 100) {
+                isValid = addErrorMessage("LinesCode", "Line Code must not exceed 100 characters.");
+            }
+
+            if (model.LocalName && model.LocalName.length > 100) {
+                isValid = addErrorMessage("LinelocalName", "Local Name must not exceed 100 characters.");
+            }
+
+            if (isNaN(model.Order) || model.Order < 0) {
+                isValid = addErrorMessage("siNo", "SL No must be a non-negative number.");
+            }
+
+            if (isValid) {
+        $.ajax({
+            url: "/Line/SaveLine",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify(model),
+            success: function(response) {
+                if (response.error) {
+                    toastr.error(response.message);
+                } else {
+                    toastr.success("Line saved successfully.");
+                    $('#CreateOffcanvas').offcanvas('hide');
+                    resetForm();
+                    DataList();
+                    $('[data-bs-dismiss="offcanvas"]').click();
+                }
+            },
+            error: function(xhr, status, error) {
+                let errorMessage = "An unexpected error occurred";
+                try {
+                    const errorData = JSON.parse(xhr.responseText);
+                    errorMessage = errorData.message || "Unknown error";
+                } catch (e) {
+                    errorMessage = xhr.responseText || "Unknown error";
+                }
+                toastr.error(errorMessage);
+            }
+        });
+            }
+        });
+
+        function resetForm() {
+            GetTotal();
+            $("#lineName").val("");
+            $("#LinesCode").val("");
+            $("#LinelocalName").val("");
+            $("#siNo").val("");
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+            document.getElementById("SaveButton").classList.remove("d-none");
+            document.getElementById("EditButton").classList.add("d-none");
+            editid = null;
+        }
+
+        $("#Data-Table").on("click", ".editBtn", function () {
+            var row = Table.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+
+            editid = data.id;
+
+            $("#lineName").val(data.lineName || "");
+            $("#LinesCode").val(data.lineCode || "");
+            $("#LinelocalName").val(data.localName || "");
+            $("#siNo").val(data.order !== undefined && data.order !== null ? data.order : "");
+
+            var offcanvas = new bootstrap.Offcanvas(document.getElementById('CreateOffcanvas'));
+            offcanvas.show();
+
+            document.getElementById("SaveButton").classList.add("d-none");
+            document.getElementById("EditButton").classList.remove("d-none");
+        });
+
+        function update() {
+            $(".invalid-feedback").remove();
+            $(".form-control, .form-select").removeClass("is-invalid");
+
+            const model = {
+                id: editid,
+                CompanyId: comid,
+                UserId: userid,
+                LineName: $("#lineName").val().trim(),
+                LineCode: $("#LinesCode").val().trim() || "N/A",
+                LocalName: $("#LinelocalName").val().trim() || "N/A",
+                Order: parseInt($("#siNo").val()) || 0
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.LineName) {
+                isValid = addErrorMessage("lineName", "Line Name is required.");
+            } else if (model.LineName.length > 100) {
+                isValid = addErrorMessage("lineName", "Line Name must not exceed 100 characters.");
+            }
+
+            if (model.LineCode && model.LineCode.length > 100) {
+                isValid = addErrorMessage("LinesCode", "Line Code must not exceed 100 characters.");
+            }
+
+            if (model.LocalName && model.LocalName.length > 100) {
+                isValid = addErrorMessage("LinelocalName", "Local Name must not exceed 100 characters.");
+            }
+
+            if (isNaN(model.Order) || model.Order < 0) {
+                isValid = addErrorMessage("siNo", "SL No must be a non-negative number.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: "/Line/SaveLine",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function (response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                            toastr.error(response.message);
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Updated!",
+                                text: "Line updated successfully."
+                            });
+                            toastr.success("Line updated successfully.");
+                            $('#CreateOffcanvas').offcanvas('hide');
+                            resetForm();
+                            DataList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        }
+
+        $("#EditButton").click(function () {
+            update();
+        });
+
+        $("#cancelButton, #closedButton").on("click", function () {
+            resetForm();
+        });
+
+        $("#Data-Table").on("click", ".deleteBtn", function () {
+            var row = Table.getRow(this.closest(".tabulator-row"));
+            var lineid = row.getData().id;
+
+            if (lineid) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this Line?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/Line/DeleteLine',
+                            type: 'GET',
+                            data: { lineid: lineid },
+                            success: function (response) {
+                                if (response.success === "1") {
+                                    toastr.success(response.msg);
+                                    row.delete();
+                                    DataList();
+                                } else {
+                                    toastr.error("Error: " + response.msg);
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the Line.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No Line found to delete.");
+            }
+        });
+
+        document.getElementById("PDF").addEventListener("click", function () {
+            Table.download("pdf", "Line.pdf", { title: "Line List" });
+        });
+
+        document.getElementById("EXEL").addEventListener("click", function () {
+            Table.download("xlsx", "Line.xlsx", {
+                sheetName: "Line",
+                columnGroups: true,
+                rowGroups: true
+            });
+        });
+
+        document.getElementById("PRINT").addEventListener("click", function () {
+            Table.print(false, true);
+        });
+
+        function GetTotal(){
+            $.ajax({
+                 url: '/Line/GetSLNo',
+                 type: 'GET',
+                 data: {},
+                 success: function (response) {
+                     $("#siNo").val(response);;
+                 },
+                 error: function (xhr, status, error) {
+                     console.error('Error:', error);
+                     toastr.error("An error occurred while deleting the Floor.");
+                 }
+             });
+        }
+    </script>
+}

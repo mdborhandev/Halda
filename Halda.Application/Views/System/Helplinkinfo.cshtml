@@ -1,0 +1,788 @@
+﻿@* @model IEnumerable<Halda.Core.Models.System.HelpLinkInfo>
+
+@{
+    ViewData["Title"] = "Help Link Info List";
+}
+
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col">
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create New Help Link
+            </a>
+        </div>
+    </div>
+   
+    <div class="card">
+        <div class="card-header">
+            <h4 class="card-title">Help Link Info List</h4>
+        </div>
+        <div class="card-body">
+            <table class="table table-bordered table-striped table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Page Name</th>
+                        <th>Page Key</th>
+                        <th>Description</th>
+                        <th>Page Info</th>
+                        <th>Video URL</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.PageName</td>
+                                <td>@item.PageKey</td>
+                                <td>@item.Description</td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.PageInfo))
+                                    {
+                                        @Html.Raw(item.PageInfo.Length > 60 ? item.PageInfo.Substring(0, 60) + "..." : item.PageInfo)
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.VideoUrl))
+                                    {
+                                        <a href="@item.VideoUrl" target="_blank">View Video</a>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this item?');">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center">No help link info found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div> *@
+
+
+
+@{
+    ViewData["Title"] = "Help Link Info";
+}
+
+<style>
+    .tabulator .tabulator-header .tabulator-col {
+        background-color: #F9F9F9 !important;
+    }
+
+    .tabulator-row .tabulator-cell {
+        background: #FBFBFB !important;
+    }
+
+    .custom-pills .custom-nav-link {
+        color: #414042;
+        font-weight: 400;
+        font-size: 16px;
+        padding: 6px 12px;
+        background-color: transparent !important;
+    }
+
+        .custom-pills .custom-nav-link:hover {
+            background-color: transparent !important;
+            color: #414042 !important;
+            border-radius: 6px;
+            font-weight: 400;
+            border: 0.8px solid #D0D5DD;
+        }
+
+        .custom-pills .custom-nav-link.active {
+            background-color: #4AA147 !important;
+            color: #FFFFFF !important;
+            border-radius: 6px;
+            font-weight: 400;
+            border: 0.8px solid #D0D5DD;
+        }
+
+    select2-container--default .select2-selection--single {
+        background-color: #FFFFFF !important;
+        border-radius: 8px !important;
+        border: 1px solid #D0D5DD !important;
+        padding: 20px 54px !important;
+    }
+
+    .select2-selection.select2-selection--single {
+        height: 46px !important;
+        background-color: #FFFFFF !important;
+        border-radius: 8px !important;
+        border: 1px solid #D0D5DD !important;
+    }
+
+    .sortable-ghost {
+        opacity: 0.5;
+        background: #f0f0f0;
+    }
+
+    .sortable-chosen {
+        background: #d1ecf1;
+    }
+
+    .sortable-drag {
+        opacity: 0.8;
+        transform: scale(1.05);
+    }
+
+    .form-switch .form-check-input:checked {
+        background-color: #4AA147 !important;
+        border-color: #4AA147 !important;
+    }
+
+    input[type="checkbox"]:checked::after {
+        content: "" !important;
+    }
+
+    .custom-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 180px);
+        background-color: white;
+    }
+</style>
+
+<div>
+    <div class="custom-container-box mt-2 p-2">
+        <div class="row">
+            <div class="col-6 d-flex align-items-center">
+                <div class="d-flex justify-content-start">
+                    @* <a href="@Url.Action("generalsetting", "Administration")" class="text-decoration-none text-dark d-flex align-items-center">
+                        <i style="font-weight: 600; font-size: 20px;" class="hgi hgi-stroke hgi-arrow-left-double me-2"></i>
+                        <span style="font-weight: 600; font-size: 20px;">Bank</span>
+                    </a> *@
+                </div>
+            </div>
+            <div class="col-6 d-flex justify-content-end">
+                <button class="action-btn btn btn-success" data-bs-toggle="offcanvas" data-bs-target="#CreateOffcanvas" aria-controls="CreateOffcanvas" onclick="resetForm();">
+                    <i class="hgi hgi-stroke hgi-add-square me-1"></i> Create New
+                </button>
+            </div>
+            <div class="col-6 mt-2">
+                <div class="input-group" style="border-radius: 8px; border: 1px solid #D0D5DD; background: #FFF; box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05); padding: 3px 5px; width: 250px;">
+                    <input id="Searchinput" type="text" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search" style="background: transparent;">
+                    <span class="input-group-text bg-transparent border-0" style="display: flex; align-items: center;">
+                        <i class="hgi hgi-stroke hgi-search-02 fs-5"></i>
+                    </span>
+                </div>
+            </div>
+            <div class="col-6 mt-2 d-flex justify-content-end gap-2">
+                <div title="Settings" class="dropdown1 custom-grid" style="display:inline-block;">
+                    <button class="btn btn-success" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                    </button>
+                    <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton1">
+                        <div class="row p-4 main-dropdown-size" style="overflow:hidden;">
+                            <div class="col">
+                                <span class="fw-bold ms-3">Columns</span>
+                                <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                <ul class="list-unstyled">
+                                    <li>
+                                        <div id="HelpLinkList" class="custom-grid"></div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="d-flex">
+                            <div class="p-4">
+                                <button id="saveBankFilter" class="btn btn-success">Save Filter</button>
+                            </div>
+                            <div class="p-4">
+                                <button id="deleteBankFilter" class="btn btn-danger" onclick="DeleteFilter_Bank('Bank')">Remove Filter</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-light border">
+                        <i id="PDF" class="hgi hgi-stroke hgi-pdf-02 fs-5"></i>
+                    </button>
+                    <button type="button" class="btn btn-light border">
+                        <i id="EXEL" class="hgi hgi-stroke hgi-google-sheet fs-5"></i>
+                    </button>
+                    <button type="button" class="btn btn-light border">
+                        <i id="PRINT" class="hgi hgi-stroke hgi-printer fs-5"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-12 mt-2">
+                <div id="Data-Table"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas -->
+<div class="offcanvas offcanvas-end my-3 mx-2" tabindex="-1" id="CreateOffcanvas" aria-labelledby="CreateOffcanvasLabel" style="width: 600px; border-radius: 8px;">
+    <div class="offcanvas-header mx-3">
+        <h5 id="CreateOffcanvasLabel"></h5>
+        <button type="button" class="btn-close text-reset" id="closedButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body mx-3">
+        <form>
+            <div class="mb-4 row">
+                <label for="pageNameForm" class="administration-custom-offcanvas-label col-md-5 d-flex align-items-center">Page Name*</label>
+                <div class="col-md-7">
+                    <input type="text" class="halda-custom-input-box p-2" id="pageNameForm" placeholder="Enter Page Name">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="pageLinkForm" class="administration-custom-offcanvas-label col-md-5 d-flex align-items-center">Page Link</label>
+                <div class="col-md-7">
+                    <input type="text" class="halda-custom-input-box p-2" id="pageLinkForm" placeholder="Enter Page Link">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="pageInfoForm" class="administration-custom-offcanvas-label col-md-5 d-flex align-items-center">Page Info</label>
+                <div class="col-md-7">
+                    <input type="text" class="halda-custom-input-box p-2" id="pageInfoForm" placeholder="Enter Page Info">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="pageKeyForm" class="administration-custom-offcanvas-label col-md-5 d-flex align-items-center">Page Key</label>
+                <div class="col-md-7">
+                    <input type="text" class="halda-custom-input-box p-2" id="pageKeyForm" placeholder="Enter Page Key">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="descriptionForm" class="administration-custom-offcanvas-label col-md-5 d-flex align-items-center">Description</label>
+                <div class="col-md-7">
+                    <input type="text" class="halda-custom-input-box p-2" id="descriptionForm" placeholder="Enter Page Description">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="pageUrlForm" class="administration-custom-offcanvas-label col-md-5 d-flex align-items-center">Page Url</label>
+                <div class="col-md-7">
+                    <input type="text" class="halda-custom-input-box p-2" id="pageUrlForm" placeholder="Enter Page Url">
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="videoUrlForm" class="administration-custom-offcanvas-label col-md-5 d-flex align-items-center">Video Url</label>
+                <div class="col-md-7">
+                    <input type="text" class="halda-custom-input-box p-2" id="videoUrlForm" placeholder="Enter Video Url">
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end">
+                <button type="button" class="btn btn-light me-2" id="cancelButton" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="button" class="btn btn-success" id="SaveButton">Save</button>
+                <button type="button" class="btn btn-success d-none" id="EditButton">Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/service/apiservice.js" asp-append-version="true"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/js/toastr.min.js"></script>
+
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var editid = null;
+
+        $(document).ready(function () {
+            BankGear();
+        });
+
+        var TableFields = [
+                { title: "Page Name", field: "pageName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                { title: "Page Link", field: "pageLink", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                { title: "Page Info", field: "pageInfo", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                { title: "Page Key", field: "pageKey", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true }, 
+                { title: "Description", field: "description", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                { title: "Page Url", field: "pageUrl", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                { title: "Video Url", field: "videoUrl", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+       
+            {
+                title: "Actions",
+                field: "button",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                widthGrow: 0.5,
+                visible: true,
+                formatter: function (cell) {
+                    return `
+                        <button class="editBtn halda-edit-btn me-2 p-0" aria-label="Edit">
+                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                        </button>
+                        <button class="deleteBtn halda-delete-btn p-0">
+                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var Table;
+
+        function BankGear() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'HelpLinkInfo' },
+                success: function (response) {
+                    if (response.success == 1 && response.data.keyValue) {
+                        TableFields = JSON.parse(response.data.keyValue).colDefs;
+                        TableFields = [
+                            { title: "Page Name", field: "pageName", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                            ...TableFields.filter(col => !['pageName', 'button'].includes(col.field)),
+                            {
+                                title: "Actions",
+                                field: "button",
+                                headerHozAlign: "center",
+                                vertAlign: "middle",
+                                hozAlign: "center",
+                                frozen: true,
+                                widthGrow: 0.5,
+                                visible: true,
+                                formatter: function (cell) {
+                                    return `
+                                        <button class="editBtn halda-edit-btn me-2 p-0" aria-label="Edit">
+                                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                                        </button>
+                                        <button class="deleteBtn halda-delete-btn p-0">
+                                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                        </button>
+                                    `;
+                                }
+                            }
+                        ];
+                    }
+                    populateCheckbox();
+                    DataList();
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    populateCheckbox();
+                    DataList();
+                }
+            });
+        }
+
+        function populateCheckbox() {
+            let items = TableFields
+                .filter(x => !['pageName', 'button'].includes(x.field))
+                .map(x => {
+                    return `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                            <span class="d-flex align-items-center" style="cursor: pointer;">
+                                <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                            </span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-column bank-column" type="checkbox" role="switch"
+                                       id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                       onclick="showHideColumn('${x.field}')">
+                            </div>
+                        </li>`;
+                });
+
+            const columnList = document.getElementById('HelpLinkList');
+            columnList.innerHTML = items.join('');
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            new Sortable(document.getElementById('HelpLinkList'), {
+                animation: 200,
+                handle: '.handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: true,
+                fallbackTolerance: 5,
+                scroll: true,
+                scrollSensitivity: 30,
+                scrollSpeed: 10,
+                onEnd: function (evt) {
+                    updateColumnOrder();
+                }
+            });
+        }
+
+        function updateColumnOrder() {
+            let newOrder = [];
+            document.querySelectorAll('#HelpLinkList .draggable-item').forEach(item => {
+                const field = item.getAttribute('data-field');
+                const title = item.querySelector('span').innerText.trim();
+                const visible = item.querySelector('input').checked;
+                newOrder.push({ field: field, title: title, visible: visible });
+            });
+
+            let allColumns = Table.getColumns().map(col => col.getDefinition());
+            let fixedColumns = allColumns.filter(col => ['pageName', 'button'].includes(col.field));
+            let newColumns = newOrder.map(col => {
+                let existingColumn = Table.getColumn(col.field);
+                return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+            });
+
+            newColumns = [
+                fixedColumns.find(col => col.field === 'pageName'),
+                ...newColumns,
+                fixedColumns.find(col => col.field === 'button')
+            ];
+
+            Table.setColumns(newColumns);
+
+            const columnList = document.getElementById('HelpLinkList');
+            columnList.innerHTML = newOrder.map(x => `
+                <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item"
+                    data-field="${x.field}">
+                    <span class="d-flex align-items-center">
+                        <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                    </span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input toggle-column bank-column" type="checkbox" role="switch"
+                               id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                               onclick="showHideColumn('${x.field}')">
+                    </div>
+                </li>
+            `).join('');
+            enableDragAndDrop();
+        }
+
+        function showHideColumn(colName) {
+            Table.toggleColumn(colName);
+        }
+
+        $("#saveBankFilter").on("click", function () {
+            var columnData = [];
+            var colDefs = Table.getColumnDefinitions();
+
+            $(".bank-column").each(function () {
+                var field = $(this).val();
+                var isVisible = $(this).is(":checked");
+
+                colDefs.forEach(function (colDef) {
+                    if (colDef.field === field) {
+                        colDef.visible = isVisible;
+                    }
+                });
+            });
+
+            var filteredColDefs = colDefs.filter(colDef => !['pageName', 'button'].includes(colDef.field));
+            var finaldata = { colDefs: filteredColDefs };
+
+            var jsonData = JSON.stringify(finaldata);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'Bank' }),
+                success: function (response) {
+                    toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                    BankGear();
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        function DeleteFilter_Bank(data) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: data },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                        BankGear();
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error(xhr.responseText);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        }
+
+        document.addEventListener("click", function (event) {
+            let dropdown = document.querySelector(".gear-dropdown1");
+            let button = document.getElementById("dropdownMenuButton1");
+            if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                dropdown.classList.remove("show");
+            }
+        });
+
+        document.querySelector(".gear-dropdown1").addEventListener("click", function (event) {
+            event.stopPropagation();
+        });
+
+        function DataList() {
+            var Datalisturl = '@Url.Action("GetAllHelpLinkInfo", "System")';
+            Table = new Tabulator("#Data-Table", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                paginationCounter: "rows",
+                ajaxURL: Datalisturl,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                ajaxResponse: function (url, params, response) {
+                    console.log("Data from server:", response.data);
+                    Table.setMaxPage(response.pageCount);
+                    return { data: response.data, last_page: response.pageCount };
+                },
+                columns: TableFields
+            });
+        }
+
+        $("#Searchinput").on("input", function () {
+            var input = $(this).val();
+            var url = '@Url.Action("GetAllHelpLinkInfo", "System")?searchquery=' + encodeURIComponent(input);
+            Table.setData(url);
+        });
+
+        $("#SaveButton").on("click", function () {
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+
+            const model = {
+                Id: null,
+                CompanyId: comid,
+                UserId: userid,
+                PageName: $("#pageNameForm").val().trim() || null,
+                PageLink: $("#pageLinkForm").val().trim() || null,
+                PageInfo: $("#pageInfoForm").val().trim() || null,
+                PageKey: $("#pageKeyForm").val().trim() || null,
+                Description:  $("#descriptionForm").val().trim() || null,
+                PageUrl:  $("#pageUrlForm").val().trim() || null,
+                VideoUrl:  $("#videoUrlForm").val().trim() || null,
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.PageName) {
+                isValid = addErrorMessage("pageNameForm", "Page Name is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: "/System/SaveHelplinkinfo",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function (response) {
+                        Swal.fire({
+                            icon: response.error ? "error" : "success",
+                            title: response.error ? "Error!" : "Saved!",
+                            text: response.message
+                        });
+
+                        if (!response.error) {
+                            toastr.success(response.message);
+                            $('#CreateOffcanvas').offcanvas('hide');
+                            resetForm();
+                            DataList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function (xhr) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        });
+
+        function resetForm() {
+            $("#pageNameForm").val("");
+            $("#pageLinkForm").val("");
+            $("#pageInfoForm").val("");
+            $("#pageKeyForm").val("");
+            $("#descriptionForm").val("");
+            $("#pageUrlForm").val("");
+            $("#videoUrlForm").val("");
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+            document.getElementById("SaveButton").classList.remove("d-none");
+            document.getElementById("EditButton").classList.add("d-none");
+            editid = null;
+        }
+
+        $("#Data-Table").on("click", ".editBtn", function () {
+            var row = Table.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+
+            editid = data.id;
+
+                $("#pageNameForm").val(data.pageName || "");
+                $("#pageLinkForm").val(data.pageLink || "");
+                $("#pageInfoForm").val(data.pageInfo || "");
+                $("#pageKeyForm").val(data.pageKey || "");
+                $("#descriptionForm").val(data.description || "");
+                $("#pageUrlForm").val(data.pageUrl || "");
+                $("#videoUrlForm").val(data.videoUrl || "");
+
+            var offcanvas = new bootstrap.Offcanvas(document.getElementById('CreateOffcanvas'));
+            offcanvas.show();
+
+            document.getElementById("SaveButton").classList.add("d-none");
+            document.getElementById("EditButton").classList.remove("d-none");
+        });
+
+        function update() {
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+
+            const model = {
+                Id: editid,
+                CompanyId: comid,
+                UserId: userid,
+                PageName: $("#pageNameForm").val().trim() || null,
+                PageLink: $("#pageLinkForm").val().trim() || null,
+                PageInfo: $("#pageInfoForm").val().trim() || null,
+                PageKey: $("#pageKeyForm").val().trim() || null,
+                Description: $("#descriptionForm").val().trim() || null,
+                PageUrl: $("#pageUrlForm").val().trim() || null,
+                VideoUrl: $("#videoUrlForm").val().trim() || null
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.PageName) {
+                isValid = addErrorMessage("pageNameForm", "PageName is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: "/System/SaveHelplinkinfo",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function (response) {
+                        Swal.fire({
+                            icon: response.error ? "error" : "success",
+                            title: response.error ? "Error!" : "Updated!",
+                            text: response.message
+                        });
+
+                        if (!response.error) {
+                            toastr.success(response.message);
+                            $('#CreateOffcanvas').offcanvas('hide');
+                            resetForm();
+                            DataList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function (xhr) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        }
+
+        $("#EditButton").click(function () {
+            update();
+        });
+
+        $("#cancelButton, #closedButton").on("click", function () {
+            resetForm();
+        });
+
+        $("#Data-Table").on("click", ".deleteBtn", function () {
+            var row = Table.getRow(this.closest(".tabulator-row"));
+            var id = row.getData().id;
+
+            if (id) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this Page link?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/System/DeleteHelpLink',
+                            type: 'GET',
+                            data: { id: id },
+                            success: function (response) {
+                                if (response.success === "1") {
+                                    toastr.success(response.msg);
+                                    row.delete();
+                                    DataList();
+                                } else {
+                                    toastr.error("Error: " + response.msg);
+                                }
+                            },
+                            error: function (xhr) {
+                                console.error('Error:', xhr.responseText);
+                                toastr.error("An error occurred while deleting the Page Link.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No Page link found to delete.");
+            }
+        });
+
+        document.getElementById("PDF").addEventListener("click", function () {
+            Table.download("pdf", "Bank.pdf", { title: "Bank List" });
+        });
+
+        document.getElementById("EXEL").addEventListener("click", function () {
+            Table.download("xlsx", "Bank.xlsx", {
+                sheetName: "Bank",
+                columnGroups: true,
+                rowGroups: null
+            });
+        });
+
+        document.getElementById("PRINT").addEventListener("click", function () {
+            Table.print();
+        });
+    </script>
+}

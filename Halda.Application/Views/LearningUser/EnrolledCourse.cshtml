@@ -1,0 +1,426 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    Layout = "_LayoutAdminHalda";
+    var certificateExists = (ViewData["CertificateExists"] != null) && (bool)ViewData["CertificateExists"];
+    var certificatePath = ViewData["CertificatePath"]?.ToString() ?? "";
+}
+
+<div class="container mt-4">
+    <!-- Header Section -->
+    <div class="mb-4">
+        <h6 class="text-muted" id="designation">
+            Jr. Software Programmer <span class="badge bg-success-subtle text-success border border-success border-2 rounded-pill px-3 py-1">Internal</span>
+        </h6>
+        <h2 class="fw-bold">
+            <span class="text-primary" id="course-title"></span>
+        </h2>
+        <p id="main-description" class="lead text-muted">
+            We offer a work environment that is conducive to your professional growth and development...
+        </p>
+    </div>
+
+    <!-- Instructor & Skills -->
+    <div class="mb-4">
+        <div class="d-flex align-items-center mb-3">
+            <h6 class="fw-bold mb-0">Instructor:</h6>
+            <div class="ms-3" id="instructor-badges">
+                <!-- Instructors loaded via JS -->
+            </div>
+        </div>
+        <div class="d-flex align-items-center">
+            <h6 class="fw-bold mb-0">Skills:</h6>
+            <div class="ms-3 d-flex flex-wrap gap-2" id="skills-list">
+                <!-- Skills loaded via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modules Section -->
+    <div id="ModuleDiv" class="mb-5"></div>
+
+    <!-- Assessment Section (Moved Below Modules) -->
+    <section id="assessment" class="mb-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title mb-3">Assessment</h4>
+                <p id="assessment-des" class="text-muted mb-4">
+                    We offer a work environment that is conducive to your professional growth...
+                </p>
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="form-check d-flex align-items-center">
+                        <input class="form-check-input" type="checkbox" id="assessment-checkbox" style="width:20px;height:20px;">
+                        <label class="form-check-label ms-3" id="last-score">Submit your assessment</label>
+                    </div>
+                    <button class="btn btn-success fw-bold px-4" id="start-assignment">Start Assignment</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Certificate Section -->
+    <section id="testimonials" class="mb-5" style="display:none;">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title mb-3">Certificate</h4>
+                <p class="text-success mb-4">
+                    Congratulations! You have completed the course successfully. You can share and download your certificate.
+                </p>
+
+                <div id="certificate-container" class="text-center mb-4">
+                    <embed id="certificate-preview" class="border rounded shadow-sm w-100" style="height:600px;display:none;" type="application/pdf" />
+                    <img id="certificate-placeholder"
+                         src="https://marketplace.canva.com/EAFlVDzb7sA/2/0/800w/canva-white-gold-elegant-modern-certificate-of-participation-_CJA3zfcE7Y.jpg"
+                         alt="Certificate Not Available"
+                         class="img-fluid rounded shadow-sm" style="max-width:600px;" />
+                </div>
+
+                <div class="d-flex justify-content-center gap-3">
+                    <a id="download-btn" href="#" class="btn btn-success fw-bold px-4" download style="display:none;">
+                        <i class="fas fa-download me-2"></i> Download Certificate
+                    </a>
+                    <button class="btn btn-success fw-bold px-4" onclick="shareCertificate()">
+                        <i class="fas fa-share-alt me-2"></i> Share Certificate
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Status Button Container -->
+    <div id="StatusBtn" class="text-center my-4"></div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1" aria-labelledby="shareModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="shareModalLabel">
+                    <i class="fas fa-share-alt me-2"></i> Share Your Certificate
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="fs-5 mb-4">Share your certificate on your favorite platform:</p>
+                <div class="d-flex flex-wrap justify-content-center gap-3 mb-4">
+                    <a href="#" id="facebookShare" target="_blank" class="btn btn-outline-primary rounded-pill px-4 py-2">
+                        <i class="fab fa-facebook me-2"></i> Facebook
+                    </a>
+                    <a href="#" id="whatsappShare" target="_blank" class="btn btn-outline-success rounded-pill px-4 py-2">
+                        <i class="fab fa-whatsapp me-2"></i> WhatsApp
+                    </a>
+                    <a href="#" id="linkedinShare" target="_blank" class="btn btn-outline-info rounded-pill px-4 py-2">
+                        <i class="fab fa-linkedin me-2"></i> LinkedIn
+                    </a>
+                    <a href="#" id="emailShare" target="_blank" class="btn btn-outline-secondary rounded-pill px-4 py-2">
+                        <i class="fas fa-envelope me-2"></i> Email
+                    </a>
+                </div>
+                <div>
+                    <label for="shareUrl" class="form-label">Share URL:</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="shareUrl" readonly>
+                        <button class="btn btn-outline-primary" type="button" id="copyUrlButton">Copy URL</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section scripts{
+<script>
+    let materialStatus = null;
+
+    function getCourseData(cid) {
+        $.ajax({
+            url: `/getcourse/${cid}`,
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                displayCourseData(response);
+            },
+            error: function (xhr) {
+                alert("Course not found!");
+            }
+        });
+    }
+
+    function getDesignationById(designationId) {
+        $.ajax({
+            url: "/getDesignationbyID",
+            type: "GET",
+            data: { designationId: designationId },
+            success: function (response) {
+                $("#designation").contents().first().replaceWith(response.desigName + " ");
+            }
+        });
+    }
+
+    function renderSkills(skillsString) {
+        const container = $("#skills-list");
+        container.empty();
+
+        if (!skillsString || skillsString.trim() === "") {
+            container.append('<span class="badge bg-light text-dark border border-success border-2 rounded-pill px-3 py-1">None</span>');
+            return;
+        }
+
+        const skills = skillsString.split("_$_").filter(s => s.trim() !== "");
+        if (skills.length === 0) {
+            container.append('<span class="badge bg-light text-dark border border-success border-2 rounded-pill px-3 py-1">None</span>');
+            return;
+        }
+
+        skills.forEach(skill => {
+            container.append(`<span class="badge bg-success-subtle text-success border border-success border-2 rounded-pill px-3 py-1">${skill}</span>`);
+        });
+    }
+
+    function displayCourseData(course) {
+        $("#course-title").text(course.title);
+        $("#main-description").text(course.main_description);
+        $("#assessment-des").text(course.assessment);
+        renderSkills(course.skills);
+        getDesignationById("@ViewBag.designationId");
+    }
+
+    $(document).ready(function () {
+        getCourseData("@ViewBag.courseId");
+        const courseId = "@ViewBag.courseId";
+
+        // Load Certificate
+        $.ajax({
+            url: "/LearningUser/Certificates",
+            type: "GET",
+            data: { courseId: courseId },
+            success: function (response) {
+                if (response.success && response.certificateExists) {
+                    const downloadPath = `/Media/Certificate/Certificate_${response.employeeId}_${response.courseId}.pdf`;
+                    $("#certificate-preview").attr("src", response.certificatePath).show();
+                    $("#certificate-placeholder").hide();
+                    $("#download-btn").attr("href", downloadPath).show();
+                } else {
+                    $("#certificate-preview").hide();
+                    $("#certificate-placeholder").show();
+                    $("#download-btn").hide();
+                }
+            }
+        });
+
+        // Employee Course Status
+        $.ajax({
+            url: "/LearningUser/GetEmployeeCourseData",
+            type: "GET",
+            data: { courseId: courseId },
+            success: function (response) {
+                const container = $("#StatusBtn");
+
+                if (response.request_status === "Course Approveds") {
+                    const btn = $(`<button class="btn btn-primary mt-3">Generate Certificate</button>`);
+                    btn.on("click", function () {
+                        btn.removeClass("btn-primary").addClass("btn-success").html('Generating... <span class="spinner-border spinner-border-sm ms-2"></span>');
+                        $.ajax({
+                            url: "/LearningUser/GenerateCertificate",
+                            type: "GET",
+                            data: {
+                                employeeId: getCookie("EmployeeId"),
+                                courseId: courseId
+                            },
+                            success: function (res) {
+                                if (!res.success) return toastr.error(res.message);
+                                const employeeId = getCookie("EmployeeId");
+                                window.location.href = `/LearningUser/Certificate?courseId=${courseId}&employeeId=${employeeId}`;
+                            }
+                        });
+                    });
+                    container.html(btn);
+                } else if (response.request_status === "Not Approved") {
+                    const btn = $(`<button class="btn btn-danger">Approval Request Rejected</button>`);
+                    btn.on("click", function () {
+                        $.post('/LearningUser/UpdateRequest', { id: response.id, status: "None" }, function (res) {
+                            if (res.success) {
+                                Swal.fire({ icon: 'error', title: 'Not Approved', text: 'Review materials and reassess.', confirmButtonText: 'Ok' }).then(() => location.reload());
+                            }
+                        });
+                    });
+                    container.html(btn);
+                } else if (response.request_status === "Pending for Approval") {
+                    container.html(`<button class="btn btn-warning text-white">Pending For Approval</button>`);
+                }
+
+                // Show certificate if completed
+                if (response.status === "Completed") $("#testimonials").show();
+            }
+        });
+
+        // Load Instructors
+        $.get('/LearningUser/GetInstructorsByCourseId', { courseId: courseId }, function (data) {
+            const container = $("#instructor-badges");
+            data.forEach(item => {
+                container.append(`<span class="badge bg-light text-dark border border-success border-2 rounded-pill px-3 py-1 ms-2">${item.name}</span>`);
+            });
+        });
+
+        // Check Assessment
+        $.get("/LearningUser/GetEmployeeCourseData", { courseId: courseId }, function (res) {
+            if (res.final_assessment_result !== -1) {
+                $("#assessment-checkbox").prop("checked", true);
+                $("#last-score").text(`Last Attempt Score: ${res.final_assessment_result}%`);
+            }
+        });
+
+        // Load Modules
+        loadModules(courseId);
+        getMaterialStatus(courseId);
+    });
+
+    function getCookie(name) {
+        return document.cookie.split('; ').find(row => row.startsWith(name + '='))?.split('=')[1] || '';
+    }
+
+    function getInstructors(courseId) {
+        $.get('/LearningUser/GetInstructorsByCourseId', { courseId }, function (response) {
+            $("#instructor-badges").empty();
+            response.forEach(item => {
+                $("#instructor-badges").append(`<span class="badge bg-light text-dark border border-success border-2 rounded-pill px-3 py-1 ms-2">${item.name}</span>`);
+            });
+        });
+    }
+
+    function openFileInNewTab(filePath) {
+        window.open('/fileView?filePath=' + encodeURIComponent(filePath), '_blank');
+    }
+
+    function toggleModule(moduleId) {
+        $(`#${moduleId}`).slideToggle();
+        const arrow = $(`#${moduleId}`).prev().find('.faq-arrow');
+        arrow.toggleClass('bi-chevron-down bi-chevron-up');
+    }
+
+    function updateMaterialStatus(materialId, type) {
+        $.post("/AddOrUpdateEmployeeCourseMaterial", { materialId, type, grade: 0 }, function () {
+            $.post('/update-progress', { courseId: "@ViewBag.courseId" }, () => location.reload());
+        });
+    }
+
+    function loadModuleContent(moduleId, moduleDataId) {
+        const content = $(`#${moduleId}`);
+        if (content.data('loaded')) return toggleModule(moduleId);
+
+        $.get('/getcourse_materials', { moduleId: moduleDataId }, function (data) {
+            const videos = data.filter(m => m.material_type === "Video");
+            const readings = data.filter(m => m.material_type === "Reading");
+            const quizzes = data.filter(m => m.material_type === "Quiz");
+            const assignments = data.filter(m => m.material_type === "Assignment");
+
+            const total = (arr) => arr.reduce((s, i) => s + i.material_duration_in_minute, 0);
+
+            let html = '';
+
+            if (videos.length) {
+                html += `<div class="mt-3"><h6>Video • ${total(videos)} Min</h6><ul class="list-unstyled">`;
+                videos.forEach(v => html += `<li><a href="${v.video_link}" target="_blank" onclick="updateMaterialStatus('${v.id}', 'Video')" style="color:${materialStatus[v.id] ? 'green' : 'blue'};">${v.title}</a> • ${v.material_duration_in_minute} Min</li>`);
+                html += `</ul></div>`;
+            }
+            if (readings.length) {
+                html += `<div class="mt-3"><h6>Reading • ${total(readings)} Min</h6><ul class="list-unstyled">`;
+                readings.forEach(r => html += `<li><a href="javascript:void(0)" onclick="openFileInNewTab('${r.file}'); updateMaterialStatus('${r.id}', 'Reading')" style="color:${materialStatus[r.id] ? 'green' : 'blue'};">${r.title}</a> • ${r.material_duration_in_minute} Min</li>`);
+                html += `</ul></div>`;
+            }
+            if (quizzes.length) {
+                html += `<div class="mt-3"><h6>Quiz • ${total(quizzes)} Min</h6><ul class="list-unstyled">`;
+                quizzes.forEach(q => html += `<li><a href="/LearningUser/Quiz?materialId=${q.id}&courseId=@ViewBag.courseId" style="color:${materialStatus[q.id] ? 'green' : 'blue'};">${q.title}</a> • ${q.material_duration_in_minute} Min</li>`);
+                html += `</ul></div>`;
+            }
+            if (assignments.length) {
+                const a = assignments[0];
+                html += `<div class="mt-3"><h6>Assignment • ${a.material_duration_in_minute} Min</h6><ul class="list-unstyled"><li>${a.title}</li></ul></div>`;
+            }
+
+            content.append(html).data('loaded', true).slideDown();
+            content.prev().find('.faq-arrow').removeClass('bi-chevron-down').addClass('bi-chevron-up');
+        });
+    }
+
+    function loadModules(courseId) {
+        $.get('/getcourse_modules', { courseId }, function (data) {
+            data.sort((a, b) => a.serial - b.serial);
+            const promises = data.map((m, i) => $.get(`/CheckModuleStatus/${m.id}`).then(res => ({ m, res, i })));
+
+            Promise.all(promises).then(results => {
+                results.forEach(({ m, res, i }) => {
+                    const tick = res ? 'bi-check-circle text-success fs-4' : 'd-none';
+                    if (!res) $('#assessment').hide();
+
+                    const card = `
+                        <div class="card border-0 shadow-sm mb-3">
+                            <div class="card-body p-3 module-header" onclick="loadModuleContent('module${i+1}', '${m.id}')">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="d-flex align-items-center flex-grow-1">
+                                        <i class="bi ${tick} me-2"></i>
+                                        <h5 class="mb-0 flex-grow-1">${m.title}</h5>
+                                    </div>
+                                    <i class="bi bi-chevron-down faq-arrow"></i>
+                                </div>
+                                <small class="text-muted">Module ${i+1} • ${m.duration} Min</small>
+                            </div>
+                            <div id="module${i+1}" class="module-content px-3 pb-3" style="display:none;">
+                                <p class="text-muted">${m.description}</p>
+                                <p class="fw-bold text-dark">
+                                     ${m.number_of_video} Videos • &nbsp;
+                                     ${m.number_of_Reading} Readings • &nbsp;
+                                     ${m.number_of_Quizze} Quizzes
+                                </p>
+                                <a href="javascript:void(0)" class="text-success text-decoration-underline" onclick="toggleModule('module${i+1}')">Hide info</a>
+                            </div>
+                        </div>`;
+                    $('#ModuleDiv').append(card);
+                });
+            });
+        });
+    }
+
+    function getMaterialStatus(courseId) {
+        $.get(`/material-status/${courseId}`, function (data) {
+            materialStatus = data.reduce((acc, item) => { acc[item.materialId] = item.status; return acc; }, {});
+        });
+    }
+
+    $('#start-assignment').on('click', function () {
+        Swal.fire({
+            icon: 'question',
+            title: 'Start Assignment?',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Start'
+        }).then(result => {
+            if (result.isConfirmed) {
+                window.location.href = `/LearningUser/Assesment?courseId=${"@ViewBag.courseId"}`;
+            }
+        });
+    });
+
+    function shareCertificate() {
+        // Corrected line with ViewContext.HttpContext.Request.Scheme
+        var certificateUrl = '@Url.Action("ShowCertificate", "LearningUser", null, protocol: ViewContext.HttpContext.Request.Scheme)?employeeId=@ViewBag.EmployeeId&courseId=@ViewBag.CourseId';
+
+        $('#facebookShare').attr('href', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(certificateUrl));
+        $('#whatsappShare').attr('href', 'https://api.whatsapp.com/send?text=' + encodeURIComponent(certificateUrl));
+        $('#linkedinShare').attr('href', 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(certificateUrl));
+
+        var emailSubject = encodeURIComponent("Certificate of Completion");
+        var emailBody = encodeURIComponent("Congratulations! View your certificate here: " + certificateUrl);
+        $('#emailShare').attr('href', 'mailto:?subject=' + emailSubject + "&body=" + emailBody);
+
+        $('#shareUrl').val(certificateUrl);
+        $('#shareModal').modal('show');
+    }
+
+    $('#copyUrlButton').on('click', function () {
+        const input = $('#shareUrl')[0];
+        input.select();
+        document.execCommand('copy');
+    });
+</script>
+}

@@ -1,0 +1,924 @@
+﻿@{
+    ViewData["Title"] = "Resign Request";
+}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script src="~/js/filter.js"></script>
+
+<style>
+    .remarks-textarea {
+        font-size: 12px !important;
+    }
+    
+    #resignRequestTable textarea.form-control {
+        font-size: 12px !important;
+    }
+    
+    .tabulator-cell textarea {
+        font-size: 12px !important;
+    }
+</style>
+
+<div class="card p-2">
+    <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-3">
+        <!-- Left Header -->
+        <div class="d-flex align-items-center">
+            <h3 class="mb-0" style="font-size: 16px; font-weight: 600;">Offboarding</h3>
+        </div>
+
+        <!-- NOTICE PERIOD: VERTICAL LAYOUT (SAVE/CANCEL BELOW) -->
+        <div class="d-flex flex-column align-items-end gap-1" style="min-width: 260px; max-width: 320px; font-size: 12px;">
+            <div class="d-flex align-items-center gap-1 w-100">
+                <span class="input-group-text text-nowrap border-0 bg-transparent p-1">
+                    Notice Period (days)
+                </span>
+
+                <input type="number"
+                       class="form-control border-0 shadow-none p-1"
+                       id="noticePeriodInput"
+                       readonly
+                       placeholder="Enter days"
+                       min="0"
+                       style="max-width: 100px; font-size: 12px; height: 24px;">
+
+                <button class="btn btn-outline-secondary d-flex align-items-center justify-content-center p-0"
+                        type="button"
+                        id="editNoticePeriodBtn"
+                        title="Edit Notice Period"
+                        style="width: 24px; height: 24px; font-size: 12px;">
+                    <i class="fas fa-edit" style="font-size: 12px;"></i>
+                </button>
+            </div>
+
+            <div class="d-flex justify-content-end gap-1 w-100">
+                <button class="btn btn-outline-primary d-none d-flex align-items-center justify-content-center gap-1 p-1 shadow-none"
+                        type="button"
+                        id="saveNoticePeriodBtn"
+                        title="Save"
+                        style="font-size: 12px; height: 24px;">
+                    <span class="d-none d-sm-inline">Save</span>
+                </button>
+
+                <button class="btn btn-outline-danger d-none d-flex align-items-center justify-content-center gap-1 p-1 shadow-none"
+                        type="button"
+                        id="cancelNoticePeriodBtn"
+                        title="Cancel"
+                        style="font-size: 12px; height: 24px;">
+                    <span class="d-none d-sm-inline">Cancel</span>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#resign-request" type="button" role="tab" style="font-size: 14px;">
+                Resign Request
+            </button>
+        </li>
+        <li class="nav-item"><a class="nav-link" asp-controller="EmpRelease" asp-action="EmpReleaseIndex" style="font-size: 14px;">Release List</a></li>
+        <li class="nav-item"><a class="nav-link" asp-controller="HandoverTemplate" asp-action="Index" style="font-size: 14px;">Handover Template</a></li>
+        <li class="nav-item"><a class="nav-link" asp-controller="ExitInterview" asp-action="ExitInterviewIndex" style="font-size: 14px;">Exit Interview Template</a></li>
+        <li class="nav-item"><a class="nav-link" asp-controller="FinalSettlement" asp-action="Index" style="font-size: 14px;">Final Settlement Template</a></li>
+    </ul>
+
+    <!-- Filter + Buttons Row -->
+    <div class="row mt-3 align-items-center">
+        <!-- Left Filter -->
+        <div class="col-md-3 col-12 mb-2 mb-md-0">
+            <div class="filter-container">
+                <!-- Add inline style to ensure filter input has 24px height -->
+                <style>
+                    .filter-container input[type="text"],
+                    .filter-container input[type="search"],
+                    .filter-container .form-control {
+                        height: 24px !important;
+                        font-size: 12px !important;
+                        padding: 0 8px !important;
+                    }
+
+                    .filter-container .input-group-text {
+                        height: 24px !important;
+                        font-size: 12px !important;
+                        padding: 0 8px !important;
+                    }
+                </style>
+            </div>
+        </div>
+        <!-- Right Buttons -->
+        <div class="col-md-9 col-12 d-flex justify-content-end align-items-center flex-wrap gap-2">
+            <!-- Bulk Actions -->
+            <button id="bulkActionsBtn" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#bulkActionsModal" disabled style="font-size: 12px; padding: 4px 8px; height: 24px;">
+                Bulk Actions <span id="selectedCount">(0)</span>
+            </button>
+            <!-- Custom View -->
+            <div class="dropdown">
+                @* <button class="btn btn-outline-primary d-flex align-items-center justify-content-center" id="dropdownMenuButton1" data-bs-toggle="dropdown" style="width: 24px; height: 24px; padding: 0;">
+                    <img src="/User/img/Custom.svg" width="16" alt="Custom">
+                </button> *@
+                <button class="btn btn-outline-primary d-flex align-items-center justify-content-center"
+                        id="dropdownMenuButton1"
+                        data-bs-toggle="dropdown"
+                        style="width: 24px; height: 24px; padding: 0;">
+                    <i class="bi bi-sliders2-vertical" style="font-size:16px;"></i>
+                </button>
+
+                <div class="dropdown-menu p-3 gear-dropdown1" style="font-size: 12px;">
+                    <span class="fw-bold">Columns</span>
+                    <hr>
+                    <ul class="list-unstyled" id="POLColumnList"></ul>
+                    <div class="d-flex justify-content-end mt-2 gap-2">
+                        <button id="saveMasterLC" class="btn btn-outline-primary btn-sm" style="font-size: 12px; padding: 4px 8px; height: 24px;">Save View</button>
+                        <button id="deleteMasterLC" class="btn btn-outline-danger btn-sm" style="font-size: 12px; padding: 4px 8px; height: 24px;">Reset</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Upload -->
+            <div class="dropdown">
+                <button class="btn border dropdown-toggle d-flex align-items-center justify-content-center" data-bs-toggle="dropdown" style="width: 24px; height: 24px; padding: 0;">
+                    <img src="/User/img/download.svg" alt="Download" style="width: 16px; height: 16px;">
+                </button>
+                <ul class="dropdown-menu" style="font-size: 12px;">
+                    <li><a class="dropdown-item" href="@Url.Action("EmployeeResignationUpload", "ResignRequest")">All Upload List</a></li>
+                </ul>
+            </div>
+            <!-- Export -->
+            <div class="dropdown">
+                <button type="button" class="btn border d-flex align-items-center justify-content-center"
+                        data-bs-toggle="dropdown" aria-expanded="false"
+                        style="width: 24px; height: 24px; padding: 0;"
+                        title="Export">
+                    <i class="bi bi-printer style="font-size: 14px;"></i>
+                </button>
+                <ul class="dropdown-menu" style="font-size: 12px;">
+                    <li>
+                        <a class="dropdown-item" href="#" id="download-xlsx">
+                            <i class="bi bi-file-earmark-excel me-2"></i>Excel
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="#" id="download-pdf">
+                            <i class="bi bi-file-earmark-pdf me-2"></i>PDF
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="#" id="print-data">
+                            <i class="bi bi-printer me-2"></i>Print
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="tab-content mt-3">
+        <div class="tab-pane fade show active">
+            <div id="resignRequestTable" style="width: 100%; overflow-x: auto; font-size: 12px;"></div>
+        </div>
+    </div>
+
+    <!-- Bulk Modal -->
+    <div class="modal fade" id="bulkActionsModal" tabindex="-1" aria-labelledby="bulkActionsModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content shadow-sm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="bulkActionsModalLabel" style="font-size: 16px; font-weight: 600;">Bulk Actions</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" style="font-size: 12px;">
+                    <p><strong id="modalSelectedCount">0</strong> items selected</p>
+                    <label for="bulkRemarks" class="form-label">Remarks:</label>
+                    <textarea id="bulkRemarks" class="form-control mb-3" rows="3" placeholder="Optional remarks for reject..." style="font-size: 12px; height: auto;"></textarea>
+                    <div class="d-grid gap-2">
+                        <button id="bulkApproveBtn" class="btn btn-outline-primary" style="font-size: 12px; padding: 4px 8px; height: 24px;">Approve All</button>
+                        <button id="bulkRejectBtn" class="btn btn-outline-danger" style="font-size: 12px; padding: 4px 8px; height: 24px;">Reject All</button>
+                        <button id="bulkPendingBtn" class="btn btn-outline-warning" style="font-size: 12px; padding: 4px 8px; height: 24px;">Mark as Pending</button>
+                        <button id="downloadResignLetters" class="btn btn-outline-info" style="font-size: 12px; padding: 4px 8px; height: 24px;">Resign Letters</button>
+                        <button id="downloadSupportDocs" class="btn btn-outline-light border" style="font-size: 12px; padding: 4px 8px; height: 24px;">Supporting Docs</button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary w-100" data-bs-dismiss="modal" style="font-size: 12px; padding: 4px 8px; height: 24px;">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rejection Modal -->
+<div class="modal fade" id="rejectionModal" tabindex="-1" aria-labelledby="rejectionModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title label-header-text" id="rejectionModalLabel" style="font-size: 16px; font-weight: 600;">Reason for Rejection</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="font-size: 12px;">
+                <div class="form-group">
+                    <label for="remarksInput" class="administration-custom-offcanvas-label">Rejection Remarks <span class="text-danger">*</span></label>
+                    <textarea id="remarksInput"
+                              class="form-control halda-custom-input-box"
+                              rows="4"
+                              placeholder="Please provide a detailed reason for rejecting this resignation request"
+                              style="font-size: 12px; height: auto;"></textarea>
+                    <small class="form-text text-muted profile-custom-p">
+                        Remarks must be between 10 and 500 characters.
+                    </small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="font-size: 12px; padding: 4px 8px; height: 24px;">Cancel</button>
+                <button type="button" class="btn btn-outline-danger" id="confirmRejectBtn" style="font-size: 12px; padding: 4px 8px; height: 24px;">Confirm Rejection</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="text/javascript">
+        // Notice Period Management
+        let originalNoticePeriod = 0;
+        let isEditing = false;
+        let currentRejectRowId = null;
+
+        // Load Notice Period
+        async function loadNoticePeriod() {
+            try {
+                const response = await fetch('/GetNoticePeriod', {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.success && result.data) {
+                        const noticePeriod = result.data.noticePeriod || 0;
+                        document.getElementById('noticePeriodInput').value = noticePeriod;
+                        originalNoticePeriod = noticePeriod;
+                    } else {
+                        document.getElementById('noticePeriodInput').value = 0;
+                        originalNoticePeriod = 0;
+                    }
+                } else {
+                    document.getElementById('noticePeriodInput').value = 0;
+                    originalNoticePeriod = 0;
+                }
+            } catch (error) {
+                console.error('Error loading notice period:', error);
+                document.getElementById('noticePeriodInput').value = 0;
+                originalNoticePeriod = 0;
+            }
+        }
+
+        // Enable Edit Mode
+        function enableEditMode() {
+            const input = document.getElementById('noticePeriodInput');
+            const editBtn = document.getElementById('editNoticePeriodBtn');
+            const saveBtn = document.getElementById('saveNoticePeriodBtn');
+            const cancelBtn = document.getElementById('cancelNoticePeriodBtn');
+
+            input.removeAttribute('readonly');
+            input.focus();
+            input.select();
+
+            editBtn.classList.add('d-none');
+            saveBtn.classList.remove('d-none');
+            cancelBtn.classList.remove('d-none');
+
+            isEditing = true;
+        }
+
+        // Disable Edit Mode
+        function disableEditMode() {
+            const input = document.getElementById('noticePeriodInput');
+            const editBtn = document.getElementById('editNoticePeriodBtn');
+            const saveBtn = document.getElementById('saveNoticePeriodBtn');
+            const cancelBtn = document.getElementById('cancelNoticePeriodBtn');
+
+            input.setAttribute('readonly', 'readonly');
+
+            editBtn.classList.remove('d-none');
+            saveBtn.classList.add('d-none');
+            cancelBtn.classList.add('d-none');
+
+            isEditing = false;
+        }
+
+        // Cancel Edit
+        function cancelEdit() {
+            document.getElementById('noticePeriodInput').value = originalNoticePeriod;
+            disableEditMode();
+        }
+
+        // Save Notice Period
+        async function saveNoticePeriod() {
+            const input = document.getElementById('noticePeriodInput');
+            const newValue = parseInt(input.value) || 0;
+            if (newValue < 0) {
+                alert('Notice period cannot be negative');
+                return;
+            }
+            try {
+                const response = await fetch('/UpdateNoticePeriod', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ noticePeriod: newValue })
+                });
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    originalNoticePeriod = newValue;
+                    disableEditMode();
+                    if (typeof toastr !== 'undefined') {
+                        toastr.success('Notice period updated successfully');
+                    } else {
+                        alert('Notice period updated successfully');
+                    }
+                } else {
+                    alert(result.message || 'Failed to update notice period');
+                }
+            } catch (error) {
+                console.error('Error saving notice period:', error);
+                alert('Error saving notice period. Please try again.');
+            }
+        }
+
+        $(document).ready(function () {
+            // Notice Period Button Listeners
+            const editBtn = document.getElementById('editNoticePeriodBtn');
+            const saveBtn = document.getElementById('saveNoticePeriodBtn');
+            const cancelBtn = document.getElementById('cancelNoticePeriodBtn');
+            const input = document.getElementById('noticePeriodInput');
+
+            if (editBtn) editBtn.addEventListener('click', enableEditMode);
+            if (saveBtn) saveBtn.addEventListener('click', saveNoticePeriod);
+            if (cancelBtn) cancelBtn.addEventListener('click', cancelEdit);
+
+            // Enter/Escape Support
+            if (input) {
+                input.addEventListener('keydown', function (e) {
+                    if (isEditing) {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            saveNoticePeriod();
+                        } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            cancelEdit();
+                        }
+                    }
+                });
+            }
+
+            loadNoticePeriod();
+
+            // Bootstrap Modals
+            if (typeof bootstrap !== 'undefined') {
+                document.querySelectorAll('.modal').forEach(modalEl => new bootstrap.Modal(modalEl));
+                const bulkModal = new bootstrap.Modal(document.getElementById('bulkActionsModal'));
+                document.getElementById('bulkActionsBtn').addEventListener('click', () => bulkModal.show());
+            }
+
+            // Row Selection
+            if (typeof table !== 'undefined') {
+                table.on("rowSelectionChanged", function () {
+                    const count = table.getSelectedRows().length;
+                    document.getElementById("selectedCount").textContent = `(${count})`;
+                    document.getElementById("modalSelectedCount").textContent = count;
+                    document.getElementById("bulkActionsBtn").disabled = count === 0;
+                });
+            }
+
+            // Bulk Actions
+            document.getElementById("bulkApproveBtn").addEventListener("click", () => processBulkAction("Approved"));
+            document.getElementById("bulkRejectBtn").addEventListener("click", () => processBulkAction("Rejected"));
+            document.getElementById("bulkPendingBtn").addEventListener("click", () => processBulkAction("Pending"));
+            document.getElementById("downloadResignLetters").addEventListener("click", () => downloadSelectedDocuments("resignLetters"));
+            document.getElementById("downloadSupportDocs").addEventListener("click", () => downloadSelectedDocuments("supportingDocuments"));
+
+            // Custom Dropdown
+            $(document).on('click', function (e) {
+                const $menu = $('.gear-dropdown1');
+                const $btn = $('#dropdownMenuButton1');
+                if ($menu.hasClass('show') && !$menu.is(e.target) && $menu.has(e.target).length === 0 && !$btn.is(e.target) && $btn.has(e.target).length === 0) {
+                    $menu.removeClass('show');
+                }
+            });
+            $(document).on('click', '.gear-dropdown1', e => e.stopPropagation());
+
+            window.table = table;
+            table.on("tableBuilt", populateCustomView);
+        });
+
+        // Process bulk actions for selected rows
+        function processBulkAction(status) {
+            const selectedRows = table.getSelectedRows();
+            const remarks = document.getElementById("bulkRemarks").value;
+            let processedCount = 0;
+            let totalCount = selectedRows.length;
+            if (totalCount === 0) {
+                toastr.warning("No items selected");
+                return;
+            }
+            toastr.info(`Processing ${totalCount} items...`);
+            selectedRows.forEach(row => {
+                const rowData = row.getData();
+                $.ajax({
+                    url: '/UpdateResignRequestStatus',
+                    type: 'POST',
+                    data: {
+                        id: rowData.id,
+                        status: status,
+                        remarks: remarks
+                    },
+                    success: function (response) {
+                        processedCount++;
+                        if (response.success) {
+                            if (processedCount === totalCount) {
+                                toastr.success(`Successfully ${status.toLowerCase()} ${totalCount} items`);
+                                table.replaceData();
+                                const bulkModal = bootstrap.Modal.getInstance(document.getElementById('bulkActionsModal'));
+                                if (bulkModal) bulkModal.hide();
+                            }
+                        } else {
+                            toastr.error(`Error processing item ${rowData.id}: ${response.message}`);
+                        }
+                    },
+                    error: function (xhr) {
+                        processedCount++;
+                        toastr.error(`Failed to process item ${rowData.id}`);
+                        console.error('AJAX error:', xhr.responseText);
+                    }
+                });
+            });
+        }
+
+        // Helper function to check if release record exists and handle accordingly
+        function handleEmployeeRelease(id, rowData, remarks) {
+            $.ajax({
+                url: `/GetResignRequestById?resignRequestId=${id}`,
+                type: 'GET',
+                success: function (employeeName) {
+                    if (employeeName && employeeName.success) {
+                        const empId = employeeName.data.empId;
+                        $.ajax({
+                            url: `/EmpRelease/CheckEmployeeReleaseExists?empId=${empId}`,
+                            type: 'GET',
+                            success: function (existingReleaseResponse) {
+                                const empReleaseData = {
+                                    Id: existingReleaseResponse.exists ? existingReleaseResponse.releaseId : "",
+                                    EmpId: empId,
+                                    ReleaseDate: new Date(rowData.resignDate).toISOString(),
+                                    ReleaseType: rowData.resignationReason,
+                                    LastPresentDate: new Date(rowData.lastWorkDay).toISOString(),
+                                    SubmitDate: new Date(rowData.submitDate).toISOString(),
+                                    Remarks: remarks,
+                                    ResignLetter: typeof rowData.resignLetters === 'string' ?
+                                        rowData.resignLetters :
+                                        (Array.isArray(rowData.resignLetters) ? rowData.resignLetters.join(',') : ""),
+                                    SupportingDocuments: typeof rowData.supportingDocuments === 'string' ?
+                                        rowData.supportingDocuments :
+                                        (Array.isArray(rowData.supportingDocuments) ? rowData.supportingDocuments.join(',') : "")
+                                };
+                                $.ajax({
+                                    url: '/EmpRelease/SaveRelease',
+                                    type: 'POST',
+                                    contentType: 'application/json',
+                                    data: JSON.stringify(empReleaseData),
+                                    success: function (releaseResponse) {
+                                        if (releaseResponse.success) {
+                                            toastr.success(`Employee release record ${existingReleaseResponse.exists ? 'updated' : 'created'} successfully`);
+                                        } else {
+                                            toastr.error(`Error ${existingReleaseResponse.exists ? 'updating' : 'creating'} release record: ${releaseResponse.message}`);
+                                        }
+                                    },
+                                    error: function (xhr) {
+                                        toastr.error(`Failed to ${existingReleaseResponse.exists ? 'update' : 'create'} release record`);
+                                        console.error('AJAX error for SaveRelease:', xhr.responseText);
+                                    }
+                                });
+                            },
+                            error: function (xhr) {
+                                toastr.error('Error checking for existing release record');
+                                console.error('Error checking for existing release record:', xhr.responseText);
+                            }
+                        });
+                    } else {
+                        toastr.error('Could not retrieve employee information');
+                        console.error('Error getting employee info:', employeeName);
+                    }
+                },
+                error: function (xhr) {
+                    toastr.error('An error occurred while retrieving employee information');
+                    console.error('AJAX error for GetEmployeeInfoById:', xhr.responseText);
+                }
+            });
+        }
+
+        // Function to download selected documents
+        function downloadSelectedDocuments(docType) {
+            const selectedRows = table.getSelectedRows();
+            if (selectedRows.length === 0) {
+                toastr.warning("No items selected");
+                return;
+            }
+            let allDocuments = [];
+            selectedRows.forEach(row => {
+                const rowData = row.getData();
+                if (rowData[docType] && Array.isArray(rowData[docType]) && rowData[docType].length > 0) {
+                    allDocuments = allDocuments.concat(rowData[docType]);
+                }
+            });
+            if (allDocuments.length === 0) {
+                toastr.warning("No documents found for selected items");
+                return;
+            }
+            toastr.info(`Starting download of ${allDocuments.length} documents...`);
+            allDocuments.forEach((filePath, index) => {
+                setTimeout(() => {
+                    const link = document.createElement('a');
+                    link.href = `/ResignRequestDocs/DownloadFile?filePath=${encodeURIComponent(filePath)}`;
+                    link.download = "";
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }, index * 500);
+            });
+        }
+
+        function showRejectionModal(id) {
+            const remarksInput = document.getElementById('remarksInput');
+            remarksInput.value = '';
+            $('.error-message').remove();
+            $('#rejectionModal').modal('show');
+
+            $('#confirmRejectBtn').off('click').on('click', function () {
+                const remarks = remarksInput.value.trim();
+                let isValid = true;
+                $('.error-message').remove();
+
+                if (!remarks) {
+                    $(remarksInput).after('<div class="error-message text-danger">Remarks are required for rejection</div>');
+                    isValid = false;
+                }
+                if (remarks.length < 10) {
+                    $(remarksInput).after('<div class="error-message text-danger">Remarks must be at least 10 characters long</div>');
+                    isValid = false;
+                }
+                if (remarks.length > 500) {
+                    $(remarksInput).after('<div class="error-message text-danger">Remarks cannot exceed 500 characters</div>');
+                    isValid = false;
+                }
+
+                if (isValid) {
+                    $('#rejectionModal').modal('hide');
+                    const statusDropdown = $(`select.status-dropdown[data-row-id="${currentRejectRowId}"]`);
+                    statusDropdown.val('Rejected');
+                    updateStatus(currentRejectRowId, 'Rejected', remarks);
+                    currentRejectRowId = null;
+                }
+            });
+
+            $('#rejectionModal').off('hidden.bs.modal').on('hidden.bs.modal', function () {
+                if (currentRejectRowId) {
+                    const statusDropdown = $(`select.status-dropdown[data-row-id="${currentRejectRowId}"]`);
+                    statusDropdown.val(statusDropdown.data('previous-value') || 'Pending');
+                    currentRejectRowId = null;
+                }
+            });
+        }
+
+        function handleStatusChange(rowId, selectedValue) {
+            const remarksInput = document.getElementById(`remarks-${rowId}`);
+            const remarks = remarksInput ? remarksInput.value.trim() : '';
+            const statusDropdown = $(`select.status-dropdown[data-row-id="${rowId}"]`);
+            statusDropdown.data('previous-value', statusDropdown.val());
+
+            if (selectedValue.toLowerCase() === 'rejected') {
+                currentRejectRowId = rowId;
+                showRejectionModal(rowId);
+            } else {
+                updateStatus(rowId, selectedValue, remarks);
+            }
+        }
+
+        function updateStatus(id, status, remarks) {
+            $.ajax({
+                url: '/UpdateResignRequestStatus',
+                type: 'POST',
+                data: { id: id, status: status, remarks: remarks },
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success(response.message);
+                        table.replaceData();
+                    } else {
+                        toastr.error(response.message);
+                        // If error was due to approval flow, refresh to show current state
+                        if (response.message.includes("approval flow")) {
+                            table.replaceData();
+                        }
+                    }
+                },
+                error: function (xhr) {
+                    toastr.error('An error occurred while updating the status');
+                    console.error('AJAX error:', xhr.responseText);
+                }
+            });
+        }
+
+        var ResignRequestFields = [
+            { formatter: "rowSelection", titleFormatter: "rowSelection", titleFormatterParams: { selectAll: true, rowSelector: function (checked) { this.table.getRows().forEach(row => { checked ? row.select() : row.deselect(); }); } }, field: "_actions", hozAlign: "center", headerSort: false, width: 60, visible: true },
+            { title: "Employee", field: "employeeName", hozAlign: "left", cssClass: "text-wrap", visible: true, formatter: function (cell) { const data = cell.getData(); const imageUrl = data.photoPath ? `/Home/GetPhoto?photoPath=${encodeURIComponent(data.photoPath)}` : '/Media/Photos/Product_1d3795ce-fff8-47d9-889a-d2c8efdff3c0.jpg'; return `<div class="employee-info"><img src="${imageUrl}" alt="${data.employeeName}" class="emp-list-img rounded-circle" onerror="this.onerror=null; this.src='/Media/Photos/Product_1d3795ce-fff8-47d9-889a-d2c8efdff3c0.jpg';"><div class="employee-details"><a href="/ResignRequestDocs/EmployeeProfileResign/${data.id}" class="employee-link text-decoration-none"><p class="employee-name mb-0">${data.employeeName}</p></a><p class="employee-designation mb-0">${data.designation || 'N/A'}</p><p class="employee-department mb-0">${data.department || 'N/A'}</p></div></div>`; } },
+            { title: "Employee Code", field: "employeeCode", hozAlign: "left", formatter: function (cell) { return cell.getValue() || "N/A"; }, headerSort: false, visible: true },
+            { title: "Resign Date", field: "resignDate", headerHozAlign: "center", vertAlign: "middle", hozAlign: "center", visible: true, formatter: function (cell) { if (!cell.getValue()) return "N/A"; const date = new Date(cell.getValue()); return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); } },
+            { title: "Submit Date", field: "submitDate", headerHozAlign: "center", vertAlign: "middle", hozAlign: "center", visible: true, formatter: function (cell) { if (!cell.getValue()) return "N/A"; const date = new Date(cell.getValue()); return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }); } },
+            { title: "Last Workday", field: "lastWorkDay", headerHozAlign: "center", vertAlign: "middle", hozAlign: "center", visible: true, formatter: function (cell) { if (!cell.getValue()) return "N/A"; const date = new Date(cell.getValue()); return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); } },
+            { title: "Resignation Reason", field: "resignationReason", hozAlign: "center", visible: true, formatter: function (cell) { return cell.getValue() || "N/A"; } },
+            { title: "Personal Email", field: "email", hozAlign: "center", visible: true, formatter: function (cell) { return cell.getValue() || "N/A"; } },
+            { title: "Resign Letter", field: "resignletter", hozAlign: "center", formatter: function (cell) { var data = cell.getData(); var resignLetters = data.resignLetters || []; if (resignLetters.length === 0) return 'N/A'; return `<div class="d-flex flex-column gap-2">${resignLetters.map(filePath => { const fileName = filePath.split('/').pop(); return `<div class="btn-group btn-group-sm w-100" role="group"><a href="/ResignRequestDocs/ViewFile?filePath=${encodeURIComponent(filePath)}" class="btn btn-outline-primary view-btn" target="_blank" title="View ${fileName}"><i class="bi bi-eye"></i></a><a href="/ResignRequestDocs/DownloadFile?filePath=${encodeURIComponent(filePath)}" class="btn btn-outline-secondary download-btn" title="Download"><i class="bi bi-download"></i></a></div>`; }).join('')}</div>`; }, headerSort: false },
+            { title: "Document", field: "supportingdocuments", hozAlign: "center", formatter: function (cell) { var data = cell.getData(); var supportingDocuments = data.supportingDocuments || []; if (supportingDocuments.length === 0) return 'N/A'; return `<div class="d-flex flex-column gap-2">${supportingDocuments.map(filePath => { const fileName = filePath.split('/').pop(); return `<div class="btn-group btn-group-sm w-100" role="group"><a href="/ResignRequestDocs/ViewFile?filePath=${encodeURIComponent(filePath)}" class="btn btn-outline-primary view-btn" target="_blank" title="View ${fileName}"><i class="bi bi-eye"></i></a><a href="/ResignRequestDocs/DownloadFile?filePath=${encodeURIComponent(filePath)}" class="btn btn-outline-secondary download-btn" title="Download"><i class="bi bi-download"></i></a></div>`; }).join('')}</div>`; }, headerSort: false },
+
+
+            {
+                title: "Remarks",
+                field: "remarks",
+                hozAlign: "center",
+                visible: true,
+                formatter: function (cell) {
+                    var data = cell.getData();
+                    var value = data.remarks || "";
+                    return `<textarea id="remarks-${data.id}" class="form-control halda-custom-input-box" placeholder="Add remarks before approval" rows="2" style="font-size: 12px;">${value}</textarea>`;
+                },
+                headerSort: false
+            },
+            {
+                title: "Status",
+                field: "status",
+                hozAlign: "center",
+                visible: true,
+                formatter: function (cell) {
+                    var value = cell.getValue();
+                    var rowId = cell.getRow().getData().id;
+                    // Disable dropdown if in approval flow
+                    var isDisabled = (value.toLowerCase() === 'inapproval') ? 'disabled' : '';
+                    return `<select class="form-select status-dropdown bg-dark bg-opacity-10" data-row-id="${rowId}" onchange="handleStatusChange('${rowId}', this.value)" ${isDisabled} style="font-size: 12px !important;">
+                        <option value="Request" ${value === 'Request' ? 'selected' : ''} hidden style="font-size: 12px;">Request</option>
+                        <option value="Approved" ${value === 'Approved' ? 'selected' : ''} style="font-size: 12px;">Approved</option>
+                        <option value="Rejected" ${value === 'Rejected' ? 'selected' : ''} style="font-size: 12px;">Rejected</option>
+                        <option value="Pending" ${value === 'Pending' ? 'selected' : ''} hidden style="font-size: 12px;">Pending</option>
+                        <option value="InApproval" ${value === 'InApproval' ? 'selected' : ''} hidden style="font-size: 12px;">InApproval</option>
+                    </select>`;
+                },
+                headerSort: false
+            }
+        ];
+
+        document.addEventListener('DOMContentLoaded', function () {
+            table = new Tabulator("#resignRequestTable", {
+                ajaxURL: "@Url.Action("GetResignRequests", "ResignRequest")",
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                layout: "fitDataTable",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [5, 10, 25, 50, 100],
+                movableColumns: true,
+                filterMode: "remote",
+                columnDefaults: { headerSort: true, resizable: true, visible: true },
+                ajaxURLGenerator: function (url, config, params) {
+                    const filterState = window.tagFilter ? { searchquery: window.tagFilter.currentSearchTerm, filterData: Object.keys(window.tagFilter.currentFilters).length > 0 ? JSON.stringify(window.tagFilter.currentFilters) : null } : {};
+                    const queryParams = new URLSearchParams({ page: params.page || 1, size: params.size || 10, searchquery: params.searchquery || filterState.searchquery || '', filterData: params.filterData || filterState.filterData || null });
+                    return `${url}?${queryParams.toString()}`;
+                },
+                ajaxResponse: function (url, params, response) {
+                    const data = Array.isArray(response.data) ? response.data : [];
+                    const last_page = typeof response.last_page === 'number' ? response.last_page : 0;
+                    table.setMaxPage(last_page);
+                    return { data: data, last_page: last_page };
+                },
+                columns: ResignRequestFields,
+                dataLoaded: function (data) { populateCustomView(); }
+            });
+
+            function updateSelectAllCheckbox() {
+                const allRows = table.getRows();
+                const selectedRows = table.getSelectedRows();
+                const headerCheckbox = document.querySelector('.tabulator-header .tabulator-col input[type="checkbox"]');
+                if (headerCheckbox && allRows.length > 0) {
+                    headerCheckbox.checked = selectedRows.length === allRows.length;
+                }
+            }
+
+            table.on("rowSelected", updateSelectAllCheckbox);
+            table.on("rowDeselected", updateSelectAllCheckbox);
+            table.on("tableBuilt", updateSelectAllCheckbox);
+            table.on("dataLoaded", function () { const tagFilter = new TabulatorTagFilter(table); });
+
+            document.getElementById("download-xlsx").addEventListener("click", function () {
+                table.download("xlsx", "resign_requests.xlsx", { sheetName: "Resign Requests", columns: table.getColumns().filter(col => col.isVisible()).map(col => col.getDefinition()) });
+            });
+            document.getElementById("download-pdf").addEventListener("click", function () {
+                table.download("pdf", "resign_requests.pdf", { title: "Resign Requests", columns: table.getColumns().filter(col => col.isVisible()).map(col => col.getDefinition()), orientation: "landscape", autoTable: { styles: { cellPadding: 1, fontSize: 8, valign: 'middle' }, headerStyles: { fillColor: [74, 161, 71], textColor: 255, fontSize: 9, halign: 'center' } } });
+            });
+            document.getElementById("print-data").addEventListener("click", function () {
+                table.print(false, true, { title: "Resign Requests", columns: table.getColumns().filter(col => col.isVisible()).map(col => col.getDefinition()) });
+            });
+
+            ResignRequestGear();
+        });
+
+        function getFileIcon(extension) {
+            const iconClasses = { 'pdf': 'bi bi-filetype-pdf text-danger', 'doc': 'bi bi-filetype-doc text-primary', 'docx': 'bi bi-file-earmark-word text-primary', 'xls': 'bi bi-file-earmark-excel text-success', 'xlsx': 'bi bi-file-earmark-excel text-success', 'ppt': 'bi bi-file-earmark-ppt text-warning', 'pptx': 'bi bi-file-earmark-ppt text-warning', 'jpg': 'bi bi-file-earmark-image text-info', 'jpeg': 'bi bi-file-earmark-image text-info', 'png': 'bi bi-file-earmark-image text-info', 'gif': 'bi bi-file-earmark-image text-info', 'txt': 'bi bi-file-earmark-text', 'csv': 'bi bi-filetype-csv', 'zip': 'bi bi-file-earmark-zip', 'rar': 'bi bi-file-earmark-zip', '7z': 'bi bi-file-earmark-zip', 'default': 'bi bi-file-earmark' };
+            return iconClasses[extension] || iconClasses.default;
+        }
+
+        function populateCustomView() {
+            const columns = window.table.getColumns();
+            const columnList = document.getElementById("POLColumnList");
+            columnList.innerHTML = '';
+            columns.forEach(col => {
+                const def = col.getDefinition();
+                if (def.field === "_actions") return;
+                const item = `<li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${def.field}"><span class="d-flex align-items-center"><i class="bi bi-grip-vertical me-2 handle"></i> ${def.title}</span><div class="form-check form-switch"><input class="form-check-input toggle-column" type="checkbox" ${col.isVisible() ? 'checked' : ''} data-field="${def.field}"></div></li>`;
+                columnList.innerHTML += item;
+            });
+            document.querySelectorAll('.toggle-column').forEach(checkbox => {
+                checkbox.addEventListener('change', function () {
+                    const field = this.getAttribute('data-field');
+                    window.table.getColumn(field).toggle();
+                });
+            });
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            if (typeof Sortable === 'undefined') return;
+            if (window.resignRequestSortable) window.resignRequestSortable.destroy();
+            window.resignRequestSortable = new Sortable(document.getElementById('POLColumnList'), {
+                animation: 200, handle: '.handle', ghostClass: 'sortable-ghost', chosenClass: 'sortable-chosen', dragClass: 'sortable-drag', forceFallback: true, fallbackTolerance: 5, scroll: true, scrollSensitivity: 30, scrollSpeed: 10,
+                onEnd: function (evt) { updateColumnOrder(); }
+            });
+        }
+
+        function updateColumnOrder() {
+            const newOrder = [];
+            const columnList = document.getElementById('POLColumnList');
+            const items = columnList.querySelectorAll('.draggable-item');
+            items.forEach(item => { const field = item.dataset.field; if (!newOrder.includes(field)) newOrder.push(field); });
+            const allColumns = window.table.getColumns();
+            const currentDefs = allColumns.map(col => col.getDefinition());
+            const columnMap = {}; currentDefs.forEach(def => { columnMap[def.field] = def; });
+            const reorderedColumns = [];
+            if (columnMap["_actions"]) reorderedColumns.push(columnMap["_actions"]);
+            newOrder.forEach(field => { if (columnMap[field] && field !== "_actions") reorderedColumns.push(columnMap[field]); });
+            currentDefs.forEach(def => { if (!reorderedColumns.includes(def) && def.field !== "_actions") reorderedColumns.push(def); });
+            window.table.setColumns(reorderedColumns);
+            window.table.redraw(true);
+        }
+
+        function ResignRequestGear() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'json',
+                data: { type: 'Resignrequest' },
+                success: function (response) {
+                    if (response.success == 1 && response.data.keyValue) {
+                        try {
+                            const savedSettings = JSON.parse(response.data.keyValue);
+                            const currentColumns = window.table.getColumns();
+                            const currentDefs = currentColumns.map(col => col.getDefinition());
+                            const columnMap = {}; currentDefs.forEach(def => { columnMap[def.field] = def; });
+                            if (savedSettings.colDefs) {
+                                savedSettings.colDefs.forEach(savedDef => {
+                                    if (columnMap[savedDef.field]) {
+                                        columnMap[savedDef.field].visible = savedDef.visible !== false;
+                                        if (savedDef.width) columnMap[savedDef.field].width = savedDef.width;
+                                        if (savedDef.field === "_actions") {
+                                            columnMap[savedDef.field].formatter = "rowSelection";
+                                            columnMap[savedDef.field].titleFormatter = "rowSelection";
+                                            columnMap[savedDef.field].titleFormatterParams = { selectAll: true, rowSelector: function (checked) { this.table.getRows().forEach(row => { checked ? row.select() : row.deselect(); }); } };
+                                            columnMap[savedDef.field].hozAlign = savedDef.hozAlign || "center";
+                                            columnMap[savedDef.field].headerSort = false;
+                                            columnMap[savedDef.field].width = savedDef.width || 60;
+                                        }
+                                        if (savedDef.field === "employeeName") {
+                                            columnMap[savedDef.field].formatter = savedDef.formatter || ResignRequestFields.find(col => col.field === "employeeName").formatter;
+                                            columnMap[savedDef.field].cssClass = savedDef.cssClass || "text-wrap";
+                                            columnMap[savedDef.field].hozAlign = savedDef.hozAlign || "left";
+                                        }
+                                    }
+                                });
+                            }
+                            if (savedSettings.columnOrder) {
+                                const newOrder = [];
+                                const systemColumns = currentDefs.filter(col => col.field === "_actions" || col.field === "employeeName");
+                                newOrder.push(...systemColumns);
+                                savedSettings.columnOrder.forEach(field => {
+                                    const def = columnMap[field];
+                                    if (def && !systemColumns.includes(def)) newOrder.push(def);
+                                });
+                                currentDefs.forEach(def => { if (!newOrder.includes(def) && !systemColumns.includes(def)) newOrder.push(def); });
+                                window.table.setColumns(newOrder);
+                            } else {
+                                window.table.setColumns(currentDefs);
+                            }
+                            window.table.redraw(true);
+                            populateCustomView();
+                        } catch (e) {
+                            console.error("Error parsing saved settings:", e);
+                            window.table.setColumns(ResignRequestFields);
+                            window.table.redraw(true);
+                            populateCustomView();
+                        }
+                    }
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    window.table.setColumns(ResignRequestFields);
+                    window.table.redraw(true);
+                    populateCustomView();
+                }
+            });
+        }
+
+        $("#saveMasterLC").on("click", function () {
+            const currentOrder = [];
+            const addedFields = new Set();
+            document.querySelectorAll('#POLColumnList .draggable-item').forEach(item => {
+                const field = item.dataset.field;
+                if (!addedFields.has(field)) {
+                    currentOrder.push(field);
+                    addedFields.add(field);
+                }
+            });
+            const allColumns = window.table.getColumns();
+            const colDefs = [];
+            allColumns.forEach(col => {
+                const def = col.getDefinition();
+                if (def.field === "_actions") return;
+                const checkbox = document.querySelector(`.toggle-column[data-field="${def.field}"]`);
+                def.visible = checkbox ? checkbox.checked : true;
+                const simpleDef = { field: def.field, title: def.title, visible: def.visible, width: def.width, ...(def.field === "employeeName" ? { formatter: def.formatter, cssClass: def.cssClass, hozAlign: def.hozAlign } : {}) };
+                colDefs.push(simpleDef);
+            });
+            var finaldata = { colDefs: colDefs, columnOrder: currentOrder };
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: JSON.stringify(finaldata), type: 'Resignrequest' }),
+                success: function (response) {
+                    toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                    ResignRequestGear();
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                }
+            });
+        });
+
+        function DeleteFilter_ResignRequest(data) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "get",
+                data: { type: data },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                        window.table.getColumns().forEach(column => {
+                            if (column.getField() !== "_actions") column.show();
+                        });
+                        window.table.redraw(true);
+                        populateCustomView();
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error(xhr.responseText);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        }
+
+        $("#deleteMasterLC").click(function () {
+            DeleteFilter_ResignRequest('Resignrequest');
+            toastr.success('Column settings reset to default');
+        });
+
+        function handleImageError(img) {
+            if (img.getAttribute('data-error-handled')) return;
+            img.setAttribute('data-error-handled', 'true');
+            const employeeName = img.alt || 'NA';
+            let initials = employeeName.split(' ').map(word => word.charAt(0).toUpperCase()).join('').substring(0, 2);
+            if (!initials) initials = 'NA';
+            const colors = ['#1abc9c', '#2ecc71', '#3498db', '#9b59b6', '#34495e', '#f1c40f', '#e67e22', '#e74c3c', '#95a5a6'];
+            const colorIndex = Math.abs(employeeName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % colors.length);
+            const bgColor = colors[colorIndex];
+            const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><circle cx="40" cy="40" r="40" fill="${bgColor}"/><text x="50%" y="50%" dy=".35em" text-anchor="middle" font-size="24" fill="white" font-family="Arial">${initials}</text></svg>`;
+            const base64SVG = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgContent)));
+            img.src = base64SVG;
+            console.warn(`Using initials for ${employeeName}`);
+        }
+    </script>
+}

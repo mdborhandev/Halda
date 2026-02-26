@@ -1,0 +1,674 @@
+@using Halda.Core.DTO.Performance
+@using Halda.Core.Enums
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@{
+    ViewData["Title"] = "Employee Appraisals";
+    var path = Configuration.GetValue<string>("MediaServer") ?? "";
+}
+
+@section Styles {
+}
+
+
+    <div class="card p-2">
+        <div class="mb-0">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                    <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                    <span class="fw-bold">Back</span>
+                </div>
+                <h4 class="fw-bold mb-0">Employee Appraisals</h4>
+            </div>
+            <p class="text-muted mb-0">Review and score employee performance evaluations</p>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-2 my-3">
+            <div class="col">
+                <div class="card border-start-green border summary-card h-100" onclick="setFilter(0)">
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between">
+                            <div class="card-info">
+                                <div class="d-flex align-items-center mb-1">
+                                    <div id="submittedCount" class="car-ctitle mb-0 me-2">0</div>
+                                </div>
+                                <span class="car-csub">Submitted</span>
+                            </div>
+                            <div class="card-icon">
+                                <i class="hgi hgi-stroke hgi-sent fs-5 text-success"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card border-start-blue border summary-card h-100" onclick="setFilter(2)">
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between">
+                            <div class="card-info">
+                                <div class="d-flex align-items-center mb-1">
+                                    <div id="finalizedCount" class="car-ctitle mb-0 me-2">0</div>
+                                </div>
+                                <span class="car-csub">Finalized</span>
+                            </div>
+                            <div class="card-icon">
+                                <i class="hgi hgi-stroke hgi-tick-double-03 fs-5 text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card border-start-orange border summary-card h-100" onclick="setFilter(1)">
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between">
+                            <div class="card-info">
+                                <div class="d-flex align-items-center mb-1">
+                                    <div id="notSubmittedCount" class="car-ctitle mb-0 me-2">0</div>
+                                </div>
+                                <span class="car-csub">Pending</span>
+                            </div>
+                            <div class="card-icon">
+                                <i class="hgi hgi-stroke hgi-loading-01 fs-5 text-warning"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+           
+        </div>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <!-- Left: Search input -->
+        <div class="search-box flex-grow-1" style="max-width: 360px;">
+            <input type="search"
+                   id="Searchinput"
+                   placeholder="Search by name, code, or department..."
+                   aria-label="Search">
+            <button type="button" aria-label="Search">
+                <i class="hgi hgi-stroke hgi-ai-search-02"></i>
+            </button>
+        </div>
+
+        <!-- Right side: actions grouped at the end -->
+        <div class="d-flex align-items-center gap-4 ms-auto">
+            <!-- Pending actions (hidden by default) -->
+            <div id="pendingActions" class="d-none d-flex align-items-center gap-3">
+                <button id="selectAllPendingButton" class="btn btn-outline-primary btn-sm">
+                    Select All
+                </button>
+                <button id="sendBulkNotification" class="btn btn-outline-primary btn-sm" disabled>
+                    Send Notifications to Selected
+                </button>
+            </div>
+
+            <!-- Export dropdown (always visible) -->
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle btn-sm" type="button"
+                        id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-download me-1"></i> Export
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="exportDropdown">
+                    <li><a class="dropdown-item" href="#" onclick="exportAppraisals('excel')">As Excel</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="exportAppraisals('pdf')">As PDF</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+        <h5 id="sectionHeader" class="fw-bold mt-1 mb-1">Submitted</h5>
+        <div class="row g-3" id="appraisalContainer"></div>
+        <!-- Pagination + Page Size + Showing Info -->
+        <div class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-3">
+            <div class="text-muted small">
+                Showing <strong><span id="showingStart">0</span></strong>–<strong><span id="showingEnd">0</span></strong> of <strong><span id="totalItems">0</span></strong> appraisals
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <!-- Page Size Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <span id="currentPageSize">8</span> Per Page
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item page-size-option" href="#" data-size="2">2 Per Page</a></li>
+                        <li><a class="dropdown-item page-size-option" href="#" data-size="4">4 Per Page</a></li>
+                        <li><a class="dropdown-item page-size-option" href="#" data-size="8">8 Per Page</a></li>
+                        <li><a class="dropdown-item page-size-option" href="#" data-size="12">12 Per Page</a></li>
+                        <li><a class="dropdown-item page-size-option" href="#" data-size="20">20 Per Page</a></li>
+                        <li><a class="dropdown-item page-size-option" href="#" data-size="50">50 Per Page</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item page-size-option" href="#" data-size="all">All</a></li>
+                    </ul>
+                </div>
+
+                <!-- Pagination -->
+                <ul id="pagination" class="pagination mb-0"></ul>
+            </div>
+        </div>
+        <div id="messageBox" class="text-center text-muted mt-4"></div>
+    </div>
+
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script>
+        let currentPage = 1;
+        let pageSize = 8;
+        let totalItems = 0; // Added
+        let currentSearch = "";
+        let currentFilter = 0; // 0=submitted, 1=pending, 2=finalized
+        let loadedAppraisalsData = [];
+        const path = '@path';
+
+        function truncateCharacters(text, maxLength) {
+            if (text && text.length > maxLength) {
+                return text.substring(0, maxLength) + '...';
+            }
+            return text;
+        }
+
+        $(document).ready(function () {
+            console.log("Appraisals page ready");
+            loadAppraisals(currentPage, pageSize, "", currentFilter);
+
+            // Search with debounce
+            let searchTimeout;
+            $("#Searchinput").on("input", function () {
+                clearTimeout(searchTimeout);
+                currentSearch = $(this).val().trim();
+                currentPage = 1;
+                if (currentSearch.length === 0 || currentSearch.length >= 2) {
+                    searchTimeout = setTimeout(() => {
+                        loadAppraisals(currentPage, pageSize, encodeURIComponent(currentSearch), currentFilter);
+                    }, 300);
+                }
+            });
+
+            $(".page-size-option").on("click", function (e) { // Added event listener
+                e.preventDefault();
+                const size = $(this).data("size");
+                const perPageTextNode = document.getElementById("currentPageSize").nextSibling;
+
+                if (size === 'all') {
+                    pageSize = 99999;
+                    $("#currentPageSize").text('All');
+                    if (perPageTextNode) {
+                        perPageTextNode.nodeValue = '';
+                    }
+                } else {
+                    pageSize = parseInt(size);
+                    $("#currentPageSize").text(pageSize);
+                    if (perPageTextNode) {
+                        perPageTextNode.nodeValue = ' Per Page';
+                    }
+                }
+                currentPage = 1;
+                loadAppraisals(currentPage, pageSize, currentSearch, currentFilter);
+            });
+
+            updateHeader();
+        });
+
+        function setFilter(filterValue) {
+            currentFilter = filterValue;
+            currentPage = 1;
+            currentSearch = "";
+            $("#Searchinput").val("");
+            updateHeader();
+            loadAppraisals(currentPage, pageSize, "", currentFilter);
+
+            if (currentFilter === 1) { // Pending
+                $("#pendingActions").removeClass("d-none").addClass("d-flex");
+            } else {
+                $("#pendingActions").removeClass("d-flex").addClass("d-none");
+                $("#selectAllPending").prop("checked", false); // Uncheck select all when switching filters
+                $("#sendBulkNotification").prop("disabled", true); // Disable bulk send button
+            }
+
+            document.querySelectorAll('.summary-card').forEach(card => {
+                card.classList.remove('border-primary', 'border-1', 'shadow-lg');
+            });
+            event.currentTarget.classList.add('border-primary', 'border-1', 'shadow-lg');
+        }
+
+        function updateHeader() {
+            const headers = ["Submitted", "Pending", "Finalized Reviews"];
+            $("#sectionHeader").text(headers[currentFilter]);
+        }
+
+        function generateAvatar(empName) {
+            const initials = empName?.split(" ").map(n => n.charAt(0).toUpperCase()).slice(0, 2).join("") || "NA";
+            const palette = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEEAD', '#D4A5A5', '#9B59B6', '#3498DB', '#E74C3C', '#2ECC71'];
+            const hash = empName?.split('').reduce((a, c) => a + c.charCodeAt(0), 0) || 0;
+            const color = palette[hash % palette.length];
+            return { initials, color };
+        }
+
+        function loadAppraisals(page = 1, size = 8, searchquery = "", filter = 0) {
+            $.ajax({
+                url: '/Performance/GetSubmittedEmployeeAppraisals',
+                method: 'GET',
+                data: {
+                    page: page,
+                    size: size,
+                    searchQuery: searchquery,
+                    filter: filter
+                },
+                success: function (response) {
+                    const container = $("#appraisalContainer");
+                    const messageBox = $("#messageBox");
+                    const pagination = $("#pagination");
+                    container.empty();
+                    messageBox.empty();
+                    pagination.empty();
+
+                    $('#submittedCount').text(response.submittedCount || 0);
+                    $('#notSubmittedCount').text(response.notSubmittedCount || 0);
+                    $('#finalizedCount').text(response.finalizedCount || 0);
+
+                    document.querySelectorAll('.summary-card').forEach(card => {
+                        card.classList.remove('border-primary', 'border-1', 'shadow-lg');
+                    });
+                    const activeCard = document.querySelector(`.summary-card[onclick="setFilter(${currentFilter})"]`);
+                    if (activeCard) {
+                        activeCard.classList.add('border-primary', 'border-1', 'shadow-lg');
+                    }
+
+
+                    if (response.success && response.data && response.data.length > 0) {
+                        loadedAppraisalsData = response.data;
+                        totalItems = response.totalRecordCount; // Added
+                        response.data.forEach(item => {
+                            const empName = (item.employeeName || "N/A").trim();
+                            const { initials, color } = generateAvatar(empName);
+
+                            const photoUrl = (item.photoPath && item.photoPath.trim() !== "" && item.photoPath.toLowerCase() !== "null")
+                                ? `@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(item.photoPath)}`
+                                : "";
+
+                            const photoHtml = photoUrl
+                                ? `
+                                <div class="position-relative">
+                                    <img src="${photoUrl}" class="rounded-circle border border-2 border-light shadow-sm"
+                                         style="width: 52px; height: 52px; object-fit: cover;"
+                                         onerror="this.outerHTML='<div class=&quot;rounded-circle d-flex align-items-center justify-content-center text-white fw-bold fs-6&quot; style=&quot;width: 52px; height: 52px; background-color: ${color};&quot;>${initials}</div>';" />
+                                </div>`
+                                : `
+                                <div class="position-relative">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold fs-6"
+                                         style="width: 52px; height: 52px; background-color: ${color};">
+                                        ${initials}
+                                    </div>
+                                </div>`;
+
+                            let statusClass = "", statusText = "";
+                            if (filter === 0) { statusClass = "bg-success-subtle text-success"; statusText = "SUBMITTED"; }
+                            else if (filter === 1) { statusClass = "bg-warning-subtle text-warning"; statusText = "PENDING"; }
+                            else { statusClass = "bg-info-subtle text-info"; statusText = "FINALIZED"; }
+
+                            let actionButton = "";
+                            if (filter === 1) {
+                                actionButton = `<button type="button" class="btn btn-outline-primary btn-sm notify-btn w-100"
+                                                data-empid="${item.employeeId}" data-cycleid="${item.appraisalCycleId}">
+                                                Send Notification
+                                            </button>`;
+                            } else {
+                                const btnText = filter === 0 ? "Review" : "View";
+                                const url = filter === 0
+                                    ? `/Performance/ReviewAnsScoreEmployee?appraisalCycleId=${item.appraisalCycleId}&employeeId=${item.employeeId}`
+                                    : `/Performance/EmployeeReviewDetails?appraisalCycleId=${item.appraisalCycleId}&employeeId=${item.employeeId}`;
+                                actionButton = `<a href="${url}" class="btn btn-outline-primary btn-sm w-100">${btnText}</a>`;
+                            }
+
+                                                    const maxNameLength = 20;
+                                                    const maxCodeLength = 10;
+                                                    const maxCycleLength = 15;
+                                                    const maxDepartmentDesignationLength = 15;
+                                                    const maxDateLength = 15;                            const truncatedEmployeeName = truncateCharacters(empName, maxNameLength);
+                            const truncatedEmployeeCode = truncateCharacters(item.employeeCode || 'N/A', maxCodeLength);
+                            const truncatedCycleName = truncateCharacters(item.cycleName || 'N/A', maxCycleLength);
+                            const truncatedCycleCode = truncateCharacters(item.cycleCode || 'N/A', maxCodeLength);
+                            const truncatedDepartment = truncateCharacters(item.department || 'N/A', maxDepartmentDesignationLength);
+                            const truncatedDesignation = truncateCharacters(item.designation || 'N/A', maxDepartmentDesignationLength);
+                            const truncatedSubmissionDate = truncateCharacters(item.submissionDateFormatted || 'N/A', maxDateLength);
+
+                            const card = `
+                                <div class="col-lg-3 col-md-4 col-sm-6 mb-3">
+                                    <div class="card h-100 border-1 border-primary shadow d-flex flex-column position-relative">
+                                        ${currentFilter === 1 ? `<div class="form-check position-absolute top-0 end-0 p-2" style="z-index: 1;">
+                                            <input type="checkbox" class="form-check-input employee-select-checkbox" data-empid="${item.employeeId}" data-cycleid="${item.appraisalCycleId}">
+                                        </div>` : ''}
+                                        <div class="card-body p-3 d-flex flex-column flex-grow-1">
+                                            <div class="d-flex align-items-center gap-2 pb-2 mb-2 border-bottom">
+                                                ${photoHtml}
+                                                <div class="flex-grow-1 overflow-hidden">
+                                                    <h6 class="mb-0 text-truncate fw-bold" title="${empName}">
+                                                        ${truncatedEmployeeName}
+                                                    </h6>
+                                                    <small class="text-muted text-truncate fw-bold">${truncatedEmployeeCode}</small>
+                                                </div>
+                                            </div>
+                                            <div class="d-flex flex-column flex-grow-1 justify-content-center">
+                                                <div class="text-small mb-2">
+                                                    <small class="d-block">Appraisal Cycle:</small>
+                                                    <small class="text-truncate fw-bold" title="${item.cycleName || 'N/A'} (${item.cycleCode || 'N/A'})">${truncatedCycleName} (${truncatedCycleCode})</small>
+                                                </div>
+                                                <div class="row g-1 mb-2">
+                                                    <div class="col-6 text-small">
+                                                        <small class="d-block">Department:</small>
+                                                        <small class="text-truncate fw-bold" title="${item.department || 'N/A'}">${truncatedDepartment}</small>
+                                                    </div>
+                                                    <div class="col-6 text-small">
+                                                        <small class="d-block">Designation:</small>
+                                                        <small class="text-truncate fw-bold" title="${item.designation || 'N/A'}">${truncatedDesignation}</small>
+                                                    </div>
+                                                </div>
+                                                <div class="row g-1 mb-2">
+                                                    <div class="col-6 text-small">
+                                                        <small class="d-block">Status:</small>
+                                                        <small class="badge ${statusClass} fw-bold">${statusText}</small>
+                                                    </div>
+                                                    <div class="col-6 text-small">
+                                                        <small class="d-block">Submission Date:</small>
+                                                        <small class="text-truncate fw-bold">${truncatedSubmissionDate}</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="mt-3">
+                                                ${actionButton}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>`;
+                            container.append(card);
+                        });
+
+                        updatePagination(response.pageCount); // Added
+                        updateShowingText(); // Added
+                    } else {
+                        loadedAppraisalsData = [];
+                        totalItems = 0; // Added
+                        updatePagination(0); // Added
+                        updateShowingText(); // Added
+                        messageBox.html(`<p>${response.message || 'No appraisals found.'}</p>`);
+                    }
+
+                    // Control visibility of pending actions and reset selection
+                    if (currentFilter === 1) { // Pending
+                        $("#pendingActions").removeClass("d-none").addClass("d-flex");
+                    } else {
+                        $("#pendingActions").removeClass("d-flex").addClass("d-none");
+                    }
+                    $("#selectAllPending").prop("checked", false); // Uncheck select all on data reload
+                    $("#sendBulkNotification").prop("disabled", true); // Disable bulk send button on data reload
+                },
+                error: function (xhr) {
+                    console.error("Error:", xhr);
+                    $("#messageBox").html(`<p class="text-danger">Error: ${xhr.responseText || 'Failed to load data.'}</p>`);
+                }
+            });
+        }
+
+        function updatePagination(pageCount) { // Modified and moved here
+            const pagination = $("#pagination");
+            pagination.empty();
+            if (pageCount <= 1) return;
+
+            pagination.append(`<li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="changePage(${currentPage - 1}); return false;">Previous</a></li>`);
+
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(pageCount, currentPage + 2);
+
+            if (startPage > 1) {
+                pagination.append(`<li class="page-item"><a class="page-link" href="#" onclick="changePage(1); return false;">1</a></li>`);
+                if (startPage > 2) pagination.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                pagination.append(`<li class="page-item ${i === currentPage ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="changePage(${i}); return false;">${i}</a></li>`);
+            }
+
+            if (endPage < pageCount) {
+                if (endPage < pageCount - 1) pagination.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+                pagination.append(`<li class="page-item"><a class="page-link" href="#" onclick="changePage(${pageCount}); return false;">${pageCount}</a></li>`);
+            }
+
+            pagination.append(`<li class="page-item ${currentPage === pageCount ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="changePage(${currentPage + 1}); return false;">Next</a></li>`);
+        }
+
+        function updateShowingText() { // Added
+            const start = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+            const end = Math.min(currentPage * pageSize, totalItems);
+            $("#showingStart").text(start);
+            $("#showingEnd").text(end);
+            $("#totalItems").text(totalItems);
+        }
+
+        function changePage(page) { // Added
+            if (page < 1) return;
+            currentPage = page;
+            loadAppraisals(currentPage, pageSize, currentSearch, currentFilter);
+        }
+
+            // Select All button logic
+            $(document).on("click", "#selectAllPendingButton", function () {
+                const allCheckboxes = $(".employee-select-checkbox");
+                const allSelected = allCheckboxes.length === $(".employee-select-checkbox:checked").length;
+                allCheckboxes.prop("checked", !allSelected); // Toggle selection
+                updateBulkNotificationButtonState();
+            });
+
+            // Individual checkbox logic
+            $(document).on("change", ".employee-select-checkbox", function () {
+                const allCheckboxes = $(".employee-select-checkbox");
+                if (!$(this).prop("checked")) {
+                    // If any is unchecked, the "Select All" button is conceptually unchecked
+                    // We don't have a checkbox for "Select All" anymore, so no visual update needed for it.
+                } else if (allCheckboxes.length === $(".employee-select-checkbox:checked").length) {
+                    // If all are checked, the "Select All" button is conceptually checked
+                    // No visual update needed as it's a button, not a checkbox
+                }
+                updateBulkNotificationButtonState();
+            });
+
+            function updateBulkNotificationButtonState() {
+                if ($(".employee-select-checkbox:checked").length > 0) {
+                    $("#sendBulkNotification").prop("disabled", false);
+                } else {
+                    $("#sendBulkNotification").prop("disabled", true);
+                }
+            }
+
+                    $(document).on("click", "#sendBulkNotification", function () {
+                        const selectedEmployees = [];
+                        $(".employee-select-checkbox:checked").each(function () {
+                            selectedEmployees.push({
+                                empId: $(this).data("empid"),
+                                appraisalCycleId: $(this).data("cycleid")
+                            });
+                        });
+        
+                        if (selectedEmployees.length === 0) {
+                            showNotification('Warning', 'No employees selected for notification.', 'warning');
+                            return;
+                        }
+        
+                        const $btn = $(this);
+                        $btn.prop('disabled', true);
+                        const originalText = $btn.html();
+                        $btn.html('<i class="bi bi-hourglass-split"></i> Sending...');
+        
+                        $.ajax({
+                            url: '/Performance/SendAppraisalReminder', // Consolidated endpoint for bulk sending
+                            method: 'POST',
+                            contentType: 'application/json',
+                            data: JSON.stringify(selectedEmployees),
+                            success: function (response) {
+                                if (response.success) {
+                                    showNotification('Success', response.message || `Notifications sent to ${selectedEmployees.length} employee(s).`, 'success');
+                                    loadAppraisals(currentPage, pageSize, currentSearch, currentFilter); // Reload data to clear checkboxes
+                                } else {
+                                    showNotification('Error', response.message || 'Failed to send bulk reminder emails.', 'error');
+                                }
+                            },
+                            error: function (xhr) {
+                                console.error("Error sending bulk reminder:", xhr);
+                                const errorMsg = xhr.responseJSON?.message || 'Failed to send bulk reminder emails.';
+                                showNotification('Error', errorMsg, 'error');
+                            },
+                            complete: function () {
+                                $btn.prop('disabled', false);
+                                $btn.html(originalText);
+                                $("#selectAllPending").prop("checked", false); // Uncheck select all after bulk send
+                            }
+                        });
+                    });
+            $(document).on("click", ".notify-btn", function () {
+                const empId = $(this).data("empid");
+                const cycleId = $(this).data("cycleid");
+                const $btn = $(this);
+
+                $btn.prop('disabled', true);
+                const originalText = $btn.text();
+                $btn.html('<i class="bi bi-hourglass-split"></i> Sending...');
+
+                const employeesToNotify = [{
+                    appraisalCycleId: cycleId,
+                    empId: empId
+                }];
+
+                $.ajax({
+                    url: '/Performance/SendAppraisalReminder', // This endpoint is assumed to be updated on the backend to accept an array
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(employeesToNotify),
+                    success: function (response) {
+                        if (response.success) {
+                            $btn.removeClass('btn-warning').addClass('btn-success');
+                            $btn.html('<i class="bi bi-check-circle"></i> Sent!');
+
+                            showNotification('Success', response.message || 'Reminder email sent successfully', 'success');
+
+                            setTimeout(function() {
+                                $btn.prop('disabled', false);
+                                $btn.removeClass('btn-success').addClass('btn-warning');
+                                $btn.html(originalText);
+                                loadAppraisals(currentPage, pageSize, currentSearch, currentFilter); // Reload to update status if needed
+                            }, 3000);
+                        } else {
+                            showNotification('Error', response.message || 'Failed to send reminder email', 'error');
+                            $btn.prop('disabled', false);
+                            $btn.html(originalText);
+                        }
+                    },
+                    error: function (xhr) {
+                        console.error("Error sending reminder:", xhr);
+                        const errorMsg = xhr.responseJSON?.message || 'Server error occurred.';
+                        showNotification('Error', errorMsg, 'error');
+
+                        $btn.prop('disabled', false);
+                        $btn.html(originalText);
+                    }
+                });
+            });
+
+        function showNotification(title, message, type) {
+            if (typeof bootstrap !== 'undefined' && bootstrap.Toast) {
+                const toastHtml = `
+                    <div class="toast align-items-center text-white bg-${type === 'success' ? 'success' : 'danger'} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                <strong>${title}:</strong> ${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>`;
+
+                let toastContainer = document.getElementById('toast-container');
+                if (!toastContainer) {
+                    toastContainer = document.createElement('div');
+                    toastContainer.id = 'toast-container';
+                    toastContainer.className = 'toast-container position-fixed top-0 end-0 p-3';
+                    toastContainer.style.zIndex = '9999';
+                    document.body.appendChild(toastContainer);
+                }
+
+                const toastElement = $(toastHtml).appendTo(toastContainer)[0];
+                const toast = new bootstrap.Toast(toastElement, { delay: 4000 });
+                toast.show();
+
+                $(toastElement).on('hidden.bs.toast', function () {
+                    $(this).remove();
+                });
+            }
+            else if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: title,
+                    text: message,
+                    icon: type === 'success' ? 'success' : 'error',
+                    timer: 3000,
+                    showConfirmButton: false
+                });
+            }
+            else {
+                alert(`${title}: ${message}`);
+            }
+        }
+
+        function exportAppraisals(format) {
+            if (!loadedAppraisalsData || loadedAppraisalsData.length === 0) {
+                showNotification("Warning", "No data available to export.", "error");
+                return;
+            }
+
+            const headers = [
+                "Employee Name", "Employee Code", "Department", "Designation",
+                "Appraisal Cycle", "Cycle Code", "Status", "Submission Date"
+            ];
+
+            const body = loadedAppraisalsData.map(item => {
+                let statusText = "";
+                if (currentFilter === 0) { statusText = "SUBMITTED"; }
+                else if (currentFilter === 1) { statusText = "PENDING"; }
+                else { statusText = "FINALIZED"; }
+
+                return [
+                    item.employeeName || 'N/A',
+                    item.employeeCode || 'N/A',
+                    item.department || 'N/A',
+                    item.designation || 'N/A',
+                    item.cycleName || 'N/A',
+                    item.cycleCode || 'N/A',
+                    statusText,
+                    item.submissionDateFormatted || 'N/A'
+                ];
+            });
+
+            if (format === 'excel') {
+                const worksheet = XLSX.utils.aoa_to_sheet([headers, ...body]);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, "Employee Appraisals");
+                XLSX.writeFile(workbook, "EmployeeAppraisals.xlsx", { bookType: 'xlsx', type: 'binary' });
+            } else if (format === 'pdf') {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: "landscape" });
+
+                doc.autoTable({
+                    head: [headers],
+                    body: body,
+                    startY: 10,
+                    styles: { fontSize: 8, cellPadding: 2 },
+                    headStyles: { fillColor: [41, 128, 185] }, // A blue color
+                    margin: { top: 10 }
+                });
+
+                doc.save('EmployeeAppraisals.pdf');
+            }
+        }
+    </script>
+}

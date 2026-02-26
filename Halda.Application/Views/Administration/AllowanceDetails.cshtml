@@ -1,0 +1,719 @@
+﻿@{
+    ViewData["Title"] = "Create Staff Allowance";
+}
+<div class="card p-2">
+
+
+    <div class="d-flex justify-content-start">
+        <a href='@Url.Action("Allowance", "Administration")' class="text-decoration-none text-dark d-flex align-items-center">
+            <i class="hgi hgi-stroke hgi-arrow-left-double me-2 fw-semibold fs-4"></i>
+            <span class="">Edit Allowance</span>
+        </a>
+    </div>
+
+
+    <!-- 📄 Page title -->
+    @* <h4 class="mb-3" style="font-weight: 600;">Create Staff Allowance</h4> *@
+
+    <!-- Type header (right aligned, if needed) -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div id="type-header"></div>
+    </div>
+
+    <div id="allowanceDetailsContainer"></div>
+
+    <!-- Text area -->
+    <div class="modal fade" id="textAreaModal" tabindex="-1" aria-labelledby="textAreaModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <textarea id="textAreaInput" class="form-control" rows="6" placeholder="Enter the formula..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-success" id="saveTextArea">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-2 text-end">
+        <button id="addRowButton" class="btn btn-outline-primary">Add Row</button>
+        <button id="updateButton" class="btn btn-outline-primary">Update</button>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+                var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var table; // Global table variable
+        var allowanceOptions = []; // To store allowance options globally
+        var templateName = ''; // Store the template name globally
+
+        // Fetch the 'templateName' from the URL
+        var urlParams = new URLSearchParams(window.location.search);
+        templateName = urlParams.get('templateName');
+
+        // Log the templateName to the console
+        console.log('Template Name:', templateName);
+
+                let availableComponents = [];
+
+        // Function to fetch salary components
+        function fetchSalaryComponents() {
+            return $.ajax({
+                url: '@Url.Action("GetSalaryComponents", "Salary")',
+                method: 'GET',
+                dataType: 'json'
+            })
+            .then(function(salaryComponents) {
+                return salaryComponents
+                    .filter(function(component) {
+                        return component.isActive; // Only active components
+                    })
+                    .map(function(component) {
+                        return {
+                            id: component.id,
+                            name: component.salaryComponentName,
+                            isFixed: component.isFixed,
+                            isIncrement: component.isIncrement,
+                            type: component.cType === 0 ? 'Additions' :
+                                component.cType === 1 ? 'Deduction' : 'Earning',
+                            columnName: component.columnName
+                        };
+                    });
+            })
+            .catch(function(error) {
+                console.error('Error fetching salary components:', error);
+                return [];
+            });
+        }
+
+        // Function to translate formula to column names
+        function translateFormulaToColumnNames(displayFormula) {
+            if (!displayFormula || displayFormula === "N/A") return "";
+
+            let columnFormula = displayFormula;
+
+            // Replace each component name with its column name
+            availableComponents.forEach(component => {
+                const regex = new RegExp(component.name, 'g');
+                columnFormula = columnFormula.replace(regex, component.columnName || component.id);
+            });
+
+            return columnFormula;
+        }
+
+        // Custom Textarea Editor for Formula field
+        function textareaEditor(cell, onRendered, success, cancel) {
+            const modal = $('#textAreaModal');
+            const textArea = $('#textAreaInput');
+            const saveButton = $('#saveTextArea');
+
+            // Clear any existing inline styles that might interfere
+            modal.removeAttr('style');
+
+            // Reset and set initial value
+            textArea.val(cell.getValue() || "");
+
+            // Initialize autocomplete
+            if (textArea.data('ui-autocomplete')) {
+                textArea.autocomplete('destroy');
+            }
+
+            textArea.autocomplete({
+                minLength: 0, // Allow showing all options
+                appendTo: '#textAreaModal',
+                source: function(request, response) {
+                    const cursorPos = textArea[0].selectionStart;
+                    const content = textArea.val();
+
+                    // Look for @@ preceding the cursor position
+                    const lastAt = content.lastIndexOf('@@', cursorPos);
+
+                    if (lastAt >= 0) {
+                        const searchTerm = content.substring(lastAt + 2, cursorPos).toLowerCase();
+                        const suggestions = availableComponents.map(comp => ({
+                            label: comp.name,
+                            value: comp.name
+                        }));
+
+                        const matches = suggestions.filter(item =>
+                            item.label.toLowerCase().includes(searchTerm)
+                        );
+                        response(matches);
+                    } else {
+                        response([]);
+                    }
+                },
+                select: function(event, ui) {
+                    const cursorPos = this.selectionStart;
+                    const content = $(this).val();
+                    const lastAt = content.lastIndexOf('@@', cursorPos);
+
+                    const newValue = content.substring(0, lastAt) +
+                                    ui.item.value +
+                                    content.substring(cursorPos);
+                    $(this).val(newValue);
+                    this.selectionStart = this.selectionEnd = lastAt + ui.item.value.length;
+
+                    event.preventDefault();
+                    return false;
+                }
+            });
+
+            // Improved keyup handling to detect @@ sequence
+            textArea.on('keyup', function(e) {
+                if (this.value.endsWith('@@')) {
+                    $(this).autocomplete('search', '');
+                }
+            });
+
+            // Show modal
+            modal.modal({
+                backdrop: 'static',
+                keyboard: true,
+                focus: true
+            }).modal('show');
+
+            function handleSave(e) {
+                e.preventDefault();
+                const displayFormula = textArea.val();
+                const columnFormula = translateFormulaToColumnNames(displayFormula);
+
+                success(displayFormula);  // Update the cell with the display formula
+
+                // Update the columnFormula in a separate field for backend use
+                setTimeout(() => {
+                    cell.getRow().update({ columnFormula: columnFormula });
+                    console.log("ColumnFormula updated:", columnFormula);
+                    console.log("Updated Row Data:", cell.getRow().getData());
+
+                    cell.getTable().redraw();  // Force table to refresh
+                }, 50);
+
+                modal.modal('hide');
+            }
+
+            function handleCancel() {
+                cancel();
+                modal.modal('hide');
+            }
+
+            function cleanup() {
+                if (textArea.data('ui-autocomplete')) {
+                    textArea.autocomplete('destroy');
+                }
+                textArea.val("");
+            }
+
+            saveButton.off('click').on('click', handleSave);
+            modal.off('hidden.bs.modal').on('hidden.bs.modal', function() {
+                cleanup();
+                handleCancel();
+            });
+
+            return $('<input>').css({
+                width: "100%",
+                display: "none"
+            })[0];
+        }
+
+        // Add required styles if not already present
+        if (!document.getElementById('modalCustomStyles')) {
+            const modalStyles = `
+                /* Ensure modal appears on top */
+                .modal {
+                    background: rgba(0, 0, 0, 0.5);
+                }
+
+                /* Fix modal layering */
+                #textAreaModal {
+                    z-index: 1050 !important;
+                }
+
+                #textAreaModal .modal-dialog {
+                    z-index: 1051 !important;
+                }
+
+                .modal-backdrop {
+                    z-index: 1049 !important;
+                }
+
+                /* Fix autocomplete dropdown */
+                .ui-autocomplete {
+                    z-index: 1060 !important;
+                }
+
+                /* Style autocomplete items */
+                .ui-menu-item {
+                    padding: 8px 12px;
+                    cursor: pointer;
+                    background: white;
+                }
+
+                .ui-menu-item:hover {
+                    background-color: #f8f9fa;
+                }
+
+                /* Hide accessibility description */
+                .ui-helper-hidden-accessible {
+                    display: none;
+                }
+
+                /* Ensure modal content is clickable */
+                .modal-content {
+                    pointer-events: auto;
+                }
+
+                /* Ensure textarea is accessible */
+                #textAreaInput {
+                    width: 100%;
+                    min-height: 100px;
+                    padding: 8px;
+                }
+            `;
+
+            const styleSheet = document.createElement('style');
+            styleSheet.id = 'modalCustomStyles';
+            styleSheet.textContent = modalStyles;
+            document.head.appendChild(styleSheet);
+        }
+
+        // Function to set default selected value
+        function DefaultSelected(selector, id, name) {
+            if ($(selector).find("option[value='" + id + "']").length) {
+                $(selector).val(id).trigger('change');
+            } else {
+                var newOption = new Option(name, id, true, true);
+                $(selector).append(newOption).trigger('change');
+            }
+        }
+
+        // Fetch allowance options as soon as the page loads
+               $(document).ready(function() {
+            // Fetch allowance options
+            fetchAllowanceOptions();
+
+            // Fetch salary components for formula autocomplete
+            fetchSalaryComponents().then(function(components) {
+                availableComponents = components;
+                console.log("Available components loaded:", availableComponents);
+
+                // Make sure the modal is appended to the body
+                if ($('#textAreaModal').parent().is(':not(body)')) {
+                    $('#textAreaModal').appendTo('body');
+                }
+            });
+
+            if (templateName) {
+                fetchAllowanceDetails(comid, templateName);
+            }
+
+            // Add CSS for disabled cells
+            $("<style>")
+                .prop("type", "text/css")
+                .html(`
+                    .tabulator-cell-disabled {
+                        background-color: #f0f0f0;
+                        color: #999;
+                        pointer-events: none;
+                    }
+                `)
+                .appendTo("head");
+        });
+
+        // Function to fetch allowance options
+        function fetchAllowanceOptions() {
+            $.ajax({
+                url: '@Url.Action("SearchAllowanceVariable", "Administration")',
+                type: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    allowanceOptions = data.map(function(item) {
+                        return { id: item.id, text: item.text };
+                    });
+                    console.log('Allowance options fetched:', allowanceOptions);
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error fetching allowance options:', error);
+                    alert("Error fetching allowance options: " + error);
+                }
+            });
+        }
+
+        // Function to fetch allowance details
+        function fetchAllowanceDetails(companyId, templateName) {
+            $.ajax({
+                url: '@Url.Action("GetAllowanceTemplateByTemplateName", "Administration")',
+                type: 'GET',
+                data: {
+                    companyId: companyId,
+                    templateName: templateName
+                },
+                dataType: 'json',
+                success: function (response) {
+                    if (response.success) {
+                        console.log('Data fetched successfully:', response.data);
+                        displayAllowanceDetails(response.data);
+                    } else {
+                        console.error('Error fetching data:', response.message);
+                        alert(response.message);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('AJAX Error:', error);
+                    alert("An error occurred: " + error);
+                }
+            });
+        }
+
+        // Function to toggle Amount and Formula fields based on IsFixed value
+        function toggleAmountFormulaFields(row, isFixed) {
+            var amountCell = row.getCell("amount");
+            var formulaCell = row.getCell("formula");
+
+            if (isFixed) {
+                // If fixed, Amount is editable, Formula is not
+                $(amountCell.getElement()).removeClass("tabulator-cell-disabled");
+                $(formulaCell.getElement()).addClass("tabulator-cell-disabled");
+
+                // Clear Formula when switching to Fixed
+                row.update({formula: ""});
+            } else {
+                // If not fixed, Formula is editable, Amount is not
+                $(amountCell.getElement()).addClass("tabulator-cell-disabled");
+                $(formulaCell.getElement()).removeClass("tabulator-cell-disabled");
+
+                // Clear Amount when switching to Formula
+                row.update({amount: ""});
+            }
+        }
+
+        // Custom editor for Allowance field
+        function allowanceEditor(cell, onRendered, success, cancel, editorParams) {
+            var editor = document.createElement("select");
+
+            editor.setAttribute("class", "select2");
+            editor.setAttribute("id", "p-" + cell.getRow().getPosition());
+            editor.style.width = "100%";
+
+            onRendered(function () {
+                $(editor).select2({
+                    closeOnSelect: true, // Close after select
+                    ajax: {
+                        delay: 500,
+                        url: '@Url.Action("SearchAllowanceVariable", "Administration")',
+                        dataType: 'json',
+                        data: function (params) {
+                            return {
+                                searchTerm: params.term,
+                                pageNo: params.page || 1,
+                                pageSize: 20,
+                            };
+                        },
+                        processResults: function (data) {
+                            return { results: data.map(function (item) {
+                                return {
+                                    id: item.id,
+                                    text: item.text
+                                };
+                            })};
+                        },
+                        cache: false
+                    },
+                });
+
+                editor.style.css = "100%";
+                $(editor).select2('open');
+                var ll = $("[aria-controls='select2-p-" + cell.getRow().getPosition() + "-results']");
+                ll[0].focus();
+
+                // Set default value if available
+                var currentValue = cell.getValue();
+                var currentText = cell.getData().allowanceName;
+                if (currentValue && currentText) {
+                    DefaultSelected(editor, currentValue, currentText);
+                }
+            });
+
+            function successFunc(e) {
+                var data = e.params.data;
+
+                const row = cell.getRow();
+                row.update({
+                    "allowanceId": data.id,
+                    "allowanceName": data.text
+                });
+
+                success(data.id);
+                $(editor).select2('close');
+            }
+
+            $(editor).on("select2:select", successFunc);
+            $(editor).on("select2:close", DestroyFunc);
+
+            function DestroyFunc() {
+                cancel();
+                cell.navigateRight();
+            }
+
+            return editor;
+        }
+
+        // Function to display allowance details in Tabulator
+        function displayAllowanceDetails(data) {
+            // Set the template name header
+            document.getElementById('type-header').innerHTML = `<h4>${data[0].templateName} </h4>`;
+
+            // Store template name globally
+            templateName = data[0].templateName;
+
+            if (data.length === 0 || data[0].allowances.length === 0) {
+                console.warn('No allowances to display.');
+                return;
+            }
+
+            // Extract the allowances from the first object in the array
+            var allowances = data[0].allowances;
+
+            // Tabulator columns
+            var columns = [
+                {
+                    title: "Allowance Name",
+                    field: "allowanceId",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    editor: allowanceEditor,
+                    formatter: function(cell) {
+                        return cell.getData().allowanceName || "Select";
+                    }
+                },
+                {
+                    title: "Has Allowance",
+                    field: "hasAllowance",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    formatter: function (cell) {
+                        var checked = cell.getValue() ? "checked" : "";
+                        return `
+                            <div class="form-check d-flex justify-content-center">
+                                <input class="has-template-active-checkbox" type="checkbox" ${checked} data-id="${cell.getRow().getIndex()}">
+                            </div>
+                        `;
+                    },
+                    cellClick: function (e, cell) {
+                        var checkbox = $(e.target).closest('.has-template-active-checkbox');
+                        if (checkbox.length) {
+                            var isChecked = checkbox.prop("checked");
+                            cell.setValue(isChecked); // Set the new value for the cell
+                        }
+                    }
+                },
+                { title: "Description", field: "description", headerHozAlign: "center", widthGrow: 1, editor: "input" },
+                {
+                    title: "Is Fixed",
+                    field: "isFixed",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    formatter: function (cell) {
+                        var checked = cell.getValue() ? "checked" : "";
+                        return `
+                            <div class="form-check d-flex justify-content-center">
+                                <input class="is-fixed-checkbox" type="checkbox" ${checked} data-id="${cell.getRow().getIndex()}">
+                            </div>
+                        `;
+                    },
+                    cellClick: function (e, cell) {
+                        var checkbox = $(e.target).closest('.is-fixed-checkbox');
+                        if (checkbox.length) {
+                            var isChecked = checkbox.prop("checked");
+                            cell.setValue(isChecked); // Set the new value for the cell
+
+                            // Toggle editability of Amount and Formula fields
+                            toggleAmountFormulaFields(cell.getRow(), isChecked);
+                        }
+                    }
+                },
+                {
+                    title: "Amount",
+                    field: "amount",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    editor: "input",
+                    visible: true,
+                    editable: function(cell) {
+                        // Editable only if IsFixed is true
+                        return cell.getRow().getData().isFixed === true;
+                    },
+                    cellEdited: function(cell) {
+                        // If Amount is edited and has a value, ensure Formula is cleared
+                        if (cell.getValue()) {
+                            cell.getRow().update({formula: ""});
+                        }
+                    }
+                },
+                        {
+            title: "Formula",
+            field: "formula",
+            headerHozAlign: "center",
+            widthGrow: 1,
+            editor: textareaEditor,  // Use the custom textareaEditor instead of "input"
+            visible: true,
+            editable: function(cell) {
+                // Editable only if IsFixed is false
+                return cell.getRow().getData().isFixed === false;
+            },
+            cellEdited: function(cell) {
+                // If Formula is edited and has a value, ensure Amount is cleared
+                if (cell.getValue()) {
+                    cell.getRow().update({amount: ""});
+                }
+            }
+        },
+        // Add this hidden column to store the column formula
+        {
+            field: "columnFormula",
+            visible: false
+        },
+                {
+                    title: "Actions",
+                    field: "actions",
+                    headerHozAlign: "center",
+                    formatter: "buttonCross",
+                    width: 100,
+                    align: "center",
+                    cellClick: function(e, cell) {
+                        const row = cell.getRow();
+                        const rowData = row.getData();
+                        console.log("rowdata", rowData);
+                        if (rowData.id) {
+                            $.ajax({
+                                url: '@Url.Action("DeleteAllowance", "Administration")',
+                                type: 'POST',
+                                data: { Id: rowData.id },  // Ensure it's an object
+                                success: function(response) {
+                                    console.log('Action completed:', response);
+                                    row.delete();
+                                },
+                                error: function(xhr, status, error) {
+                                    console.error('Action failed:', error);
+                                }
+                            });
+                        } else {
+                            // Remove the line if it doesn't have an ID
+                            row.delete();
+                        }
+                    }
+                }
+            ];
+
+            // Initialize the Tabulator table
+            table = new Tabulator("#allowanceDetailsContainer", {
+                data: allowances, // Use the extracted allowances array
+                columns: columns,
+                layout: "fitColumns",
+                minHeight: 200,
+                headerHozAlign: "center",
+                editable: true, // Allow all fields to be editable
+                cellEdited: function (cell) {
+                    // Log the edited cell (optional)
+                    console.log("Cell Edited:", cell.getRow().getData());
+                },
+                rowFormatter: function(row) {
+                    // Apply initial field disabling based on isFixed value
+                    var isFixed = row.getData().isFixed;
+                    toggleAmountFormulaFields(row, isFixed);
+                }
+            });
+        }
+
+        // Add Row button click event
+        document.getElementById('addRowButton').addEventListener('click', function () {
+            table.addRow({
+                id: null, // Null ID for new rows
+                allowanceId: '',
+                allowanceName: '',
+                hasAllowance: false,
+                description: '',
+                isFixed: true, // Set default to true
+                amount: '',
+                formula: '',
+                templateName: templateName,
+                companyId: comid,
+                userId: userid
+            }).then(function(row) {
+                // Apply toggle to the new row
+                toggleAmountFormulaFields(row, true);
+            });
+        });
+
+        // Update button click event
+        document.getElementById('updateButton').addEventListener('click', function () {
+            // Get all updated table data
+            var tableData = table.getData();
+            console.log("tableData:",tableData);
+            // Format data to match the AllowanceTemplate model
+        var formattedData = tableData.map(function(row) {
+            return {
+                Id: row.id || null, // Null for new rows
+                AllowanceId: row.allowanceId,
+                HasAllowance: row.hasAllowance,
+                Description: row.description,
+                IsFixed: row.isFixed,
+                Amount: row.amount ? parseFloat(row.amount) : null, // Ensure Amount is a number or null
+                Formula: row.formula, // Use null instead of empty string
+                ColumnFormula: row.columnFormula || translateFormulaToColumnNames(row.formula), // Include the columnFormula
+                TemplateName: templateName,
+                CompanyId: comid,
+                UserId: userid
+            };
+        });
+
+            // Log the formatted data to console
+            console.log('Formatted Allowances for Update:', formattedData);
+
+            // Send AJAX call to save allowances
+            $.ajax({
+                url: '@Url.Action("EditAllowances", "Administration")',
+                type: 'POST',
+                data: JSON.stringify(formattedData),
+                contentType: 'application/json',
+                success: function (response) {
+                    if (!response.error) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: 'Allowances updated successfully',
+                            icon: 'success',
+                            confirmButtonText: 'OK'
+                        }).then(() => {
+                            // Redirect to the Allowance page after OK is clicked
+                            window.location.href = '@Url.Action("Allowance", "Administration")';
+                        });
+                    } else {
+                        // Show error message using SweetAlert2
+                        Swal.fire({
+                            title: 'Error!',
+                            text: response.message,
+                            icon: 'error',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Update Error:', error);
+
+                    // Parse error response
+                    let errorMessage = "An error occurred while updating allowances";
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMessage = xhr.responseJSON.message;
+                    }
+
+                    alert(errorMessage);
+                }
+            });
+        });
+    </script>
+}

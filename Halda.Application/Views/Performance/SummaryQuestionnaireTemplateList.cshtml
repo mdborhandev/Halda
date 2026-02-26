@@ -1,0 +1,588 @@
+﻿@* View for displaying Summary Templates grouped by Appraisal Cycle *@
+@{
+    ViewData["Title"] = "Summary Questionnaire Template List";
+}
+
+<style>
+    .tabulator {
+        border: 0.5px solid #E5E3E3;
+        border-radius: 10px;
+        background-color: #E5E3E3;
+    }
+
+        .tabulator .tabulator-tableholder {
+            min-height: 150px;
+            max-height: 250px;
+            overflow-y: auto !important;
+            overflow-x: auto !important;
+        }
+
+    .tabulator-tableholder .tabulator-table {
+        width: 100%;
+    }
+
+    .card-body, .summary-card, .col-md-6 {
+        overflow: visible;
+    }
+
+    .input-group {
+        border: 1px solid #D0D5DD;
+    }
+
+    .pagination-container {
+        display: flex;
+        justify-content: center;
+        margin-top: 20px;
+    }
+
+    .pagination li {
+        margin: 0 4px;
+        cursor: pointer;
+    }
+
+    .pagination .active a {
+        font-weight: bold;
+        color: #4AA147;
+    }
+
+    .jobTem-text {
+        font-size: 16px;
+        font-weight: 500;
+    }
+
+    /* Custom styles for toggle switch */
+    .form-switch .form-check-input {
+        width: 2.5em;
+        height: 1.5em;
+    }
+
+        .form-switch .form-check-input:checked {
+            background-color: #4AA147;
+            border-color: #4AA147;
+        }
+</style>
+
+<div class="custom-container-box mt-2 p-2">
+    <!-- Page Header -->
+    <div class="mb-2 d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <div class="d-flex justify-content-start me-2">
+                <a href="@Url.Action("PerformanceTemplates", "Performance")" class="text-decoration-none d-flex align-items-center">
+                    <i style="font-weight: 600; font-size: 20px;" class="hgi hgi-stroke hgi-arrow-left-double me-2"></i>
+                    <span style="font-weight: 600; font-size: 20px;">Home</span>
+                </a>
+            </div>
+            <span style="font-weight: 600; font-size: 20px;">Summary Templates</span>
+        </div>
+        <div>
+            <!-- Dropdown Button for Summary Template Creation Options -->
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="hgi hgi-stroke hgi-add-01 me-2"></i>Add Summary Template
+                </button>
+                <ul class="dropdown-menu">
+                    <li>
+                        <!-- Option 1: Create New Template -->
+                        <a href="@Url.Action("CreateSummaryQuestionnaireTemplate", "Performance")" class="dropdown-item">
+                            <i class="bi bi-plus-lg me-2"></i>Create New Template
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <!-- Option 2: Create Summary Question (Modal Form) -->
+                    <li>
+                        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#summaryQuestionModal">
+                            <i class="bi bi-file-earmark-plus me-2"></i>Create Summary Question
+                        </button>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <!-- Option 3: Excel Upload Template -->
+                    <li>
+                        <a href="@Url.Action("ExcelUploadSummaryQuestionnaireData", "Performance")" class="dropdown-item ">
+                            <i class="bi bi-file-earmark-excel me-2"></i>Upload Excel Template
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Question Modal -->
+    <div class="modal fade" id="summaryQuestionModal" tabindex="-1" aria-labelledby="summaryQuestionModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="background-color: #EDEDED; padding: 10px;">
+                    <h6 class="modal-title" id="summaryQuestionModalLabel" style="font-size: 18px; color: #414042;">Add Summary Question</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <div class="mb-3 row">
+                            <label for="questionTextInput" class="col-md-4 col-form-label">Question Text<span style="color:red;"> *</span></label>
+                            <div class="col-md-8">
+                                <input type="text" class="form-control" id="questionTextInput" placeholder="Enter Question Text">
+                            </div>
+                        </div>
+                        <div class="mb-3 row">
+                            <label class="col-md-4 col-form-label">Is Active</label>
+                            <div class="col-md-8">
+                                <div class="form-check form-switch">
+                                    <input type="checkbox" class="form-check-input" id="isActiveSwitch" checked>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-soft-primary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-success" id="SaveSummaryQuestion">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-2 my-5 d-flex align-items-center">
+        <!-- Search Input -->
+        <div class="col-6">
+            <div class="jobTem-text pb-2 ps-1">Search Summary Questionnaire Template</div>
+            <div class="input-group" style="width: 250px; padding: 0px;">
+                <input id="searchInput" type="text" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search Summary Questionnaire Template">
+                <span class="input-group-text bg-transparent border-0">
+                    <i class="bi bi-search"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <!-- Summary Templates Container -->
+    <div id="summary-container" class="row"></div>
+    <ul id="pagination" class="pagination-container pagination"></ul>
+    <div id="messageBox" class="text-center mt-3 text-muted"></div>
+</div>
+
+@section Scripts {
+    <!-- Include jQuery, Tabulator JS, SweetAlert2, and Toastr -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://unpkg.com/tabulator-tables@5.5.0/dist/js/tabulator.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
+
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        const summaryApp = {
+            container: null,
+            currentPage: 1,
+            pageSize: 4,
+            currentSearch: "",
+
+            init: function () {
+                this.container = document.getElementById('summary-container');
+                this.loadSummaryTemplates(); // Load templates on page load
+
+                // Add search event listener with debounce
+                let debounceTimeout;
+                document.getElementById('searchInput').addEventListener('input', () => {
+                    clearTimeout(debounceTimeout);
+                    debounceTimeout = setTimeout(() => {
+                        console.log('Search triggered with value:', document.getElementById('searchInput').value);
+                        this.currentSearch = document.getElementById('searchInput').value.trim();
+                        this.currentPage = 1;
+                        this.loadSummaryTemplates();
+                    }, 300);
+                });
+
+                // Initialize modal save functionality
+                this.initModal();
+            },
+
+            loadSummaryTemplates: function () {
+                const searchquery = this.currentSearch;
+                const page = this.currentPage;
+                const size = this.pageSize;
+                const companyId = '@ViewBag.CompanyId';
+                console.log('Sending AJAX request with:', { searchquery, page, size, companyId });
+
+                if (!companyId) {
+                    this.showNoTemplates('Company ID is missing.');
+                    return;
+                }
+
+                $.ajax({
+                    url: '@Url.Action("GetSummaryTemplatesByAppraisalCycle", "Performance")',
+                    method: 'GET',
+                    data: {
+                        searchquery: searchquery,
+                        page: page,
+                        size: size,
+                        companyId: companyId
+                    },
+                    success: (response) => {
+                        console.log('AJAX Success - Response:', response);
+                        const container = $("#summary-container");
+                        const messageBox = $("#messageBox");
+                        const pagination = $("#pagination");
+                        container.empty();
+                        messageBox.empty();
+                        pagination.empty();
+
+                        if (response.success && response.data && Array.isArray(response.data)) {
+                            if (response.data.length > 0) {
+                                this.renderSummaryTemplates(response.data);
+                                // Render pagination
+                                const pageCount = response.pageCount || 1;
+                                for (let i = 1; i <= pageCount; i++) {
+                                    const activeClass = i === page ? 'active' : '';
+                                    pagination.append(
+                                        `<li class="page-item ${activeClass}">
+                                            <a class="page-link" href="javascript:void(0)" onclick="summaryApp.currentPage=${i};summaryApp.loadSummaryTemplates()">${i}</a>
+                                        </li>`
+                                    );
+                                }
+                            } else {
+                                this.showNoTemplates(response.message || 'No Summary templates found for the given criteria.');
+                            }
+                        } else {
+                            console.warn('Invalid response format:', response);
+                            this.showNoTemplates(response.message || 'No Summary templates found.');
+                        }
+                    },
+                    error: (xhr, status, error) => {
+                        console.error('AJAX Error:', { status, error, responseText: xhr.responseText });
+                        this.showNoTemplates('An error occurred while fetching Summary templates: ' + (xhr.responseJSON?.message || error));
+                    }
+                });
+            },
+
+            renderSummaryTemplates: function (data) {
+                console.log('Rendering Data:', data);
+                let html = data.map(this.createAppraisalCycleCard.bind(this)).join('');
+                this.container.innerHTML = html;
+            },
+
+            createAppraisalCycleCard: function (appraisalCycle) {
+                const summaryTemplates = appraisalCycle.summaryTemplates?.map(this.formatSummaryTemplateData.bind(this)) || [];
+                console.log('Summary Templates for', appraisalCycle.appraisalCycleName, ':', summaryTemplates);
+                const table = this.createSummaryTable(summaryTemplates, appraisalCycle.appraisalCycleId);
+
+                return `
+                    <div class="col-md-6 mb-4">
+                        <div class="card summary-card">
+                            <div class="p-3 d-flex justify-content-between align-items-center" style="border-radius: 10px 10px 0 0; font-weight: 500; border-bottom: 0.56px solid #E5E3E3;">
+                                <h5 class="mb-0 title-text" style="font-size: 18px; font-weight: 500;">${appraisalCycle.appraisalCycleName || 'Unknown Appraisal Cycle'}</h5>
+                                <div class="d-flex align-items-center">
+                                    <img class="me-2" alt="edit" width="20px" height="20px" src="/User/img/edit.svg" title="Edit" onclick="editSummaryTemplate(event, '${appraisalCycle.appraisalCycleId}')">
+                                    <img alt="delete" width="20px" height="20px" src="/User/img/delete.svg" title="Delete" onclick="deleteSummaryTemplate(event, '${appraisalCycle.appraisalCycleId}', '${appraisalCycle.appraisalCycleName || 'Unknown Appraisal Cycle'}')">
+                                </div>
+                            </div>
+                            <div class="card-body p-3">
+                                ${table}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            formatSummaryTemplateData: function (summaryTemplate) {
+                return {
+                    questionText: summaryTemplate.questionText || 'N/A',
+                    displayOrder: summaryTemplate.displayOrder != null ? summaryTemplate.displayOrder : 0,
+                    isMandatory: summaryTemplate.isMandatory || false,
+                    isEmployee: summaryTemplate.isEmployee || false,
+                    isViewer: summaryTemplate.isViewer || false,
+                    isFeedback: summaryTemplate.isFeedback || false,
+                    designationName: summaryTemplate.designation?.desigName || 'N/A'
+                };
+            },
+
+            createSummaryTable: function (summaryTemplates, appraisalCycleId) {
+                const tableContainerId = `table-${appraisalCycleId}-${Math.random().toString(36).substring(7)}`;
+                setTimeout(() => {
+                    new Tabulator(`#${tableContainerId}`, {
+                        data: summaryTemplates,
+                        layout: "fitColumns",
+                        height: "250px",
+                        maxHeight: "250px",
+                        autoResize: false,
+                        columns: [
+                            { title: "Question Text", field: "questionText", sorter: "string" },
+                            {
+                                title: "Display Order",
+                                field: "displayOrder",
+                                sorter: "number",
+                                formatter: (cell) => {
+                                    const value = cell.getValue();
+                                    return value != null ? value : 'N/A';
+                                }
+                            },
+                            {
+                                title: "Is Mandatory",
+                                field: "isMandatory",
+                                editor: function(cell, onRendered, success, cancel) {
+                                    var input = document.createElement("input");
+                                    input.type = "checkbox";
+                                    input.className = "form-check-input";
+                                    input.style.cursor = "pointer";
+                                    input.checked = cell.getValue() === true;
+                                    input.style.margin = "0 auto";
+                                    input.style.display = "block";
+                                    input.addEventListener("change", function() {
+                                        success(input.checked);
+                                    });
+                                    input.addEventListener("blur", function() {
+                                        cancel();
+                                    });
+                                    onRendered(function() {
+                                        input.focus();
+                                    });
+                                    return input;
+                                },
+                                formatter: function(cell, formatterParams, onRendered) {
+                                    var value = cell.getValue();
+                                    var div = document.createElement("div");
+                                    div.className = "form-check form-switch d-flex justify-content-center align-items-center";
+                                    div.style.height = "100%";
+                                    var input = document.createElement("input");
+                                    input.type = "checkbox";
+                                    input.className = "form-check-input";
+                                    input.checked = value === true;
+                                    input.disabled = true;
+                                    input.style.cursor = "pointer";
+                                    div.appendChild(input);
+                                    return div;
+                                },
+                                validator: "boolean",
+                                widthGrow: 1,
+                                vertAlign: "middle",
+                                hozAlign: "center"
+                            },
+                            {
+                                title: "Is Employee",
+                                field: "isEmployee",
+                                editor:false,
+                                formatter: function(cell, formatterParams, onRendered) {
+                                    var value = cell.getValue();
+                                    var div = document.createElement("div");
+                                    div.className = "form-check form-switch d-flex justify-content-center align-items-center";
+                                    div.style.height = "100%";
+                                    var input = document.createElement("input");
+                                    input.type = "checkbox";
+                                    input.className = "form-check-input";
+                                    input.checked = value === true;
+                                    input.disabled = true;
+                                    input.style.cursor = "pointer";
+                                    div.appendChild(input);
+                                    return div;
+                                },
+                                validator: "boolean",
+                                widthGrow: 1,
+                                vertAlign: "middle",
+                                hozAlign: "center"
+                            },
+                            {
+                                title: "Is Reviewer",
+                                field: "isViewer",
+                                editor:false,
+                                formatter: function(cell, formatterParams, onRendered) {
+                                    var value = cell.getValue();
+                                    var div = document.createElement("div");
+                                    div.className = "form-check form-switch d-flex justify-content-center align-items-center";
+                                    div.style.height = "100%";
+                                    var input = document.createElement("input");
+                                    input.type = "checkbox";
+                                    input.className = "form-check-input";
+                                    input.checked = value === true;
+                                    input.disabled = true;
+                                    input.style.cursor = "pointer";
+                                    div.appendChild(input);
+                                    return div;
+                                },
+                                validator: "boolean",
+                                widthGrow: 1,
+                                vertAlign: "middle",
+                                hozAlign: "center"
+                            },
+                            {
+                                title: "Is Feedback",
+                                field: "isFeedback",
+                                editor: false,
+                                visible: false,
+                                formatter: function(cell, formatterParams, onRendered) {
+                                    var value = cell.getValue();
+                                    var div = document.createElement("div");
+                                    div.className = "form-check form-switch d-flex justify-content-center align-items-center";
+                                    div.style.height = "100%";
+                                    var input = document.createElement("input");
+                                    input.type = "checkbox";
+                                    input.className = "form-check-input";
+                                    input.checked = value === true;
+                                    input.disabled = true;
+                                    input.style.cursor = "pointer";
+                                    div.appendChild(input);
+                                    return div;
+                                },
+                                validator: "boolean",
+                                widthGrow: 1,
+                                vertAlign: "middle",
+                                hozAlign: "center"
+                            },
+                            { title: "Designation", field: "designationName", sorter: "string" }
+                        ]
+                    });
+                }, 0);
+                return `<div id="${tableContainerId}" class="tabulator"></div>`;
+            },
+
+            showNoTemplates: function (message) {
+                console.log('Showing no templates message:', message);
+                this.container.innerHTML = `
+                    <div class="text-center p-4">
+                        <h5>${message}</h5>
+                    </div>
+                `;
+                $("#pagination").empty(); // Clear pagination when no data
+            },
+
+            initModal: function () {
+                $("#SaveSummaryQuestion").on("click", function () {
+                    $(".invalid-feedback").remove();
+                    $(".form-control").removeClass("is-invalid");
+
+                    const model = {
+                        Id: null,
+                        CompanyId: comid,
+                        UserId: userid,
+                        QuestionText: $("#questionTextInput").val().trim(),
+                        IsActive: $("#isActiveSwitch").is(":checked")
+                    };
+
+                    function addErrorMessage(elementId, message) {
+                        const element = $(`#${elementId}`);
+                        element.addClass("is-invalid");
+                        element.after(`<div class="invalid-feedback">${message}</div>`);
+                        return false;
+                    }
+
+                    let isValid = true;
+
+                    if (!model.QuestionText) {
+                        isValid = addErrorMessage("questionTextInput", "Question Text is required.");
+                    }
+
+                    if (isValid) {
+                        $.ajax({
+                            url: "/Performance/SaveSummaryQuestionnaire",
+                            type: "POST",
+                            contentType: "application/json",
+                            data: JSON.stringify(model),
+                            headers: {
+                                'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                            },
+                            success: function (response) {
+                                if (response.error) {
+                                    Swal.fire({
+                                        icon: "error",
+                                        title: "Error!",
+                                        text: response.message
+                                    });
+                                } else {
+                                    Swal.fire({
+                                        icon: "success",
+                                        title: "Saved!",
+                                        text: "Summary Question saved successfully."
+                                    });
+                                    toastr.success("Summary Question saved successfully.");
+                                    $('#summaryQuestionModal').modal('hide');
+                                    $("#questionTextInput").val(""); // Reset text input
+                                    $("#isActiveSwitch").prop("checked", true); // Reset switch to default (active)
+                                    summaryApp.loadSummaryTemplates(); // Refresh templates
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                Swal.fire({
+                                    icon: "error",
+                                    title: "Error!",
+                                    text: "An error occurred: " + (xhr.responseJSON?.message || xhr.responseText)
+                                });
+                                toastr.error("An error occurred: " + (xhr.responseJSON?.message || xhr.responseText));
+                            }
+                        });
+                    }
+                });
+            }
+        };
+
+        $(document).ready(() => {
+            summaryApp.init();
+        });
+
+        function editSummaryTemplate(event, appraisalCycleId) {
+            event.stopPropagation();
+            const comid = '@ViewBag.CompanyId';
+            if (!comid) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Company ID is missing.',
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+            const url = `/Performance/EditSummaryQuestionnaireTemplate?appraisalCycleId=${appraisalCycleId}&companyId=${comid}`;
+            window.location.href = url;
+        }
+
+        function deleteSummaryTemplate(event, appraisalCycleId, appraisalCycleName) {
+            event.stopPropagation();
+            Swal.fire({
+                title: 'Are you sure?',
+                text: `You are about to delete the Summary Template for ${appraisalCycleName}.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'No, keep it',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("DeleteSummaryTemplatesByAppraisalCycleId", "Performance")',
+                        type: 'POST',
+                        data: { appraisalCycleId: appraisalCycleId },
+                        headers: {
+                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                        },
+                        success: (response) => {
+                            console.log('Delete Response:', response);
+                            if (response.success) {
+                                Swal.fire({
+                                    title: 'Deleted!',
+                                    text: 'Summary template has been deleted.',
+                                    icon: 'success',
+                                    confirmButtonText: 'OK'
+                                });
+                                summaryApp.loadSummaryTemplates();
+                            } else {
+                                Swal.fire({
+                                    title: 'Error!',
+                                    text: response.message || 'Failed to delete Summary template.',
+                                    icon: 'error',
+                                    confirmButtonText: 'OK'
+                                });
+                            }
+                        },
+                        error: (xhr, status, error) => {
+                            console.error('Delete Error:', status, error, xhr.responseText);
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'An error occurred while trying to delete the Summary template.',
+                                icon: 'error',
+                                confirmButtonText: 'OK'
+                            });
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

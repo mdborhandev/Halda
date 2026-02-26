@@ -1,0 +1,2265 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@{
+    ViewData["Title"] = "Employee Goal Setup";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<!-- Styles -->
+<style>
+    .select2-container--open .select2-dropdown {
+        z-index: 2050 !important;
+    }
+    .custom-container-box {
+        border: 1px solid #D0D5DD;
+        border-radius: 8px;
+        padding: 1rem;
+    }
+
+    .custom-input, .form-control {
+        border: 1px solid #D0D5DD;
+        border-radius: 8px;
+        padding: 8px;
+    }
+
+    .add-employee-btn {
+        background-color: transparent;
+        border: 2px dashed #0066cc;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 10px;
+    }
+
+        .add-employee-btn:hover {
+            background-color: transparent;
+            border-color: #0052a3;
+        }
+
+        .add-employee-btn i {
+            font-size: 24px;
+            color: #0066cc;
+            margin-bottom: 5px;
+        }
+
+    .employee-preview {
+        margin-top: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .employee-tag {
+        border: 1px solid #d0d5dd;
+        border-radius: 16px;
+        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 14px;
+    }
+
+        .employee-tag .remove-btn {
+            cursor: pointer;
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .section-title {
+        font-size: 16px;
+        font-weight: 500;
+        margin: 0;
+    }
+
+    .employee-count {
+        background-color: #4AA147;
+        color: white;
+        border-radius: 12px;
+        padding: 2px 8px;
+        font-size: 14px;
+    }
+
+    .custom-modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 90%;
+        max-width: 900px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        z-index: 1051;
+        max-height: 90vh;
+        flex-direction: column;
+        display: none; /* kept as fallback */
+    }
+
+        .custom-modal.show {
+            display: flex !important; /* override d-none when .show is present */
+        }
+
+    .custom-modal-backdrop.show {
+        display: block !important;
+    }
+
+    .custom-modal-header {
+        padding: 1rem;
+        border-bottom: 1px solid #D0D5DD;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .custom-modal-body {
+        padding: 1rem;
+        overflow-y: auto; /* Allow body to scroll */
+        flex-grow: 1;
+    }
+
+    .custom-modal-footer {
+        padding: 1rem;
+        border-top: 1px solid #D0D5DD;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .custom-modal-backdrop {
+        display: none;
+        position: fixed; /* Changed from absolute */
+        top: 0;
+        left: 0;
+        width: 100vw; /* Full screen width */
+        height: 100vh; /* Full screen height */
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1050; /* Below modal, above offcanvas */
+    }
+
+    .total-weightage.invalid {
+        color: red;
+    }
+</style>
+
+<div class="card p-3">
+    @await Html.PartialAsync("~/Views/Shared/PartialView/_CommonDataModal.cshtml")
+
+    <!-- Header + Actions -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4"></i>
+                <span>Back</span>
+            </div>
+            <span>Employee Goal List</span>
+            <div id="goalTableFilterContainer"></div>
+        </div>
+
+        <!-- Right: Actions -->
+        <div class="d-flex align-items-center gap-2">
+            <!-- Create Goal -->
+            <button class="btn btn-outline-primary px-4 d-flex align-items-center"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#createOffcanvas">
+                <i class="hgi hgi-stroke hgi-plus-sign fs-5 me-1"></i>
+                Create Goal
+            </button>
+
+            <!-- Quick Menu -->
+            <div class="dropdown">
+                <button class="btn btn-outline-primary border rounded-circle d-flex align-items-center justify-content-center"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                        style="width:40px;height:40px;">
+                    <i class="hgi hgi-stroke hgi-menu-circle fs-4"></i>
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <button class="dropdown-item d-flex align-items-center"
+                                data-toggle="common-data-modal"
+                                data-type="Goal Expectation"
+                                data-button-text="Goal Expectation">
+                            <i class="hgi hgi-stroke hgi-plus-sign me-1"></i>
+                            Add Goal Expectation
+                        </button>
+                    </li>
+                    <li>
+                        <button class="dropdown-item d-flex align-items-center"
+                                data-toggle="common-data-modal"
+                                data-type="Goal Outcome"
+                                data-button-text="Goal Outcome">
+                            <i class="hgi hgi-stroke hgi-plus-sign me-1"></i>
+                            Add Goal Outcome
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="row">
+        <div class="col-12">
+            <div id="goalTable"></div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Create/Edit Offcanvas -->
+<div class="offcanvas offcanvas-top scrollTop" tabindex="-1" id="createOffcanvas" aria-labelledby="createOffcanvasLabel" style="height: 100vh;">
+    <div class="offcanvas-header">
+        <h5 id="createOffcanvasLabel" class="fw-bold">Create Goal</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body scrollb">
+        <div class="card mx-auto" style="max-width: 1200px;">
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="CycleName" class="form-label">Appraisal Cycle <span class="text-danger">*</span></label>
+                        <select id="CycleName" class="form-control custom-input p-2" name="CycleName" data-placeholder="Select an appraisal cycle"></select>
+                    </div>
+                    <div class="col-12">
+                        <div class="section-header">
+                            <h5 class="section-title">Tasks</h5>
+                            <button class="btn btn-outline-primary btn-sm" onclick="addTaskRow()"><i class="hgi hgi-stroke hgi-plus-sign me-1"></i>Add Task</button>
+                        </div>
+                        <div id="taskTable"></div>
+                        <div class="form-group mt-2 text-end">
+                            <label class="fw-bold">
+                                Total Weightage:
+                                <span id="totalWeightage" class="total-weightage">0</span>%
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="section-header">
+                            <h5 class="section-title">Assigned Employees</h5>
+                            <span class="employee-count" id="employeeCount">0</span>
+                        </div>
+                        <div class="add-employee-btn" onclick="openEmployeeModal()">
+                            <i class="bi bi-person-plus"></i>
+                            <div>Add Employees</div>
+                            <small class="text-muted">Click to select employees</small>
+                        </div>
+                        <div class="employee-preview" id="employeePreview"></div>
+                    </div>
+                    <input type="hidden" id="GoalId" name="GoalId" />
+                </div>
+                <div class="d-flex justify-content-end mt-4 pt-4 border-top">
+                    <button type="button" class="btn btn-outline-dark me-2" data-bs-dismiss="offcanvas">Close</button>
+                    <button id="btnSave" class="btn btn-outline-primary"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save</button>
+                </div>            </div>
+        </div>
+
+        <!-- Custom Employee Modal -->
+        <div class="custom-modal card d-none" id="employeeModal">
+            <div class="custom-modal-header">
+                <h5 class="modal-title">Select Employees</h5>
+                <button type="button" class="btn-close" onclick="closeEmployeeModal()"></button>
+            </div>
+            <div class="custom-modal-body">
+                <div class="d-flex justify-content-end align-items-center mb-3">
+                     <button type="button" class="btn btn-outline-primary me-auto" id="assignAllBtn">Assign All Filtered Employees</button>
+                </div>
+                <div id="employee-tag-preview" class="mb-3"></div>
+                <div class="filter-container mb-3"></div>
+                <div id="employeeTable"></div>
+            </div>
+            <div class="custom-modal-footer">
+                <button type="button" class="btn btn-outline-dark" onclick="closeEmployeeModal(true)">Cancel</button>
+                <button type="button" class="btn btn-outline-primary" id="saveSelectedEmployees"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save Selection</button>
+            </div>
+        </div>
+        <div class="custom-modal-backdrop d-none" id="employeeModalBackdrop"></div>
+    </div>
+</div>
+
+<!-- Employee Details Offcanvas -->
+<div class="offcanvas offcanvas-end w-75" tabindex="-1" id="employeeDetailsOffcanvas" aria-labelledby="employeeDetailsOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 id="employeeDetailsOffcanvasLabel">Employee Goal Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body mx-3">
+        <div class="custom-container-box card p-3">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label for="EmployeeCycleName" class="form-label">Appraisal Cycle <span class="text-danger">*</span></label>
+                    <select id="EmployeeCycleName" class="form-control custom-input p-2" name="EmployeeCycleName" data-placeholder="Select an appraisal cycle"></select>
+                </div>
+                <div class="col-12">
+                    <div class="section-header">
+                        <h5 class="section-title">Tasks</h5>
+                        <button class="btn btn-outline-primary btn-sm" onclick="addEmployeeTaskRow()"><i class="hgi hgi-stroke hgi-plus-sign me-1"></i>Add Task</button>
+                    </div>
+                    <div id="employeeTaskTable"></div>
+                    <div class="form-group mt-2 text-end">
+                        <label class="fw-bold">
+                            Total Weightage:
+                            <span id="employeeTotalWeightage" class="total-weightage">0</span>%
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end mt-3">
+                
+                <button type="button" class="btn btn-outline-dark me-2" data-bs-dismiss="offcanvas">Close</button>
+                <button id="btnSaveEmployeeGoals" class="btn btn-outline-primary"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const comid = '@ViewBag.CompanyId';
+        const pageSize = 10;
+        const mediaServerPath = '@path';
+        let selectedEmployees = [];
+        let backupSelectedEmployees = [];
+        let isEmployeeTagsExpanded = false;
+        let employeeTable;
+        let taskData = [];
+        let isEditMode = false;
+        let employeeTaskData = [];
+        let currentEmployeeId = null;
+
+        // Initialize Select2
+        function initializeSelect2() {
+            select2Initializer("#CycleName", '@Url.Action("SearchAppraisalCycle", "Performance")', "", "#createOffcanvas");
+            select2Initializer("#EmployeeCycleName", '@Url.Action("SearchAppraisalCycle", "Performance")', "", "#employeeDetailsOffcanvas");
+        }
+        $(document).ready(function () {
+            initializeSelect2();
+        });
+
+        // Define EmployeeFields
+        const EmployeeFields = [
+            {
+                title: "Employee Info",
+                field: "employeeInfo",
+                headerSort: true,
+                widthGrow: 2,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    try {
+                        const data = cell.getRow().getData();
+                        const empName = (data.firstName + " " + data.lastName).trim() || 'N/A';
+                        const designation = data.desigName || 'N/A';
+                        const department = data.deptName || 'N/A';
+                        const photoPath = data.photoPath;
+                        const initials = (data.firstName?.charAt(0).toUpperCase() || '') + (data.lastName?.charAt(0).toUpperCase() || '') || 'N/A';
+                        const colorPalette = ['#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7', '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'];
+                        const nameHash = empName === 'N/A' ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                        const selectedColor = colorPalette[nameHash % colorPalette.length];
+                        const imageElement = photoPath ? `<img src="${mediaServerPath}${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">` : '';
+                        const letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%; background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center; justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">${initials}</div>`;
+                        return `
+                            <div class="employee-info" style="display: flex; align-items: center; gap: 10px;">
+                                <div style="position: relative;">${imageElement}${letterAvatar}</div>
+                                <div class="employee-details">
+                                    <span class="employee-name">${empName}</span>
+                                    <span class="employee-department">${department}</span>
+                                    <span class="employee-designation">${designation}</span>
+                                </div>
+                            </div>`;
+                    } catch (error) {
+                        console.error("Error in employeeInfo formatter:", error);
+                        return '<div>Error rendering employee info</div>';
+                    }
+                },
+                cellClick: function (e, cell) {
+                    e.stopPropagation();
+                }
+            },
+            {
+                title: "Emp Code",
+                field: "employeeCode",
+                width: 200,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: false
+            },
+            {
+                title: "Employee Type",
+                field: "employeeType",
+                width: 200,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: false
+            },
+            {
+                title: "Email",
+                field: "primaryEmail",
+                width: 200,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                visible: false
+            },
+            {
+                title: "Department",
+                field: "deptName",
+                width: 200,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                visible: true
+            },
+            {
+                title: "Designation",
+                field: "desigName",
+                width: 200,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                visible: true
+            },
+            {
+                title: "Shift",
+                field: "shiftName",
+                width: 200,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                visible: true
+            },
+            {
+                title: "Section",
+                field: "secName",
+                width: 200,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                visible: true
+            },
+            {
+                title: "Join Date",
+                field: "joiningDate",
+                width: 200,
+                visible: true,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                formatter: function (cell) {
+                    const value = cell.getValue();
+                    if (!value) return "";
+                    const date = new Date(value);
+                    if (isNaN(date.getTime())) return "";
+                    const options = { day: '2-digit', month: 'short', year: 'numeric' };
+                    return date.toLocaleDateString('en-GB', options).replace(/\s/g, '-');
+                }
+            },
+            {
+                title: "Finger ID",
+                field: "fingerId",
+                width: 200,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: false
+            },
+            {
+                title: "Line",
+                field: "lineName",
+                width: 200,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: false,
+                formatter: function (cell) {
+                    const data = cell.getRow().getData();
+                    return data && data.lineName ? data.lineName : 'N/A';
+                }
+            },
+            {
+                title: "Floor",
+                field: "floorName",
+                width: 200,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: false,
+                formatter: function (cell) {
+                    const data = cell.getRow().getData();
+                    return data && data.floorName ? data.floorName : 'N/A';
+                }
+            },
+            { title: "Emergency Contact", field: "emergencyContact", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Old Finger ID", field: "oldFingerId", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Job Title", field: "jobTitle", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Location", field: "location", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "NID", field: "nid", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Nationality", field: "nationality", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Marital Status", field: "meritalStatus", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Emp Status", field: "empStatus", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Religion", field: "religion", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Gender", field: "gender", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Date of Birth", field: "dob", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Father's Name", field: "fatherName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Mother's Name", field: "motherName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Card No", field: "cardNo", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Confirmation Date", field: "confirmationDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Promotion Date", field: "promotionDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Release Date", field: "releaseDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Increment Date", field: "incrementDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Skill Rate", field: "rate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Unit Name", field: "unitName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Primary Mobile No", field: "primaryMNo", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Sub Section Name", field: "subSectionName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Secondary Mobile No", field: "secMNo", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Blood Group", field: "bloodGroup", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Passport Number", field: "passportNumber", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Passport Issue Date", field: "passportIssueDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "First Name", field: "firstName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            { title: "Last Name", field: "lastName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+            {
+                title: "Action",
+                field: "action",
+                headerSort: false,
+                hozAlign: "center",
+                formatter: function (cell) {
+                    return `<span class="d-inline-flex align-items-center gap-2 btn btn-outline-primary btn-sm">
+                        <i class="hgi hgi-stroke hgi-add-male"></i>
+                        Assign Goal
+                    </span>`;
+                },
+                cellClick: function (e, cell) {
+                    try {
+                        const row = cell.getRow();
+                        const rowData = row.getData();
+                        const empName = (rowData.firstName + " " + rowData.lastName).trim() || 'N/A';
+                        console.log(`Selected Employee ID: ${rowData.id}, Employee Name: ${empName}`);
+
+                        const goalTable = Tabulator.findTable("#goalTable")[0];
+                        if (!goalTable) {
+                            throw new Error("Goal table not found.");
+                        }
+                        goalTable.deselectRow();
+                        row.select();
+
+                        const offcanvasElement = document.getElementById('employeeDetailsOffcanvas');
+                        if (!offcanvasElement) {
+                            throw new Error("Employee details offcanvas element not found in DOM.");
+                        }
+
+                        const employeeDetailsOffcanvas = new bootstrap.Offcanvas(offcanvasElement);
+                        employeeDetailsOffcanvas.show();
+
+                        const cycleSelect = $("#EmployeeCycleName");
+                        if (!cycleSelect.length) {
+                            throw new Error("EmployeeCycleName select element not found.");
+                        }
+
+                        cycleSelect.data("employeeId", rowData.id).val("").trigger("change");
+                        currentEmployeeId = rowData.id;
+                    } catch (error) {
+                        console.error("Error in action icon click:", error.message);
+                        toastr.error(`Error opening employee goal details: ${error.message}`);
+                    }
+                }
+            }
+        ];
+
+        // Reset form function
+        function resetForm() {
+            $("#GoalId").val("");
+            $("#CycleName").val("").trigger("change");
+            selectedEmployees = [];
+            taskData = [];
+            updateEmployeePreview();
+            const taskTable = Tabulator.findTable("#taskTable")[0];
+            taskTable.setData(taskData);
+            $("#btnSave").html('<i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save');
+            $("#createOffcanvasLabel").text("Create Goal");
+            isEditMode = false;
+            updateTotalWeightage();
+        }
+
+        // Document formatter function
+        function documentFormatter(cell) {
+            const filePath = cell.getValue();
+            const row = cell.getRow();
+            const data = row.getData();
+            const fileExtension = filePath ? filePath.split('.').pop().toLowerCase() : '';
+
+            const container = document.createElement('div');
+            container.style.display = 'flex';
+            container.style.alignItems = 'center';
+            container.style.justifyContent = 'center';
+            container.style.gap = '8px';
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = "application/pdf, image/*";
+            fileInput.style.display = 'none';
+
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files[0];
+                if (file) {
+                    data.documentFile = file;
+                    cell.setValue(file.name, true);
+                }
+            });
+
+            if (filePath) {
+                let icon;
+                switch (fileExtension) {
+                    case 'pdf':
+                        icon = `<i class="bi bi-filetype-pdf" style="font-size: 24px; cursor:pointer;"></i>`;
+                        break;
+                    case 'jpg':
+                    case 'jpeg':
+                    case 'png':
+                    case 'gif':
+                        icon = `<i class="bi bi-file-image" style="font-size: 24px; cursor:pointer;"></i>`;
+                        break;
+                    case 'doc':
+                    case 'docx':
+                        icon = `<i class="bi bi-file-earmark-word" style="font-size: 24px; cursor:pointer;"></i>`;
+                        break;
+                    case 'xls':
+                    case 'xlsx':
+                        icon = `<i class="bi bi-file-earmark-excel" style="font-size: 24px; cursor:pointer;"></i>`;
+                        break;
+                    default:
+                        icon = `<i class="bi bi-file-earmark" style="font-size: 24px; cursor:pointer;"></i>`;
+                }
+
+                const iconWrapper = document.createElement('div');
+                iconWrapper.innerHTML = icon;
+
+                iconWrapper.querySelector("i").addEventListener("click", () => {
+                    let fileURL;
+                    if (data.documentFile) {
+                        fileURL = URL.createObjectURL(data.documentFile);
+                    } else if (filePath) {
+                        fileURL = mediaServerPath + filePath;
+                    }
+                    if (fileURL) {
+                        window.open(fileURL, "_blank");
+                    }
+                });
+
+                const reuploadBtn = document.createElement('button');
+                reuploadBtn.className = 'btn btn-outline-primary btn-sm';
+                reuploadBtn.textContent = 'Re-upload';
+                reuploadBtn.addEventListener('click', () => fileInput.click());
+
+                container.appendChild(iconWrapper);
+                container.appendChild(reuploadBtn);
+                container.appendChild(fileInput);
+            } else {
+                const uploadBtn = document.createElement('button');
+                uploadBtn.className = 'btn btn-outline-primary btn-sm';
+                uploadBtn.textContent = 'Upload File';
+                uploadBtn.addEventListener('click', () => fileInput.click());
+
+                container.appendChild(uploadBtn);
+                container.appendChild(fileInput);
+            }
+
+            return container;
+        }
+
+        // Flatpickr date editor
+        function flatpickrDateEditor(cell, onRendered, success, cancel) {
+            const container = document.createElement("div");
+            container.style.display = "flex";
+            container.style.gap = "5px";
+
+            const dateInput = document.createElement("input");
+            dateInput.type = "text";
+            dateInput.value = cell.getValue() || "";
+
+            container.appendChild(dateInput);
+
+            onRendered(() => {
+                flatpickr(dateInput, {
+                    dateFormat: "d M Y",
+                    allowInput: true,
+                    onChange: function (selectedDates, dateStr) {
+                        success(dateStr);
+                    }
+                });
+
+                dateInput.focus();
+            });
+
+            dateInput.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    cancel();
+                }
+            });
+
+            return container;
+        }
+
+        // Date Formatter
+        function flatpickrDateFormatter(cell) {
+            const dateValue = cell.getValue();
+            if (dateValue) {
+                const date = new Date(dateValue);
+                if (!isNaN(date.getTime())) {
+                    return date.toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric"
+                    });
+                }
+            }
+            return "";
+        }
+
+        function updateTotalWeightage() {
+            const table = Tabulator.findTable("#taskTable")[0];
+            if (!table) return;
+            const total = table.getData().reduce((sum, task) => sum + (parseFloat(task.weightage) || 0), 0);
+            const el = $("#totalWeightage");
+            el.text(total.toFixed(2));
+            if (total > 100) {
+                el.addClass("invalid");
+            } else {
+                el.removeClass("invalid");
+            }
+        }
+
+        // Initialize Task Table (for bulk)
+        function initializeTaskTable() {
+            const taskTable = new Tabulator("#taskTable", {
+                layout: "fitColumns",
+                data: taskData,
+                columns: [
+                    {
+                        title: "Task Name",
+                        field: "taskName",
+                        editor: "input",
+                        validator: ["required", "maxLength:100"],
+                        width: 250,
+                        formatter: cell => cell.getValue() || ""
+                    },
+        {
+            title: "Weightage",
+            field: "weightage",
+            hozAlign: "center",
+            headerHozAlign: "center",
+            width: 250,
+            ...modernWeightageProgress(0, 100, "#4AA147"),
+            validator: ["required", "numeric", "min:0", "max:100"],
+            cellEdited: function(cell) {
+                const val = parseFloat(cell.getValue()) || 0;
+                if (val > 100) {
+                    toastr.error("Weightage cannot exceed 100%.");
+                    cell.setValue(100);
+                }
+                updateTotalWeightage();
+            }
+        },
+                    {
+                        title: "Start Date",
+                        field: "startDate",
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        hozAlign: "center",
+                        editor: flatpickrDateEditor,
+                        formatter: flatpickrDateFormatter,
+                       width: 150,
+                        validator: ["required"]
+                    },
+                    {
+                        title: "End Date",
+                        field: "endDate",
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        hozAlign: "center",
+                        editor: flatpickrDateEditor,
+                        formatter: flatpickrDateFormatter,
+                        width: 150,
+                        validator: ["required"]
+                    },
+                                                { title: "Expectation", field: "adminExpectation", headerHozAlign: "center",
+                              vertAlign: "middle", hozAlign: "left", width: 200,
+                              editor: variableEditor("Goal Expectation","adminExpectation","adminExpectationText"),
+                              formatter: cell => cell.getData().adminExpectationText || "N/A" },
+                    // {
+                    //     title: "Expectation",
+                    //     field: "adminExpectation",
+                    //     editor: "input",
+                    //     width: 150,
+                    //     formatter: cell => cell.getValue() || ""
+                    // },
+                    {
+                        title: "Document",
+                        field: "adminDocument",
+                        headerHozAlign: "center",
+                        formatter: documentFormatter,
+                       width: 150,
+                    },
+                    {
+                        title: "Actions",
+                        field: "actions",
+                        hozAlign: "center",
+                        formatter: function(cell) {
+                            return `
+                                <button class="deleteTaskBtn btn btn-sm btn-outline-primary p-0" onclick="deleteTaskRow('${cell.getRow().getData().id}')">
+                                    <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                </button>
+                            `;
+                        },
+                        width: 80
+                    }
+                ]
+            });
+
+            taskTable.on("cellEdited", function(cell) {
+                taskData = taskTable.getData();
+            });
+        }
+
+        // Add Task Row (for bulk)
+        function addTaskRow() {
+            const newTask = {
+                id: crypto.randomUUID(),
+                taskName: "",
+                adminExpectation: "",
+                weightage: null,
+                startDate: null,
+                endDate: null,
+                adminDocument: null
+            };
+            taskData.push(newTask);
+            const taskTable = Tabulator.findTable("#taskTable")[0];
+            taskTable.setData(taskData);
+            updateTotalWeightage();
+        }
+
+        // Delete Task Row
+        function deleteTaskRow(id) {
+            taskData = taskData.filter(task => task.id !== id);
+            const taskTable = Tabulator.findTable("#taskTable")[0];
+            taskTable.setData(taskData);
+            updateTotalWeightage();
+        }
+
+        // Employee info formatter
+        function employeeInfoFormatter(cell) {
+            try {
+                const data = cell.getRow().getData();
+                const empName = `${data.firstName || ''} ${data.lastName || ''}`.trim() || 'N/A';
+                const department = data.deptName || 'N/A';
+                const designation = data.desigName || 'N/A';
+                const photoPath = data.photoPath || '';
+                const initials = (data.firstName?.charAt(0)?.toUpperCase() || '') + (data.lastName?.charAt(0)?.toUpperCase() || '') || 'N/A';
+                const colorPalette = ['#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7', '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'];
+                const nameHash = empName === 'N/A' ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                const selectedColor = colorPalette[nameHash % colorPalette.length];
+                const imageElement = photoPath ? `<img src="${mediaServerPath}${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">` : '';
+                const letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%; background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center; justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">${initials}</div>`;
+
+                return `
+                    <div class="employee-info" style="display: flex; align-items: center; gap: 10px;">
+                        <div style="position: relative;">${imageElement}${letterAvatar}</div>
+                        <div class="employee-details">
+                            <span class="employee-name">${empName}</span>
+                            <span class="employee-department">${department}</span>
+                            <span class="employee-designation">${designation}</span>
+                        </div>
+                    </div>`;
+            } catch (error) {
+                console.error("Error in employeeInfo formatter:", error);
+                return '<div>Error rendering employee info</div>';
+            }
+        }
+
+        // Update Employee Preview (Main Offcanvas)
+        function updateEmployeePreview() {
+            try {
+                const preview = document.getElementById('employeePreview');
+                const count = document.getElementById('employeeCount');
+                if (!preview || !count) throw new Error("Employee preview or count element not found");
+                preview.innerHTML = '';
+                count.textContent = selectedEmployees.length;
+
+                selectedEmployees.forEach(employee => {
+                    const tag = document.createElement('div');
+                    tag.className = 'employee-tag';
+                    tag.innerHTML = `
+                        <span>${employee.employeeCode} - ${employee.firstName} ${employee.lastName}</span>
+                        <span class="remove-btn" onclick="removeEmployee('${employee.id}')">&times;</span>
+                    `;
+                    preview.appendChild(tag);
+                });
+            } catch (error) {
+                console.error("Error updating employee preview:", error);
+                toastr.error("Failed to update employee preview.");
+            }
+        }
+
+        function renderEmployeeTagsInModal() {
+            const tagArea = document.getElementById('employee-tag-preview');
+            const TAG_LIMIT = 20;
+
+            tagArea.innerHTML = ''; // Clear previous tags
+
+            const header = document.createElement('div');
+            header.className = 'section-header';
+            header.innerHTML = `
+                <h6 class="section-title">Selected Employees</h6>
+                <span class="employee-count">${selectedEmployees.length}</span>
+            `;
+            tagArea.appendChild(header);
+
+            if (selectedEmployees.length > 0) {
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.className = 'form-control my-2';
+                searchInput.placeholder = 'Search selected employees...';
+                tagArea.appendChild(searchInput);
+
+                const tagWrapper = document.createElement('div');
+                tagWrapper.className = 'employee-preview p-2 border rounded';
+                tagArea.appendChild(tagWrapper);
+
+                const moreTag = document.createElement('div');
+                moreTag.className = 'more-tag mt-2';
+                moreTag.style.cursor = 'pointer';
+                moreTag.style.display = 'none';
+                moreTag.addEventListener('click', () => {
+                    isEmployeeTagsExpanded = true;
+                    renderEmployeeTagsInModal();
+                });
+                tagArea.appendChild(moreTag);
+
+                const restoreViewState = () => {
+                    const searchTerm = searchInput.value.toLowerCase();
+                    tagWrapper.innerHTML = '';
+
+                    const filteredEmployees = selectedEmployees.filter(emp =>
+                        `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(searchTerm)
+                    );
+
+                    const isCollapsed = filteredEmployees.length > TAG_LIMIT && !isEmployeeTagsExpanded;
+                    const limit = isCollapsed ? TAG_LIMIT : filteredEmployees.length;
+
+                    for (let i = 0; i < limit; i++) {
+                        const emp = filteredEmployees[i];
+                        const tag = document.createElement('div');
+                        tag.className = 'employee-tag';
+                        tag.style.display = 'flex';
+                        tag.innerHTML = `
+                            ${emp.firstName} ${emp.lastName}
+                            <span class="remove-btn" data-id="${emp.id}" style="cursor: pointer;">&times;</span>
+                        `;
+                        tag.querySelector('.remove-btn').addEventListener('click', function () {
+                            const empId = this.getAttribute('data-id');
+                            removeEmployee(empId, true); // Pass flag to avoid recursion
+                        });
+                        tagWrapper.appendChild(tag);
+                    }
+
+                    if (isCollapsed) {
+                        moreTag.style.display = 'inline-block';
+                        moreTag.textContent = `+ ${filteredEmployees.length - TAG_LIMIT} more`;
+                    } else {
+                        moreTag.style.display = 'none';
+                    }
+                };
+
+                searchInput.addEventListener('input', restoreViewState);
+                restoreViewState();
+            } else {
+                const noSelection = document.createElement('p');
+                noSelection.className = 'text-muted text-center mt-2';
+                noSelection.textContent = 'No employees selected.';
+                tagArea.appendChild(noSelection);
+            }
+        }
+
+
+        // Open Employee Modal
+        function openEmployeeModal() {
+            try {
+                isEmployeeTagsExpanded = false;
+                backupSelectedEmployees = JSON.parse(JSON.stringify(selectedEmployees));
+
+                const $modal = $('#employeeModal');
+                const $backdrop = $('#employeeModalBackdrop');
+
+                // Remove d-none to make visible, then add 'show' for flex display
+                $modal.removeClass('d-none').addClass('show');
+                $backdrop.removeClass('d-none').addClass('show');
+
+                if (!employeeTable) {
+                    initializeEmployeeTable();
+                } else {
+                    employeeTable.setData(); // Force reload data
+                }
+                renderEmployeeTagsInModal();
+            } catch (error) {
+                console.error("Error opening employee modal:", error);
+                toastr.error("Failed to open employee modal.");
+            }
+        }
+
+        // Close Employee Modal
+        function closeEmployeeModal(isCancel = false) {
+            try {
+                if (isCancel) {
+                    selectedEmployees = backupSelectedEmployees;
+                    updateEmployeePreview(); // Optional: update preview if canceled
+                }
+
+                const $modal = $('#employeeModal');
+                const $backdrop = $('#employeeModalBackdrop');
+
+                // Remove 'show' and add 'd-none' to fully hide
+                $modal.removeClass('show').addClass('d-none');
+                $backdrop.removeClass('show').addClass('d-none');
+
+                // Optional: clear search/filters if needed
+                // renderEmployeeTagsInModal(); // not needed on close
+            } catch (error) {
+                console.error("Error closing employee modal:", error);
+                toastr.error("Failed to close employee modal.");
+            }
+        }
+
+        // Remove Employee
+        function removeEmployee(id, fromModal = false) {
+            try {
+                selectedEmployees = selectedEmployees.filter(e => e.id !== id);
+
+                if (fromModal) {
+                    renderEmployeeTagsInModal();
+                    if (employeeTable) {
+                         const row = employeeTable.getRow(id);
+                         if (row) row.deselect();
+                    }
+                } else {
+                    updateEmployeePreview();
+                }
+
+            } catch (error) {
+                console.error("Error removing employee:", error);
+                toastr.error("Failed to remove employee.");
+            }
+        }
+
+        // Custom checkbox formatter for employee selection
+        function customCheckBoxFormatter(cell, formatterParams, onRendered) {
+            const value = cell.getValue();
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "form-check-input";
+            checkbox.checked = value || false;
+
+            // Prevent row click when clicking checkbox
+            checkbox.addEventListener("click", function(e) {
+                e.stopPropagation();
+            });
+
+            // Handle checkbox change event
+            checkbox.addEventListener("change", function(e) {
+                e.stopPropagation();
+                const row = cell.getRow();
+                const data = row.getData();
+                data.CheckBox = checkbox.checked;
+                row.update(data);
+
+                // Update selectedEmployees array
+                if (data.CheckBox) {
+                    if (!selectedEmployees.some(emp => emp.id === data.id)) {
+                        selectedEmployees.push({
+                            id: data.id,
+                            employeeCode: data.employeeCode || '',
+                            firstName: data.firstName || '',
+                            lastName: data.lastName || ''
+                        });
+                    }
+                } else {
+                    selectedEmployees = selectedEmployees.filter(emp => emp.id !== data.id);
+                }
+                renderEmployeeTagsInModal();
+            });
+
+            return checkbox;
+        }
+
+        // Initialize Employee Table
+        function initializeEmployeeTable() {
+            if (employeeTable) {
+                employeeTable.destroy();
+            }
+            employeeTable = new Tabulator("#employeeTable", {
+                layout: "fitColumns",
+                selectable: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: pageSize,
+                paginationSizeSelector: [5, 10, 20, 50, 100, true],
+                ajaxURL: '@Url.Action("GetActiveEmployeeList", "EmployeeAdmin")',
+                ajaxConfig: "GET",
+                ajaxParams: { size: pageSize },
+                ajaxResponse: (url, params, response) => ({
+                    data: response.success ? response.data || [] : [],
+                    last_page: response.last_page || 1,
+                    total: response.totalRecordCount || 0
+                }),
+                ajaxURLGenerator: function(url, config, params) {
+                    const filterParams = window.employeeModalFilterInstance ? {
+                        searchquery: window.employeeModalFilterInstance.currentSearchTerm || '',
+                        filterData: window.employeeModalFilterInstance.currentFilters &&
+                                    Object.keys(window.employeeModalFilterInstance.currentFilters).length > 0
+                                    ? JSON.stringify(window.employeeModalFilterInstance.currentFilters)
+                                    : null
+                    } : {};
+
+                    const actualSize = params.size === true ? 999999 : params.size;
+
+                    return `${url}?${new URLSearchParams({
+                        page: params.page || 1,
+                        size: actualSize,
+                        ...filterParams
+                    })}`;
+                },
+                columns: [
+                    {
+                        title: "<input type='checkbox' class='form-check-input' id='headerCheckBox'>",
+                        field: "CheckBox",
+                        headerHozAlign: "center",
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        headerSort: false,
+                        formatter: customCheckBoxFormatter,
+                        visible: true,
+                        width: 50,
+                    },
+                    {
+                        title: "Employee Info",
+                        field: "employeeInfo",
+                        formatter: employeeInfoFormatter,
+                        headerSort: true,
+                        widthGrow: 7,
+                        hozAlign: "left",
+                        headerHozAlign: "left"
+                    },
+                     { title: "Employee Code", field: "employeeCode", visible: false},
+                    { title: "Employee Type", field: "employeeType", visible: false },
+                    { title: "Email", field: "primaryEmail", visible: false },
+                    { title: "Department", field: "deptName", visible: false },
+                    { title: "Designation", field: "desigName", visible: false },
+                    { title: "Shift", field: "shiftName", visible: false },
+                    { title: "Section", field: "secName", visible: false },
+                    { title: "Join Date", field: "joiningDate", visible: false },
+                    { title: "Finger ID", field: "fingerId", visible: false },
+                    { title: "Line", field: "lineName", visible: false },
+                    { title: "Floor", field: "floorName", visible: false },
+                    { title: "ID", field: "id", visible: false },
+                    { title: "First Name", field: "firstName", visible: false },
+                    { title: "Last Name", field: "lastName", visible: false },
+                    { title: "Unit Name", field: "unitName", visible: false },
+                    { title: "Emergency Contact", field: "emergencyContact", visible: false  },
+                    { title: "Old Finger ID", field: "oldFingerId", visible: false  },
+                    { title: "Job Title", field: "jobTitle",visible: false },
+                    { title: "Location", field: "location",visible: false },
+                    { title: "NID", field: "nid", width: 200,visible: false },
+                    { title: "Nationality", field: "nationality", visible: false },
+                    { title: "Marital Status", field: "meritalStatus",visible: false  },
+                    { title: "Emp Status", field: "empStatus", visible: false },
+                    { title: "Religion", field: "religion", visible: false },
+                    { title: "Gender", field: "gender", visible: false  },
+                    { title: "Date of Birth", field: "dob", visible: false  },
+                    { title: "Father's Name", field: "fatherName", visible: false  },
+                    { title: "Mother's Name", field: "motherName", visible: false  },
+                    { title: "Card No", field: "cardNo",visible: false  },
+                    { title: "Confirmation Date", field: "confirmationDate", visible: false  },
+                    { title: "Promotion Date", field: "promotionDate", visible: false },
+                    { title: "Release Date", field: "releaseDate",visible: false  },
+                    { title: "Increment Date", field: "incrementDate",visible: false  },
+                    { title: "Skill Rate", field: "rate", visible: false },
+                    { title: "Primary Mobile No", field: "primaryMNo", visible: false  },
+                    { title: "Sub Section Name", field: "subSectionName",visible: false  },
+                    { title: "Secondary Mobile No", field: "secMNo",visible: false  },
+                    { title: "Blood Group", field: "bloodGroup", visible: false  },
+                    { title: "Passport Number", field: "passportNumber", visible: false },
+                    { title: "Passport Issue Date", field: "passportIssueDate",visible: false }
+                ]
+            });
+
+            // Toggle checkbox on row click
+            employeeTable.on("rowClick", function(e, row) {
+                if (e.target.closest('input[type="checkbox"]')) return;
+                const rowData = row.getData();
+                rowData.CheckBox = !rowData.CheckBox;
+                row.update(rowData);
+            });
+
+            employeeTable.on("tableBuilt", function() {
+                window.employeeModalFilterInstance = new TabulatorTagFilter(employeeTable, {
+                    containerSelector: '.custom-modal-body .filter-container',
+                    useRemoteFiltering: true,
+                    excludeColumns: [],
+                    singletonMode: true,
+                    singletonKey: 'employeeModalFilter'
+                });
+            });
+
+            employeeTable.on("dataLoaded", function () {
+                // Initialize CheckBox field for all rows and update based on selectedEmployees
+                let allChecked = true;
+                let hasSelection = false;
+
+                employeeTable.getRows().forEach(row => {
+                    const rowData = row.getData();
+                    // Initialize CheckBox if not exists
+                    if (rowData.CheckBox === undefined) {
+                        rowData.CheckBox = false;
+                    }
+                    // Check if this employee is already selected
+                    if (selectedEmployees.some(e => e.id === rowData.id)) {
+                        rowData.CheckBox = true;
+                        hasSelection = true;
+                    } else {
+                        allChecked = false;
+                    }
+                    row.update(rowData);
+                });
+
+                // Update header checkbox state
+                setTimeout(function() {
+                    const headerCheckbox = document.getElementById('headerCheckBox');
+                    if (headerCheckbox) {
+                        headerCheckbox.checked = allChecked && hasSelection;
+                    }
+                }, 50);
+            });
+
+            // Add header checkbox to select/deselect all
+            employeeTable.on("tableBuilt", function() {
+                setTimeout(function() {
+                    const headerCheckbox = document.getElementById('headerCheckBox');
+                    if (headerCheckbox) {
+                        headerCheckbox.addEventListener('change', function(e) {
+                            const isChecked = this.checked;
+                            employeeTable.getRows().forEach(row => {
+                                const data = row.getData();
+                                data.CheckBox = isChecked;
+                                row.update(data);
+                            });
+                            // Update selectedEmployees
+                            if (isChecked) {
+                                employeeTable.getData().forEach(emp => {
+                                    if (!selectedEmployees.some(e => e.id === emp.id)) {
+                                        selectedEmployees.push({
+                                            id: emp.id,
+                                            employeeCode: emp.employeeCode || '',
+                                            firstName: emp.firstName || '',
+                                            lastName: emp.lastName || ''
+                                        });
+                                    }
+                                });
+                            } else {
+                                selectedEmployees = [];
+                            }
+                            renderEmployeeTagsInModal();
+                        });
+                    }
+                }, 100);
+            });
+        }
+
+        // Initialize on DOM Load
+        document.addEventListener("DOMContentLoaded", function () {
+          
+            initializeTaskTable();
+
+            const goalTable = new Tabulator("#goalTable", {
+                layout: "fitColumns",
+                selectable: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [5, 10, 20, 50, 100, true], // Added true
+                ajaxURL: '@Url.Action("GetActiveEmployeeList", "EmployeeAdmin")',
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                ajaxParams: function (params = {}) {
+                    // searchquery is now handled by TagFilter
+                    return {
+                        size: params.size || 5,
+                        context: "main"
+                    };
+                },
+                ajaxResponse: function (url, params, response) {
+                    try {
+                        if (response.success) {
+                            return {
+                                data: response.data,
+                                last_page: response.last_page,
+                                total: response.totalRecordCount
+                            };
+                        }
+                        toastr.error("Failed to load employee data: " + (response.message || "Unknown error"));
+                        return { data: [], last_page: 0 };
+                    } catch (error) {
+                        console.error("Error in ajaxResponse for #goalTable:", error);
+                        toastr.error("Error processing employee data.");
+                        return { data: [], last_page: 0 };
+                    }
+                },
+                ajaxURLGenerator: function (url, config, params) {
+                    const filterParams = window.goalTableFilterInstance ? { // Use distinct instance
+                        searchquery: window.goalTableFilterInstance.currentSearchTerm || '',
+                        filterData: window.goalTableFilterInstance.currentFilters &&
+                                    Object.keys(window.goalTableFilterInstance.currentFilters).length > 0
+                                    ? JSON.stringify(window.goalTableFilterInstance.currentFilters)
+                                    : null
+                    } : {};
+
+                    const actualSize = params.size === true ? 999999 : params.size; // New logic
+
+                    const urlParams = new URLSearchParams({
+                        page: params.page || 1,
+                        size: actualSize, // Use actualSize
+                        ...filterParams,
+                        ...(params.context && { context: params.context })
+                    });
+                    return `${url}?${urlParams.toString()}`;
+                },
+                columns: EmployeeFields,
+                autoResize: false,
+            });
+
+            goalTable.on("tableBuilt", function() {
+                window.goalTableFilterInstance = new TabulatorTagFilter(goalTable, {
+                    containerSelector: '#goalTableFilterContainer',
+                    useRemoteFiltering: true,
+                    excludeColumns: ['action'],
+                    singletonMode: true,
+                    singletonKey: 'goalTableFilter'
+                });
+            });
+
+            $('[data-bs-target="#createOffcanvas"]').on("click", function () {
+                resetForm();
+            });
+
+            $("#saveSelectedEmployees").on("click", function () {
+                // Get all data and filter by CheckBox field
+                const allData = employeeTable.getData();
+                selectedEmployees = allData.filter(row => row.CheckBox === true).map(emp => ({
+                    id: emp.id,
+                    employeeCode: emp.employeeCode || '',
+                    firstName: emp.firstName || '',
+                    lastName: emp.lastName || ''
+                }));
+
+                updateEmployeePreview();
+                closeEmployeeModal();
+                toastr.success(`${selectedEmployees.length} employee${selectedEmployees.length === 1 ? '' : 's'} selected.`);
+            });
+
+             $("#assignAllBtn").on("click", function () {
+                const filterParams = window.employeeModalFilterInstance ? {
+                    searchquery: window.employeeModalFilterInstance.currentSearchTerm || '',
+                    filterData: Object.keys(window.employeeModalFilterInstance.currentFilters || {}).length > 0
+                        ? JSON.stringify(window.employeeModalFilterInstance.currentFilters)
+                        : null
+                } : {};
+
+                const allParams = { page: 1, size: 999999, ...filterParams };
+                Object.keys(allParams).forEach(key => {
+                    if (allParams[key] === null || allParams[key] === undefined || allParams[key] === '') delete allParams[key];
+                });
+
+                const url = `@Url.Action("GetActiveEmployeeList", "EmployeeAdmin")?${new URLSearchParams(allParams)}`;
+
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success && Array.isArray(data.data)) {
+                            const existingIds = new Set(selectedEmployees.map(e => e.id));
+                            data.data.forEach(emp => {
+                                if (!existingIds.has(emp.id)) {
+                                    selectedEmployees.push({
+                                        id: emp.id,
+                                        employeeCode: emp.employeeCode || '',
+                                        firstName: emp.firstName || '',
+                                        lastName: emp.lastName || ''
+                                    });
+                                }
+                            });
+                            renderEmployeeTagsInModal();
+                            // Update checkboxes in the table
+                            if (employeeTable) {
+                                employeeTable.getRows().forEach(row => {
+                                    const rowData = row.getData();
+                                    if (selectedEmployees.some(e => e.id === rowData.id)) {
+                                        rowData.CheckBox = true;
+                                        row.update(rowData);
+                                    }
+                                });
+                            }
+                            toastr.success(`All ${data.data.length} filtered employees have been selected.`);
+                        } else {
+                            toastr.error('Failed to load all employees.');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error assigning all employees:', error);
+                        toastr.error('An error occurred while assigning all employees.');
+                    });
+            });
+
+
+            $("#goalTable").on("click", ".editGoalBtn", function() {
+                const goalId = $(this).data("id");
+                if (goalId) {
+                    $.ajax({
+                        url: '@Url.Action("GetGoalDetails", "Performance")',
+                        type: "GET",
+                        data: { goalId: goalId },
+                        success: function(response) {
+                            if (response.success) {
+                                const goals = response.data;
+                                isEditMode = true;
+                                $("#createOffcanvasLabel").text("Edit Goal");
+                                $("#btnSave").html('<i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Update');
+                                $("#GoalId").val(goalId);
+
+                                const firstGoal = goals[0] || {};
+                                $("#CycleName").val(firstGoal.appraisalCycleId).trigger("change");
+                                DefaultSelected("#CycleName", firstGoal.appraisalCycleId || "", firstGoal.appraisalCycle?.cycleName || "Select Appraisal Cycle");
+
+                                taskData = [...new Set(goals.map(g => JSON.stringify({ id: crypto.randomUUID(), taskName: g.taskName, adminExpectation: g.adminExpectation, weightage: g.weightage, startDate: g.startDate, endDate: g.endDate, adminDocument: g.adminDocument })))].map(JSON.parse);
+                                const taskTable = Tabulator.findTable("#taskTable")[0];
+                                taskTable.setData(taskData);
+
+                                selectedEmployees = [...new Set(goals.map(g => JSON.stringify({ id: g.empId, employeeCode: g.employeeCode, firstName: g.firstName, lastName: g.lastName })))].map(JSON.parse);
+                                updateEmployeePreview();
+                                bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('createOffcanvas')).show();
+                            } else {
+                                toastr.error(response.message || "Failed to load goal details.");
+                            }
+                        },
+                        error: () => toastr.error("Error loading goal details.")
+                    });
+                } else {
+                    toastr.warning("No goal found to edit.");
+                }
+            });
+
+            $("#goalTable").on("click", ".deleteGoalBtn", function() {
+                const goalId = $(this).data("id");
+                const row = goalTable.getRow(this.closest(".tabulator-row"));
+                if (goalId) {
+                    Swal.fire({
+                        title: 'Are you sure?',
+                        text: "Do you really want to delete this goal?",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#4AA147',
+                        cancelButtonColor: '#d33',
+                        cancelButtonText: 'Cancel',
+                        confirmButtonText: 'Yes, delete it!'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.ajax({
+                                url: '@Url.Action("DeleteGoal", "Performance")',
+                                type: 'GET',
+                                data: { goalId: goalId },
+                                success: function(response) {
+                                    if (response.success === "1") {
+                                        toastr.success(response.msg);
+                                        row.delete();
+                                    } else {
+                                        toastr.error("Error: " + response.msg);
+                                    }
+                                },
+                                error: function(xhr, status, error) {
+                                    console.error('Error:', error);
+                                    toastr.error("An error occurred while deleting the goal.");
+                                }
+                            });
+                        }
+                    });
+                } else {
+                    toastr.warning("No goal found to delete.");
+                }
+            });
+
+            $("#btnSave").on("click", function () {
+                const cycleId = $("#CycleName").val();
+
+                // Client-side validation
+                if (!cycleId) return toastr.error("Please select an appraisal cycle.");
+                if (!taskData.length) return toastr.error("Please add at least one task.");
+                if (taskData.some(task => !task.taskName)) return toastr.error("All tasks must have a task name.");
+                if (taskData.some(task => task.taskName.length > 100)) return toastr.error("Task name cannot exceed 100 characters.");
+                if (taskData.some(task => !task.startDate)) return toastr.error("All tasks must have a start date.");
+                if (taskData.some(task => !task.endDate)) return toastr.error("All tasks must have an end date.");
+                if (taskData.some(task => new Date(task.endDate) < new Date(task.startDate))) return toastr.error("End date cannot be before start date for some tasks.");
+                if (taskData.some(task => task.weightage && (task.weightage < 0 || task.weightage > 100))) return toastr.error("Weightage must be between 0 and 100.");
+                if (!selectedEmployees.length) return toastr.error("Please add at least one employee.");
+
+                // Validate total weightage per employee
+                const totalWeightage = taskData.reduce((sum, task) => sum + (parseFloat(task.weightage) || 0), 0);
+                if (totalWeightage !== 0 && Math.abs(totalWeightage - 100) > 0.01) {
+                    return toastr.error(`Total weightage for tasks must be 0% or 100%. Current total: ${totalWeightage.toFixed(2)}%`);
+                }
+
+                // Prepare FormData
+                const formData = new FormData();
+                formData.append("AppraisalCycleId", cycleId);
+                selectedEmployees.forEach((emp, idx) => {
+                    formData.append(`EmpIds[${idx}]`, emp.id);
+                });
+                taskData.forEach((task, idx) => {
+                    formData.append(`Tasks[${idx}].TaskName`, task.taskName);
+                    formData.append(`Tasks[${idx}].AdminExpectation`, task.adminExpectation);
+                    formData.append(`Tasks[${idx}].Weightage`, task.weightage || '');
+                    formData.append(`Tasks[${idx}].StartDate`, task.startDate);
+                    formData.append(`Tasks[${idx}].EndDate`, task.endDate);
+                    if (task.documentFile) {
+                        formData.append(`Tasks[${idx}].AdminDocumentFile`, task.documentFile);
+                    } else if (task.adminDocument) {
+                        formData.append(`Tasks[${idx}].AdminDocument`, task.adminDocument);
+                    }
+                });
+
+                // Console log the FormData content
+                console.log("Saving Goal Data:");
+                for (let [key, value] of formData.entries()) {
+                    console.log(`${key}: ${value}`);
+                }
+
+                $.ajax({
+                    url: '@Url.Action("SaveBlukGoal", "Performance")',
+                    type: "POST",
+                    contentType: false,
+                    processData: false,
+                    data: formData,
+                    success: response => {
+                        if (response.error === false) {
+                            toastr.success(response.message);
+                            const offcanvasElement = document.getElementById('createOffcanvas');
+                            if (offcanvasElement) {
+                                bootstrap.Offcanvas.getInstance(offcanvasElement).hide();
+                            }
+                            taskData = [];
+                            const goalTable = Tabulator.findTable("#goalTable")[0];
+                            if (goalTable) {
+                                goalTable.setData();
+                            }
+                        } else {
+                            toastr.error(response.message || "Failed to save goals.");
+                        }
+                    },
+                    error: (xhr, status, error) => {
+                        console.error("Error saving goals:", error);
+                        toastr.error(xhr.responseJSON?.message || "Error saving goals.");
+                    }
+                });
+            });
+        });
+
+
+        function updateEmployeeTotalWeightage() {
+            const table = Tabulator.findTable("#employeeTaskTable")[0];
+            if (!table) return;
+            const total = table.getData().reduce((sum, task) => sum + (parseFloat(task.weightage) || 0), 0);
+            const el = $("#employeeTotalWeightage");
+            el.text(total.toFixed(2));
+            if (total > 100) {
+                el.addClass("invalid");
+            } else {
+                el.removeClass("invalid");
+            }
+        }
+
+        // Initialize Employee Task Table
+        function initializeEmployeeTaskTable() {
+            const employeeTaskTable = new Tabulator("#employeeTaskTable", {
+                layout: "fitColumns",
+                data: employeeTaskData,
+                columns: [
+                    {
+                        title: "ID",
+                        field: "goalId",
+                        visible: false // Changed to visible as per your code
+                    },
+                    {
+                        title: "Task Name",
+                        field: "taskName",
+                        editor: "input",
+                        validator: ["required", "maxLength:100"],
+                        width: 250,
+                        formatter: cell => cell.getValue() || "N/A"
+                    },
+                    {
+                        title: "Weightage",
+                        field: "weightage",
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        width: 250,
+                        ...modernWeightageProgress(0, 100, "#4AA147"),
+                        validator: ["required", "numeric", "min:0", "max:100"],
+                        cellEdited: function(cell) {
+                            const val = parseFloat(cell.getValue()) || 0;
+                            if (val > 100) {
+                                toastr.error("Weightage cannot exceed 100%.");
+                                cell.setValue(100);
+                            }
+                            updateEmployeeTotalWeightage();
+                        }
+                    },
+                    {
+                        title: "Start Date",
+                        field: "startDate",
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        hozAlign: "center",
+                        editor: flatpickrDateEditor,
+                        formatter: flatpickrDateFormatter,
+                        width: 150,
+                        validator: ["required"]
+                    },
+                    {
+                        title: "End Date",
+                        field: "endDate",
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        hozAlign: "center",
+                        editor: flatpickrDateEditor,
+                        formatter: flatpickrDateFormatter,
+                        width: 150,
+                        validator: ["required"]
+                    },
+                                                { title: "Expectation", field: "adminExpectation", headerHozAlign: "center",
+                              vertAlign: "middle", hozAlign: "left", width: 200,
+                              editor: variableEditor("Goal Expectation","adminExpectation","adminExpectationText"),
+                              formatter: cell => cell.getData().adminExpectationText || "N/A" },
+                    // {
+                    //     title: "Expectation",
+                    //     field: "adminExpectation",
+                    //     editor: "input",
+                    //     width: 150,
+                    //     formatter: cell => cell.getValue() || ""
+                    // },
+                    // {
+                    //     title: "Expectation",
+                    //     visible: false,
+                    //     field: "status",
+                    //     editor: "input",
+                    //     width: 150,
+                    //     formatter: cell => cell.getValue() || ""
+                    // },
+                    {
+                        title: "Document",
+                        field: "adminDocument",
+                        headerHozAlign: "center",
+                        formatter: documentFormatter,
+                        width: 150,
+                    },
+                    {
+                        title: "Actions",
+                        field: "actions",
+                        hozAlign: "center",
+                        formatter: function(cell) {
+                            const goalId = cell.getRow().getData().id;
+                            // Use goalId for existing tasks, id for new tasks
+                            const idToUse = goalId || cell.getRow().getData().id;
+                            return `
+                                <button class="deleteTaskBtn btn btn-sm btn-outline-primary p-0" onclick="deleteEmployeeTaskRow('${idToUse}')">
+                                    <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                </button>
+                            `;
+                        },
+                        width: 80
+                    }
+                ]
+            });
+
+            employeeTaskTable.on("cellEdited", function(cell) {
+                employeeTaskData = employeeTaskTable.getData();
+            });
+        }
+
+        // Add Employee Task Row
+        function addEmployeeTaskRow() {
+            const newTask = {
+                id: crypto.randomUUID(),
+                goalId: null, // New tasks have null goalId
+                taskName: "",
+                adminExpectation: "",
+                weightage: null,
+                startDate: null,
+                endDate: null,
+                adminDocument: null
+            };
+            employeeTaskData.push(newTask);
+            const employeeTaskTable = Tabulator.findTable("#employeeTaskTable")[0];
+            employeeTaskTable.setData(employeeTaskData);
+            updateEmployeeTotalWeightage();
+        }
+
+        function deleteEmployeeTaskRow(id) {
+            // Remove task locally from employeeTaskData and update table
+            employeeTaskData = employeeTaskData.filter(t => t.id !== id);
+            const employeeTaskTable = Tabulator.findTable("#employeeTaskTable")[0];
+            employeeTaskTable.setData(employeeTaskData);
+            updateEmployeeTotalWeightage();
+        }
+
+
+        // Load Employee Goals
+        function loadEmployeeGoals(employeeId, appraisalCycleId) {
+            $.ajax({
+                url: '@Url.Action("GetEmployeeGoals", "Performance")',
+                type: "GET",
+                data: { employeeId: employeeId, appraisalCycleId: appraisalCycleId },
+                success: function(response) {
+                    if (response.success) {
+                        employeeTaskData = response.data.map(g => ({
+                            id: crypto.randomUUID(),
+                            goalId: g.id, // Store the actual goal ID
+                            taskName: g.taskName,
+                            adminExpectation: g.adminExpectation,
+                            status: g.status,
+                            progress: g.progress,
+                            weightage: g.weightage,
+                            startDate: g.startDate,
+                            endDate: g.endDate,
+                            adminDocument: g.adminDocument
+                        }));
+                        const employeeTaskTable = Tabulator.findTable("#employeeTaskTable")[0];
+                        employeeTaskTable.setData(employeeTaskData);
+                        updateEmployeeTotalWeightage();
+                    } else {
+                        toastr.error(response.message || "Failed to load employee goals.");
+                        employeeTaskData = [];
+                        const employeeTaskTable = Tabulator.findTable("#employeeTaskTable")[0];
+                        employeeTaskTable.setData(employeeTaskData);
+                        updateEmployeeTotalWeightage();
+                    }
+                },
+                error: () => {
+                    toastr.error("Error loading employee goals.");
+                    employeeTaskData = [];
+                    const employeeTaskTable = Tabulator.findTable("#employeeTaskTable")[0];
+                    employeeTaskTable.setData(employeeTaskData);
+                    updateEmployeeTotalWeightage();
+                }
+            });
+        }
+
+        // Save Employee Goals
+        $("#btnSaveEmployeeGoals").on("click", function () {
+            const appraisalCycleId = $("#EmployeeCycleName").val();
+
+            // Client-side validation
+            if (!appraisalCycleId) {
+                toastr.error("Please select an appraisal cycle.");
+                return;
+            }
+            if (!employeeTaskData.length) {
+                toastr.error("Please add at least one task.");
+                return;
+            }
+            if (employeeTaskData.some(task => !task.taskName)) {
+                toastr.error("All tasks must have a task name.");
+                return;
+            }
+            if (employeeTaskData.some(task => task.taskName.length > 100)) {
+                toastr.error("Task name cannot exceed 100 characters.");
+                return;
+            }
+            if (employeeTaskData.some(task => !task.startDate)) {
+                toastr.error("All tasks must have a start date.");
+                return;
+            }
+            if (employeeTaskData.some(task => !task.endDate)) {
+                toastr.error("All tasks must have an end date.");
+                return;
+            }
+            if (employeeTaskData.some(task => new Date(task.endDate) < new Date(task.startDate))) {
+                toastr.error("End date cannot be before start date for any task.");
+                return;
+            }
+            if (employeeTaskData.some(task => task.weightage && (task.weightage < 0 || task.weightage > 100))) {
+                toastr.error("Weightage must be between 0 and 100 for all tasks.");
+                return;
+            }
+            for (let idx = 0; idx < employeeTaskData.length; idx++) {
+                const task = employeeTaskData[idx];
+                if (task.documentFile) {
+                    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/gif'];
+                    const maxSize = 10 * 1024 * 1024; // 10MB
+                    if (!allowedTypes.includes(task.documentFile.type)) {
+                        toastr.error(`Invalid file type for task "${task.taskName}". Allowed types: PDF, JPG, PNG, GIF`);
+                        return;
+                    }
+                    if (task.documentFile.size > maxSize) {
+                        toastr.error(`File size for task "${task.taskName}" exceeds 10MB limit`);
+                        return;
+                    }
+                }
+            }
+
+            // Calculate total weightage
+            const totalWeightage = employeeTaskData.reduce((sum, task) => sum + (parseFloat(task.weightage) || 0), 0);
+            if (totalWeightage !== 0 && Math.abs(totalWeightage - 100) > 0.01) {
+                toastr.error(`Total weightage for tasks must be 0% or 100%. Current total: ${totalWeightage.toFixed(2)}%`);
+                return;
+            }
+
+            // Prepare FormData
+            const formData = new FormData();
+            formData.append("EmpId", currentEmployeeId);
+            formData.append("AppraisalCycleId", appraisalCycleId);
+            employeeTaskData.forEach((task, idx) => {
+                formData.append(`Tasks[${idx}].Id`, task.goalId || '');
+                formData.append(`Tasks[${idx}].TaskName`, task.taskName);
+                formData.append(`Tasks[${idx}].AdminExpectation`, task.adminExpectation);
+                formData.append(`Tasks[${idx}].Weightage`, task.weightage || '');
+                formData.append(`Tasks[${idx}].Progress`, task.progress || '');
+                formData.append(`Tasks[${idx}].Status`, task.status || '');
+                formData.append(`Tasks[${idx}].StartDate`, task.startDate);
+                formData.append(`Tasks[${idx}].EndDate`, task.endDate);
+                if (task.documentFile) {
+                    formData.append(`Tasks[${idx}].AdminDocumentFile`, task.documentFile);
+                } else if (task.adminDocument) {
+                    formData.append(`Tasks[${idx}].AdminDocument`, task.adminDocument);
+                }
+            });
+
+            // Log FormData for debugging
+            console.log(`Saving ${employeeTaskData.length} employee goal rows for Employee ID: ${currentEmployeeId}`);
+            for (let [key, value] of formData.entries()) {
+                console.log(`${key}: ${value}`);
+            }
+
+            // Send AJAX request
+            $.ajax({
+                url: '@Url.Action("SaveEmpGoal", "Performance")',
+                type: "POST",
+                contentType: false,
+                processData: false,
+                data: formData,
+                success: response => {
+                    if (response.error === false) {
+                        toastr.success(response.message || "Employee goals saved successfully.");
+                        bootstrap.Offcanvas.getInstance(document.getElementById('employeeDetailsOffcanvas')).hide();
+                        employeeTaskData = [];
+                        const employeeTaskTable = Tabulator.findTable("#employeeTaskTable")[0];
+                        if (employeeTaskTable) {
+                            employeeTaskTable.setData([]);
+                        }
+                        $("#EmployeeCycleName").val("").trigger("change");
+                    } else {
+                        toastr.error(response.message || "Failed to save employee goals.");
+                    }
+                },
+                error: (xhr, status, error) => {
+                    console.error("Error saving employee goals:", error);
+                    const message = xhr.responseJSON?.message || xhr.statusText || "Error saving employee goals.";
+                    toastr.error(message);
+                }
+            });
+        });
+
+        // On Appraisal Cycle Change
+        $("#EmployeeCycleName").on("change", function() {
+            const appraisalCycleId = $(this).val();
+            if (appraisalCycleId && currentEmployeeId) {
+                loadEmployeeGoals(currentEmployeeId, appraisalCycleId);
+            } else {
+                employeeTaskData = [];
+                const employeeTaskTable = Tabulator.findTable("#employeeTaskTable")[0];
+                if (employeeTaskTable) {
+                    employeeTaskTable.setData([]);
+                }
+                updateEmployeeTotalWeightage();
+            }
+        });
+                function variableEditor(type, fieldId, fieldText, placeholder = "Select") {
+            return function (cell, onRendered, success, cancel) {
+                const editor = document.createElement("select");
+                editor.className = "select2";
+                editor.id = "p-" + cell.getRow().getPosition();
+                editor.style.width = "100%";
+
+                onRendered(() => {
+                    $(editor).select2({
+                        placeholder: placeholder,
+                        allowClear: true,
+                        closeOnSelect: true,
+                        ajax: {
+                            delay: 400,
+                            url: '@Url.Action("SearchVariableByCom", "Variable")',
+                            dataType: 'json',
+                            data: params => ({
+                                type: type,
+                                searchTerm: params.term || '',
+                                page: params.page || 1
+                            }),
+                            processResults: data => ({
+                                results: (data || []).map(item => ({
+                                    id: item.id,
+                                    text: item.text
+                                })),
+                                pagination: { more: false }
+                            }),
+                            cache: true
+                        }
+                    });
+
+                    $(editor).select2('open');
+
+                    // Restore existing value
+                    const curId = cell.getValue();
+                    const curText = cell.getData()[fieldText];
+                    if (curId && curText) {
+                                VarDefaultSelected(editor, curId, curText);
+                    }
+                });
+
+                // On select → update row with Id + Text
+                $(editor).on("select2:select", e => {
+                    const selected = e.params.data;
+                    const row = cell.getRow();
+
+                    row.update({
+                        [fieldId]: selected.id,
+                        [fieldText]: selected.text
+                    });
+
+                    success(selected.id);
+                    $(editor).select2('close');
+                });
+
+                // On close → cancel and move to next cell
+                $(editor).on("select2:close", () => {
+                    cancel();
+                    cell.navigateRight();
+                });
+
+                return editor;
+            };
+        }
+
+                 function modernWeightageProgress(min = 0, max = 100, color = "#4AA147") {
+                       const formatter = function(cell) {
+                   let value = Number(cell.getValue()) || 0;
+                   value = Math.max(min, Math.min(max, Math.round(value)));
+                   const percent = ((value - min) / (max - min)) * 100;
+
+                   return `
+                       <div class="weightage-cell" style="
+                           width: 100%;
+                           height: 100%;
+                           display: flex;
+                           align-items: center;
+                           justify-content: space-between;
+                           padding: 0 10px;
+                           gap: 12px;
+                           font-family: system-ui, sans-serif;
+                       ">
+                           <div class="progress-track" style="
+                               flex: 1;
+                               height: 8px;
+                               background: #e3e6ec;
+                               border-radius: 4px;
+                               overflow: hidden;
+                               position: relative;
+                           ">
+                               <div class="progress-fill" style="
+                                   position: absolute;
+                                   inset: 0;
+                                   width: ${percent}%;
+                                   background: ${color};
+                                   border-radius: 4px;
+                                   transition: width 0.18s ease;
+                               "></div>
+                           </div>
+                           <div class="value-box" style="
+                               min-width: 54px;
+                               padding: 4px 8px;
+                               background: #f8f9fa;
+                               border-radius: 6px;
+                               font-weight: 600;
+                               font-size: 13.5px;
+                               color: #1f1f1f;
+                               text-align: center;
+                               border: 1px solid #dadce0;
+                           ">
+                               ${value}%
+                           </div>
+                       </div>
+                   `;
+               };
+
+               const editor = function(cell, onRendered, success, cancel) {
+                   let value = Number(cell.getValue()) || 0;
+                   value = Math.max(min, Math.min(max, Math.round(value)));
+
+                   const percent = ((value - min) / (max - min)) * 100;
+                   const cellEl = cell.getElement();
+                   const originalHTML = cellEl.innerHTML;
+
+                   cellEl.innerHTML = `
+                       <div class="weightage-editor" style="
+                           display: flex;
+                           align-items: center;
+                           gap: 12px;
+                           padding: 0 8px;
+                           height: 100%;
+                           background: #fff;
+                           position: relative;
+                       ">
+                           <input type="range" min="${min}" max="${max}" value="${value}" step="1"
+                               style="
+                                   flex: 1;
+                                   height: 8px;
+                                   -webkit-appearance: none;
+                                   background: #e3e6ec;
+                                   border-radius: 4px;
+                                   outline: none;
+                                   margin: 0;
+                               "
+                           />
+                           <style>
+                               .weightage-editor input[type="range"]::-webkit-slider-thumb {
+                                   -webkit-appearance: none;
+                                   width: 20px;
+                                   height: 20px;
+                                   background: white;
+                                   border: 2.5px solid ${color};
+                                   border-radius: 50%;
+                                   box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+                                   cursor: grab;
+                               }
+                               .weightage-editor input[type="range"]::-webkit-slider-thumb:active {
+                                   cursor: grabbing;
+                                   transform: scale(1.15);
+                               }
+                               .weightage-editor input[type="range"]::-moz-range-thumb {
+                                   width: 20px;
+                                   height: 20px;
+                                   background: white;
+                                   border: 2.5px solid ${color};
+                                   border-radius: 50%;
+                                   box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+                                   cursor: grab;
+                               }
+                           </style>
+
+                           <input type="number" min="${min}" max="${max}" value="${value}"
+                               style="
+                                   width: 64px;
+                                   padding: 6px 8px;
+                                   font-size: 14px;
+                                   font-weight: 600;
+                                   text-align: center;
+                                   border: 1.5px solid ${color};
+                                   border-radius: 6px;
+                                   outline: none;
+                                   transition: all 0.15s;
+                               "
+                           />
+
+                           <div class="suffix" style="
+                               font-weight: 500;
+                               color: #5f6368;
+                               font-size: 13px;
+                           ">%</div>
+                       </div>
+                   `;
+
+                   const range = cellEl.querySelector('input[type="range"]');
+                   const numberInput = cellEl.querySelector('input[type="number"]');
+
+                   // Sync both controls
+                   const update = (newVal) => {
+                       const clamped = Math.max(min, Math.min(max, Math.round(newVal)));
+                       range.value = clamped;
+                       numberInput.value = clamped;
+                   };
+
+                   range.addEventListener('input', () => update(range.value));
+                   numberInput.addEventListener('input', () => {
+                       let v = numberInput.value === '' ? min : Number(numberInput.value);
+                       update(v);
+                   });
+
+                   // Commit on...
+                   const commit = () => {
+                       const finalValue = Math.round(Number(range.value));
+                       success(finalValue);
+                   };
+
+                   const cancelEdit = () => {
+                       cellEl.innerHTML = originalHTML;
+                       cancel();
+                   };
+
+                   range.addEventListener('change', commit);
+                   numberInput.addEventListener('change', commit);
+                   numberInput.addEventListener('blur', commit);
+                   numberInput.addEventListener('keydown', e => {
+                       if (e.key === 'Enter') {
+                           e.preventDefault();
+                           commit();
+                       }
+                       if (e.key === 'Escape') {
+                           e.preventDefault();
+                           cancelEdit();
+                       }
+                   });
+
+                   // Auto focus number input (most people prefer typing)
+                   onRendered(() => {
+                       numberInput.focus();
+                       numberInput.select();
+                   });
+
+                   return cancelEdit; // cleanup function
+               };
+
+               return { formatter, editor };
+           }
+
+
+        // Initialize on DOM Load
+        document.addEventListener("DOMContentLoaded", function () {
+            initializeEmployeeTaskTable();
+        });
+
+
+                         // Trigger modal from any button with data-toggle="common-data-modal"
+         $(document).on('click', '[data-toggle="common-data-modal"]', function () {
+             const button = $(this);
+
+             const type = button.data('type');                    // Required
+             const id = button.data('id') || null;
+             const value = button.data('value') || '';
+             const order = button.data('order') || null;
+             const displayName = button.data('button-text') || type;
+
+             // Open modal
+             $('#commonDataModal').modal('show');
+
+             // Set modal content
+             $('#modalTitle').text(id ? 'Edit' : 'Add New');
+             $('#modalTypeDisplay').text(displayName);
+
+             $('#dataId').val(id || '');
+             $('#dataType').val(type);
+             $('#dataValue').val(value);
+             $('#slNo').val(order || '');
+
+             // Fetch next serial number only when adding new
+             if (!id && type) {
+                 GetTotal(type);
+             }
+         });
+
+         // Fetch next serial number
+         function GetTotal(type) {
+             if (!type) {
+                 $("#slNo").val('');
+                 return;
+             }
+
+             $.ajax({
+                 url: '/Administration/GetVariableSLNo',
+                 type: 'GET',
+                 data: { type: type },
+                 success: function (response) {
+                     $("#slNo").val(response || 1);
+                 },
+                 error: function () {
+                     toastr.error("Failed to fetch serial number. Please enter manually.");
+                     $("#slNo").val('');
+                 }
+             });
+         }
+
+         // Form submission
+         $('#commonDataForm').on('submit', function (e) {
+             e.preventDefault();
+
+             const formData = {
+                 Id: $('#dataId').val() || null,
+                 Type: $('#dataType').val(),
+                 Value: $('#dataValue').val().trim(),
+                 Order: parseInt($('#slNo').val()) || 0
+             };
+
+             if (!formData.Type) {
+                 toastr.warning("Type is missing.");
+                 return;
+             }
+             if (!formData.Value) {
+                 toastr.error("Name is required.");
+                 return;
+             }
+             if (formData.Order < 1) {
+                 toastr.error("Serial No. must be 1 or greater.");
+                 return;
+             }
+
+             $('#loadingSpinner').show();
+             $('#saveBtn').prop('disabled', true);
+             $('#saveBtnText').text('Saving...');
+
+             $.ajax({
+                 url: '/Administration/SaveCommonData',
+                 type: 'POST',
+                 contentType: 'application/json',
+                 data: JSON.stringify(formData),
+                 success: function (res) {
+                     if (!res.error) {
+                         toastr.success(res.message || "Saved successfully!");
+                         $('#commonDataModal').modal('hide');
+
+                         // Optional: Reload your table/list
+                         if (typeof reloadCommonDataTable === 'function') {
+                             reloadCommonDataTable(formData.Type);
+                         }
+                     } else {
+                         toastr.error(res.message || "Save failed.");
+                     }
+                 },
+                 error: function () {
+                     toastr.error("Server error. Please try again.");
+                 },
+                 complete: function () {
+                     $('#loadingSpinner').hide();
+                     $('#saveBtn').prop('disabled', false);
+                     $('#saveBtnText').text('Save');
+                 }
+             });
+         });
+
+         // Reset form when modal is closed
+         $('#commonDataModal').on('hidden.bs.modal', function () {
+             $('#commonDataForm')[0].reset();
+             $('#dataId').val('');
+             $('#modalTitle').text('Add New');
+             $('#modalTypeDisplay').text('');
+             $('#loadingSpinner').hide();
+             $('#saveBtn').prop('disabled', false);
+             $('#saveBtnText').text('Save');
+         });
+    </script>
+}

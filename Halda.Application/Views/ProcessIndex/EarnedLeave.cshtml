@@ -1,0 +1,701 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@{
+    ViewData["Title"] = "Earned Leave Process";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    /* Sidebar Styles */
+    .sidebar {
+        position: fixed;
+        top: 0;
+        right: -900%;
+        width: 900px;
+        height: 100%;
+        background-color: #fff;
+        box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
+        z-index: 2000;
+        padding: 20px;
+        overflow-y: auto;
+        transition: right 0.3s ease-in-out;
+    }
+
+        .sidebar.open {
+            right: 0;
+        }
+
+    .sidebar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .sidebar .close-btn {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+
+    /* Filter Container Styles */
+    .col-md-7.col-12.d-flex.align-items-center {
+        padding: 10px 15px;
+        width: 100%;
+        max-width: 370px;
+    }
+
+    .filter-container {
+        width: 100%;
+        padding: 5px 0;
+    }
+</style>
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="col-md-6 col-6 d-flex align-items-center justify-content-start">
+            <h3 style="font-size: 22px; font-weight: 500;">
+                Earned Leave Process
+            </h3>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 mt-3">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="FestivalBonus" asp-action="Index" role="tab" aria-selected="false">
+                        Festival Bonus
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="MaternityLeave" asp-action="MaternityLeave" role="tab" aria-selected="false">
+                        Maternity Leave
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link active" asp-area="" asp-controller="EarnedLeave" asp-action="EarnedLeave" role="tab" aria-selected="true">
+                        Earned Leave
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="HolidayAllowance" asp-action="HolidayAllowance" role="tab" aria-selected="false">
+                        Holiday Allowance
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="SalaryTax" asp-action="SalaryTax" role="tab" aria-selected="false">
+                        Salary Tax
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link " asp-area="" asp-controller="CasualSalary" asp-action="CasualSalary" role="tab" aria-selected="false">
+                        Casual Salary
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="ManualSalary" asp-action="ManualSalary" role="tab" aria-selected="false">
+                        Manual Salary
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="AdvanceSalary" asp-action="AdvanceSalary" role="tab" aria-selected="false">
+                        Advance Salary
+                    </a>
+                </li>
+            </ul>
+
+            <div class="tab-content mt-3" id="processTabContent">
+                <div class="tab-pane fade show active" id="earned-leave" role="tabpanel" aria-labelledby="EL-tab">
+                    <!-- Checklist Section -->
+                    <div class="container mt-4 d-flex flex-column" style="min-height: 20vh;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">Earned Leave Pre-Process Checklist</h5>
+                            <div>
+                                <a href="@Url.Action("EarnedLeaveView", "EarnedLeave")" class="btn btn-primary  me-2">
+                                    <i class="bi bi-eye" style="margin-right:6px;"></i> Preview
+                                </a>
+                                <a href="@Url.Action("EarnedLeaveSetup", "EarnedLeave")" class="btn btn-primary">
+                                    <i class="bi bi-gear" style="margin-right:6px;"></i> Setup
+                                </a>
+                           
+                            </div>
+                        </div>
+
+                        <div class="row" id="checklistContainer">
+                            <!-- Cards will be loaded here dynamically -->
+                        </div>
+
+                        <div class="d-flex justify-content-end mt-auto">
+                            <button type="button" id="skipAll" class="btn btn-success me-2" onclick="skipAllGlobalMilestones()">
+                                Skip All
+                            </button>
+                            <button type="button" id="saveChecklist" class="btn btn-success" onclick="saveMilestoneStatuses()">
+                                Save
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Process Section -->
+                    <div id="processTab" class="container mt-4 d-flex flex-column d-none">
+                        <h5 class="fw-bold">Earned Leave Process</h5>
+                        <div class="card p-3">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="dateRange" class="form-label">Date Range</label>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="dateRange" placeholder="1 Jan 2023 - 30 Dec 2023">
+                                        <span class="input-group-text"><i class="bi bi-calendar"></i></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="payment" class="form-label">Payment</label>
+                                    <select class="form-select" id="payment">
+                                        <option value="Advance">Advance</option>
+                                        <option value="Final">Final</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="paymentType" class="form-label">Payment Type</label>
+                                    <select class="form-select" id="paymentType">
+                                        <option value="Bank">Bank</option>
+                                        <option value="Cash">Cash</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end mt-3">
+                            <button type="button" onclick="openEmployeeSidebar()" id="process" class="btn btn-success">Assign Employee</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Employee Sidebar -->
+<div id="employeeSidebar" class="sidebar">
+    <div class="sidebar-header">
+        <h5>Select Employees</h5>
+        <button class="close-btn" onclick="closeEmployeeSidebar()">&times;</button>
+    </div>
+    <div class="col-md-7 col-12 d-flex align-items-center">
+        <div class="filter-container"></div>
+    </div>
+    <div id="employee-table"></div>
+    <div class="d-flex justify-content-end mt-3">
+        <button type="button" class="btn btn-secondary me-2" onclick="closeEmployeeSidebar()">Cancel</button>
+        <button type="button" class="btn btn-success" onclick="processSelectedEmployees()">Process Selected</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tabulator/5.4.4/js/tabulator.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="~/js/filter.js"></script>
+    <script>
+        const companyId = '@ViewBag.CompanyId';
+        const userId = '@ViewBag.UserId';
+        const selectedIconUrl = "/User/img/checkmark_updated.svg";
+        const defaultIconUrl = "/User/img/Ellipse 21740.svg";
+        let checklistCategories = [];
+        let checklistStatuses = null;
+        let checklistExists = false;
+        let employeeTable;
+        let selectedEmployeeIds = [];
+
+        // Define EmployeeFields for the Tabulator table
+        const EmployeeFields = [
+            {
+                title: "Select",
+                field: "select",
+                headerSort: false,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function(cell) {
+                    const rowData = cell.getRow().getData();
+                    const employeeId = rowData.id || rowData.Id || rowData.employeeId || rowData.employeeCode;
+                    return `<input type="checkbox" class="employee-checkbox" data-id="${employeeId}" />`;
+                },
+                cellClick: function(e, cell) {
+                    e.stopPropagation();
+                    const rowData = cell.getRow().getData();
+                    const employeeId = rowData.id || rowData.Id || rowData.employeeId || rowData.employeeCode;
+                    const checkbox = cell.getElement().querySelector('.employee-checkbox');
+
+                    if (checkbox.checked) {
+                        if (!selectedEmployeeIds.includes(employeeId)) {
+                            selectedEmployeeIds.push(employeeId);
+                        }
+                    } else {
+                        selectedEmployeeIds = selectedEmployeeIds.filter(id => id !== employeeId);
+                    }
+                    console.log("Selected employees:", selectedEmployeeIds);
+                }
+            },
+            {
+                title: "Employee",
+                field: "employeeInfo",
+                headerSort: false,
+                widthGrow: 2,
+                visible: true,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function(cell) {
+                    var data = cell.getRow().getData();
+                    var empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                    var designation = data.desigName || 'N/A';
+                    var department = data.deptName || 'N/A';
+                    var photoPath = data.photoPath;
+
+                    var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                    var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                    var initials = (firstLetter + lastLetter) || 'N/A';
+
+                    var colorPalette = [
+                        '#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7',
+                        '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'
+                    ];
+
+                    var nameHash = (empName === 'N/A') ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                    var colorIndex = nameHash % colorPalette.length;
+                    var selectedColor = colorPalette[colorIndex];
+
+                    var imageElement = photoPath ?
+                        `<img src="@path${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;"
+                            onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                        : '';
+
+                    var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                        background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center;
+                        justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">
+                        ${initials}
+                    </div>`;
+
+                    return `
+                    <div class="employee-info" style="display: flex; align-items: center; gap: 10px;">
+                        <div style="position: relative;">
+                            ${imageElement}
+                            ${letterAvatar}
+                        </div>
+                        <div class="employee-details" style="display: flex; flex-direction: column;">
+                            <span class="employee-name">${empName}</span>
+                            <span class="employee-department">${department}</span>
+                            <span class="employee-designation">${designation}</span>
+                        </div>
+                    </div>
+                    `;
+                },
+                cellClick: function(e, cell) {
+                    e.stopPropagation();
+                }
+            },
+            {
+                title: "Employee Code",
+                field: "employeeCode",
+                widthGrow: 1,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: true
+            },
+            {
+                title: "Department",
+                field: "deptName",
+                widthGrow: 1,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                visible: true
+            },
+            {
+                title: "Designation",
+                field: "desigName",
+                widthGrow: 1,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                visible: true
+            },
+            {
+                title: "Employee Type",
+                field: "employeeType",
+                widthGrow: 1,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                visible: true
+            }
+        ];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeChecklist();
+            const dateRangePicker = flatpickr("#dateRange", {
+                mode: "range",
+                dateFormat: "d M Y",
+                defaultDate: ["2023-01-01", "2023-12-30"],
+                onChange: function(selectedDates) {
+                    if (selectedDates.length === 2) {
+                        const start = selectedDates[0];
+                        const end = selectedDates[1];
+                    }
+                }
+            });
+        });
+
+        function initializeChecklist() {
+            $.ajax({
+                url: '@Url.Action("GetPreProcessChecklistVar", "Variable")',
+                method: 'GET',
+                data: { type: 'Earned Leaves' },
+                success: function(response) {
+                    checklistCategories = response.data;
+                    checklistExists = response.checklistExists;
+                    if (!checklistCategories || checklistCategories.length === 0) {
+                        $('#checklistContainer').html(`
+                            <div class="col-12">
+                                <div class="alert alert-warning">
+                                    <strong>No checklist data available.</strong><br>
+                                    Please configure the checklist in the Variable settings first.<br>
+                                    <small>Tried type: 'Earned Leaves'</small>
+                                </div>
+                            </div>
+                        `);
+                        return;
+                    }
+                    renderChecklist();
+                    $('#saveChecklist').prop('disabled', false);
+                    $('#processTab').addClass('d-none');
+                    if (checklistExists) {
+                        $('#skipAll').removeClass('d-none');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    $('#checklistContainer').html('<div class="alert alert-danger">Failed to load checklist data. Please try again later.</div>');
+                }
+            });
+        }
+
+        function getMilestoneStatus(categoryName, milestoneId) {
+            if (!checklistStatuses) return null;
+            const categoryStatus = checklistStatuses.find(s => s.categoryName === categoryName);
+            if (!categoryStatus) return null;
+            const milestoneStatus = categoryStatus.milestones.find(m => m.milestoneId === milestoneId);
+            return milestoneStatus ? milestoneStatus.status : null;
+        }
+
+        function updateMilestoneStatus(index, milestoneIndex, status) {
+            const categoryName = checklistCategories[index].name;
+            const milestoneName = checklistCategories[index].milestones[milestoneIndex].name;
+            const milestoneId = checklistCategories[index].milestones[milestoneIndex].id;
+
+            if (checklistStatuses === null) {
+                checklistStatuses = [];
+            }
+
+            let categoryStatus = checklistStatuses.find(s => s.categoryName === categoryName);
+            if (!categoryStatus) {
+                categoryStatus = { categoryName: categoryName, milestones: [] };
+                checklistStatuses.push(categoryStatus);
+            }
+
+            const milestoneStatus = categoryStatus.milestones.find(m => m.milestoneId === milestoneId);
+            if (milestoneStatus) {
+                milestoneStatus.status = status;
+            } else {
+                categoryStatus.milestones.push({
+                    milestoneName: milestoneName,
+                    milestoneId: milestoneId,
+                    status: status
+                });
+            }
+            renderChecklist();
+        }
+
+        function renderChecklist() {
+            const cardsHtml = checklistCategories.map((item, index) => renderChecklistCard(item, index)).join('');
+            $('#checklistContainer').html(cardsHtml);
+        }
+
+        function renderChecklistCard(item, index) {
+            const milestones = item.milestones.map((milestone, i) => {
+                const status = getMilestoneStatus(item.name, milestone.id);
+                const currentIcon = status === 4 ? selectedIconUrl : defaultIconUrl;
+                return `
+                    <div class="milestone d-flex align-items-center border rounded"
+                         data-index="${index}"
+                         data-milestone="${i}">
+                        <div class="status-icon me-2">
+                            <img src="${currentIcon}" class="status-img">
+                        </div>
+                        <span class="milestone-name flex-grow-1"
+                              style="cursor: pointer;"
+                              onclick="selectMilestone(${index}, ${i})">
+                            ${milestone.name}
+                        </span>
+                        ${checklistExists ? `
+                            <div class="milestone-actions">
+                                <button class="status-button skip-button
+                                       ${status === 5 ? 'active-button' : ''}"
+                                       onclick="skipMilestone(${index}, ${i})">
+                                    ${status === 5 ? 'Skipped' : 'Skip'}
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            const allSelected = item.milestones.every((milestone) => {
+                const status = getMilestoneStatus(item.name, milestone.id);
+                return status === 4;
+            });
+            const selectButtonText = allSelected ? "Unselect All" : "Select All";
+
+            return `
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="candidate-header d-flex justify-content-between align-items-center">
+                                <div class="candidate-info-inner d-flex align-items-center">
+                                    <div class="candidate-avatar">
+                                        <img src="/User/img/${item.avatarUrl}" class="avatar-img">
+                                    </div>
+                                    <div class="candidate-name-role">
+                                        <div class="candidate-name">${item.name}</div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 10px;">
+                                    <button class="status-button skip-all-button"
+                                            data-index="${index}"
+                                            onclick="selectAllMilestones(${index})">
+                                        ${selectButtonText}
+                                    </button>
+                                    ${checklistExists ? `
+                                        <button class="status-button skip-all-button"
+                                                onclick="skipAllMilestones(${index})">
+                                            Skip All
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div class="milestones">
+                                ${milestones}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveMilestoneStatuses() {
+            if (checklistExists) {
+                const allValid = checklistCategories.every(category =>
+                    category.milestones.every(milestone => {
+                        const status = getMilestoneStatus(category.name, milestone.id);
+                        return status === 4 || status === 5;
+                    })
+                );
+                if (allValid) {
+                    $('#processTab').removeClass('d-none');
+                    $('#saveChecklist').prop('disabled', true);
+                } else {
+                    toastr.info('Please ensure all checklists are either selected or skipped.');
+                }
+            } else {
+                const allSelected = checklistCategories.every(category =>
+                    category.milestones.every(milestone => {
+                        const status = getMilestoneStatus(category.name, milestone.id);
+                        return status === 4;
+                    })
+                );
+                if (allSelected) {
+                    $('#processTab').removeClass('d-none');
+                    $('#saveChecklist').prop('disabled', true);
+                } else {
+                    toastr.info('Please select all checklists before proceeding.');
+                }
+            }
+        }
+
+        function selectMilestone(index, milestoneIndex) {
+            updateMilestoneStatus(index, milestoneIndex, 4);
+        }
+
+        function skipMilestone(index, milestoneIndex) {
+            updateMilestoneStatus(index, milestoneIndex, 5);
+        }
+
+        function skipAllMilestones(index) {
+            checklistCategories[index].milestones.forEach((_, i) => {
+                updateMilestoneStatus(index, i, 5);
+            });
+        }
+
+        function selectAllMilestones(index) {
+            const category = checklistCategories[index];
+            const allSelected = category.milestones.every((milestone) => {
+                const status = getMilestoneStatus(category.name, milestone.id);
+                return status === 4;
+            });
+
+            category.milestones.forEach((_, i) => {
+                updateMilestoneStatus(index, i, allSelected ? null : 4);
+            });
+
+            const button = $(`button.skip-all-button[data-index="${index}"]`).filter((_, el) => $(el).text().trim().includes("Select"));
+            button.text(allSelected ? "Select All" : "Unselect All");
+        }
+
+        function skipAllGlobalMilestones() {
+            checklistCategories.forEach((category, index) => {
+                category.milestones.forEach((_, i) => {
+                    updateMilestoneStatus(index, i, 5);
+                });
+            });
+            renderChecklist();
+        }
+
+        function initializeEmployeeTable() {
+            var EMPURL = '@Url.Action("GetEmployeeList", "EmployeeAdmin")';
+            employeeTable = new Tabulator("#employee-table", {
+                layout: "fitColumns",
+                selectableRows: true,
+                ajaxURL: EMPURL,
+                ajaxParams: { isActive: 'all' },
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                pagination: true,
+                paginationMode: "remote",
+                filterMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000, true],
+                paginationCounter: function(pageSize, currentRow, currentPage, totalRows, totalPages) {
+                    const startRow = (currentPage - 1) * pageSize + 1;
+                    const endRow = Math.min(currentPage * pageSize, totalRows);
+                    return `Results: ${startRow}-${endRow} of ${totalRows}`;
+                },
+                ajaxURLGenerator: function(url, config, params) {
+                    const filterParams = window.tagFilter ? {
+                        searchquery: window.tagFilter.currentSearchTerm,
+                        filterData: Object.keys(window.tagFilter.currentFilters).length > 0
+                            ? JSON.stringify(window.tagFilter.currentFilters)
+                            : null
+                    } : {};
+
+                    const sizeParam = params.size === true ? 999999 : params.size;
+
+                    return `${url}?${new URLSearchParams({
+                        page: params.page,
+                        size: sizeParam,
+                        ...filterParams
+                    })}`;
+                },
+                langs: {
+                    "default": {
+                        pagination: {
+                            prev: "<i class='bx bx-chevron-left'></i>",
+                            prev_title: "Previous Page",
+                            next: "<i class='bx bx-chevron-right'></i>",
+                            next_title: "Next Page",
+                        },
+                    },
+                },
+                ajaxResponse: function(url, params, response) {
+                    if (response.data && response.data.length > 0) {
+                        console.log("Sample employee data:", response.data[0]);
+                    }
+
+                    return {
+                        data: response.data,
+                        last_page: response.pageCount,
+                        last_row: response.totalRecordCount
+                    };
+                },
+                columns: EmployeeFields,
+            });
+
+            employeeTable.on("tableBuilt", function() {
+                window.tagFilter = new TabulatorTagFilter(employeeTable, {
+                    excludeColumns: ['button', 'actions'],
+                    container: '.filter-container'
+                });
+            });
+        }
+
+        function openEmployeeSidebar() {
+            if (!employeeTable) {
+                initializeEmployeeTable();
+            }
+            const sidebar = document.getElementById('employeeSidebar');
+            sidebar.classList.add('open');
+        }
+
+        function closeEmployeeSidebar() {
+            const sidebar = document.getElementById('employeeSidebar');
+            sidebar.classList.remove('open');
+            selectedEmployeeIds = [];
+            if (employeeTable) {
+                employeeTable.setData('@Url.Action("GetEmployeeList", "EmployeeAdmin")');
+            }
+        }
+
+        function processSelectedEmployees() {
+            console.log("Processing selected employees:", selectedEmployeeIds);
+
+            if (selectedEmployeeIds.length === 0) {
+                toastr.warning("Please select at least one employee to process.");
+                return;
+            }
+
+            const payment = $("#payment").val();
+            if (payment !== "Advance" && payment !== "Final") {
+                toastr.error("Please select a valid payment type (Advance or Final).");
+                return;
+            }
+
+            let dateRange = $("#dateRange").val();
+            if (!dateRange) {
+                toastr.warning("Please select a valid date range.");
+                return;
+            }
+
+            dateRange = dateRange.replace(/\b0+/g, '').replace(' to ', ' - ');
+
+            const paymentType = $("#paymentType").val();
+            const processType = payment === "Advance" ? 1 : payment === "Final" ? 2 : 0;
+
+            const requestData = {
+                companyId: companyId,
+                employeeIds: selectedEmployeeIds,
+                dateRange: dateRange,
+                paymentType: paymentType,
+                processType: processType
+            };
+
+            console.log("Sending request data:", requestData);
+
+            $("#process").prop("disabled", true).text("Processing...");
+
+            $.ajax({
+                url: '@Url.Action("ProcessEarnedLeave", "EarnedLeave")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    $("#process").prop("disabled", false).text("Assign Employee");
+                    toastr.success("Earned Leave Processed Successfully!");
+                    closeEmployeeSidebar();
+                },
+                error: function(xhr, status, error) {
+                    $("#process").prop("disabled", false).text("Assign Employee");
+                    console.error("Error response:", xhr.responseText);
+                    toastr.error("Error processing earned leave: " + (xhr.responseJSON?.message || error));
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,1293 @@
+﻿@{
+    ViewData["Title"] = "Attendance";
+}
+
+
+    <div class="card p-2">
+    <ul class="nav nav-tabs" id="myTab" role="tablist">
+        <!-- Attendance Process Tab. This tab is active by default and contains the checklist and process history. -->
+        <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-0 active" id="attedance-process-tab" onclick="initialize()" data-bs-toggle="tab" data-bs-target="#attedance-process" type="button" role="tab" aria-controls="attedance-process" aria-selected="false">Attendances Process</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-0" id="fixed-attedance-tab" data-bs-toggle="tab" data-bs-target="#fixed-attedance" type="button" role="tab" aria-controls="fixed-attedance" aria-selected="false">Fixed Attendances </button>
+        </li>
+    </ul>
+    <div class="tab-content" id="myTabContent">
+        <!-- Attendance Process Tab Content. This tab contains the checklist and process history. -->
+        <div class="tab-pane fade show active" id="attedance-process" role="tabpanel" aria-labelledby="attedance-process-tab">
+            <!-- Attendance Process Checklist. This section contains the checklist for attendance processing. -->
+            <div class="container mt-4 d-flex flex-column min-vh-100">
+                <!-- Checklist Header. This header displays the title for the attendance pre-process checklist. -->
+                <h5 class="fw-bold">Attendance Pre Process Checklist</h5>
+                <div class="row" id="attendanceProcessChecklistContainer">
+                    <!-- Cards will be loaded here dynamically -->
+                </div>
+                <!-- The Save button will be at the bottom right -->
+                <div class="d-flex justify-content-end mt-auto">
+                    <!-- Skip All Button. This button allows users to skip all global milestones in the checklist. -->
+                    <button type="button" id="skipAll" class="btn btn-outline-primary btn-sm d-none me-2" onclick="skipAllGlobalMilestones()">
+                        Skip All
+                    </button>
+                    <!-- Save Checklist Button. This button saves the statuses of the milestones in the checklist. -->
+                    <button type="button" id="saveChecklist" class="btn btn-outline-primary btn-sm" onclick="saveMilestoneStatuses()">
+                        Save
+                    </button>
+                </div>
+            </div>
+            <div id="processTab" class="container mt-4 d-flex flex-column d-none ">
+                <h5 class="fw-bold">Attendance Process</h5>
+                <div class="d-flex align-items-center rounded-lg p-2 mb-2 col-md-4 border border-[#D0D5DD] pe-0">
+                    <img id="calendarIconForProcessDate"src="/User/img/calendar-04.svg" class="me-1 w-5 h-5 p-1 border border-[#D0D5DD] rounded">
+                    <input id="processDate" type="text" class="form-control border-0 shadow-none p-0 text-start focus-ring focus-ring-primary">
+                </div>
+                <!-- The Save button will be at the bottom right -->
+                <div class="d-flex justify-content-end mt-auto">
+                    <button type="button" onclick="attendanceProcess()" id="process" class="btn btn-outline-primary btn-sm">Process</button>
+                </div>
+            </div>
+            <div id="processHistoryTableContainer" class="container mt-4">
+                <h5 class="fw-bold">Attendance Process History</h5>
+                <div id="processHistory" class="process-table"></div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="fixed-attedance" role="tabpanel" aria-labelledby="fixed-attedance-tab">
+            <div class="row ">
+                <div class="col-12 col-md-12 my-2 d-flex align-items-center">
+                    <label for="fxAttendanceStartDate" class="custom-label pt-2 me-2 fs-6"> Start Date:</label>
+                    <input type="date" class="form-control form-control-sm me-5 w-auto" id="fxAttendanceStartDate">
+                    <label for="fxAttendanceEndDate" class="custom-label pt-2 me-2 fs-6"> End Date:</label>
+                    <input type="date" class="form-control form-control-sm me-5 w-auto" id="fxAttendanceEndDate">
+                    <label for="fxdCriteria" class="custom-label pt-2 me-2 fs-6">Criteria:</label>
+                    <select class="form-select form-select-sm me-3 w-auto" id="fxdCriteria">
+                        <option value="all" selected="">All Employee</option>
+                        <option value="fxdEmployeeCode">Employee Code</option>
+                        <option value="fxdDesignation">Designation</option>
+                        <option value="fxdSection">Section</option>
+                        <option value="fxdDepartment">Department</option>
+                        <option value="fxdLine">Line</option>
+                        <option value="fxdShift">Shift</option>
+                        <option value="fxdStatus">Status</option>
+                    </select>
+                    <button type="button" onclick="GetFxData()" class="btn btn-outline-primary btn-sm "> Load</button>
+                    <a href="/Attendance/FixedAttendanceUpload" class="btn btn-outline-primary btn-sm ms-auto">
+                        <i class="hgi hgi-stroke hgi-upload-02"></i> Upload
+                    </a>
+                </div>
+                <div class="col-md-12 my-2 border rounded">
+                    <div class="row ">
+                        <div class="col border-end border-1 border-secondary">
+                            <label for="employeeCode" class="custom-label d-block text-center p-2">Employee ID</label>
+                            <select class="form-select custom-select" id="fxdEmployeeCode" disabled>
+                                <option selected disabled>Select</option>
+                            </select>
+                        </div>
+                        <div class="col border-end border-1 border-secondary">
+                            <label for="designation" class="custom-label d-block text-center p-2">Designation</label>
+                            <select class="form-select custom-select" id="fxdDesignation" disabled>
+                                <option selected disabled>Select</option>
+                            </select>
+                        </div>
+                        <div class="col border-end border-1 border-secondary">
+                            <label for="section" class="custom-label d-block text-center p-2">Section</label>
+                            <select class="form-select custom-select" id="fxdSection" disabled>
+                                <option selected disabled>Select</option>
+                            </select>
+                        </div>
+                        <div class="col border-end border-1 border-secondary">
+                            <label for="department" class="custom-label d-block text-center p-2">Department</label>
+                            <select class="form-select custom-select" id="fxdDepartment" disabled>
+                                <option selected disabled>Select</option>
+                            </select>
+                        </div>
+                        <div class="col border-end border-1 border-secondary">
+                            <label for="line" class="custom-label d-block text-center p-2">Line</label>
+                            <select class="form-select custom-select" id="fxdLine" disabled>
+                                <option selected disabled>Select</option>
+                            </select>
+                        </div>
+                        <div class="col border-end border-1 border-secondary">
+                            <label for="shift" class="custom-label d-block text-center p-2">Shift</label>
+                            <select class="form-select custom-select" id="fxdShift" disabled>
+                                <option selected disabled>Select</option>
+                            </select>
+                        </div>
+                        <div class="col">
+                            <label for="status" class="custom-label d-block text-center p-2">Status</label>
+                            <select class="form-select custom-select" id="fxdStatus" disabled>
+                                <option selected disabled>Select</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row border-top my-2">
+                        <h6 class="pt-2">Change Data :</h6>
+                        <div class="change-data-container d-flex flex-nowrap align-items-center justify-content-between mb-3 border-bottom border-top">
+                            <div class="change-data-item p-2">
+                                <div class="checkbox-label-container pe-1">
+                                    <input class="py-1 px-2" type="checkbox" name="changeOption" value="timeIn" id="timeInRadio">
+                                    <label class="ps-1 mb-0 ml-1 text-nowrap" for="timeInRadio">Time In</label>
+                                </div>
+                                <input type="time" id="timeInInput" class="form-control form-control-sm" value="09:00">
+                            </div>
+                            <div class="change-data-item p-2">
+                                <div class="checkbox-label-container pe-1">
+                                    <input class="py-1 px-2" type="checkbox" name="changeOption" value="timeOut" id="timeOutRadio">
+                                    <label class="ps-1 mb-0 ml-1 text-nowrap" for="timeOutRadio">Time Out</label>
+                                </div>
+                                <input type="time" id="timeOutInput" class="form-control form-control-sm" value="17:00">
+                            </div>
+                            <div class="change-data-item p-2">
+                                <div class="checkbox-label-container pe-1">
+                                    <input class="py-1 px-2" type="checkbox" name="changeOption" value="otHour" id="otHourRadio">
+                                    <label class="ps-1 mb-0 ml-1 text-nowrap" for="otHourRadio">OT Hour</label>
+                                </div>
+                                <input type="time" id="otHourInput" class="form-control form-control-sm" placeholder="hh:mm" value="00:00">
+                            </div>
+                            <div class="change-data-item p-2">
+                                <div class="checkbox-label-container pe-1">
+                                    <input class="py-1 px-2" type="checkbox" name="changeOption" value="status" id="statusRadio">
+                                    <label class="ps-1 mb-0 ml-1 text-nowrap" for="statusRadio">Status</label>
+                                </div>
+
+                                <select class="form-select" id="statusInput" name="statusInput">
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-12 pb-3 d-flex justify-content-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-sm me-2 " onclick="fillData();"> Fill Data</button>
+                            <button id="updateAttendanceButton" type="button" onclick="UpdateFxAttendance();" class="btn btn-outline-primary btn-sm  "> Update</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-12">
+
+                </div>
+            </div>
+                  
+            <div class="my-2 p-2 row border rounded">
+                <!-- Full-width flex container -->
+                <div class="d-flex justify-content-between align-items-start flex-wrap">
+                    <!-- Search bar (left aligned) -->
+                    <div class="input-group input-group-sm rounded border w-25">
+                        <input type="text" id="secondary-search" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search">
+                        <span class="input-group-text bg-transparent border-0">
+                            <i class="bx bx-search bx-md"></i>
+                           @*  <img alt="search" src="~/User/img/search.png" width="20" style="height: auto;"> *@
+                        </span>
+                    </div>
+                    <!-- Customize Table Button (right aligned) -->
+                    <div title="Settings" class="dropdown1 ms-auto d-inline-block">
+                        <button class="btn btn-outline-primary btn-sm" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                        </button>
+                        <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+                            <div class="row p-4 main-dropdown-size overflow-hidden">
+                                <div class="col">
+                                    <span class="fw-bold ms-3">Columns</span>
+                                    <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                    <ul class="list-unstyled">
+                                        <li>
+                                            <div id="POLColumnList" class="custom-grid"></div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="d-flex">
+                                <div class="p-4">
+                                    <button id="saveMasterLC" class="btn btn-outline-primary btn-sm">Save Filter</button>
+                                </div>
+                                <div class="p-4">
+                                    <button id="deleteMasterLC" class="btn btn-danger" onclick="DeleteFilter_fixdAtten('Employee')">Remove Filter</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Download button -->
+                    <button id="downloadButton" class="btn border ms-2">
+                            <i class="hgi hgi-stroke hgi-download-02"></i>
+                    </button>
+                </div>                
+                <div class="col-md-12 my-2">
+                    <div id="fixedattendance"></div>
+                </div>
+               
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+@section Scripts {
+    <script>
+        // Get the company ID and user ID from ViewBag
+        const companyId = '@ViewBag.CompanyId';
+        const userId = '@ViewBag.UserId';
+        // Declare processHistoryTable variable to hold the Tabulator table instance
+        let processHistoryTable = null;
+        // Declare FxAttTable` variable to hold the Tabulator table instance
+        let FxAttTable = null;
+        // Function to initialize the page
+        document.addEventListener('DOMContentLoaded', function () {
+            // Initialize the checklist and process history
+            initialize();
+            loadProcessHistory();
+            // Get today's date in YYYY-MM-DD format
+            var today = new Date().toISOString().split('T')[0];
+            // Set the value of the 'lastprocessingdate' input field to today's date
+            $('#lastprocessingdate').val(today);
+            $('#fxAttendanceStartDate').val(today);
+            $('#fxAttendanceEndDate').val(today);
+            $('#criteria').on('change', updateFieldsBasedOnCriteria);
+            GetFxData();
+            select2Initializer('#statusInput', '@Url.Action("GetAttendanceStatuses", "Attendance")');
+            // Secondary search functionality
+            $("#secondary-search").on("input", function () {
+                // Initialize or reinitialize the table
+                FxAttTable = initializeFixedAttendanceTable();
+            });
+            $('#downloadButton').on('click', downloadFixedAttendanceTable);
+            // Tab switching logic
+            document.querySelectorAll('.nav-link').forEach(function (navLink) {
+                navLink.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.querySelectorAll('.nav-link').forEach(function (link) {
+                        link.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+        });
+
+        // Function to load process history
+        function loadProcessHistory() {
+            // Clear any existing content in the process history container
+            document.getElementById("processHistory").innerHTML = "";
+            // Fetch process history data from the server
+    
+            // Initialize the Tabulator table
+            processHistoryTable = new Tabulator("#processHistory", {
+                layout: "fitColumns", // Fit columns to width of the table
+                pagination: true, // Enable pagination
+                paginationMode: "remote", // Enable remote pagination
+                paginationSize: 10, // Number of rows per page
+                paginationSizeSelector: [5, 10, 20, 50, true],
+                ajaxURL: '@Url.Action("GetAttendanceProcessHistory", "Attendance")',
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                totalRecords: 0, // Initialize totalRecords
+                ajaxResponse: function (url, params, response) {
+                    this.totalRecords = response.totalRecords; // Update totalRecords
+                    return {
+                        data: response.items,
+                        totalRecords: response.totalRecords,
+                        last_page: response.lastPage
+                    };
+                },
+                columns: [
+                    { title: "Process Date", field: "processDate", formatter: "textarea", headerHozAlign: "center" },
+                    { title: "User Name", field: "userName", headerHozAlign: "center" },
+                    { title: "Request Date", field: "requestDate", headerHozAlign: "center" },
+                    { title: "Start Time", field: "queryStartTime", width: 135, headerHozAlign: "center" },
+                    { title: "End Time", field: "queryEndTime", headerHozAlign: "center" },
+                    { title: "Status", field: "status", headerHozAlign: "center" },
+                ]
+            });
+        }
+
+        // Function to update fields based on criteria
+        function updateFieldsBasedOnCriteria() {
+            const criteria = $('#criteria').val();
+            const employeeCodeField = $('#employeeCode');
+            const departmentField = $('#department');
+            const sectionField = $('#section');
+            // Reset all fields to disabled and clear previous options
+            employeeCodeField.prop('disabled', true).html('<option value="" selected disabled>Employee Code</option>');
+            departmentField.prop('disabled', true).html('<option selected disabled>Department</option>');
+            sectionField.prop('disabled', true).html('<option selected disabled>Section</option>');
+            // Set up parameters for the API call
+            let targetField;
+            const apiEndpoint = '@Url.Action("GetList", "Attendance")'; // Use a single endpoint for all criteria
+            const requestData = {
+                type: criteria,
+                comId: companyId
+            }; // Pass 'type' based on selected criteria
+            if (criteria === 'emp') {
+                targetField = employeeCodeField;
+            } else if (criteria === 'section') {
+                targetField = sectionField;
+            } else if (criteria === 'department') {
+                targetField = departmentField;
+            } else if (criteria === 'all') {
+                // Enable all fields if "All Employee" is selected
+                employeeCodeField.prop('disabled', false);
+                departmentField.prop('disabled', false);
+                sectionField.prop('disabled', false);
+                return;
+            }
+            // Enable the target field and make an AJAX request to fetch data
+            targetField.prop('disabled', false);
+            $.ajax({
+                url: apiEndpoint,
+                method: 'GET',
+                data: requestData,
+                dataType: 'json',
+                success: function (data) {
+                    // Populate the dropdown with options from the API
+                    $.each(data, function (index, item) {
+                        targetField.append(new Option(item.text, item.value)); // Adjust based on API response structure
+                    });
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching data:', error);
+                }
+            });
+        }
+
+        // Function to toggle the last processing date input field
+        function toggleLastProcessingDate() {
+            var checkbox = document.getElementById("monthlyCheck");
+            var dateInput = document.getElementById("lastprocessingdate");
+            if (checkbox.checked) {
+                dateInput.removeAttribute("disabled"); // Enable the date input
+            } else {
+                dateInput.setAttribute("disabled", "true"); // Make the date input read-only
+            }
+        }
+
+        // Set up a change event listener for the fxdCriteria dropdown
+        document.getElementById("fxdCriteria").addEventListener("change", function () {
+            // Get the selected value from fxdCriteria
+            const selectedValue = this.value;
+            // Get all dropdowns except fxdCriteria
+            const allDropdowns = document.querySelectorAll(
+                "#fxdEmployeeCode, #fxdDesignation, #fxdSection, #fxdDepartment, #fxdLine, #fxdShift, #fxdStatus"
+            );
+            // Loop through the dropdowns
+            allDropdowns.forEach((dropdown) => {
+                if (dropdown.id === selectedValue) {
+                    // Enable the selected dropdown
+                    dropdown.disabled = false;
+                    // Call select2Initializer for the enabled dropdown
+                    const url = getDropdownUrl(dropdown.id); // Function to fetch the appropriate URL
+                    select2Initializer(`#${dropdown.id}`, url, "", "");
+                } else {
+                    // Disable all other dropdowns and reset their values
+                    dropdown.disabled = true;
+                    // Reset the dropdown value to its default option (if applicable)
+                    if (dropdown.tagName === "SELECT") {
+                        dropdown.value = "Select"; // Assuming empty string is the default
+                        if ($(dropdown).hasClass("select2-hidden-accessible")) {
+                            $(dropdown).val("Select").trigger("change"); // Reset Select2 dropdown
+                        }
+                    }
+                }
+            });
+        });
+
+        // Helper function to fetch URL for each dropdown
+        function getDropdownUrl(dropdownId) {
+            switch (dropdownId) {
+                case "fxdEmployeeCode":
+                    return '@Url.Action("SearchEmployee", "EmployeeAdmin")';
+                case "fxdDesignation":
+                    return '@Url.Action("SearchDesignation", "Designation")';
+                case "fxdSection":
+                    return '@Url.Action("SearchSection", "Section")';
+                case "fxdDepartment":
+                    return '@Url.Action("SearchDepartment", "Department")';
+                case "fxdLine":
+                    return '@Url.Action("SearchLine", "Line")';
+                case "fxdShift":
+                    return '@Url.Action("SearchShift", "Attendance")';
+                case "fxdStatus":
+                    return '@Url.Action("GetAttendanceStatuses", "Attendance")'; // Add Attendance as a query parameter
+                default:
+                    return "";
+            }
+        }
+
+        // Function to edit shift
+        function shiftEditor(cell, onRendered, success, cancel, editorParams) {
+            var editor = document.createElement("select");
+            editor.setAttribute("class", "select2");
+            editor.setAttribute("id", "p-" + cell.getRow().getPosition());
+            editor.style.width = "100%";
+            // Initialize Select2 with AJAX for dynamic data loading
+            onRendered(function () {
+                $(editor).select2({
+                    closeOnSelect: false,
+                    ajax: {
+                        delay: 500,
+                        url: '@Url.Action("SearchShift", "Attendance")',
+                        dataType: 'json',
+                        data: function (params) {
+                            return {
+                                searchTerm: params.term,
+                                pageNo: params.page || 1,
+                                pageSize: 20,
+                            };
+                        },
+                        processResults: function (data) {
+
+                            return { results: data };
+                        },
+                        cache: false
+                    },
+                });
+                editor.style.css = "100%";
+                $(editor).select2('open');
+                var ll = $("[aria-controls='select2-p-" + cell.getRow().getPosition() + "-results']");
+                ll[0].focus();
+            });
+
+            // Handle the success function when a shift is selected
+            function successFunc(e) {
+                var data = e.params.data;
+                const row = cell.getRow();
+                row.update({
+                    "Shift_Id": data.id,
+                    "EmployeeShift": data.value,
+                });
+                success(data.value);
+                $(editor).select2('close');
+            }
+            $(editor).on("select2:select", successFunc);
+            $(editor).on("select2:close", DestroyFunc);
+            // Handle the cancel function when the editor is closed without selection
+            function DestroyFunc() {
+                cancel();
+                cell.navigateRight();
+            }
+            return editor;
+        }
+
+        // Function to edit status
+        function statusEditor(cell, onRendered, success, cancel, editorParams) {
+            var editor = document.createElement("select");
+            editor.setAttribute("class", "select2");
+            editor.setAttribute("id", "p-" + cell.getRow().getPosition());
+            editor.style.width = "100%";
+            // Initialize Select2 with AJAX for dynamic data loading
+            onRendered(function () {
+                $(editor).select2({
+                    closeOnSelect: false,
+                    ajax: {
+                        delay: 500,
+                        url: '@Url.Action("GetAttendanceStatuses", "Attendance")',
+                        dataType: 'json',
+                        data: function (params) {
+                            return {
+                                searchTerm: params.term,
+                                pageNo: params.page || 1,
+                                pageSize: 20,
+                            };
+                        },
+                        processResults: function (data) {
+                            return { results: data };
+                        },
+                        cache: false
+                    },
+                });
+                editor.style.css = "100%";
+                $(editor).select2('open');
+                var ll = $("[aria-controls='select2-p-" + cell.getRow().getPosition() + "-results']");
+                ll[0].focus();
+            });
+
+            // Handle the success function when a status is selected
+            function successFunc(e) {
+                var data = e.params.data;
+                const row = cell.getRow();
+                row.update({
+                    "Status": data.text,
+                });
+                success(data.text);
+                $(editor).select2('close');
+            }
+            $(editor).on("select2:select", successFunc);
+            $(editor).on("select2:close", DestroyFunc);
+            // Handle the cancel function when the editor is closed without selection
+            function DestroyFunc() {
+                cancel();
+                cell.navigateRight();
+            }
+            return editor;
+        }
+
+         // Custom formatters and editors remain the same
+        const customTimeFormatter = function(cell, formatterParams, onRendered) {
+            const value = cell.getValue();
+            if (!value) return "";
+            // Parse the value as 24-hour format with seconds (HH:mm:ss)
+            const match = value.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+            if (!match) return value;
+            const [_, hours, minutes] = match;
+            const hour24 = parseInt(hours, 10);
+            const period = hour24 >= 12 ? "pm" : "am";
+            const hour12 = (hour24 % 12 || 12).toString().padStart(2, "0");
+            return `${hour12}:${minutes} ${period}`;
+        };
+
+        const customTimeEditor = function(cell, onRendered, success, cancel) {
+            const input = document.createElement("input");
+            input.setAttribute("type", "time");
+            input.setAttribute("step", "60"); // Disable seconds field
+            input.style.width = "100%";
+            input.style.boxSizing = "border-box";
+            // Set the initial value from cell (expecting HH:mm:ss format)
+            const value = cell.getValue();
+            if (value) {
+                const timeMatch = value.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+                if (timeMatch) {
+                    input.value = `${timeMatch[1].padStart(2, "0")}:${timeMatch[2]}`;
+                }
+            }
+            // Handle successful entry to return value in HH:mm:ss format
+            input.addEventListener("blur", () => {
+                if (input.value) {
+                    const [hours, minutes] = input.value.split(":");
+                    success(`${hours}:${minutes}:00`); // Add :00 for seconds
+                } else {
+                    success("");
+                }
+            });
+            onRendered(function() {
+                input.focus();
+            });
+            return input;
+        };
+
+        // Define the columns
+        const tableColumns = [
+            {
+                titleFormatter: "rowSelection",
+                headerHozAlign: "center",
+                hozAlign: "center",
+                formatter: "rowSelection",
+                cellClick: function(e, cell) {
+                    cell.getRow().toggleSelect();
+                },
+                width: 60,
+                headerSort: false
+            },
+            { title: "Employee Code", field: "EmployeeCode", headerHozAlign: "center" },
+            { title: "Shift Id", field: "Shift_Id", visible: false, headerHozAlign: "center" },
+            //{ title: "Punch Date", field: "Punch_Date", visible: false, headerHozAlign: "center" },
+            { title: "Employee Id", field: "Emp_Id", visible: false, headerHozAlign: "center" },
+            { title: "Employee Name", field: "Employee_Name", headerHozAlign: "center" },
+            {
+                title: "Employee Shift",
+                field: "EmployeeShift",
+                headerHozAlign: "center",
+                minWidth: 250,
+                editor: shiftEditor,
+                formatter: function(cell) {
+                    return cell.getValue() || "N/A";
+                }
+            },
+            { title: "Punch Date", field: "PunchDate", headerHozAlign: "center" },
+            {
+                title: "Time In",
+                field: "In_Time",
+                headerHozAlign: "center",
+                formatter: customTimeFormatter,
+                editor: customTimeEditor
+            },
+            {
+                title: "Time Out",
+                field: "Out_Time",
+                headerHozAlign: "center",
+                formatter: customTimeFormatter,
+                editor: customTimeEditor
+            },
+            {
+                title: "OT Hour",
+                field: "OverTime",
+                headerHozAlign: "center",
+                editor: customOTEditor,
+                formatter: "plaintext",
+            },
+            {
+                title: "Status",
+                field: "Status",
+                editor: statusEditor,
+                headerHozAlign: "center"
+            },
+            { title: "Remark", field: "Remark", editor: "input", headerHozAlign: "center" }
+        ];
+
+        // Table configuration
+        const tableConfig = {
+            layout: "fitColumns",
+            selectable: true,
+            pagination: true,
+            paginationMode: "remote",
+            trackingHistory: true,
+            paginationSize: 10,
+            paginationSizeSelector: [10, 25, 50, 100, 250, 500, true],
+            ajaxURL: '@Url.Action("GetFixedAttendanceData", "Attendance")',
+            ajaxConfig: "POST",
+            ajaxContentType: "json",
+            totalRecords: 0,
+            ajaxParams: function() {
+                const selectedValue = $("#fxdCriteria").val();
+                const processDateStart = $('#fxAttendanceStartDate').val();
+                const processDateEnd = $('#fxAttendanceEndDate').val();
+                const secondarySearchTerm = $('#secondary-search').val();
+                let selectedId = null;
+                const allDropdowns = document.querySelectorAll(
+                    "#fxdEmployeeCode, #fxdDesignation, #fxdSection, #fxdDepartment, #fxdLine, #fxdShift, #fxdStatus"
+                );
+                allDropdowns.forEach((dropdown) => {
+                    if (dropdown.id === selectedValue) {
+                        selectedId = $(`#${dropdown.id}`).val() || null;
+                        if(dropdown.id == "fxdStatus"){
+                            selectedId = $(`#${dropdown.id} :selected`).text() || null;
+                        }
+                    }
+                });
+                // Use the table's stored totalRecords value for "Show All"
+                const currentPageSize = this.getPageSize();
+                const effectivePageSize = currentPageSize === true ? (this.totalRecords || 10) : currentPageSize;
+                return {
+                    processDateStart: processDateStart,
+                    processDateEnd: processDateEnd,
+                    type: selectedValue || null,
+                    id: selectedId,
+                    secondarySearchTerm: secondarySearchTerm || null,
+                    pageNumber: this.getPage(),
+                    pageSize: effectivePageSize
+                };
+            },
+            ajaxResponse: function(url, params, response) {
+                // Store the total records count for future use
+                this.totalRecords = response.totalRecords;
+                const formattedData = response.items.map(item => ({
+                    EmployeeCode: item.employeeCode.trim(),
+                    Employee_Name: item.employee_Name,
+                    EmployeeShift: item.shift_Name,
+                    Shift_Id: item.shift_Id,
+                    PunchDate: item.punchDate,
+                    In_Time: item.in_Time,
+                    Out_Time: item.out_Time,
+                    Status: item.status,
+                    Remark: item.remark,
+                    OverTime: item.over_Time,
+                    Emp_Id: item.emp_Id,
+                    Punch_Date: item.punch_Date
+                }));
+                // Return the formatted response
+                return {
+                    data: formattedData,
+                    last_page: response.totalPages
+                };
+            },
+            columns: tableColumns
+        };
+
+        // Custom OT Editor
+        function customOTEditor(cell, onRendered, success, cancel) {
+            // Create input element
+            var input = document.createElement("input");
+            let currentValue = cell.getValue();
+            // Drop the seconds if present and set default value to hh:mm format
+            if (currentValue && /^(\d+):([0-5][0-9]):([0-5][0-9])$/.test(currentValue)) {
+                currentValue = currentValue.slice(0, -3); // Remove the `:ss` part
+            }
+            input.type = "text";
+            input.value = currentValue || ""; // Set the current value in the editor
+            input.style.width = "100%";
+            input.style.boxSizing = "border-box";
+            // Focus the input when editor is rendered
+            onRendered(() => {
+                input.focus();
+                input.select();
+            });
+            // Handle successful entry
+            input.addEventListener("blur", () => {
+                const value = input.value.trim();
+                // Validate input format (e.g., HH:mm)
+                const regex = /^(\d+):([0-5][0-9])$/;
+                if (regex.test(value)) {
+                    success(value); // Return value to Tabulator
+                } else {
+                    toastr.warning("Invalid time format. Use HH:mm.");
+                    cancel(); // Cancel editing if input is invalid
+                }
+            });
+            // Handle keyboard actions
+            input.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    input.blur(); // Trigger blur event to validate
+                }
+                if (e.key === "Escape") {
+                    cancel(); // Cancel editing
+                }
+            });
+            return input;
+        }
+
+        // Initialize table
+        function initializeFixedAttendanceTable() {
+            if (FxAttTable) {
+                FxAttTable.destroy(); // Clean up existing instance
+            }
+            FxAttTable = new Tabulator("#fixedattendance", tableConfig);
+            loadColumnFilters(); // Load filters after table is created
+            return FxAttTable;
+        }
+
+        // Handle data fetching
+        function GetFxData() {
+            const selectedValue = $("#fxdCriteria").val();
+            if (!selectedValue || selectedValue === "Select") {
+                toastr.warning("Please select a criteria");
+                $('#fxdCriteria').focus();
+                return;
+            }
+            const processDateStart = $('#fxAttendanceStartDate').val() || new Date().toISOString().split('T')[0];
+            if (!$('#fxAttendanceStartDate').val()) {
+                toastr.warning("No date selected, using current date.");
+                $('#fxAttendanceStartDate').val(processDateStart); // Optionally set the input to the current date
+            }
+            const processDateEnd = $('#fxAttendanceEndDate').val() || new Date().toISOString().split('T')[0];
+            if (!$('#fxAttendanceEndDate').val()) {
+                toastr.warning("No date selected, using current date.");
+                $('#fxAttendanceEndDate').val(processDateEnd); // Optionally set the input to the current date
+            }
+            const allDropdowns = document.querySelectorAll(
+                "#fxdEmployeeCode, #fxdDesignation, #fxdSection, #fxdDepartment, #fxdLine, #fxdShift, #fxdStatus"
+            );
+            allDropdowns.forEach((dropdown) => {
+                if (dropdown.id === selectedValue) {
+                    $(dropdown).prop('disabled', false);
+                } else {
+                    $(dropdown).prop('disabled', true).val("Select").trigger('change');
+                }
+            });
+            // Initialize or reinitialize the table
+            FxAttTable = initializeFixedAttendanceTable();
+        }
+
+        // Event listener for OT Hour input to format it correctly
+        document.getElementById('otHourInput').addEventListener('input', function (e) {
+            let value = e.target.value;
+            // Allow only numbers and colon
+            value = value.replace(/[^0-9:]/g, '');
+            // Format as hh:mm
+            if (value.length >= 3 && value.indexOf(':') === -1) {
+                value = value.slice(0, 2) + ':' + value.slice(2);
+            }
+            // If the user tries to delete all input, ensure it resets to 00:00
+            if (value.length === 0 || value === ':') {
+                value = '00:00';
+            }
+            // Ensure that hours are between 00 and 23 and minutes are between 00 and 59
+            let [hours, minutes] = value.split(':');
+            if (hours && minutes) {
+                hours = Math.min(23, Math.max(0, parseInt(hours, 10))).toString().padStart(2, '0');
+                minutes = Math.min(59, Math.max(0, parseInt(minutes, 10))).toString().padStart(2, '0');
+                value = `${hours}:${minutes}`;
+            }
+            e.target.value = value;
+        });
+
+        // Function to fill data based on checked fields
+        function fillData() {
+            // Create an object to hold values for checked fields
+            const updateData = {};
+            // Check each checkbox and add corresponding values if checked
+            if ($('#timeInRadio').is(':checked')) {
+                // updateData.In_Time = formatTimeToAMPM($('#timeInInput').val());
+                updateData.In_Time = $('#timeInInput').val() + ':00';
+
+            }
+            if ($('#timeOutRadio').is(':checked')) {
+                updateData.Out_Time = $('#timeOutInput').val() + ':00';
+
+            }
+            if ($('#otHourRadio').is(':checked')) {
+                updateData.OverTime = $('#otHourInput').val();
+            }
+            if ($('#statusRadio').is(':checked')) {
+                updateData.Status = $('#statusInput option:selected').text();
+            }
+            // If there are no checked fields, do nothing
+            if (Object.keys(updateData).length === 0) {
+                console.log("No checkboxes are checked; no action taken.");
+                return;
+            }
+            // Get all rows in the Tabulator table
+            FxAttTable.getRows().forEach(row => {
+                // Update only the fields with corresponding checked values
+                if (row.isSelected()) {
+                    console.log("This row is selected");
+                    row.update(updateData);
+                }
+            });
+        }
+
+        // Function to update attendance data
+        function UpdateFxAttendance() {
+            // Get the selected data from the table
+            const selectedData = FxAttTable.getSelectedData();
+            // console.log(selectedData);
+            if(selectedData.length > 0){
+                // Disable the update button to prevent multiple submissions
+                $('#updateAttendanceButton').prop('disabled', true);
+                // Send the data using jQuery AJAX
+                $.ajax({
+                    url: '@Url.Action("UpdateFixedAttendance", "Attendance")', // Replace with your API endpoint
+                    type: 'POST', // Use the appropriate HTTP method (POST, PUT, etc.)
+                    contentType: 'application/json', // Ensure the data is sent as JSON
+                    data: JSON.stringify(selectedData), // Convert the table data to JSON
+                    success: function(response) {
+                        // Handle the successful response
+                        // console.log('Data successfully sent:', response);
+                        toastr.success('Attendance updated successfully!');
+                    },
+                    error: function(xhr, status, error) {
+                        // Handle errors
+                        console.error('Error sending data:', error);
+                        toastr.error('Failed to update attendance. Please try again.');
+                    },
+                    complete: function() {
+                        //FxAttTable.redraw(true); // Force redraw to ensure visibility changes take effect
+                        GetFxData();
+                        $('#updateAttendanceButton').prop('disabled', false);
+                    }
+                });
+            } else {
+                toastr.warning('Please select at least 1 entry to update.');
+            }
+        }
+
+        // Initialize the date picker for overtime hour input field
+        flatpickr("#otHourInput", {
+            enableTime: true,
+            noCalendar: true,
+            dateFormat: "H:i",
+            time_24hr: true
+        });
+
+        //added by antu 26-Mar-2025
+
+        const selectedIconUrl = "/User/img/checkmark_updated.svg"; // Tick icon
+        const defaultIconUrl = "/User/img/Ellipse 21740.svg"; // Default circle
+        let checklistCategories = []; // Will store all available options
+        let checklistStatuses = null;  // Will store status information
+        let checklistExists = false;
+
+        // Function to initialize the page
+        function initialize() {
+            $.ajax({
+            url: '@Url.Action("GetPreProcessChecklistVar", "Variable")?type=Attendance',
+                method: 'GET',
+                success: function(response) {
+                    checklistCategories = response.data;
+                    checklistExists = response.checklistExists;
+                    renderChecklist();
+                    $('#saveChecklist').prop('disabled', false);
+                    $('#processTab').addClass('d-none');
+                    if(checklistExists == true ){
+                        $('#skipAll').removeClass('d-none');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error fetching checklist options data:", error);
+                    $('#attendanceProcessChecklistContainer').html('<div class="alert alert-danger">Failed to load checklist data. Please try again later.</div>');
+                }
+            });
+        }
+
+        // Function to get the status of a milestone
+        function getMilestoneStatus(categoryName, milestoneId) {
+            if (!checklistStatuses) return null;
+            const categoryStatus = checklistStatuses.find(s => s.categoryName === categoryName);
+            if (!categoryStatus) return null;
+            const milestoneStatus = categoryStatus.milestones.find(m => m.milestoneId === milestoneId);
+            return milestoneStatus ? milestoneStatus.status : null;
+        }
+
+        // Function to update the status of a milestone
+        function updateMilestoneStatus(index, milestoneIndex, status) {
+            const categoryName = checklistCategories[index].name;
+            const milestoneName = checklistCategories[index].milestones[milestoneIndex].name;
+            const milestoneId = checklistCategories[index].milestones[milestoneIndex].id;
+            if (checklistStatuses === null) {
+                checklistStatuses = [];
+            }
+            let categoryStatus = checklistStatuses.find(s => s.categoryName === categoryName);
+            if (!categoryStatus) {
+                categoryStatus = {
+                    categoryName: categoryName,
+                    milestones: []
+                };
+                checklistStatuses.push(categoryStatus);
+            }
+            const milestoneStatus = categoryStatus.milestones.find(m => m.milestoneId === milestoneId);
+            if (milestoneStatus) {
+                milestoneStatus.status = status;
+            } else {
+                categoryStatus.milestones.push({
+                    milestoneName: milestoneName,
+                    milestoneId: milestoneId,
+                    status: status
+                });
+            }
+            renderChecklist();
+        }
+
+        // Function to render the checklist
+        function renderChecklist() {
+            const cardsHtml = checklistCategories.map((item, index) => renderChecklistCard(item, index)).join('');
+            $('#attendanceProcessChecklistContainer').html(cardsHtml);
+        }
+
+        // Function to render each checklist card
+        function renderChecklistCard(item, index) {
+            const milestones = item.milestones.map((milestone, i) => {
+                const status = getMilestoneStatus(item.name, milestone.id);
+                const currentIcon = status === 4 ? selectedIconUrl : defaultIconUrl;
+                return `
+                    <div class="milestone d-flex align-items-center border rounded"
+                         data-index="${index}"
+                         data-milestone="${i}">
+                        <div class="status-icon me-2">
+                            <img src="${currentIcon}"
+                                 class="status-img">
+                        </div>
+                        <span class="milestone-name flex-grow-1 cursor-pointer"
+                              onclick="selectMilestone(${index}, ${i})">
+                            ${milestone.name}
+                        </span>
+                        ${checklistExists ? `
+                            <div class="milestone-actions">
+                                <button class="status-button skip-button
+                                       ${status === 5 ? 'active-button' : ''}"
+                                       onclick="skipMilestone(${index}, ${i})">
+                                    ${status === 5 ? 'Skipped' : 'Skip'}
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+            return `
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100 border">
+                    <div class="card-body"><!--candidate-card bg-label-secondary-->
+                        <div class="candidate-header d-flex justify-content-between align-items-center">
+                            <div class="candidate-info-inner d-flex align-items-center">
+                                <div class="candidate-avatar border p-2">
+
+                                    <!-- icon class inside item.avatarUrl -->
+                                    <i class="hgi hgi-stroke fs-4 ${item.avatarUrl}"></i>
+                                    <!-- <img src="/User/img/${item.avatarUrl}" class="avatar-img">-->
+                                </div>
+                                <div class="candidate-name-role">
+                                    <div class="candidate-name">${item.name}</div>
+                                </div>
+                            </div>
+        <div class="d-flex gap-2">
+            <button class="status-button skip-all-button"
+                    onclick="selectAllMilestones(${index})">
+                Select All
+            </button>
+
+            ${checklistExists ? `
+                <button class="status-button skip-all-button"
+                        onclick="skipAllMilestones(${index})">
+                    Skip All
+                </button>
+            ` : ''}
+        </div>
+
+                        </div>
+                        <div class="milestones">
+                            ${milestones}
+                        </div>
+                    </div>
+                </div>
+                </div>
+            `;
+        }
+
+        // Function to save milestone statuses
+        function saveMilestoneStatuses() {
+            if (checklistExists) {
+                // Check if all milestones are either selected (4) or skipped (5)
+                const allValid = checklistCategories.every(category =>
+                    category.milestones.every(milestone => {
+                        const status = getMilestoneStatus(category.name, milestone.id);
+                        return status === 4 || status === 5; // Must be selected or skipped
+                    })
+                );
+                if (allValid) {
+                    $('#processTab').removeClass('d-none');
+                    $('#saveChecklist').prop('disabled', true);
+                } else {
+                    toastr.info('Please ensure all checklists are either selected or skipped.');
+                }
+            } else {
+                // Check if all milestones are selected (4)
+                const allSelected = checklistCategories.every(category =>
+                    category.milestones.every(milestone => {
+                        const status = getMilestoneStatus(category.name, milestone.id);
+                        return status === 4; // Must be selected
+                    })
+                );
+                if (allSelected) {
+                    $('#processTab').removeClass('d-none');
+                    $('#saveChecklist').prop('disabled', true);
+                } else {
+                    toastr.info('Please select all checklists before proceeding.');
+                }
+            }
+        }
+
+        // Event listener for save button
+        function selectMilestone(index, milestoneIndex) {
+            updateMilestoneStatus(index, milestoneIndex, 4);
+        }
+
+        // Function to skip a milestone
+        function skipMilestone(index, milestoneIndex) {
+            updateMilestoneStatus(index, milestoneIndex, 5);
+        }
+
+        // Function to skip all milestones in a category
+        function skipAllMilestones(index) {
+            checklistCategories[index].milestones.forEach((_, i) => {
+                updateMilestoneStatus(index, i, 5);
+            });
+        }
+
+        // Function to select all milestones in a category
+        function selectAllMilestones(index) {
+            checklistCategories[index].milestones.forEach((_, i) => {
+                updateMilestoneStatus(index, i, 4);
+            });
+        }
+
+        // Function to skip all milestones globally
+        function skipAllGlobalMilestones() {
+            checklistCategories.forEach((category, index) => {
+                category.milestones.forEach((_, i) => {
+                    updateMilestoneStatus(index, i, 5);
+                });
+            });
+            // Optional: Re-render the checklist to reflect changes
+            renderChecklist(); // Assuming you have a function to re-render the checklist
+        }
+
+        // Function to process attendance
+        function attendanceProcess() {
+            var toDate = $("#processDate").val();
+
+            // Prepare checklistStatuses data for the API
+            const checklistData = checklistStatuses ? checklistStatuses.map(category => ({
+                categoryName: category.categoryName,
+                milestones: category.milestones.map(milestone => ({
+                    milestoneName: milestone.milestoneName,
+                    milestoneId: milestone.milestoneId,
+                    status: milestone.status // Sending the numeric status (4 for selected, 5 for skipped)
+                }))
+            })) : [];
+
+            // Disable the button and change its text to "Processing..."
+            $("#process").prop("disabled", true).text("Processing...");
+
+            // console.log(JSON.stringify({
+            //             toDate: formatDateForApi(toDate),
+            //             checklistStatuses: checklistData
+            //         }));
+
+            $.ajax({
+                url: '@Url.Action("ProcessAttendance", "Attendance")',
+                method: 'POST', // Changed to POST to match the API
+                contentType: 'application/json', // Specify JSON content type
+                data: JSON.stringify({
+                  //  fromDate: formatDateForApi(fromDate),
+                    processDate: toDate,
+                    checklistStatuses: checklistData
+                }),
+                success: function(response) {
+                    // console.log("Attendance process executed successfully:", response);
+                    $("#process").prop("disabled", false).text("Process");
+                    toastr.success("Attendance Processed Successfully!!"); // Fixed typo in toastr
+                },
+                error: function(xhr, status, error) {
+                    // console.error("Error executing Attendance process:", error);
+                    $("#process").prop("disabled", false).text("Process");
+                    toastr.error("Error executing Attendance process: " + (error == '' ? xhr.responseJSON.detail ?? xhr.responseJSON.message : error));
+                },
+                complete: loadProcessHistory // Refresh process history table after completion
+            });
+        }
+
+        // Function to format date for API
+        function formatDateForApi(dateStr) {
+            const date = new Date(dateStr);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`; // e.g., "2025-01-10"
+        }
+
+        // Trigger a click event upon click on the calendar icon beside the process date input field
+        $('#calendarIconForProcessDate').on('click', () => {
+            $('#processDate').trigger('click');
+        });
+
+        // Format the process date
+        flatpickr("#processDate", {
+            dateFormat: "d-M-Y", // Formats as dd-MMM-yyyy (e.g., 25-Mar-2025)
+            defaultDate: new Date(), // Always sets the current date
+            enableTime: false, // Optional: disables time selection if you only want the date
+            allowInput: false // Optional: prevents manual input, forcing use of the picker
+        });
+        
+        // Fetch saved column filters on page load
+        function loadColumnFilters() {
+            if (!FxAttTable) {
+                console.warn("FxAttTable is not initialized yet.");
+                return;
+            }
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                    data: { type: 'fixedattendance' },
+                success: function (response) {
+                        // console.log("Received response:", response);
+                    if (response.success == 1 && response.data.keyValue) {
+                        const savedColumns = JSON.parse(response.data.keyValue).colDefs;
+
+                        // console.log("Loaded saved columns:", savedColumns);
+
+                        // Update tableColumns with saved visibility settings
+                        tableColumns.forEach(col => {
+                            const savedCol = savedColumns.find(sc => sc.field === col.field);
+                            if (savedCol) {
+                                col.visible = savedCol.visible;
+                            }
+                        });
+
+                       // console.log("Final tableColumns:", tableColumns);
+
+                        FxAttTable.setColumns(tableColumns);
+                        populateColumnToggles();
+                    } else {
+                        populateColumnToggles(); // Use default columns if no saved settings
+                    }
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    FxAttTable.setColumns(tableColumns);
+                    populateColumnToggles(); // Fallback to default
+                }
+            });
+        }
+
+        // Populate column toggles
+        function populateColumnToggles() {
+            const container = $("#POLColumnList");
+            if (!container.length) {
+                console.warn("POLColumnList container not found.");
+                return;
+            }
+            container.empty();
+            tableColumns
+                .filter(col => col.field && col.title && col.field !== 'rowSelection')
+                .forEach((col, index) => {
+                    const checkedAttr = col.visible !== false ? "checked" : "";
+                    const id = `colToggle_${index}`;
+
+                    const toggleHTML = `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1">
+                            <span>${col.title}</span>
+                            <div class="form-check form-switch ms-3">
+                                <input class="form-check-input column-toggle" type="checkbox"
+                                       id="${id}" data-field="${col.field}" ${checkedAttr}
+                                       onclick="showHideColumn('${col.field}')">
+                            </div>
+                        </li>
+                    `;
+
+                    container.append(toggleHTML);
+                });
+        }
+
+        // Toggle column visibility
+        function showHideColumn(colName) {
+            FxAttTable.toggleColumn(colName);
+            FxAttTable.redraw(true); // Force redraw to ensure visibility changes take effect
+        }
+
+        // Save filter settings
+        $("#saveMasterLC").on("click", function () {
+                const colDefs = FxAttTable.getColumnLayout()
+                .filter(col => !['id', 'employeeId'].includes(col.field)) // Exclude hidden columns
+                .map(col => ({
+                    field: col.field,
+                    title: col.title,
+                    visible: col.visible !== false
+                }));
+            const finalData = { colDefs: colDefs };
+            const jsonData = JSON.stringify(finalData);
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'fixedattendance', comid: companyId, userid: userId }),
+                success: function (response) {
+                    toastr.success(response.ex || "Filter saved successfully!", "", { "toastClass": "toast-green" });
+                    //loadColumnFilters(); // Refresh table with saved settings
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        // Delete filter settings
+        function DeleteFilter_fixdAtten(type) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: 'fixedattendance' },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg || "Filter removed successfully!", "", { "toastClass": "toast-green" });
+                        // Reset to default visibility
+                        tableColumns.forEach(col => {
+                            if (col.field === 'rowSelection') {
+                                col.visible = true;
+                            } else if (['Shift_Id', 'Emp_Id', 'Punch_Date'].includes(col.field)) {
+                                col.visible = false;
+                            } else {
+                                col.visible = true; // Default visible for other columns
+                            }
+                        });
+                        FxAttTable.setColumns(tableColumns);
+                        populateColumnToggles();
+                    } else {
+                        toastr.error(response.msg || "Failed to remove filter.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error deleting filter:", error);
+                    toastr.error("Error during filter deletion.");
+                }
+            });
+        }
+
+        function downloadFixedAttendanceTable(){
+            // Let the user download the table data as an Excel file
+            FxAttTable.download("xlsx", "FixedAttendance.xlsx", {sheetName: "Fixed Attendance"});
+        }
+    </script>
+}

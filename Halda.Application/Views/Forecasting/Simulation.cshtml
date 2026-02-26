@@ -1,0 +1,3585 @@
+﻿@model ForecastingViewModel
+@{
+    ViewData["Title"] = "Forecasting Simulation";
+}
+
+<style>
+        /* Tabulator table styling */
+    .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title {
+        font-size: 14px !important;
+        font-weight: 600;
+    }
+
+    .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-header-filter input {
+        font-size: 14px;
+    }
+
+    .tabulator .tabulator-table .tabulator-row .tabulator-cell {
+        font-size: 12px !important;
+    }
+
+    /* For grouped headers (nested columns) */
+    .tabulator .tabulator-header .tabulator-col .tabulator-col-title {
+        font-size: 14px !important;
+    }
+
+    /* For tree structure elements */
+    .tabulator .tabulator-data-tree .tabulator-data-tree-control {
+        font-size: 12px;
+    }
+
+    .tabulator .tabulator-data-tree .tabulator-data-tree-branch {
+        font-size: 12px;
+    }
+
+    /* For formatter elements like money, numbers */
+    .tabulator .tabulator-cell .tabulator-editing {
+        font-size: 12px;
+    }
+</style>
+
+<div class="card p-2">
+    <div class="d-flex">
+        <h3 class="f-head me-auto">@ViewData["Title"]</h3>
+        <button id="historyBtn" class="btn btn-outline-secondary ms-auto p-2 py-1 h-25" data-bs-toggle="modal" data-bs-target="#historyModal"><i class="bi bi-clock-history"></i></button>
+    </div>
+    <div class="modal fade mx-auto" id="historyModal" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="f-head">Forecasting History</h3>
+                </div>
+                <div class="modal-body">      
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="me-3 w-auto">
+                            <!-- Adjusted width -->
+                            <select id="timeframe-select-in-history" class="form-select form-select-lg">
+                                <!-- Larger select -->
+                                <option value="financial-year" disabled selected>Financial Year</option>
+                                <option value="all">All</option>
+                            </select>
+                        </div>
+                        <div class="me-2 position-relative w-200">
+                            <!-- Adjusted width -->
+                            <input type="text" class="form-control flatpickr-input w-100 border rounded cursor-pointer" id="historyDuration" placeholder="Filter by duration"> <!-- Larger input -->
+                            <span class="calendar-icon me-2">
+                                <i class="hgi hgi-stroke hgi-calendar-04 pe-1"></i>
+                            </span>
+                            @* <button type="button" id="clear-duration" ></button> *@
+                        </div>
+                    </div>
+                    <div id="forecasting-table"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="forecastNameContainer" class="mb-2" hidden>
+        <div class="d-flex align-items-center">
+            <label for="simulation-name" class="form-label me-auto">Forecast Name:</label>
+            <input id="simulation-name" type="text" class="form-control ms-2" placeholder="Enter Forecast Name">
+        </div>
+    </div>
+    <div class="d-flex justify-content-start align-items-end gap-3 mb-4 flex-wrap">
+        <!-- Existing Elements -->
+        <div class="col-2 mb-2 pe-1 me-2">
+            <div class="input-group ">
+                <span class="input-group-text">Growth (%):</span>
+                <input type="text" id="growth-percentage" class="form-control">
+            </div>
+        </div>
+        <div class="mb-2 me-2">
+            <button id="growth-type" class="btn border" onclick="showModal()">Custom Growth</button>
+        </div>
+      <div class="modal fade" id="growthModal" tabindex="-1" aria-labelledby="growthModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered custom-modal-width">
+        <div class="modal-content">
+            <!-- Modal Header with Title and Close Button -->
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title" id="growthModalLabel">Custom Growth</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body pt-0">
+                <form id="growthForm">
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">Minimum</span>
+                        <input type="number" id="minimum-value" class="form-control">
+                        <span class="input-group-text">%</span>
+                    </div>
+                     <div class="input-group mb-3">
+                        <span class="input-group-text">Maximum</span>
+                        <input type="number" id="maximum-value" class="form-control">
+                        <span class="input-group-text">%</span>
+                    </div>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">Range</span>
+                        <input type="number" id="range-value" class="form-control">
+                    </div>                  
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+        <div class="mb-2 me-2">
+            <select id="frequency-select" class="form-select border">
+                <option value="Monthly">Monthly</option>
+                <option value="Quarterly">Quarterly</option>
+                <option value="Yearly">Yearly</option>
+            </select>
+        </div>
+
+        <!-- Timeframe Selection (Fiscal Year/Quarter/Month) -->
+        <div class="mb-2 me-auto">
+            <select id="timeframe-select" class="form-select border">
+                <option value="" disabled selected>Select Timeframe</option>
+            </select>
+        </div>
+
+       <div class="mb-2 flex-grow-1 me-2">
+            <input type="text"
+                   class="form-control border"
+                   id="duration"
+                   placeholder="Duration will be set automatically"
+                   readonly>
+        </div>
+
+        <!-- Modal -->
+        <div class="modal fade" id="customModal" tabindex="-1" aria-labelledby="customModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="customModalLabel">Custom:</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="d-flex align-items-center">
+                            <img alt="search" src="~/User/img/clarity_drag-handle-line.png" width="25" class="h-auto">
+                            <div class="form-check form-switch ms-2">
+                                <input class="form-check-input" type="checkbox" id="manPowerSwitch" checked>
+                                <label class="form-check-label" for="manPowerSwitch">ManPower</label>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <img alt="search" src="~/User/img/clarity_drag-handle-line.png" width="25" class="h-auto">
+                            <div class="form-check form-switch ms-2">
+                                <input class="form-check-input" type="checkbox" id="grossSalarySwitch" checked>
+                                <label class="form-check-label" for="grossSalarySwitch">Current Gross Salary</label>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <img alt="search" src="~/User/img/clarity_drag-handle-line.png" width="25" class="h-auto">
+                            <div class="form-check form-switch ms-2">
+                                <input class="form-check-input" type="checkbox" id="incrementSwitch" checked>
+                                <label class="form-check-label" for="incrementSwitch">Increment</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="table-container">
+        <div id="forecast-table" class="ps-0"></div>
+    </div>
+    <div class="d-none mb-4 mt-4" id="approvalContainer">
+        <div id="approval-table"></div>
+    </div>
+    <div class="chart-header d-flex justify-content-end mb-2 my-3">
+        <!-- First dropdown -->
+        <select id="chartType" class="form-select me-2 w-auto">
+            <option value="" disabled selected>Chart Type *</option>
+            <option value="line">Line</option>
+            <option value="bar">Bar</option>
+        </select>
+
+        <!-- Second dropdown -->
+        <select id="depType" class="form-select w-auto">
+            <option value="" disabled selected>Department/Designation *</option>
+            <option value="dept">Department</option>
+            <option value="des">Designation</option>
+        </select>
+    </div>
+
+    <div class="charts">
+        <!-- First chart container -->
+        <div class="chart-container mb-2 mt-3">
+            <div id="forecast-chart"></div>
+        </div>
+      
+
+        <!-- Second chart container -->
+        <div class="chart-container mb-2">
+            <div id="salary-vs-manpower-chart"></div>
+        </div>
+
+        <!-- Third chart container -->
+        <div class="chart-container mb-2">
+            <div id="dep-vs-salary-chart"></div>
+        </div>
+
+        <!-- Fourth chart container -->
+        <div class="chart-container mb-2">
+            <div id="man-vs-dep-chart"></div>
+        </div>
+    </div>
+    <div class="savebtn">
+        <div class="d-flex justify-content-end mt-3 me-5">
+            <button id="save" class="btn btn-outline-primary mb-5">Save</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let fiscalDayConfig = null;
+        let fiscalMonthConfig = null;
+        let currentForecastId = '@(Model.IsNew ? "" : Model.Id)';
+        let currentBatchId = '@(Model.IsNew ? "" : Model.BatchId)';
+        let isNewForecast = @Json.Serialize(Model.IsNew);
+        let currentForecastData = null;
+        let modal;
+        let table;
+        let companyForecasts = new Map();
+        const element1 = document.getElementById("growth-percentage");
+        const element2 = document.getElementById("growth-type");
+       
+        // let initialCompanyForecasts = new Map();
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // console.log("Current Forecast ID:", currentForecastId);
+            // console.log("Current Batch ID:", currentBatchId);
+            // console.log("Is New Forecast:", isNewForecast);
+            loadFiscalConfiguration().then(() => {
+                initializeFrequencyDropdown();
+            });
+            modal = new bootstrap.Modal(document.getElementById('growthModal'));
+
+            const addDesgButton = document.getElementById("addDesg");
+            const dropdownMenu = document.getElementById("designationDropdown");
+
+            table = new Tabulator("#forecast-table", {
+                layout: "fitColumns",
+                dataTree: true,
+                dataTreeStartExpanded: false,
+                columns: [] // Start with no columns
+            });
+            if (!currentBatchId) {
+                createInitialTable();
+            } else {
+                // Load existing forecast data directly
+                loadExistingForecast(currentBatchId);
+            }
+            
+            //modal
+            const modalInputs = ['minimum-value', 'maximum-value', 'range-value'];
+            modalInputs.forEach(id => {
+                const input = document.getElementById(id);
+                input.addEventListener('blur', calculateGrowthPercentages);
+            });
+
+            function allInputsFilled() {
+                const minValue = document.getElementById("minimum-value").value;
+                const maxValue = document.getElementById("maximum-value").value;
+                const rangeValue = document.getElementById("range-value").value;
+                return minValue !== '' && maxValue !== '' && rangeValue !== '';
+            }
+            modal = new bootstrap.Modal(document.getElementById('growthModal'));
+
+        
+           document.getElementById('growthModal').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault(); 
+
+                if (allInputsFilled()) {
+                    calculateGrowthPercentages(); 
+                } else {
+                    toastr.warning("Please fill all three fields: Minimum, Maximum, and Range.");
+                }
+            }
+        });
+            function createInitialTable() {
+                // Define initial columns without growth percentages
+                let columns = [
+                    {
+                        title: "Department",
+                        field: "Department",
+                        width: 200,
+                        headerHozAlign: "center",
+                        responsive: 0,
+                        headerSort: false,
+                        formatter: function (cell) {
+                            // Call the original departmentFormatter
+                            const originalFormatted = departmentFormatter(cell);
+
+                            // Modify to hide the plus icon initially
+                            const tempDiv = document.createElement('div');
+                            tempDiv.innerHTML = originalFormatted;
+                            const addBtn = tempDiv.querySelector('.department-add-btn');
+
+                            if (addBtn) {
+                                addBtn.style.display = 'none';
+                            }
+
+                            return tempDiv.innerHTML;
+                        },
+                        cellClick: function (e, cell) {
+                            // Disable adding designation initially
+                            return false;
+                        }
+                    },
+                    {
+                        title: "Manpower",
+                        headerHozAlign: "center",
+                        columns: [
+                            {
+                                title: "Current",
+                                field: "Previous",
+                                headerHozAlign: "center",
+                                headerSort: false,
+                                editor: "number",
+                                editable: false, // Disable editing
+                                cellEdited: function (cell) {
+                                    // This won't be called due to editable: false
+                                    let value = cell.getValue();
+                                    let oldValue = cell.getOldValue();
+                                    if (value < 0) {
+                                        toastr.error("Value cannot be negative!");
+                                        cell.setValue(oldValue);
+                                    } else {
+                                        updateParentTotals(cell, []);
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        title: "Current Average Base Salary",
+                        field: "PreviousBaseSalary",
+                        headerHozAlign: "center",
+                        formatter: "money",
+                        formatterParams: { thousand: "," },
+                        headerSort: false,
+                        editor: "number",
+                        editable: false, // Disable editing
+                        cellEdited: function (cell) {
+                            // This won't be called due to editable: false
+                            let value = cell.getValue();
+                            let oldValue = cell.getOldValue();
+                            if (value < 0) {
+                                toastr.error("Value cannot be negative!");
+                                cell.setValue(oldValue);
+                            } else {
+                                updateParentTotals(cell, []);
+                            }
+                        }
+                    },
+                    {
+                        title: "Current Total Base Salary",
+                        field: "PreviousBaseSalaryTotal",
+                        headerHozAlign: "center",
+                        formatter: "money",
+                        formatterParams: { thousand: "," },
+                        headerSort: false,
+                        editor: "number",
+                        editable: false, // Disable editing
+                        cellEdited: function (cell) {
+                            // This won't be called due to editable: false
+                            let value = cell.getValue();
+                            let oldValue = cell.getOldValue();
+                            if (value < 0) {
+                                toastr.error("Value cannot be negative!");
+                                cell.setValue(oldValue);
+                            } else {
+                                updateParentTotals(cell, []);
+                            }
+                        }
+                    },
+
+                    {
+                        title: "Maximum",
+                        field: "MaxSalary",
+                        headerHozAlign: "center",
+                        formatter: "money",
+                        formatterParams: { thousand: "," },
+                        headerSort: false,
+                        editor: "number",
+                        editable: false
+                    },
+                    {
+                        title: "Minimum",
+                        field: "MinSalary",
+                        headerHozAlign: "center",
+                        formatter: "money",
+                        formatterParams: { thousand: "," },
+                        headerSort: false,
+                        editor: "number",
+                        editable: false
+                    }
+                ];
+
+                // Modify the initial fetchForecastData function to work with the initial table
+                function initialFetchForecastData() {
+                    $.ajax({
+                        url: `@Url.Action("GetForecastData", "Forecasting")`,
+                        method: 'GET',
+                        success: function (data) {
+                            // console.log("Received initial data:", data);
+
+                            // Format the data similar to the original function but without growth percentages
+                            var formattedData = data.map(company => {
+                                const departments = company.departments || [];
+                                const formattedDepartments = departments.map(dept => {
+                                    const designations = (dept.Designations || []).map(designation => ({
+                                        Department: designation.Designation || 'Unknown',
+                                        Previous: designation.Previous || 0,
+                                        PreviousBaseSalary: designation.PreviousBaseSalary || 0,
+                                        PreviousBaseSalaryTotal: designation.PreviousBaseSalary * designation.Previous || 0,
+                                        MaxSalary: designation.MaxSalary || 0,
+                                        MinSalary: designation.MinSalary || 0,
+                                        DepartmentId: designation.DepartmentId,
+                                        DesignationId: designation.DesignationId,
+                                        isDesignation: true
+                                    }));
+
+                                    // Calculate department totals from designations
+                                    const deptTotals = calculateInitialTotals(designations);
+                                    return {
+                                        Department: dept.Department || 'Unknown',
+                                        Previous: deptTotals.Previous,
+                                        PreviousBaseSalary: deptTotals.PreviousBaseSalaryTotal / deptTotals.Previous || 0,
+                                        PreviousBaseSalaryTotal: deptTotals.PreviousBaseSalaryTotal,
+                                        MaxSalary: dept.MaxSalary || 0,
+                                        MinSalary: dept.MinSalary || 0,
+                                        DepartmentId: dept.DepartmentId,
+                                        _children: designations
+                                    };
+                                });
+
+                                const companyTotals = calculateInitialTotals(formattedDepartments);
+                                return {
+                                    Department: company.company,
+                                    Previous: companyTotals.Previous,
+                                    PreviousBaseSalary: companyTotals.PreviousBaseSalaryTotal / companyTotals.Previous || 0,
+                                    PreviousBaseSalaryTotal: companyTotals.PreviousBaseSalaryTotal,
+                                    MaxSalary: company.maxSalary || 0,
+                                    MinSalary: company.minSalary || 0,
+                                    _children: formattedDepartments
+                                };
+                            });
+
+                            // Set columns and data
+                            table.setColumns(columns);
+                            table.setData(formattedData);
+
+                            // Hide UI elements that are related to growth percentages
+                            // document.getElementById("chartType").style.display = "none";
+                            // document.getElementById("depType").style.display = "none";
+                            // document.getElementById("save").classList.add("d-none");
+                            // document.getElementById("customize").style.display = "none";
+                        },
+                        error: function (error) {
+                            console.error("Error fetching initial forecast data:", error);
+                        }
+                    });
+                }
+                // Helper function to calculate totals without growth percentages
+                function calculateInitialTotals(items) {
+                    return {
+                        Previous: items.reduce((sum, item) => sum + (item.Previous || 0), 0),
+                        PreviousBaseSalary: items.reduce((sum, item) => sum + (item.PreviousBaseSalary || 0), 0),
+                        PreviousBaseSalaryTotal: items.reduce((sum, item) => sum + (item.PreviousBaseSalaryTotal || 0), 0)
+                    };
+                }
+                // Modify forecastTable to handle growth percentages
+                function modifiedforecastTable() {
+                    const growthPercentageInput = document.getElementById("growth-percentage").value;
+                    const growthPercentages = growthPercentageInput.split(',').map(item => parseFloat(item.trim()));
+
+                    // Check for valid percentages
+                    if (growthPercentages.some(isNaN)) {
+                        toastr.info("Please enter valid growth percentages, separated by commas.");
+                        return;
+                    }
+                    const uniquePercentages = new Set(growthPercentages);
+                    if (uniquePercentages.size !== growthPercentages.length) {
+                        toastr.info("Please enter unique growth percentages. Duplicates are not allowed.");
+                        return;
+                    }
+                    window.currentGrowthPercentages = growthPercentages;
+
+                    // Call the original fetchForecastData function with growth percentages
+                    fetchForecastData(growthPercentages, null);
+                }
+                // Replace the existing forecastTable function
+                window.forecastTable = modifiedforecastTable;
+
+                // Initial load without growth percentages
+                initialFetchForecastData();
+            }
+
+            function calculateGrowthPercentages() {
+                const minValue = parseFloat(document.getElementById("minimum-value").value);
+                const maxValue = parseFloat(document.getElementById("maximum-value").value);
+                const rangeValue = parseFloat(document.getElementById("range-value").value);
+
+                // Check if all values are present and valid
+                if (isNaN(minValue) || isNaN(maxValue) || isNaN(rangeValue)) {
+                    return;
+                }
+
+                if (minValue >= maxValue) {
+                    return;
+                }
+
+                if (rangeValue <= 0) {
+                    return;
+                }
+
+                // Calculate growth percentages
+                const percentages = [];
+                for (let value = minValue; value <= maxValue; value += rangeValue) {
+                    percentages.push(value);
+                }
+
+                // If the last value doesn't exactly match maxValue, add maxValue
+                if (percentages[percentages.length - 1] !== maxValue) {
+                    percentages.push(maxValue);
+                }
+
+                // Set the calculated percentages to the growth-percentage input
+                document.getElementById("growth-percentage").value = percentages.join(',');
+
+                // Close the modal
+                modal.hide();
+
+                // Call the forecast table function with the new percentages
+                forecastTable();
+            }
+            //growthRate work
+
+            document.getElementById("growth-percentage").addEventListener("blur", function () {
+                forecastTable();
+            });
+            document.getElementById("growth-percentage").addEventListener("keydown", function (event) {
+                if(event.key === 'Enter'){
+                    forecastTable();
+                }
+            });
+
+            if (currentBatchId) {
+                loadExistingForecast(currentBatchId);
+                element1.disabled = true;
+                element2.disabled = true;
+             
+               
+            } 
+            else {
+                // Hide elements for new forecast
+                // console.log("New forecast");
+                document.getElementById("chartType").style.display = "none";
+                document.getElementById("depType").style.display = "none";
+                document.getElementById("save").classList.add("d-none");
+                //document.getElementById("customize").style.display = "none";
+                //document.getElementById("addDesg").style.display = "none";
+            }
+
+            function forecastTable() {
+                //const growthPercentageInput = document.getElementById("growth-percentage").value;
+                //const growthPercentages = growthPercentageInput.split(',').map(item => parseFloat(item.trim()));
+                const [growthPercentages, frequency, simulationName] = getGrowthPercentagesFrequencyAndSimulationName();
+                $("#forecastNameContainer").removeAttr("hidden");
+                $("#simulation-name").val(simulationName);
+
+                // Check for valid percentages
+                if (growthPercentages.some(isNaN)) {
+                    toastr.info("Please enter valid growth percentages, separated by commas.");
+                    return;
+                }
+                const uniquePercentages = new Set(growthPercentages);
+                if (uniquePercentages.size !== growthPercentages.length) {
+                    toastr.info("Please enter unique growth percentages. Duplicates are not allowed.");
+                    return;
+                }
+                window.currentGrowthPercentages = growthPercentages;
+                fetchForecastData(growthPercentages, null);
+            }
+            function fetchForecastData(growthPercentages, currentForecastId) {
+                $.ajax({
+                    url: `@Url.Action("GetForecastData", "Forecasting")`,
+                    method: 'GET',
+                    success: function (data) {
+                        //console.log("Received data:", data);
+                        var formattedData = formatForecastData(data, growthPercentages);
+                        storeInitialCompanyForecasts(formattedData, growthPercentages);
+                        // console.log("Formatted data:", formattedData);
+
+                        // Define columns with the custom formatter for Department
+                        let columns = [
+                            {
+                                title: "Department",
+                                field: "Department",
+                                width: 200,
+                                headerHozAlign: "center",
+                                responsive: 0,
+                                headerSort: false,
+                                formatter: departmentFormatter,
+                                cellClick: function (e, cell) {
+                                    if (e.target.classList.contains('department-add-btn')) {
+                                        const rect = e.target.getBoundingClientRect();
+                                        createDesignationDropdown(
+                                            rect.left,
+                                            rect.bottom,
+                                            cell.getRow().getData().DepartmentId,
+                                            cell.getRow()
+                                        );
+                                    }
+                                }
+                            },
+                            {
+                                title: "Manpower",
+                                headerHozAlign: "center",
+                                columns: [
+                                    {
+                                        title: "Current",
+                                        field: "Previous",
+                                        headerHozAlign: "center",
+                                        headerSort: false,
+                                        editor: "number",
+                                        editable: function (cell) {
+                                            // Check if this is a designation row (has no children and has DesignationId)
+                                            return cell.getRow().getData().isDesignation;
+                                        },
+                                        cellEdited: function (cell) {
+                                            let value = cell.getValue();
+                                            let oldValue = cell.getOldValue();// Get the edited value
+                                            if (value < 0) {
+                                                // Show an alert or warning if necessary
+                                                toastr.error("Value cannot be negative!");
+
+                                                // Reset the cell value to 0 (or previous valid value)
+                                                cell.setValue(oldValue);
+                                            } else {
+                                                // Update parent totals or perform other actions
+                                                updateParentTotals(cell, growthPercentages);
+                                            }
+                                        }
+                                    },
+                                 {
+                                    title: "Increment",
+                                    headerHozAlign: "center",
+                                    columns: growthPercentages.map(p => ({
+                                        title: `${p}%`,
+                                        field: `Forecast${p}`,
+                                        headerHozAlign: "center",
+                                        headerSort: false,
+                                        editor: "number",
+                                        editable: function (cell) {
+                                            const rowData = cell.getRow().getData();
+                                            return !rowData._children && rowData.DesignationId;
+                                        },
+                                        cellEdited: function (cell) {
+                                            let value = cell.getValue();
+                                            let oldValue = cell.getOldValue();
+                                            if (value < 0) {
+                                                toastr.error("Value cannot be negative!");
+                                                cell.setValue(oldValue);
+                                            } else {
+                                                updateParentTotals(cell, growthPercentages);
+                                            }
+                                        }
+                                    }))
+                                },
+                                ]
+                            },
+                            {
+                                title: "Current Average Base Salary",
+                                field: "PreviousBaseSalary",
+                                headerHozAlign: "center",
+                                formatter: "money",
+                                formatterParams: { thousand: "," },
+                                headerSort: false,
+                                editor: "number",
+                                editable: function (cell) {
+                                    // Check if this is a designation row (has no children and has DesignationId)
+                                    return cell.getRow().getData().isDesignation;
+                                },
+                                cellEdited: function (cell) {
+                                    let value = cell.getValue(); // Get the edited value
+                                    let oldValue = cell.getOldValue();
+                                    if (value < 0) {
+                                        // Show an alert or warning if necessary
+                                        toastr.error("Value cannot be negative!");
+
+                                        // Reset the cell value to 0 (or previous valid value)
+                                        cell.setValue(oldValue);
+                                    } else {
+                                        // Update parent totals or perform other actions
+                                        updateParentTotals(cell, growthPercentages);
+                                    }
+                                }
+                            },
+                            {
+                                title: "Current Total Base Salary",
+                                field: "PreviousBaseSalaryTotal",
+                                headerHozAlign: "center",
+                                formatter: "money",
+                                formatterParams: { thousand: "," },
+                                headerSort: false,
+                                editor: "number",
+                                editable: function (cell) {
+                                    return cell.getRow().getData().isDesignation;
+                                },
+                                cellEdited: function (cell) {
+                                    let value = cell.getValue();
+                                    let oldValue = cell.getOldValue();
+                                    if (value < 0) {
+                                        toastr.error("Value cannot be negative!");
+                                        cell.setValue(oldValue);
+                                    } else {
+                                        updateParentTotals(cell, growthPercentages);
+                                    }
+                                }
+                            },
+                            {
+                                title: "Increment",                    // এখানে নতুন গ্রুপ হেডার
+                                headerHozAlign: "center",
+                                columns: growthPercentages.map(p => ({
+                                    title: `${p}%`,
+                                    field: `ForecastSalary${p}`,
+                                    headerHozAlign: "center",
+                                    headerSort: false,
+                                    formatter: "money",
+                                    formatterParams: { thousand: "," },
+                                    editor: "number",
+                                    editable: function (cell) {
+                                        const rowData = cell.getRow().getData();
+                                        return !rowData._children && rowData.DesignationId;
+                                    },
+                                    cellEdited: function (cell) {
+                                        let value = cell.getValue();
+                                        let oldValue = cell.getOldValue();
+                                        if (value < 0) {
+                                            toastr.error("Value cannot be negative!");
+                                            cell.setValue(oldValue);
+                                        } else {
+                                            updateParentTotals(cell, growthPercentages);
+                                        }
+                                    }
+                                }))
+                            },
+                            {
+                                title: "Maximum",
+                                field: "MaxSalary",
+                                headerHozAlign: "center",
+                                formatter: "money",
+                                formatterParams: { thousand: "," },
+                                headerSort: false,
+                                editor: "number",
+                                editable: function (cell) {
+                                    return cell.getRow().getData().isDesignation;
+                                }
+                            },
+                            {
+                                title: "Minimum",
+                                field: "MinSalary",
+                                headerHozAlign: "center",
+                                formatter: "money",
+                                formatterParams: { thousand: "," },
+                                headerSort: false,
+                                editor: "number",
+                                editable: function (cell) {
+                                    return cell.getRow().getData().isDesignation;
+                                }
+                            }
+                        ];
+
+                        // Set columns and data
+                        table.setColumns(columns);
+                        table.setData(formattedData);
+
+                   
+
+                        // Show UI elements
+                        document.getElementById("chartType").style.display = "block";
+                        document.getElementById("depType").style.display = "block";
+                        document.getElementById("save").classList.remove("d-none");
+                        //document.getElementById("customize").style.display = "block";
+
+                        // Update charts
+                        if (currentForecastData == null) {
+                            updateChart(formattedData, growthPercentages, 'line', 'dept');
+                            updateSalaryVSManpowerChart(formattedData, growthPercentages, 'line', 'dept');
+                        } else {
+                            updateChart(formattedData, growthPercentages, currentForecastData.chart_type || currentForecastData[0].chartType, currentForecastData.dept_type || currentForecastData[0].deptType);
+                            updateSalaryVSManpowerChart(formattedData, growthPercentages, currentForecastData.chart_type || currentForecastData[0].chartType, currentForecastData.dept_type || currentForecastData[0].deptType);
+                        }
+                        createManpowerVsDepartmentChart(formattedData, growthPercentages);
+                        // Setup charts
+                        const currentChartType = document.getElementById("chartType").value || 'line';
+                        const currentDepType = document.getElementById("depType").value || 'dept';
+
+                        setupChart(formattedData, growthPercentages);
+                        
+                        if (document.getElementById("chartType")) {
+                            document.getElementById("chartType").value = currentChartType;
+                        }
+                        if (document.getElementById("depType")) {
+                            document.getElementById("depType").value = currentDepType;
+                        }
+                        // restoreColumnVisibilityState();
+                    },
+                    error: function (error) {
+                        console.error("Error fetching forecast data:", error);
+                    }
+                });
+            }
+
+            function formatForecastData(forecastData, growthPercentages) {
+                return forecastData.map(company => {
+                    const departments = company.departments || [];
+                    const formattedDepartments = departments.map(dept => {
+                        const designations = (dept.Designations || []).map(designation => ({
+                            Department: designation.Designation || 'Unknown',
+                            Previous: designation.Previous || 0,
+                            ...calculateForecasts(designation.Previous, designation.PreviousBaseSalary, growthPercentages),
+                            PreviousBaseSalary: designation.PreviousBaseSalary || 0,
+                            PreviousBaseSalaryTotal: designation.PreviousBaseSalary * designation.Previous || 0,
+                            MaxSalary: designation.MaxSalary || 0,
+                            MinSalary: designation.MinSalary || 0,
+                            DepartmentId: designation.DepartmentId,
+                            DesignationId: designation.DesignationId
+                        }));
+
+                        // Calculate department totals from designations
+                        const deptTotals = calculateTotals(designations, growthPercentages);
+                        return {
+                            Department: dept.Department || 'Unknown',
+                            Previous: deptTotals.Previous,
+                            ...deptTotals.forecasts,
+                            PreviousBaseSalary: deptTotals.PreviousBaseSalaryTotal / deptTotals.Previous || 0,
+                            PreviousBaseSalaryTotal: deptTotals.PreviousBaseSalaryTotal,
+                            MaxSalary: dept.MaxSalary || 0,
+                            MinSalary: dept.MinSalary || 0,
+                            DepartmentId: dept.DepartmentId,
+                            _children: designations
+                        };
+                    });
+                    const companyTotals = calculateTotals(formattedDepartments, growthPercentages);
+                    return {
+                        Department: company.company,
+                        Previous: companyTotals.Previous,
+                        ...companyTotals.forecasts,
+                        PreviousBaseSalary: companyTotals.PreviousBaseSalary / companyTotals.Previous || 0,
+                        PreviousBaseSalaryTotal: companyTotals.PreviousBaseSalaryTotal,
+                        MaxSalary: company.maxSalary || 0,
+                        MinSalary: company.minSalary || 0,
+                        _children: formattedDepartments
+                    };
+                });
+            }
+
+            function loadExistingForecast(batchId) {
+                $.ajax({
+                    url: `/Forecasting/GetForecastsByBatchId`,
+                    type: 'GET',
+                    data: { batchId: batchId },
+                    dataType: 'json',
+                    success: function (data) {
+                        if (data.success && data.data && data.data.length > 0) {
+                            const forecasts = data.data;
+                            console.log('forecast', forecasts); // Enable this to debug
+                            currentForecastData = forecasts;
+                            currentBatchId = batchId;
+
+                            // Get unique growth rates from all forecasts
+                            const uniqueGrowthRates = [...new Set(forecasts.map(f => f.growth))];
+
+                            // Set growth percentage input
+                            const growthPercentageInput = document.getElementById("growth-percentage");
+                            if (growthPercentageInput) {
+                                growthPercentageInput.value = uniqueGrowthRates.join(', ');
+                            }
+
+                            // Set other common values from the first forecast
+                            const firstForecast = forecasts[0];
+                            console.log('First forecast frequency:', firstForecast.frequency); // Debug log
+
+                            const inputs = {
+                                frequency: document.getElementById("frequency-select"),
+                                fiscalYear: document.getElementById("timeframe-select"),
+                                chartType: document.getElementById("chartType"),
+                                depType: document.getElementById("depType"),
+                                duration: document.getElementById("duration")
+                            };
+
+                            // Set frequency first and ensure it's not overridden
+                            if (inputs.frequency && firstForecast.frequency) {
+                                // Remove existing event listeners temporarily to prevent conflicts
+                                const newFrequencySelect = inputs.frequency.cloneNode(true);
+                                inputs.frequency.parentNode.replaceChild(newFrequencySelect, inputs.frequency);
+
+                                // Set the frequency value
+                                newFrequencySelect.value = firstForecast.frequency;
+                                console.log('Set frequency dropdown to:', newFrequencySelect.value); // Debug log
+
+                                // Update the reference
+                                inputs.frequency = newFrequencySelect;
+
+                                // Manually trigger the timeframe dropdown update
+                                updateTimeframeDropdown();
+
+                                // Re-add event listener
+                                newFrequencySelect.addEventListener("change", function() {
+                                    updateTimeframeDropdown();
+                                    updateDurationDisplay();
+                                });
+                            }
+
+                            // Wait a moment for the timeframe dropdown to be populated, then set the value
+                            setTimeout(() => {
+                                if (inputs.fiscalYear) {
+                                    console.log('Available timeframe options:', Array.from(inputs.fiscalYear.options).map(o => o.value)); // Debug
+                                    console.log('Looking for fiscal year:', firstForecast.fiscalYear); // Debug
+
+                                    // Find and select the matching option in the timeframe dropdown
+                                    const options = inputs.fiscalYear.querySelectorAll('option');
+                                    let optionFound = false;
+
+                                    for (let option of options) {
+                                        if (option.value === firstForecast.fiscalYear) {
+                                            option.selected = true;
+                                            optionFound = true;
+                                            console.log('Found matching timeframe option'); // Debug
+                                            break;
+                                        }
+                                    }
+
+                                    // If exact match not found, create the option
+                                    if (!optionFound) {
+                                        console.log('Creating new timeframe option for:', firstForecast.fiscalYear); // Debug
+                                        const option = document.createElement('option');
+                                        option.value = firstForecast.fiscalYear;
+                                        option.text = firstForecast.fiscalYear;
+                                        option.selected = true;
+
+                                        // Add start and end dates as data attributes
+                                        try {
+                                            const startDate = new Date(firstForecast.startDate);
+                                            const endDate = new Date(firstForecast.endDate);
+                                            option.dataset.startDate = startDate.toISOString();
+                                            option.dataset.endDate = endDate.toISOString();
+                                        } catch (e) {
+                                            console.error('Error processing dates:', e);
+                                        }
+
+                                        inputs.fiscalYear.appendChild(option);
+                                    }
+
+                                    // Trigger change event to update duration display
+                                    inputs.fiscalYear.dispatchEvent(new Event('change'));
+                                }
+
+                                // Set duration display manually if automatic update doesn't work
+                                if (inputs.duration) {
+                                    try {
+                                        const startDate = new Date(firstForecast.startDate);
+                                        const endDate = new Date(firstForecast.endDate);
+
+                                        if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime())) {
+                                            const formatDate = (date) => date.toLocaleDateString('en-US', {
+                                                month: 'short',
+                                                year: 'numeric',
+                                                day: 'numeric'
+                                            });
+
+                                            inputs.duration.value = `${formatDate(startDate)} - ${formatDate(endDate)}`;
+                                        }
+                                    } catch (e) {
+                                        console.error('Error processing dates:', e);
+                                        toastr.warning('Error processing forecast dates');
+                                    }
+                                }
+                            }, 200); // Increased delay to ensure dropdown is fully populated
+
+                            // Set chart and department type
+                            if (inputs.chartType) {
+                                inputs.chartType.value = firstForecast.chart_type || 'bar';
+                                inputs.chartType.style.display = "block";
+                            }
+
+                            if (inputs.depType) {
+                                inputs.depType.value = firstForecast.dept_type || 'dept';
+                                inputs.depType.style.display = "block";
+                            }
+
+                            // Show UI elements
+                            const saveButton = document.getElementById("save");
+                            if (saveButton) {
+                                saveButton.style.display = "block";
+                                saveButton.classList.remove("d-none");
+                            }
+
+                            // Process forecasts
+                            processExistingForecast(forecasts);
+                        } else {
+                            toastr.error('Failed to load forecasts: Invalid data format');
+                            console.error('Invalid forecast data:', data);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error loading forecasts:', error);
+                        toastr.error('Failed to load forecast data');
+                    }
+                });
+                const historyModalElement = document.getElementById("historyModal");
+                if (historyModalElement) {
+                    // hide the history modal
+                    (bootstrap.Modal.getInstance(historyModalElement) || new bootstrap.Modal(historyModalElement)).hide();
+                }
+            }
+
+            function processExistingForecast(forecasts) {
+                // console.log("for", forecasts);
+                // Get unique growth rates
+                const growthRates = [...new Set(forecasts.map(f => f.growth))];
+
+                // Organize data hierarchically
+                const organizedData = organizeExistingForecastData(forecasts);
+
+                // console.log("or", organizedData);
+                storeInitialCompanyForecasts(organizedData, growthRates);
+                // Set up table columns
+                let columns = [
+                    { title: "Department", field: "Department", width: 200,
+                        headerHozAlign: "center", responsive: 0, headerSort: false },
+                    {
+                        title: "Manpower",
+                        headerHozAlign: "center",
+                        columns: [
+                            { title: "Current", field: "Previous",
+                                headerHozAlign: "center", headerSort: false },
+                            ...growthRates.map(rate => ({
+                                title: `${rate}%`,
+                                field: `Forecast${rate}`,
+                                headerHozAlign: "center",
+                                headerSort: false,
+                                editor: "number",
+                                editable: (cell) => !cell.getRow().getData()._children,
+                                cellEdited: function (cell) {
+                                    let value = cell.getValue(); // Get the edited value
+                                    let oldValue = cell.getOldValue();
+                                    if (value < 0) {
+                                        // Show an alert or warning if necessary
+                                        toastr.error("Value cannot be negative!");
+
+                                        // Reset the cell value to 0 (or previous valid value)
+                                        cell.setValue(oldValue);
+                                    } else {
+                                        // Update parent totals or perform other actions
+                                        updateParentTotals(cell);
+                                    }
+                                }
+                            }))
+                        ]
+                    },
+                    {
+                        title: "Current Average Base Salary",
+                        field: "PreviousBaseSalary",
+                        headerHozAlign: "center",
+                        formatter: "money",
+                        formatterParams: { thousand: "," },
+                        headerSort: false
+                    },
+                    {
+                        title: "Current Total Base Salary",
+                        field: "PreviousBaseSalaryTotal",
+                        headerHozAlign: "center",
+                        formatter: "money",
+                        formatterParams: { thousand: "," },
+                        headerSort: false
+                    },
+                    {
+                        title: "Increment",
+                        headerHozAlign: "center",
+                        columns: [
+                            ...growthRates.map(rate => ({
+                                title: `${rate}%`,
+                                field: `ForecastSalary${rate}`,
+                                headerHozAlign: "center",
+                                formatter: "money",
+                                formatterParams: { thousand: "," },
+                                headerSort: false
+                            })),
+                            { title: "Maximum", field: "MaxSalary",
+                            headerHozAlign: "center", formatter: "money", formatterParams: { thousand: "," }, headerSort: false },
+                            { title: "Minimum", field: "MinSalary",
+                            headerHozAlign: "center", formatter: "money", formatterParams: { thousand: "," }, headerSort: false },
+                        ]
+                    }
+                ];
+
+                // Set table data
+                table.setColumns(columns);
+                table.setData(organizedData);
+
+               
+
+                // Update charts
+                const chartType = forecasts[0]?.chartType || 'line';
+                const depType = forecasts[0]?.deptType || 'dept';
+
+                setupChart(organizedData, growthRates);
+                updateAllCharts(organizedData, growthRates, chartType, depType);
+
+                if (document.getElementById("chartType")) {
+                    document.getElementById("chartType").value = chartType;
+                }
+                if (document.getElementById("depType")) {
+                    document.getElementById("depType").value = depType;
+                }
+
+               
+            }
+
+            function organizeExistingForecastData(forecasts) {
+                const companyMap = new Map();
+                const growthRates = [...new Set(forecasts.map(f => f.growth))];
+
+                // First pass: Create company and department structure
+                forecasts.forEach(forecast => {
+                    const companyId = forecast.companyId;
+
+                    // Initialize company if not exists
+                    if (!companyMap.has(companyId)) {
+                        companyMap.set(companyId, {
+                            Department: forecast.companyName,
+                            Previous: 0,
+                            PreviousBaseSalary: 0,
+                            PreviousBaseSalaryTotal: 0,
+                            MaxSalary: 0,  // Initialize MaxSalary for company
+                            MinSalary: Infinity,  // Initialize MinSalary for company
+                            _children: new Map()
+                        });
+
+                        // Initialize forecast fields for company
+                        growthRates.forEach(rate => {
+                            companyMap.get(companyId)[`Forecast${rate}`] = 0;
+                            companyMap.get(companyId)[`ForecastSalary${rate}`] = 0;
+                        });
+                    }
+                    const company = companyMap.get(companyId);
+                    const deptId = forecast.deptId;
+
+                    // Initialize department if not exists
+                    if (!company._children.has(deptId)) {
+                        company._children.set(deptId, {
+                            Department: forecast.departmentName,
+                            Previous: 0,
+                            PreviousBaseSalary: 0,
+                            PreviousBaseSalaryTotal: 0,
+                            MaxSalary: 0,  // Initialize MaxSalary for department
+                            MinSalary: Infinity,  // Initialize MinSalary for department
+                            deptId: deptId,
+                            _children: new Map()
+                        });
+
+                        // Initialize forecast fields for department
+                        growthRates.forEach(rate => {
+                            company._children.get(deptId)[`Forecast${rate}`] = 0;
+                            company._children.get(deptId)[`ForecastSalary${rate}`] = 0;
+                        });
+                    }
+                });
+
+                // Second pass: Fill in designation data and calculate totals
+                forecasts.forEach(forecast => {
+                    const company = companyMap.get(forecast.companyId);
+                    const department = company._children.get(forecast.deptId);
+                    const designationKey = forecast.designationName;
+
+                    // Get or create designation entry
+                    if (!department._children.has(designationKey)) {
+                        const designation = {
+                            Department: forecast.designationName,
+                            Previous: forecast.currentManPower,
+                            PreviousBaseSalary: forecast.currentSalary,
+                            PreviousBaseSalaryTotal: forecast.currentSalaryTotal,
+                            deptId: forecast.deptId,
+                            desgId: forecast.desgId,
+                            MaxSalary: forecast.maxSalary,
+                            MinSalary: forecast.minSalary,
+                            Id: forecast.id,
+                            Growth: forecast.growth
+                        };
+
+                        // Initialize all growth rate fields
+                        growthRates.forEach(rate => {
+                            designation[`Forecast${rate}`] = forecast.currentManPower;
+                            designation[`ForecastSalary${rate}`] = forecast.currentSalary;
+                        });
+                        department._children.set(designationKey, designation);
+
+                        // Update department's salary ranges
+                        department.MaxSalary = Math.max(department.MaxSalary, designation.MaxSalary);
+                        department.MinSalary = Math.min(department.MinSalary, designation.MinSalary);
+
+                        // Update company's salary ranges
+                        company.MaxSalary = Math.max(company.MaxSalary, designation.MaxSalary);
+                        company.MinSalary = Math.min(company.MinSalary, designation.MinSalary);
+                    }
+
+                    // Update designation with specific growth rate data
+                    const designation = department._children.get(designationKey);
+                    designation[`Forecast${forecast.growth}`] = forecast.forecastedManPower;
+                    designation[`ForecastSalary${forecast.growth}`] = forecast.forecastedSalary;
+
+                        growthRates.forEach(rate => {
+                        if (!designation[`Forecast${rate}`]) {
+                            designation[`Forecast${rate}`] = designation.Previous; // Default to previous value
+                        }
+                        if (!designation[`ForecastSalary${rate}`]) {
+                            designation[`ForecastSalary${rate}`] = designation.PreviousBaseSalary; // Default to previous salary
+                        }
+                        });
+
+                    // Update department totals
+                    department.Previous = Array.from(department._children.values())
+                        .reduce((sum, d) => sum + d.Previous, 0);
+                    department.PreviousBaseSalary = Array.from(department._children.values())
+                        .reduce((sum, d) => sum + d.PreviousBaseSalary, 0);
+                    department.PreviousBaseSalaryTotal = Array.from(department._children.values())
+                        .reduce((sum, d) => sum + d.PreviousBaseSalaryTotal, 0);
+
+                    growthRates.forEach(rate => {
+                        department[`Forecast${rate}`] = Array.from(department._children.values())
+                            .reduce((sum, d) => sum + d[`Forecast${rate}`], 0);
+                        department[`ForecastSalary${rate}`] = Array.from(department._children.values())
+                            .reduce((sum, d) => sum + d[`ForecastSalary${rate}`], 0);
+                    });
+
+                    // Update company totals
+                    company.Previous = Array.from(company._children.values())
+                        .reduce((sum, d) => sum + d.Previous, 0);
+                    company.PreviousBaseSalary = Array.from(company._children.values())
+                        .reduce((sum, d) => sum + d.PreviousBaseSalary, 0);
+                    company.PreviousBaseSalaryTotal = Array.from(company._children.values())
+                        .reduce((sum, d) => sum + d.PreviousBaseSalaryTotal, 0);
+
+                    growthRates.forEach(rate => {
+                        company[`Forecast${rate}`] = Array.from(company._children.values())
+                            .reduce((sum, d) => sum + d[`Forecast${rate}`], 0);
+                        company[`ForecastSalary${rate}`] = Array.from(company._children.values())
+                            .reduce((sum, d) => sum + d[`ForecastSalary${rate}`], 0);
+                    });
+                });
+
+                // Handle edge case for departments with no designations
+                companyMap.forEach(company => {
+                    company._children.forEach(department => {
+                        if (department.MinSalary === Infinity) {
+                            department.MinSalary = 0;
+                        }
+                    });
+                });
+
+                // Handle edge case for companies with no departments
+                companyMap.forEach(company => {
+                    if (company.MinSalary === Infinity) {
+                        company.MinSalary = 0;
+                    }
+                });
+
+                // Convert Maps to arrays for final structure
+                return Array.from(companyMap.values()).map(company => ({
+                    ...company,
+                    _children: Array.from(company._children.values()).map(dept => ({
+                        ...dept,
+                        _children: Array.from(dept._children.values())
+                    }))
+                }));
+            }
+            function departmentFormatter(cell) {
+                const value = cell.getValue();
+                const row = cell.getRow();
+                const data = row.getData();
+
+                // Check if it's a department row (has children but is not the company row)
+                // Department rows have both _children and DepartmentId, while company row only has _children
+                const isDepartment = data._children && data.DepartmentId;
+
+                if (isDepartment) {
+                    return `
+                                    <div class="d-flex align-items-center">
+                                        <span class="me-2">${value}</span>
+                                        <i class="bi bi-plus-square department-add-btn fs-6 cursor-pointer"
+                                           data-department-id="${data.DepartmentId}"></i>
+                                    </div>`;
+                }
+                return value;
+            }
+            // Function to create designation dropdown
+            function createDesignationDropdown(x, y, departmentId, row) {
+                // Remove any existing dropdowns
+                const existingDropdown = document.querySelector('.designation-dropdown');
+                if (existingDropdown) {
+                    existingDropdown.remove();
+                }
+
+                // Create new dropdown
+                const dropdown = document.createElement('div');
+                dropdown.className = 'dropdown-menu designation-dropdown show';
+                dropdown.style.position = 'absolute';
+                dropdown.style.left = `${x}px`;
+                dropdown.style.top = `${y}px`;
+                dropdown.innerHTML = '<div class="dropdown-item">Loading...</div>';
+
+                // Add shadow and border for better visibility
+                dropdown.style.boxShadow = '0 2px 5px rgba(0,0,0,0.2)';
+                dropdown.style.border = '1px solid rgba(0,0,0,0.15)';
+                dropdown.style.zIndex = '1000';
+
+                document.body.appendChild(dropdown);
+
+                // Fetch designations
+                fetch('/Forecasting/FetchDesignations', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        dropdown.innerHTML = '';
+
+                        if (data && Array.isArray(data) && data.length > 0) {
+                            data.forEach(designation => {
+                                const item = document.createElement('a');
+                                item.className = 'dropdown-item';
+                                item.href = '#';
+                                item.textContent = designation.text || designation.name;
+
+                                // Add hover effect
+                                item.style.display = 'block';
+                                item.style.padding = '8px 16px';
+                                item.style.textDecoration = 'none';
+                                item.style.color = '#212529';
+
+                                item.addEventListener('mouseover', () => {
+                                    item.style.backgroundColor = '#f8f9fa';
+                                });
+
+                                item.addEventListener('mouseout', () => {
+                                    item.style.backgroundColor = '';
+                                });
+
+                                item.addEventListener('click', (e) => {
+                                    e.preventDefault();
+                                    addNewDesignation(designation, row);
+                                    dropdown.remove();
+                                });
+
+                                dropdown.appendChild(item);
+                            });
+                        } else {
+                            dropdown.innerHTML = '<div class="dropdown-item text-muted">No designations available</div>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching designations:', error);
+                        dropdown.innerHTML = '<div class="dropdown-item text-danger">Error loading designations</div>';
+                    });
+
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function closeDropdown(e) {
+                    if (!dropdown.contains(e.target) && !e.target.matches('.department-add-btn')) {
+                        dropdown.remove();
+                        document.removeEventListener('click', closeDropdown);
+                    }
+                });
+            }
+
+            // Function to add new designation row
+            function addNewDesignation(designation, parentRow) {
+                const growthPercentageInput = document.getElementById("growth-percentage").value;
+                const growthPercentages = growthPercentageInput.split(',').map(item => parseFloat(item.trim()));
+
+                // Create new designation data
+                const newDesignation = {
+                    Department: designation.text || designation.name,
+                    Previous: 0,
+                    PreviousBaseSalary: 0,
+                    PreviousBaseSalaryTotal: 0,
+                    MaxSalary: 0,
+                    MinSalary: 0,
+                    DepartmentId: parentRow.getData().DepartmentId,
+                    DesignationId: designation.id || designation.value,
+                    isDesignation: true // Flag to identify designation rows
+                };
+
+                // Add forecast fields for each growth percentage
+                growthPercentages.forEach(percentage => {
+                    newDesignation[`Forecast${percentage}`] = 0;
+                    newDesignation[`ForecastSalary${percentage}`] = 0;
+                });
+
+                // Get current table data
+                let tableData = table.getData();
+
+                // Find the parent department in the data
+                const findAndAddDesignation = (data) => {
+                    data.forEach(item => {
+                        if (item._children) {
+                            if (item.DepartmentId === parentRow.getData().DepartmentId) {
+                                // Add new designation to department's children
+                                item._children.push(newDesignation);
+                                return true;
+                            }
+                            findAndAddDesignation(item._children);
+                        }
+                    });
+                };
+                findAndAddDesignation(tableData);
+                // Update the table with new data
+                table.setData(tableData);
+
+                const currentData = table.getData();
+                const chartType = document.getElementById("chartType").value;
+                const depType = document.getElementById("depType").value;
+
+                updateAllCharts(currentData, growthPercentages, chartType, depType);
+            }
+
+            function recalculateDepartmentTotals(departmentRow, growthPercentages) {
+                const children = departmentRow.getTreeChildren();
+                let totals = {
+                    Previous: 0,
+                    PreviousBaseSalary: 0,
+                    PreviousBaseSalaryTotal: 0
+                };
+
+                // Initialize forecast totals
+                growthPercentages.forEach(percentage => {
+                    totals[`Forecast${percentage}`] = 0;
+                    totals[`ForecastSalary${percentage}`] = 0;
+                });
+
+                // Sum up all children values
+                children.forEach(child => {
+                    const childData = child.getData();
+                    totals.Previous += Number(childData.Previous) || 0;
+                    totals.PreviousBaseSalary += Number(childData.PreviousBaseSalary) || 0;
+                    totals.PreviousBaseSalaryTotaly += Number(childData.PreviousBaseSalaryTotaly) || 0;
+
+                    growthPercentages.forEach(percentage => {
+                        totals[`Forecast${percentage}`] += Number(childData[`Forecast${percentage}`]) || 0;
+                        totals[`ForecastSalary${percentage}`] += Number(childData[`ForecastSalary${percentage}`]) || 0;
+                    });
+                });
+
+                // Update department row with new totals
+                departmentRow.update(totals);
+            }
+
+
+            function storeInitialCompanyForecasts(formattedData, growthPercentages) {
+                // console.log("formatteddata", formattedData);
+                formattedData.forEach(company => {
+                    const forecasts = {};
+
+                    // Add dynamically provided growth percentages
+                    growthPercentages.forEach(p => {
+                        forecasts[`Forecast${p}`] = company[`Forecast${p}`];
+                    });
+
+                    // Add existing forecasted manpower if available
+                    if ('ForecastedManpower' in company) {
+                        forecasts['ForecastedManpower'] = company.ForecastedManpower;
+                    }
+
+                    // Store the combined forecasts in the Map
+                    companyForecasts.set(company.Department, forecasts);
+                });
+            }
+
+            function validateManpowerUpdate(cell, newValue) {
+                const row = cell.getRow();
+                const rowData = row.getData();
+                const department = row.getTreeParent();
+                const company = department.getTreeParent();
+                const companyData = company.getData();
+
+                // console.log("rowdata", rowData);
+
+                // Check if we're dealing with existing forecast format
+                const isExistingForecast = 'ForecastedManpower' in rowData;
+                const currentField = cell.getField();
+
+                // Get all designations for this company
+                const allDesignations = [];
+                companyData._children.forEach(dept => {
+                    dept._children.forEach(desig => {
+                        allDesignations.push(desig);
+                    });
+                });
+
+                // Calculate total manpower for this forecast
+                const totalManpower = allDesignations.reduce((sum, desig) => {
+                    if (desig === rowData) {
+                        return sum + Number(newValue);
+                    }
+                    if (isExistingForecast) {
+                        // For existing forecasts, use ForecastedManpower
+                        return sum + Number(desig.ForecastedManpower || 0);
+                    } else {
+                        // For new forecasts, use the specific growth rate forecast
+                        return sum + Number(desig[currentField] || 0);
+                    }
+                }, 0);
+
+                // Fetch initial forecast values for validation
+                const companyName = companyData.Department;
+                const forecasts = companyForecasts.get(companyName) || {};
+                const maxAllowed = isExistingForecast
+                    ? forecasts['ForecastedManpower']
+                    : forecasts[currentField];
+
+                // If no maximum is set, allow the update
+                if (!maxAllowed) {
+                    return { valid: true };
+                }
+
+                if (totalManpower > maxAllowed) {
+                    const difference = (totalManpower - maxAllowed);
+                    return {
+                        valid: false,
+                        message: `Cannot update: Total manpower would exceed company forecast by ${difference} employees. Maximum allowed is ${maxAllowed}.`
+                    };
+                }
+                return { valid: true };
+            }
+
+            function updateParentTotals(cell) {
+                if (!cell) return;
+                const table = cell.getTable();
+                const field = cell.getField();
+                const row = cell.getRow();
+                const rowData = row.getData();
+                const isExistingForecast = 'ForecastedManpower' in rowData;
+
+                if (field === 'PreviousBaseSalary') {
+                    const validation = validateSalaryUpdate(rowData, cell.getValue());
+                    if (!validation.valid) {
+                        toastr.error(validation.message);
+                        cell.setValue(cell.getOldValue());
+                        return;
+                    }
+                }
+                // Store expanded state
+                const expandedStates = [];
+                table.getRows().forEach(row => {
+                    if (row.isTreeExpanded()) {
+                        let currentRow = row;
+                        let path = [currentRow.getData().Department];
+                        while (currentRow.getTreeParent()) {
+                            currentRow = currentRow.getTreeParent();
+                            path.unshift(currentRow.getData().Department);
+                        }
+                        expandedStates.push(path);
+                    }
+                });
+
+                // Validate the update
+                const validation = validateManpowerUpdate(cell, cell.getValue());
+                if (!validation.valid) {
+                    toastr.error(validation.message);
+                    cell.setValue(cell.getOldValue());
+                    return;
+                }
+
+                // Get and update data
+                let allRows = table.getData();
+
+                // Handle salary calculations for new designations
+                if (!rowData._children) { // Only for designation rows
+                    const updateData = {};
+
+                    if (field === 'PreviousBaseSalary') {
+                        // If current gross salary is updated, recalculate all forecast salaries
+                        const growthPercentages = document.getElementById("growth-percentage")
+                            .value.split(',')
+                            .map(p => parseFloat(p.trim()));
+
+                        growthPercentages.forEach(percentage => {
+                            const forecastField = `Forecast${percentage}`;
+                            const salaryField = `ForecastSalary${percentage}`;
+                            const forecastedManpower = rowData[forecastField];
+
+                            if (forecastedManpower) {
+                                const newSalary = forecastedManpower * cell.getValue();
+                                updateData[salaryField] = newSalary;
+                            }
+                        });
+                    } else if (field.match(/Forecast\d+/)) {
+                        // If forecasted manpower is updated
+                        const percentage = field.match(/\d+/)[0];
+                        const salaryField = `ForecastSalary${percentage}`;
+
+                        // Calculate new salary based on current gross salary and new manpower
+                        if (rowData.PreviousBaseSalary) {
+                            const newSalary = cell.getValue() * rowData.PreviousBaseSalary;
+                            updateData[salaryField] = newSalary;
+                        }
+                    }
+                    // Apply updates if any
+                    if (Object.keys(updateData).length > 0) {
+                        // console.log('Updating designation with:', updateData);
+                        row.update(updateData);
+                    }
+                }
+
+                // Recalculate totals
+                allRows = table.getData(); // Get fresh data after updates
+                allRows.forEach(company => {
+                    if (company._children) {
+                        company._children.forEach(dept => {
+                            if (dept._children) {
+                                // Update department totals
+                                const deptTotals = calculateDepartmentTotals(dept._children, isExistingForecast);
+                                Object.assign(dept, deptTotals);
+                            }
+                        });
+                        // Update company totals
+                        const companyTotals = calculateDepartmentTotals(company._children, isExistingForecast);
+                        Object.assign(company, companyTotals);
+                    }
+                });
+
+                // Update table and restore expanded state
+                table.setData(allRows)
+                    .then(() => {
+                        // Restore expanded states (existing code)
+                        expandedStates.forEach(path => {
+                            let currentLevel = table.getRows();
+                            path.forEach(department => {
+                                const matchingRow = currentLevel.find(r => r.getData().Department === department);
+                                if (matchingRow) {
+                                    matchingRow.treeExpand();
+                                    currentLevel = matchingRow.getTreeChildren();
+                                }
+                            });
+                        });
+
+                        // Update charts
+                        const chartType = document.getElementById("chartType").value;
+                        const depType = document.getElementById("depType").value;
+                        const growthPercentages = document.getElementById("growth-percentage")
+                            .value.split(',')
+                            .map(p => p.trim());
+
+                        updateChart(allRows, growthPercentages, chartType, depType);
+                        updateSalaryVSManpowerChart(allRows, growthPercentages, chartType, depType);
+                        createManpowerVsDepartmentChart(allRows, growthPercentages);
+                    });
+            }
+
+            function calculateDepartmentTotals(children, isExistingForecast) {
+                const totals = {
+                    Previous: 0,
+                    PreviousBaseSalary: 0,
+                    PreviousBaseSalaryTotal: 0
+                };
+
+                if (isExistingForecast) {
+                    totals.ForecastedManpower = 0;
+                    totals.ForecastedSalary = 0;
+                }
+
+                children.forEach(child => {
+                    totals.Previous += Number(child.Previous || 0);
+                    totals.PreviousBaseSalary += Number(child.PreviousBaseSalary || 0);
+                    totals.PreviousBaseSalaryTotal += Number(child.PreviousBaseSalaryTotal || 0);
+
+                    if (isExistingForecast) {
+                        totals.ForecastedManpower += Number(child.ForecastedManpower || 0);
+                        totals.ForecastedSalary += Number(child.ForecastedSalary || 0);
+                    } else {
+                        // Handle growth percentage forecasts
+                        Object.keys(child).forEach(key => {
+                            if (key.startsWith('Forecast')) {
+                                totals[key] = (totals[key] || 0) + Number(child[key] || 0);
+                            }
+                        });
+                    }
+                });
+                return totals;
+            }
+
+            // Helper function to calculate totals (unchanged)
+            function calculateTotals(items, growthPercentages) {
+                return items.reduce((totals, item) => {
+                    totals.Previous += item.Previous || 0;
+                    totals.PreviousBaseSalary += item.PreviousBaseSalary || 0;
+                    totals.PreviousBaseSalaryTotal += item.PreviousBaseSalaryTotal || 0;
+
+                    growthPercentages.forEach(percentage => {
+                        const forecastKey = `Forecast${percentage}`;
+                        const salaryKey = `ForecastSalary${percentage}`;
+                        totals.forecasts[forecastKey] = (totals.forecasts[forecastKey] || 0) + (item[forecastKey] || 0);
+                        totals.forecasts[salaryKey] = (totals.forecasts[salaryKey] || 0) + (item[salaryKey] || 0);
+                    });
+                    return totals;
+                }, 
+                { Previous: 0, PreviousBaseSalary: 0, PreviousBaseSalaryTotal: 0, forecasts: {} }
+                );
+            }
+            function validateSalaryUpdate(rowData, newValue) {
+                const minSalary = Number(rowData.MinSalary);
+                const maxSalary = Number(rowData.MaxSalary);
+
+                if (minSalary > 0 && maxSalary > 0) {
+                    if (newValue < minSalary || newValue > maxSalary) {
+                        return {
+                            valid: false,
+                            message: `Salary must be between ${minSalary.toLocaleString()} and ${maxSalary.toLocaleString()}`
+                        };
+                    }
+                }
+                return { valid: true };
+            }
+            function calculateForecasts(previous, previousSalary, growthPercentages) {
+                if (previous === 0) {
+                    return growthPercentages.reduce((acc, percentage) => {
+                        acc[`Forecast${percentage}`] = 0;
+                        acc[`ForecastSalary${percentage}`] = 0;
+                        return acc;
+                    }, {});
+                }
+                return growthPercentages.reduce((acc, percentage) => {
+                    const forecastedManpower = Math.round(previous * (1 + percentage / 100));
+                    acc[`Forecast${percentage}`] = forecastedManpower;
+                    // Calculate salary based on forecasted manpower
+                    const perPersonSalary = previousSalary / previous;
+                    acc[`ForecastSalary${percentage}`] = forecastedManpower * previousSalary;
+                    return acc;
+                }, {});
+            }
+
+            function setupChart(formattedData, growthPercentages) {
+                // Remove any existing event listeners
+                const chartTypeSelect = document.getElementById("chartType");
+                const depTypeSelect = document.getElementById("depType");
+
+                chartTypeSelect.replaceWith(chartTypeSelect.cloneNode(true));
+                depTypeSelect.replaceWith(depTypeSelect.cloneNode(true));
+
+                // Get fresh references after replacement
+                const newChartType = document.getElementById("chartType");
+                const newDepType = document.getElementById("depType");
+
+                newChartType.addEventListener("change", function () {
+                    const chartType = this.value;
+                    const depType = newDepType.value;
+                    clearChartContainers();
+                    const currentData = table.getData();
+                    updateAllCharts(currentData, growthPercentages, chartType, depType);
+                });
+
+                newDepType.addEventListener("change", function () {
+                    const chartType = newChartType.value;
+                    const depType = this.value;
+                    clearChartContainers();
+                    const currentData = table.getData();
+                    updateAllCharts(currentData, growthPercentages, chartType, depType);
+                });
+            }
+
+            function clearChartContainers() {
+                const chartContainers = [
+                    'manpowerChart',
+                    'salaryChart',
+                    'salaryVsManpowerChart',
+                    'manpowerVsDepartmentChart'
+                ];
+                chartContainers.forEach(containerId => {
+                    const container = document.getElementById(containerId);
+                    if (container) {
+                        container.innerHTML = '';
+                    }
+                });
+            }
+            function updateChart(formattedData, growthPercentages, chartType, depType) {
+                clearChartContainers();
+                // Always use current table data
+                const currentData = table.getData();
+                updateAllCharts(currentData, growthPercentages, chartType, depType);
+            }
+            function updateAllCharts(formattedData, growthPercentages, chartType, depType) {
+                // Update department/designation charts
+                if (depType === 'dept') {
+                    DepartmentMPChart(formattedData, growthPercentages, chartType);
+                    DeptVsSalaryChart(formattedData, growthPercentages, chartType);
+                } else {
+                    DesignationMPChart(formattedData, growthPercentages, chartType);
+                    DesgVsSalaryChart(formattedData, growthPercentages, chartType);
+                }
+
+                // Update salary vs manpower chart
+                if (chartType === 'line') {
+                    SalaryVSManpowerLineChart(formattedData, growthPercentages, depType);
+                } else {
+                    SalaryVSManpowerBarChart(formattedData, growthPercentages, depType);
+                }
+
+                // Update Departments VS Manpower  chart
+                createManpowerVsDepartmentChart(formattedData, growthPercentages);
+            }
+            function updateSalaryVSManpowerChart(formattedData, growthPercentages, chartType, depType) {
+                if (chartType === 'line') {
+                    SalaryVSManpowerLineChart(formattedData, growthPercentages, depType);
+                } else {
+                    SalaryVSManpowerBarChart(formattedData, growthPercentages, depType);
+                }
+            }
+
+            //ManPower vs Dept/desg
+            //dept
+            function DepartmentMPChart(data, growthPercentages, charttype) {
+                // Extract the first-level children (departments) for the X-axis
+                const firstLevelChildren = data.flatMap(item => item._children || []);
+
+                // Use the 'Department' as X-axis
+                const departments = firstLevelChildren.map(child => child.Department);
+
+                // Get 'PreviousBaseSalary' as one trace for Y-axis
+                const previousManPower = firstLevelChildren.map(child => child.Previous);
+
+                // Prepare forecasted salaries for each growth percentage
+                const forecastTraces = growthPercentages.map((percentage, index) => {
+                    const colorMap = ['#FF6347', '#FFD700'];
+                    if (charttype === 'line') {
+                        return {
+                            x: departments,
+                            y: firstLevelChildren.map(child => child[`Forecast${percentage}`] || 0),
+                            mode: 'lines+markers',
+                            name: `${percentage}%`,
+                            line: { color: colorMap[index], width: 3 },
+                            marker: { size: 10, symbol: 'circle', color: colorMap[index] },
+                            text: `${percentage}%`,
+                            textposition: 'top',
+                        };
+                    }
+                    else {
+                        return {
+                            x: departments,
+                            y: firstLevelChildren.map(child => child[`Forecast${percentage}`] || 0),
+                            type: 'bar',
+                            name: `${percentage}%`,
+                            marker: { color: colorMap[index] },
+                        };
+                    }
+                });
+
+                if (charttype === 'line') {
+                    const previousTrace = {
+                        x: departments,
+                        y: previousManPower,
+                        mode: 'lines+markers',
+                        name: 'Current',
+                        line: { color: 'green', width: 4 },
+                        marker: { size: 10, symbol: 'circle', color: 'green' },
+                        text: 'Current',
+                        textposition: 'top',
+                    };
+
+                    // Configure the layout of the chart
+                    const layout = {
+                        title: 'Manpower VS Departments',
+                        xaxis: { 
+                            title: 'Departments',
+                            automargin: true 
+                        },
+                        yaxis: { title: 'ManPower' },
+                        plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad' 
+                        },
+                        autosize: true
+                    };
+                    var config = {
+                        displaylogo: false, // Disable the Plotly logo
+                        responsive: true
+                    };
+                    const plotData = [previousTrace, ...forecastTraces];
+                    Plotly.newPlot('forecast-chart', plotData, layout, config);
+                }
+                else {
+                    const previousTrace = {
+                        x: departments,
+                        y: previousManPower,
+                        type: 'bar',
+                        name: 'Current',
+                        marker: { color: 'green' },
+                    };
+                    // Configure the layout of the chart
+                    const layout = {
+                        title: 'Manpower VS Departments',
+                        xaxis: { 
+                            title: 'Departments',
+                            automargin: true 
+                        },
+                        yaxis: { title: 'ManPower' },
+                        barmode: 'group',
+                        plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                        autosize: true
+                 
+                    };
+                    var config = {
+                        displaylogo: false,  // Disable the Plotly logo
+                        responsive: true
+                    };
+                    const plotData = [previousTrace, ...forecastTraces];
+                    Plotly.newPlot('forecast-chart', plotData, layout, config);
+                }
+            }
+
+            //desg
+            function DesignationMPChart(data, growthPercentages, charttype) {
+                // Extract the first-level children (departments) for the X-axis
+                const secondLevelChildren = data.flatMap(item =>
+                    (item._children || []).flatMap(dept => dept._children || [])
+                );
+
+                // Use the 'Department' as X-axis
+                const designations = secondLevelChildren.map(child => child.Department);
+
+                // Get 'PreviousBaseSalary' as one trace for Y-axis
+                const previousManPower = secondLevelChildren.map(child => child.Previous);
+
+                // Prepare forecasted salaries for each growth percentage
+                const forecastTraces = growthPercentages.map((percentage, index) => {
+                    const colorMap = ['#FF6347', '#FFD700'];
+                    if (charttype === 'line') {
+                        return {
+                            x: designations,
+                            y: secondLevelChildren.map(child => child[`Forecast${percentage}`] || 0),
+                            mode: 'lines+markers',
+                            name: `${percentage}%`,
+                            line: { color: colorMap[index], width: 3 },
+                            marker: { size: 10, symbol: 'circle', color: colorMap[index] },
+                            text: `${percentage}%`,
+                            textposition: 'top',
+                        };
+                    }
+                    else {
+                        return {
+                            x: designations,
+                            y: secondLevelChildren.map(child => child[`Forecast${percentage}`] || 0),
+                            type: 'bar',
+                            name: `${percentage}%`,
+                            marker: { color: colorMap[index] },
+                        };
+                    }
+                });
+
+                if (charttype === 'line') {
+                    const previousTrace = {
+                        x: designations,
+                        y: previousManPower,
+                        mode: 'lines+markers',
+                        name: 'Current',
+                        line: { color: 'green', width: 4 },
+                        marker: { size: 10, symbol: 'circle', color: 'green' },
+                        text: 'Current',
+                        textposition: 'top',
+                    };
+
+                    // Configure the layout of the chart
+                    const layout = {
+                        title: 'Manpower VS Designations',
+                        xaxis: { 
+                            title: 'Designations',
+                            automargin: true 
+                        },
+                        yaxis: { title: 'ManPower' },
+                       plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                        autosize: true
+                    };
+                    const plotData = [previousTrace, ...forecastTraces];
+                    var config = {
+                        displaylogo: false,  // Disable the Plotly logo
+                        responsive: true // Enable responsiveness
+                    };
+                    Plotly.newPlot('forecast-chart', plotData, layout, config);
+                } else {
+                    const previousTrace = {
+                        x: designations,
+                        y: previousManPower,
+                        type: 'bar',
+                        name: 'Current',
+                        marker: { color: 'green' },
+                    };
+                    // Configure the layout of the chart
+                    const layout = {
+                        title: 'Manpower VS Designations',
+                        xaxis: { 
+                            title: 'Designations',
+                            automargin: true
+                        },
+                        yaxis: { title: 'ManPower' },
+                        barmode: 'group',
+                        plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                        autosize: true
+                    };
+                    const plotData = [previousTrace, ...forecastTraces];
+                    var config = {
+                        displaylogo: false, // Disable the Plotly logo
+                        responsive: true
+                    };
+                    Plotly.newPlot('forecast-chart', plotData, layout, config);
+                }
+            }
+
+            //Salary vs ManPower
+            //LineChart
+            function SalaryVSManpowerLineChart(data, growthPercentages, depType) {
+                let chartData;
+                if (depType === 'dept') {
+                    chartData = data.flatMap(item => item._children || []);
+                } else {
+                    chartData = data.flatMap(item =>
+                        (item._children || []).flatMap(dept => dept._children || [])
+                    );
+                }
+
+                const labels = chartData.map(item => item.Previous); // Using manpower as x-axis
+                const currentSalary = chartData.map(item => item.PreviousBaseSalary);
+                const departmentNames = chartData.map(item => item.Department);
+                const traces = [
+                    {
+                        x: labels,
+                        y: currentSalary,
+                        type: 'scatter',
+                        mode: 'lines+markers',
+                        name: 'Current',
+                        line: { color: 'green', width: 3 },
+                        marker: { size: 8, symbol: 'circle' },
+                        text: departmentNames,  // This will show department names on hover by default
+                        hoverinfo: 'text+x+y'
+                    }
+                ];
+
+                // Add forecasted data for each growth percentage
+                growthPercentages.forEach((percentage, index) => {
+                    const colorMap = ['#FF6347', '#FFD700', '#4B0082']; // Add more colors if needed
+                    traces.push({
+                        x: chartData.map(item => item[`Forecast${percentage}`] || 0),
+                        y: chartData.map(item => item[`ForecastSalary${percentage}`] || 0),
+                        type: 'scatter',
+                        mode: 'lines+markers',
+                        name: `${percentage}%`,
+                        line: { color: colorMap[index], width: 3 },
+                        marker: { size: 8, symbol: 'circle' },
+                        text: departmentNames,  // This will show department names on hover by default
+                        hoverinfo: 'text+x+y'
+                    });
+                });
+
+                const layout = {
+                    title: 'Salary VS Manpower',
+                    xaxis: { title: 'Manpower', showgrid: false },
+                    yaxis: { title: 'Salary', showgrid: true, gridcolor: '#e0e0e0' },
+                    showlegend: true,
+                    hovermode: 'closest',
+                        plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                    autosize: true
+                    // plot_bgcolor: 'white',
+                };
+                var config = {
+                    displaylogo: false,  // Disable the Plotly logo
+                    responsive: true // Enable responsiveness
+                };
+
+                Plotly.newPlot('salary-vs-manpower-chart', traces, layout, config);
+            }
+            //BarChart
+            function SalaryVSManpowerBarChart(data, growthPercentages, depType) {
+                let chartData;
+                if (depType === 'dept') {
+                    chartData = data.flatMap(item => item._children || []);
+                } else {
+                    chartData = data.flatMap(item =>
+                        (item._children || []).flatMap(dept => dept._children || [])
+                    );
+                }
+
+                const labels = chartData.map(item => item.Previous); // Using manpower as x-axis
+                const currentSalary = chartData.map(item => item.PreviousBaseSalary);
+                const departmentNames = chartData.map(item => item.Department);
+                const traces = [
+                    {
+                        x: labels,
+                        y: currentSalary,
+                        type: 'bar',
+                        name: 'Current',
+                        marker: { color: 'green' },
+                        text: departmentNames,  // This will show department names on hover by default
+                        textposition: 'none',
+                        hoverinfo: 'text+x+y'
+                    }
+                ];
+
+                // Add forecasted data for each growth percentage
+                growthPercentages.forEach((percentage, index) => {
+                    const colorMap = ['#FF6347', '#FFD700', '#4B0082']; // Add more colors if needed
+                    traces.push({
+                        x: chartData.map(item => item[`Forecast${percentage}`] || 0),
+                        y: chartData.map(item => item[`ForecastSalary${percentage}`] || 0),
+                        type: 'bar',
+                        name: `${percentage}%`,
+                        marker: { color: colorMap[index] },
+                        text: departmentNames,  // This will show department names on hover by default
+                        textposition: 'none',
+                        hoverinfo: 'text+x+y'
+                    });
+                });
+
+                const layout = {
+                    title: 'Salary VS Manpower',
+                    xaxis: { title: 'Manpower', showgrid: false },
+                    yaxis: { title: 'Salary', showgrid: true, gridcolor: '#e0e0e0' },
+                    barmode: 'group',
+                    showlegend: true,
+                    hovermode: 'closest',
+                           plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                    autosize: true,
+               
+                    margin: { b: 100 } // Increase bottom margin to accommodate tilted x-axis labels
+                };
+
+                var config = {
+                    displaylogo: false, // Disable the Plotly logo
+                    responsive: true // Enable responsiveness
+                };
+                Plotly.newPlot('salary-vs-manpower-chart', traces, layout, config);
+            }
+
+            //Dep/Desg VS Salary
+            //ForDept
+            function DeptVsSalaryChart(data, growthPercentages, charttype) {
+                // Extract the first-level children (departments) for the X-axis
+                const firstLevelChildren = data.flatMap(item => item._children || []);
+
+                // Use the 'Department' as X-axis
+                const departments = firstLevelChildren.map(child => child.Department);
+
+                // Get 'PreviousBaseSalary' as one trace for Y-axis
+                const previousSalary = firstLevelChildren.map(child => child.PreviousBaseSalary);
+
+                // Prepare forecasted salaries for each growth percentage
+                const forecastTraces = growthPercentages.map((percentage, index) => {
+                    const colorMap = ['#FF6347', '#FFD700'];
+                    if (charttype === 'line') {
+                        return {
+                            x: departments,
+                            y: firstLevelChildren.map(child => child[`ForecastSalary${percentage}`] || 0),
+                            mode: 'lines+markers',
+                            name: `${percentage}%`,
+                            line: { color: colorMap[index], width: 3 },
+                            marker: { size: 10, symbol: 'circle', color: colorMap[index] },
+                            text: `${percentage}%`,
+                            textposition: 'top',
+                        };
+                    }
+                    else {
+                        return {
+                            x: departments,
+                            y: firstLevelChildren.map(child => child[`ForecastSalary${percentage}`] || 0),
+                            type: 'bar',
+                            name: `${percentage}%`,
+                            marker: { color: colorMap[index] },
+                        };
+                    }
+                });
+
+                if (charttype === 'line') {
+                    const previousTrace = {
+                        x: departments,
+                        y: previousSalary,
+                        mode: 'lines+markers',
+                        name: 'Current',
+                        line: { color: 'green', width: 4 },
+                        marker: { size: 10, symbol: 'circle', color: 'green' },
+                        text: 'Current',
+                        textposition: 'top',
+                    };
+
+                    // Configure the layout of the chart
+                    const layout = {
+                        title: 'Salary VS Departments',
+                        xaxis: { 
+                            title: 'Departments',
+                            automargin: true 
+                        },
+                        yaxis: { title: 'Salary' },
+                                plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                        autosize: true
+                    };
+                    const plotData = [previousTrace, ...forecastTraces];
+
+                    var config = {
+                        displaylogo: false, // Disable the Plotly logo
+                        responsive: true // Enable responsiveness
+                    };
+                    Plotly.newPlot('dep-vs-salary-chart', plotData, layout, config);
+                }
+                else {
+                    const previousTrace = {
+                        x: departments,
+                        y: previousSalary,
+                        type: 'bar',
+                        name: 'Current',
+                        marker: { color: 'green' },
+                    };
+                    // Configure the layout of the chart
+                    const layout = {
+                        title: 'Salary VS Departments',
+                        xaxis: { 
+                            title: 'Departments',
+                            automargin: true 
+                        },
+                        yaxis: { title: 'Salary' },
+                        barmode: 'group',
+                           plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                        autosize: true
+                    };
+                    const plotData = [previousTrace, ...forecastTraces];
+                    var config = {
+                        displaylogo: false,  // Disable the Plotly logo
+                        responsive: true // Enable responsiveness
+                    };
+                    Plotly.newPlot('dep-vs-salary-chart', plotData, layout, config);
+                }
+            }
+
+            //Designation
+            function DesgVsSalaryChart(data, growthPercentages, charttype) {
+                // Extract the first-level children (departments) for the X-axis
+                const secondLevelChildren = data.flatMap(item =>
+                    (item._children || []).flatMap(dept => dept._children || [])
+                );
+
+                // Use the 'Department' as X-axis
+                const designations = secondLevelChildren.map(child => child.Department);
+
+                // Get 'PreviousBaseSalary' as one trace for Y-axis
+                const previousSalary = secondLevelChildren.map(child => child.PreviousBaseSalary);
+
+                // Prepare forecasted salaries for each growth percentage
+                const forecastTraces = growthPercentages.map((percentage, index) => {
+                    const colorMap = ['#FF6347', '#FFD700'];
+                    if (charttype === 'line') {
+                        return {
+                            x: designations,
+                            y: secondLevelChildren.map(child => child[`ForecastSalary${percentage}`] || 0),
+                            mode: 'lines+markers',
+                            name: `${percentage}%`,
+                            line: { color: colorMap[index], width: 3 },
+                            marker: { size: 10, symbol: 'circle', color: colorMap[index] },
+                            text: `${percentage}%`,
+                            textposition: 'top',
+                        };
+                    }
+                    else {
+                        return {
+                            x: designations,
+                            y: secondLevelChildren.map(child => child[`ForecastSalary${percentage}`] || 0),
+                            type: 'bar',
+                            name: `${percentage}%`,
+                            marker: { color: colorMap[index] },
+                        };
+                    }
+                });
+
+                if (charttype === 'line') {
+                    const previousTrace = {
+                        x: designations,
+                        y: previousSalary,
+                        mode: 'lines+markers',
+                        name: 'Current',
+                        line: { color: 'green', width: 4 },
+                        marker: { size: 10, symbol: 'circle', color: 'green' },
+                        text: 'Current',
+                        textposition: 'top',
+                    };
+
+                    // Configure the layout of the chart
+                    const layout = {
+                        title: 'Salary VS Designations',
+                        xaxis: { 
+                            title: 'Designations',
+                            automargin: true 
+                        },
+                        yaxis: { title: 'Salary' },
+                                    plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                        autosize: true
+                    };
+                    const plotData = [previousTrace, ...forecastTraces];
+
+                    var config = {
+                        displaylogo: false,  // Disable the Plotly logo
+                        responsive: true // Enable responsiveness
+                    };
+                    Plotly.newPlot('dep-vs-salary-chart', plotData, layout, config);
+                }
+                else {
+                    const previousTrace = {
+                        x: designations,
+                        y: previousSalary,
+                        type: 'bar',
+                        name: 'Current',
+                        marker: { color: 'green' },
+                    };
+                    // Configure the layout of the chart
+                    const layout = {
+                        title: 'Salary VS Designations',
+                        xaxis: { 
+                            title: 'Designations',
+                            automargin: true 
+                        },
+                        yaxis: { title: 'Salary' },
+                        barmode: 'group',
+                                  plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                        autosize: true
+                    };
+                    const plotData = [previousTrace, ...forecastTraces];
+                    var config = {
+                        displaylogo: false,  // Disable the Plotly logo
+                        responsive: true // Enable responsiveness
+                    };
+                    Plotly.newPlot('dep-vs-salary-chart', plotData, layout, config);
+                }
+            }
+
+            function createManpowerVsDepartmentChart(formattedData, growthPercentages, chartType = 'bar', depType = 'dept') {
+                // Group the data by department
+                const departmentManpowerData = formattedData.flatMap(company => company._children || [])
+                    .reduce((acc, item) => {
+                        const { Department } = item;
+                        if (!acc[Department]) {
+                            acc[Department] = { Previous: 0 };
+                        }
+                        growthPercentages.forEach(p => {
+                            acc[Department][`Forecast${p}`] = (acc[Department][`Forecast${p}`] || 0) + (item[`Forecast${p}`] || 0);
+                        });
+                        acc[Department].Previous += item.Previous;
+                        return acc;
+                    }, {});
+
+                // Convert the grouped data to an array
+                const departments = Object.keys(departmentManpowerData);
+                const chartData = departments.map(dept => ({
+                    Department: dept,
+                    ...departmentManpowerData[dept]
+                }));
+
+                var trace1 = {
+                    x: departments,
+                    y: chartData.map(item => item.Previous),
+                    name: 'Current',
+                    type: chartType,
+                    marker: {
+                        color: '#4CAF50',
+                        line: {
+                            color: '#4CAF50',
+                            width: 1
+                        }
+                    },
+                    width: 0.1
+                };
+                var data = [trace1];
+                growthPercentages.forEach((percentage, index) => {
+                    var trace = {
+                        x: departments,
+                        y: chartData.map(item => item[`Forecast${percentage}`]),
+                        name: `${percentage}%`,
+                        type: chartType,
+                        marker: {
+                            color: getColor(index),
+                            line: {
+                                color: getColor(index),
+                                width: 1
+                            }
+                        },
+                        width: 0.1
+                    };
+                    data.push(trace);
+                });
+
+                var layout = {
+                    title: 'Manpower VS Departments ',
+                    xaxis: {
+                        title: depType === 'designation' ? 'Designations' : 'Departments',
+                        tickfont: { size: 14 },
+                        automargin: true
+                    },
+                    yaxis: {
+                        title: 'Manpower',
+                        tickfont: { size: 14 }
+                    },
+                    barmode: chartType === 'bar' ? 'stack' : undefined,
+                    showlegend: true,
+                    hovermode: 'closest',
+                            plot_bgcolor: 'transparent', // Set the background color of the plot area
+                        paper_bgcolor: 'transparent',
+                             font: {
+                            color: '#9899ad'
+                        },
+                    // paper_bgcolor: 'white',
+                    // width: 800,
+                    // height: 500,
+                    autosize: true
+                    // barcornerradius: 15
+                };
+                var config = {
+                    displaylogo: false,
+                    responsive: true // Enable responsiveness
+                };
+                Plotly.newPlot('man-vs-dep-chart', data, layout, config);
+            }
+
+            function getColor(index) {
+                const colors = ['#FFA500', '#FFD700', '#FF6347', '#2196F3', '#9C27B0'];
+                return colors[index % colors.length];
+            }
+
+
+
+        async function loadFiscalConfiguration() {
+            try {
+                // Load fiscal day configuration
+                const fiscalDayResponse = await fetch('/Administration/GetFiscalDayByCompanyId');
+                const fiscalDayResult = await fiscalDayResponse.json();
+
+                if (!fiscalDayResult.error) {
+                    fiscalDayConfig = fiscalDayResult.fiscalDay;
+                }
+
+                // Load fiscal month configuration
+                const fiscalMonthResponse = await fetch('/Administration/GetFiscalMonthByCompanyId');
+                const fiscalMonthResult = await fiscalMonthResponse.json();
+
+                if (!fiscalMonthResult.error) {
+                    fiscalMonthConfig = fiscalMonthResult.fiscalMonth;
+                }
+
+                // Initialize dropdowns after loading configuration
+                updateTimeframeDropdown();
+
+            } catch (error) {
+                console.error('Error loading fiscal configuration:', error);
+                toastr.error('Failed to load fiscal year configuration');
+            }
+        }
+
+        // Initialize frequency dropdown and set up event listener
+        function initializeFrequencyDropdown() {
+            const frequencySelect = document.getElementById("frequency-select");
+
+            // Only set default to Monthly if no value is already set AND we're not loading existing data
+            if (!frequencySelect.value && !currentForecastData) {
+                frequencySelect.value = "Monthly";
+            }
+
+            // Add event listener for frequency changes (only if not already added)
+            if (!frequencySelect.hasAttribute('data-listener-added')) {
+                frequencySelect.addEventListener("change", function() {
+                    updateTimeframeDropdown();
+                    updateDurationDisplay();
+                });
+                frequencySelect.setAttribute('data-listener-added', 'true');
+            }
+        }
+
+        // Generate fiscal years based on configuration
+        function generateFiscalYears() {
+            if (!fiscalMonthConfig) return [];
+
+            const currentYear = new Date().getFullYear();
+            const startMonth = fiscalMonthConfig.startMonth;
+            const endMonth = fiscalMonthConfig.endMonth;
+
+            const fiscalYears = [];
+
+            // Generate next 5 fiscal years
+            for (let i = 0; i < 5; i++) {
+                const year = currentYear + i;
+
+                // If fiscal year spans calendar years (like July-June)
+                if (getMonthNumber(startMonth) > getMonthNumber(endMonth)) {
+                    fiscalYears.push({
+                        value: `${year}-${year + 1}`,
+                        text: `${year}-${year + 1}`,
+                        startDate: new Date(year, getMonthNumber(startMonth) - 1, fiscalDayConfig?.startDay || 1),
+                        endDate: new Date(year + 1, getMonthNumber(endMonth) - 1, fiscalDayConfig?.endDay || getLastDayOfMonth(year + 1, getMonthNumber(endMonth) - 1))
+                    });
+                } else {
+                    // If fiscal year is within same calendar year (like Jan-Dec)
+                    fiscalYears.push({
+                        value: year.toString(),
+                        text: year.toString(),
+                        startDate: new Date(year, getMonthNumber(startMonth) - 1, fiscalDayConfig?.startDay || 1),
+                        endDate: new Date(year, getMonthNumber(endMonth) - 1, fiscalDayConfig?.endDay || getLastDayOfMonth(year, getMonthNumber(endMonth) - 1))
+                    });
+                }
+            }
+
+            return fiscalYears;
+        }
+
+        // Generate quarters based on fiscal month configuration
+        function generateQuarters(fiscalYear) {
+            if (!fiscalMonthConfig) return [];
+
+            const startMonth = getMonthNumber(fiscalMonthConfig.startMonth);
+            const quarters = [];
+
+            // Extract year(s) from fiscal year
+            const years = fiscalYear.includes('-') ?
+                fiscalYear.split('-').map(y => parseInt(y)) :
+                [parseInt(fiscalYear), parseInt(fiscalYear)];
+
+            const startYear = years[0];
+            const endYear = years[1];
+
+            // Generate 4 quarters
+            for (let q = 0; q < 4; q++) {
+                const quarterStartMonth = (startMonth - 1 + (q * 3)) % 12;
+                const quarterEndMonth = (startMonth - 1 + (q * 3) + 2) % 12;
+
+                // Determine which year each quarter falls in
+                const qStartYear = quarterStartMonth >= (startMonth - 1) ? startYear : endYear;
+                const qEndYear = quarterEndMonth >= (startMonth - 1) ? startYear : endYear;
+
+                // Calculate start and end dates for quarters
+                let quarterStartDate, quarterEndDate;
+
+                if (q === 0) {
+                    // First quarter starts on fiscal year start day
+                    quarterStartDate = new Date(qStartYear, quarterStartMonth, fiscalDayConfig?.startDay || 1);
+                } else {
+                    // Other quarters start on day 1 of the start month
+                    quarterStartDate = new Date(qStartYear, quarterStartMonth, 1);
+                }
+
+                if (q === 3) {
+                    // Last quarter ends on fiscal year end day
+                    quarterEndDate = new Date(qEndYear, quarterEndMonth, fiscalDayConfig?.endDay || getLastDayOfMonth(qEndYear, quarterEndMonth));
+                } else {
+                    // Other quarters end on last day of the end month
+                    quarterEndDate = new Date(qEndYear, quarterEndMonth + 1, 0); // Last day of the month
+                }
+
+                quarters.push({
+                    value: `Q${q + 1}`,
+                    text: `Q${q + 1} (${getMonthName(quarterStartMonth)}-${getMonthName(quarterEndMonth)})`,
+                    startDate: quarterStartDate,
+                    endDate: quarterEndDate
+                });
+            }
+
+            return quarters;
+        }
+
+        // Update timeframe dropdown based on frequency selection
+        function updateTimeframeDropdown() {
+            const timeframeSelect = document.getElementById("timeframe-select");
+            const frequency = document.getElementById("frequency-select").value;
+
+            // Clear existing options and remove any existing event listeners
+            timeframeSelect.innerHTML = '';
+
+            if (frequency === "Yearly") {
+                // Add placeholder
+                const placeholder = document.createElement('option');
+                placeholder.value = "";
+                placeholder.disabled = true;
+                placeholder.selected = true;
+                placeholder.text = "Select Fiscal Year";
+                timeframeSelect.appendChild(placeholder);
+
+                // Add fiscal years
+                const fiscalYears = generateFiscalYearsForCurrentPeriod();
+                fiscalYears.forEach(fy => {
+                    const option = document.createElement('option');
+                    option.value = fy.value;
+                    option.text = fy.text;
+                    option.dataset.startDate = fy.startDate.toISOString();
+                    option.dataset.endDate = fy.endDate.toISOString();
+                    timeframeSelect.appendChild(option);
+                });
+
+            } else if (frequency === "Quarterly") {
+                // Show quarters starting from current quarter
+                const placeholder = document.createElement('option');
+                placeholder.value = "";
+                placeholder.disabled = true;
+                placeholder.selected = true;
+                placeholder.text = "Select Quarter";
+                timeframeSelect.appendChild(placeholder);
+
+                // Generate quarters for current and future fiscal years
+                const fiscalYears = generateFiscalYearsForCurrentPeriod();
+                fiscalYears.forEach(fy => {
+                    const quarters = generateQuartersFromCurrent(fy.value);
+                    quarters.forEach(quarter => {
+                        const option = document.createElement('option');
+                        option.value = `${fy.value}`;
+                        option.text = `${fy.text} ${quarter.text}`;
+                        option.dataset.startDate = quarter.startDate.toISOString();
+                        option.dataset.endDate = quarter.endDate.toISOString();
+                        timeframeSelect.appendChild(option);
+                    });
+                });
+
+            } else if (frequency === "Monthly") {
+                // Show months starting from current month
+                const placeholder = document.createElement('option');
+                placeholder.value = "";
+                placeholder.disabled = true;
+                placeholder.selected = true;
+                placeholder.text = "Select Month";
+                timeframeSelect.appendChild(placeholder);
+
+                // Generate months starting from current month
+                const monthsToShow = generateMonthsForCurrentPeriod();
+                monthsToShow.forEach(monthInfo => {
+                    const option = document.createElement('option');
+                    option.value = monthInfo.value;
+                    option.text = monthInfo.text;
+                    option.dataset.startDate = monthInfo.startDate.toISOString();
+                    option.dataset.endDate = monthInfo.endDate.toISOString();
+                    timeframeSelect.appendChild(option);
+                });
+            }
+
+            // Add event listener for timeframe changes
+            timeframeSelect.addEventListener('change', updateDurationDisplay);
+        }
+
+        // Populate quarters when fiscal year is selected
+        function populateQuarters(fiscalYear) {
+            const timeframeSelect = document.getElementById("timeframe-select");
+
+            // Clear existing options
+            timeframeSelect.innerHTML = '';
+
+            // Add placeholder
+            const placeholder = document.createElement('option');
+            placeholder.value = "";
+            placeholder.disabled = true;
+            placeholder.selected = true;
+            placeholder.text = "Select Quarter";
+            timeframeSelect.appendChild(placeholder);
+
+            // Add quarters
+            const quarters = generateQuarters(fiscalYear);
+            quarters.forEach(quarter => {
+                const option = document.createElement('option');
+                option.value = `${fiscalYear}-${quarter.value}`;
+                option.text = quarter.text;
+                option.dataset.startDate = quarter.startDate.toISOString();
+                option.dataset.endDate = quarter.endDate.toISOString();
+                timeframeSelect.appendChild(option);
+            });
+        }
+
+        // Update duration display based on selected timeframe
+        function updateDurationDisplay() {
+            const timeframeSelect = document.getElementById("timeframe-select");
+            const durationInput = document.getElementById("duration");
+
+            if (timeframeSelect.value && timeframeSelect.selectedOptions[0]) {
+                const selectedOption = timeframeSelect.selectedOptions[0];
+                const startDate = new Date(selectedOption.dataset.startDate);
+                const endDate = new Date(selectedOption.dataset.endDate);
+
+                const formatDate = (date) => date.toLocaleDateString('en-US', {
+                    month: 'short',
+                    year: 'numeric',
+                    day: 'numeric'
+                });
+
+                durationInput.value = `${formatDate(startDate)} - ${formatDate(endDate)}`;
+            } else {
+                durationInput.value = "";
+            }
+            // Refresh the simulation name and the forecast table
+            if($("#growth-percentage").val()){
+                forecastTable();
+            }
+        }
+
+        // Helper function to get month number from month name
+        function getMonthNumber(monthName) {
+            const months = {
+                'January': 1, 'February': 2, 'March': 3, 'April': 4,
+                'May': 5, 'June': 6, 'July': 7, 'August': 8,
+                'September': 9, 'October': 10, 'November': 11, 'December': 12
+            };
+            return months[monthName] || 1;
+        }
+
+        // Helper function to get month name from month number (0-based)
+        function getMonthName(monthNumber) {
+            const months = [
+                'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+            ];
+            return months[monthNumber];
+        }
+
+        // Helper function to get last day of month
+        function getLastDayOfMonth(year, month) {
+            return new Date(year, month + 1, 0).getDate();
+        }
+
+        // Validate date range (simplified since we're using predefined ranges)
+        function validateDateRange() {
+            const timeframeSelect = document.getElementById("timeframe-select");
+
+            if (!timeframeSelect.value) {
+                toastr.warning("Please select a timeframe.");
+                return false;
+            }
+
+            return true;
+        }
+
+        // Get selected dates for save function
+        function getSelectedDates() {
+            const timeframeSelect = document.getElementById("timeframe-select");
+
+            if (timeframeSelect.value && timeframeSelect.selectedOptions[0]) {
+                const selectedOption = timeframeSelect.selectedOptions[0];
+                return [
+                    new Date(selectedOption.dataset.startDate),
+                    new Date(selectedOption.dataset.endDate)
+                ];
+            }
+
+            return null;
+        }
+
+        function generateMonthsForCurrentPeriod() {
+            if (!fiscalMonthConfig) return [];
+
+            const currentDate = new Date();
+            const currentMonth = currentDate.getMonth() + 1; // 1-based month (July = 7)
+            const currentYear = currentDate.getFullYear(); // 2025
+
+            const months = [];
+
+            // Start from current month and show next 12-24 months
+            for (let i = 0; i < 24; i++) { // Show 24 months for better forecasting
+                const targetDate = new Date(currentYear, currentDate.getMonth() + i, 1);
+                const targetMonth = targetDate.getMonth() + 1; // 1-based
+                const targetYear = targetDate.getFullYear();
+
+                months.push(createMonthOption(targetDate, targetMonth, targetYear));
+            }
+
+            return months;
+        }
+
+        // Generate fiscal years and quarters starting from current quarter onwards
+        function generateFiscalYearsForCurrentPeriod() {
+            if (!fiscalMonthConfig) return [];
+
+            const currentDate = new Date();
+            const startMonth = getMonthNumber(fiscalMonthConfig.startMonth);
+            const endMonth = getMonthNumber(fiscalMonthConfig.endMonth);
+
+            // Determine current fiscal year
+            let currentFiscalYear;
+            if (startMonth > endMonth) {
+                // Spans calendar years (e.g., July-June)
+                if (currentDate.getMonth() + 1 >= startMonth) {
+                    currentFiscalYear = currentDate.getFullYear();
+                } else {
+                    currentFiscalYear = currentDate.getFullYear() - 1;
+                }
+            } else {
+                // Same calendar year (e.g., Jan-Dec)
+                currentFiscalYear = currentDate.getFullYear();
+            }
+
+            const fiscalYears = [];
+
+            // Generate current and next 4 fiscal years
+            for (let i = 0; i < 5; i++) {
+                const year = currentFiscalYear + i;
+
+                if (startMonth > endMonth) {
+                    // Spans calendar years
+                    fiscalYears.push({
+                        value: `${year}-${year + 1}`,
+                        text: `${year}-${year + 1}`,
+                        startDate: new Date(year, startMonth - 1, fiscalDayConfig?.startDay || 1),
+                        endDate: new Date(year + 1, endMonth - 1, fiscalDayConfig?.endDay || getLastDayOfMonth(year + 1, endMonth - 1))
+                    });
+                } else {
+                    // Same calendar year
+                    fiscalYears.push({
+                        value: year.toString(),
+                        text: year.toString(),
+                        startDate: new Date(year, startMonth - 1, fiscalDayConfig?.startDay || 1),
+                        endDate: new Date(year, endMonth - 1, fiscalDayConfig?.endDay || getLastDayOfMonth(year, endMonth - 1))
+                    });
+                }
+            }
+
+            return fiscalYears;
+        }
+
+        // Updated generateQuarters function to handle current quarter filtering
+        function generateQuartersFromCurrent(fiscalYear) {
+            if (!fiscalMonthConfig) return [];
+
+            const currentDate = new Date();
+            const currentMonth = currentDate.getMonth() + 1; // 1-based month
+            const startMonth = getMonthNumber(fiscalMonthConfig.startMonth);
+            const quarters = [];
+
+            // Extract year(s) from fiscal year
+            const years = fiscalYear.includes('-') ?
+                fiscalYear.split('-').map(y => parseInt(y)) :
+                [parseInt(fiscalYear), parseInt(fiscalYear)];
+
+            const startYear = years[0];
+            const endYear = years[1];
+
+            // Generate 4 quarters
+            for (let q = 0; q < 4; q++) {
+                const quarterStartMonth = (startMonth - 1 + (q * 3)) % 12;
+                const quarterEndMonth = (startMonth - 1 + (q * 3) + 2) % 12;
+
+                // Determine which year each quarter falls in
+                const qStartYear = quarterStartMonth >= (startMonth - 1) ? startYear : endYear;
+                const qEndYear = quarterEndMonth >= (startMonth - 1) ? startYear : endYear;
+
+                // Calculate start and end dates for quarters
+                let quarterStartDate, quarterEndDate;
+
+                if (q === 0) {
+                    // First quarter starts on fiscal year start day
+                    quarterStartDate = new Date(qStartYear, quarterStartMonth, fiscalDayConfig?.startDay || 1);
+                } else {
+                    // Other quarters start on day 1 of the start month
+                    quarterStartDate = new Date(qStartYear, quarterStartMonth, 1);
+                }
+
+                if (q === 3) {
+                    // Last quarter ends on fiscal year end day
+                    quarterEndDate = new Date(qEndYear, quarterEndMonth, fiscalDayConfig?.endDay || getLastDayOfMonth(qEndYear, quarterEndMonth));
+                } else {
+                    // Other quarters end on last day of the end month
+                    quarterEndDate = new Date(qEndYear, quarterEndMonth + 1, 0); // Last day of the month
+                }
+
+                // Only include quarters that haven't ended yet (for current fiscal year)
+                // Or all quarters for future fiscal years
+                const isCurrentFiscalYear = startYear === currentDate.getFullYear() ||
+                                          (startYear <= currentDate.getFullYear() && endYear >= currentDate.getFullYear());
+
+                if (!isCurrentFiscalYear || quarterEndDate >= currentDate) {
+                    quarters.push({
+                        value: `Q${q + 1}`,
+                        text: `Q${q + 1} (${getMonthName(quarterStartMonth)}-${getMonthName(quarterEndMonth)})`,
+                        startDate: quarterStartDate,
+                        endDate: quarterEndDate
+                    });
+                }
+            }
+
+            return quarters;
+        }
+
+        function createMonthOption(monthDate, monthNumber, year) {
+            const value = `${year}-${String(monthNumber).padStart(2, '0')}`;
+            const text = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+            // Calculate month start and end dates
+            let monthStart, monthEnd;
+
+            // Check if this is fiscal start month
+            if (fiscalMonthConfig && getMonthNumber(fiscalMonthConfig.startMonth) === monthNumber) {
+                monthStart = new Date(year, monthNumber - 1, fiscalDayConfig?.startDay || 1);
+            } else {
+                monthStart = new Date(year, monthNumber - 1, 1);
+            }
+
+            // Check if this is fiscal end month
+            if (fiscalMonthConfig && getMonthNumber(fiscalMonthConfig.endMonth) === monthNumber) {
+                monthEnd = new Date(year, monthNumber - 1, fiscalDayConfig?.endDay || getLastDayOfMonth(year, monthNumber - 1));
+            } else {
+                monthEnd = new Date(year, monthNumber, 0); // Last day of the month
+            }
+
+            return {
+                value: value,
+                text: text,
+                startDate: monthStart,
+                endDate: monthEnd
+            };
+        }
+
+        function getGrowthPercentagesFrequencyAndSimulationName() {
+            const growthPercentageText = document.getElementById('growth-percentage').value.replaceAll(' ', '');
+            const growthPercentages = growthPercentageText
+                .split(',')
+                .map(p => parseFloat(p.trim()));
+            const frequency = document.getElementById('frequency-select').value;
+            const timeframeSelectElement = document.getElementById('timeframe-select');
+            const validSelectedOption = Array.from(timeframeSelectElement.selectedOptions).filter(option => option.value != "");
+            const fiscalYearText = validSelectedOption[0]? validSelectedOption[0].text.replaceAll(' ', '') : "";
+            const simulationName = `ForecastingSimulation_Growth${growthPercentageText.replaceAll(',', '%')}%_${frequency}${fiscalYearText}`;
+            return [growthPercentages, frequency, simulationName];
+        }
+
+        document.getElementById('save').addEventListener('click', function () {
+            // Get selected dates from timeframe dropdown
+            const selectedDates = getSelectedDates();
+
+            // Ensure dates are selected
+            if (!selectedDates) {
+                toastr.warning('Please select a timeframe.');
+                return;
+            }
+
+            var fiscalYearValue = document.getElementById('timeframe-select').value;
+
+            // Check if the timeframe is selected
+            if (!fiscalYearValue) {
+                toastr.warning('Please select a timeframe.');
+                return;
+            }
+
+            var depTypeSelect = document.getElementById('depType');
+            var chartTypeSelect = document.getElementById('chartType');
+
+            if (depTypeSelect.value === "" || chartTypeSelect.value === "") {
+                toastr.warning("Please select both Department/Designation type and Chart type.");
+                return;
+            }
+
+            // Rest of your existing save logic...
+            // (Keep the existing save logic but replace calendar-related parts with timeframe selection)
+
+            const batchId = currentForecastData ? currentBatchId : generateUUID();
+            const [growthPercentages, frequency, simulationName] = getGrowthPercentagesFrequencyAndSimulationName();
+
+            const tableData = table.getData();
+            const forecasts = [];
+
+            // Process forecast data (keep existing logic)
+            tableData.forEach(company => {
+                if (company._children) {
+                    company._children.forEach(dept => {
+                        if (dept._children) {
+                            dept._children.forEach(designation => {
+                                growthPercentages.forEach(growthRate => {
+                                    const existingForecast = currentForecastData ?
+                                        currentForecastData.find(forecast =>
+                                            forecast.desgId === (currentForecastData ? designation.desgId : designation.DesignationId) &&
+                                            forecast.deptId === (currentForecastData ? designation.deptId : designation.DepartmentId) &&
+                                            forecast.growth === growthRate
+                                        ) : null;
+                                    const forecast = {
+                                        Id: existingForecast ? existingForecast.id : null,
+                                        BatchId: batchId,
+                                        BatchName: simulationName,
+                                        DeptId: currentForecastData ? designation.deptId || designation.DepartmentId : designation.DepartmentId,
+                                        DesgId: currentForecastData ? designation.desgId || designation.DesignationId : designation.DesignationId,
+                                        Growth: growthRate,
+                                        FiscalYear: fiscalYearValue,
+                                        frequency: frequency,
+                                        StartDate: selectedDates[0].toISOString(),
+                                        EndDate: selectedDates[1].toISOString(),
+                                        dept_type: depTypeSelect.value,
+                                        chart_type: chartTypeSelect.value,
+                                        CurrentManPower: designation['Previous'],
+                                        CurrentSalary: designation['PreviousBaseSalary'],
+                                        CurrentSalaryTotal: designation['PreviousBaseSalaryTotal'],
+                                        ForecastedManPower: designation[`Forecast${growthRate}`],
+                                        ForecastedSalary: designation[`ForecastSalary${growthRate}`],
+                                        MaximumSalary: designation['MaxSalary'],
+                                        MinimumSalary: designation['MinSalary'],
+                                        status: existingForecast ? existingForecast.status : null,
+                                        approved_by: existingForecast ? existingForecast.approved_by : null,
+                                        IsDelete: false
+                                    };
+
+                                    if (forecast.DeptId && forecast.DesgId) {
+                                        forecasts.push(forecast);
+                                    }
+                                });
+                            });
+                        }
+                    });
+                }
+            });
+
+            if (forecasts.length === 0) {
+                toastr.error('No valid forecast data to save. Please check department and designation IDs.');
+                return;
+            }
+
+            saveForecastsToServer(forecasts, currentForecastData);
+        });
+
+        // Function to call the SaveForecast API
+        function saveForecastsToServer(forecasts, currentForecastData) {
+            const loadingMessage = currentForecastData ? 'Updating forecast...' : 'Saving forecast...';
+            toastr.info(loadingMessage);
+
+            $.ajax({
+                url: '@Url.Action("SaveForecasts", "Forecasting")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(forecasts),
+                success: function (response) {
+                    if (response.error) {
+                        toastr.error(response.message || 'An error occurred');
+                        return;
+                    }
+                    //window.location.href = '/Forecasting/Index';
+                    toastr.success(response.message || 'Forecast data saved successfully');
+                    loadForecastHistory();
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error:', error || xhr.responseJSON?.message);
+                    const errorMessage = xhr.responseJSON?.message || 'An error occurred while saving the forecast data';
+                    // Check if the error is due to existing forecast data
+                    if(xhr.responseJSON?.batchId){
+                        // Prompt user for overwrite confirmation
+                        Swal.fire({
+                            title: errorMessage,
+                            icon: 'warning',
+                            text: "Do you want to overwrite the existing forecast?",
+                            showCancelButton: true,
+                            cancelButtonText: "No",
+                            confirmButtonText: "Yes, overwrite it!"
+                        }).then((response) => {
+                            if(response.isConfirmed){
+                                // Update the Batch ID for each forecast object
+                                forecasts.forEach(forecast => forecast.batchId = xhr.responseJSON?.batchId);
+                                saveForecastsToServer(forecasts, currentForecastData);
+                            }
+                        });
+                    } else {
+                        // General error handling
+                        toastr.error(errorMessage);
+                    }
+                }
+            });
+        }
+
+
+            // Helper function to find existing forecast ID
+            function findExistingForecastId(existingForecasts, deptId, desgId, growthRate) {
+                if (!existingForecasts) return null;
+
+                const existingForecast = existingForecasts.find(f =>
+                    f.DeptId === deptId &&
+                    f.DesgId === desgId &&
+                    f.Growth === growthRate
+                );
+                return existingForecast ? existingForecast.Id : null;
+            }
+
+            function generateUUID() {
+                return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                    var r = Math.random() * 16 | 0,
+                        v = c == 'x' ? r : (r & 0x3 | 0x8);
+                    return v.toString(16);
+                });
+            }
+
+             // Function to toggle column group visibility
+            function toggleColumnGroup(groupName, isVisible) {
+                const columns = table.getColumns();
+                columns.forEach(column => {
+                    const def = column.getDefinition();
+
+                    switch (groupName) {
+                        case 'manpower':
+                            // Handle Manpower column and its children (Previous and Forecast columns)
+                            if (def.title === 'Manpower' ||
+                                def.field === 'Previous' ||
+                                (def.field && def.field.startsWith('Forecast') && !def.field.startsWith('ForecastSalary'))) {
+                                isVisible ? column.show() : column.hide();
+                            }
+                            break;
+
+                        case 'grossSalary':
+                            if (def.field === 'PreviousBaseSalary') {
+                                isVisible ? column.show() : column.hide();
+                            }
+                            break;
+
+                        case 'increment':
+                            // Handle Increment column and its children
+                            if (def.title === 'Increment' ||
+                                (def.field && def.field.startsWith('ForecastSalary')) ||
+                                def.field === 'MaxSalary' ||
+                                def.field === 'MinSalary') {
+                                isVisible ? column.show() : column.hide();
+                            }
+                            break;
+                    }
+                });
+            }
+
+      
+            function removeAllDropdowns() {
+                document.querySelectorAll('.status-dropdown-menu').forEach(menu => menu.remove());
+            }
+            // Forecast history code
+            const startyear = 2020;
+            const currentYear = new Date().getFullYear();
+            const endYear = currentYear + 10; // 10 years from current year
+            const dropdown = document.getElementById("timeframe-select-in-history");
+
+            // Populate fiscal years from current year to next 10 years
+            for (let year = startyear; year <= endYear; year++) {
+                const option = document.createElement("option");
+                option.value = year;
+                option.textContent = year + " - " + (year + 1); // Fiscal year display format
+                dropdown.appendChild(option);
+            }
+
+            let historyTable;
+            function loadForecastHistory(){
+                historyTable = new Tabulator("#forecasting-table", {
+                    ajaxURL: '@Url.Action("GetForecastingList", "Forecasting")',
+                    ajaxConfig: "GET",
+                    ajaxContentType: "json",
+                    layout: "fitColumns",
+                    pagination: true,
+                    paginationSize: 10,
+                    langs: {
+                        "default": {
+                            pagination: {
+                                prev: "<i class='bx bx-chevron-left'></i>",   // Icon for "Prev" button
+                                prev_title: "Previous Page",
+                                next: "<i class='bx bx-chevron-right'></i>", // Icon for "Next" button
+                                next_title: "Next Page",
+
+                            },
+                        },
+                    },
+                    columns: [
+                        {
+                            title: "Forecast Name",
+                            field: "batchName",
+                            headerHozAlign: "center",
+                            hozAlign: "left"
+                        },
+                        {
+                            title: "Fiscal Year",
+                            field: "fiscalYear",
+                            headerHozAlign: "center",
+                            hozAlign: "center",
+                            minWidth: 10
+                        },
+                        {
+                            title: "Duration",
+                            field: "duration",
+                            headerHozAlign: "center",
+                            hozAlign: "center",
+                            formatter: function (cell) {
+                                const data = cell.getRow().getData();
+                                if (data.startDate && data.endDate) {
+                                    const startDate = new Date(data.startDate);
+                                    const endDate = new Date(data.endDate);
+                                    const startMonth = startDate.toLocaleString('en-US', { month: 'long' });
+                                    const endMonth = endDate.toLocaleString('en-US', { month: 'long' });
+                                    if (startMonth != endMonth) {
+                                        return `${startMonth}-${endMonth}`;
+                                    }
+                                    else {
+                                        return `${startMonth}`;
+                                    }
+                                }
+                                return "N/A";
+                            },
+                            minWidth: 10
+                        },
+                        {
+                            title: "Create Date",
+                            field: "createDate",
+                            headerHozAlign: "center",
+                            hozAlign: "center",
+                            minWidth: 10
+                        },
+                        // {
+                        //     title: "Forecast Count",
+                        //     field: "forecastCount",
+                        //     headerHozAlign: "center",
+                        //     hozAlign: "center",
+                        //     formatter: function (cell) {
+                        //         return `<span class="badge bg-secondary">${cell.getValue()} forecasts</span>`;
+                        //     }
+                        // },
+                        {
+                            title: "Status",
+                            field: "status",
+                            headerHozAlign: "center",
+                            hozAlign: "center",
+                            formatter: function(cell) {
+                                const status = cell.getValue();
+                                let actions = '';
+                                // For numeric enum values
+                                switch(status) {
+                                    case 0: // NotStarted
+                                        actions = '<button class="btn btn-sm btn-outline-primary start-btn">Start</button>';
+                                        break;
+                                    case 1: // Started
+                                        actions = '<button class="btn btn-sm btn-outline-primary complete-btn">Complete</button>';
+                                        break;
+                                    case 2: // Completed
+                                        actions = '<button class="btn btn-sm btn-outline-warning request-btn">Request Approval</button>';
+                                        break;
+                                    case 5: // Pending
+                                        actions = `
+                                            <button class="btn btn-sm btn-outline-primary approve-btn">Approve</button>
+                                            <button class="btn btn-sm btn-outline-danger reject-btn">Reject</button>
+                                        `;
+                                        break;
+                                    case 6: // Request
+                                        actions = `
+                                            <button class="btn btn-sm btn-outline-primary approve-btn">Approve</button>
+                                            <button class="btn btn-sm btn-outline-danger reject-btn">Reject</button>
+                                        `;
+                                        break;
+                                    case 3: // Rejected
+                                        actions = '<button class="btn btn-sm btn-outline-primary revise-btn">Revise</button>';
+                                        break;
+                                    case 4: // Approved
+                                        actions = '<span class="badge btn-outline-primary">Approved</span>';
+                                        break;
+                                    case 7: // Opened
+                                        actions = '<button class="btn btn-sm btn-outline-danger close-btn">Close</button>';
+                                        break;
+                                    case 8: // Closed
+                                        actions = '<button class="btn btn-sm btn-outline-primary reopen-btn">Reopen</button>';
+                                        break;
+                                    default:
+                                        actions = '<span class="badge bg-secondary">No Action</span>';
+                                }
+                                return actions;
+                            }
+                        },
+                        {
+                            title: "Actions",
+                            headerHozAlign: "center",
+                            hozAlign: "center",
+                            formatter: function (cell) {
+                                const row = cell.getRow().getData();
+                                return `
+                             
+                                        <button class="btn btn-tbu btn-sm view-forecast me-2" data-id="${row.batchId}">
+            <i class="bi bi-pencil"></i>
+        </button>
+
+        <button class="btn btn-tbu btn-sm delete-forecast" data-id="${row.batchId}">
+            <i class="bi bi-trash"></i>
+        </button>
+
+                            `;
+                            },
+                            cellClick: function (e, cell) {
+                                const row = cell.getRow().getData();
+                                const element = e.target.closest('button');
+
+                                if (element?.classList.contains('view-forecast')) {
+                                    e.preventDefault();
+                                    //window.location.href = `/Forecasting/Simulation?batchId=${encodeURIComponent(row.batchId)}`;
+                                    loadExistingForecast(row.batchId);
+                                }
+
+                                if (element?.classList.contains('delete-forecast')) {
+                                    e.preventDefault();
+
+                                    // Use SweetAlert for delete confirmation
+                                    Swal.fire({
+                                        title: 'Are you sure?',
+                                        text: 'This will delete all forecasts in this batch. This action cannot be undone.',
+                                        icon: 'warning',
+                                        showCancelButton: true,
+                                        confirmButtonColor: '#d33',
+                                        cancelButtonColor: '#3085d6',
+                                        confirmButtonText: 'Yes, delete it!',
+                                        cancelButtonText: 'Cancel',
+                                    }).then((result) => {
+                                        if (result.isConfirmed) {
+                                            $.ajax({
+                                                url: '/Forecasting/DeleteForecastBatch',
+                                                method: 'POST',
+                                                data: { batchId: row.batchId },
+                                                success: function (response) {
+                                                    if (response.success) {
+                                                        cell.getRow().delete();
+                                                        Swal.fire(
+                                                            'Deleted!',
+                                                            'The forecasting batch has been deleted.',
+                                                            'success'
+                                                        );
+                                                    } else {
+                                                        Swal.fire(
+                                                            'Error!',
+                                                            response.message || 'Failed to delete batch.',
+                                                            'error'
+                                                        );
+                                                    }
+                                                },
+                                                error: function () {
+                                                    Swal.fire(
+                                                        'Error!',
+                                                        'Failed to delete batch. Please try again later.',
+                                                        'error'
+                                                    );
+                                                }
+                                            });
+                                        }
+                                    });
+                                }
+                            },
+                            minWidth: 150
+                        }
+                    ],
+                    ajaxResponse: function (url, params, response) {
+                        // console.log("Response received:", response);
+                        if (response && !response.error) {
+                            // Transform the data to batch level
+                            const batchMap = new Map();
+
+                            // Status enum mapping
+                            const statusNames = {
+                                0: "NotStarted",
+                                1: "Started",
+                                2: "Completed",
+                                3: "Rejected",
+                                4: "Approved", 
+                                5: "Pending",
+                                6: "Request",
+                                7: "Opened",
+                                8: "Closed"
+                            };
+
+                            response.data.forEach(forecast => {
+                                if (!batchMap.has(forecast.batchId)) {
+                                    batchMap.set(forecast.batchId, {
+                                        batchId: forecast.batchId,
+                                        batchName: forecast.batchName,
+                                        fiscalYear: forecast.fiscalYear,
+                                        startDate: forecast.startDate,
+                                        endDate: forecast.endDate,
+                                        createDate: forecast.createDate,
+                                        status: forecast.status, // Store numeric status
+                                        statusName: statusNames[forecast.status] || "Unknown", // Add text representation
+                                        forecastCount: 1
+                                    });
+                                } else {
+                                    const batch = batchMap.get(forecast.batchId);
+                                    batch.forecastCount++;
+
+                                    // Update status if needed based on priority
+                                    // Pending status (5) takes precedence
+                                    if (forecast.status === 5) {
+                                        batch.status = 5;
+                                        batch.statusName = "Pending";
+                                    }
+                                }
+                            });
+
+                            return Array.from(batchMap.values());
+                        } else {
+                            console.error("Error in response:", response?.message || "Unknown error");
+                            return [];
+                        }
+                    },
+                    ajaxError: function (error) {
+                        console.error("Ajax error:", error);
+                        alert("Failed to load forecasting data. Please try again later.");
+                    }
+                });
+            }
+
+            loadForecastHistory();
+
+            // Add dropdown change event listener
+            dropdown.addEventListener("change", function () {
+                const selectedYear = this.value;
+                if (selectedYear !== 'all') {
+                    historyTable.setFilter("fiscalYear", "like", selectedYear);
+                } else {
+                    historyTable.clearFilter();
+                }
+            });
+
+            // Initialize the clear button once
+            const clearButton = document.createElement('button');
+            clearButton.id = 'clear-duration';
+            clearButton.className = 'btn';
+            clearButton.style.position = 'absolute';
+            clearButton.style.right = '8px';// Adjusted for better positioning
+            clearButton.style.top = '50%';
+            clearButton.style.transform = 'translateY(-50%)';
+            clearButton.style.display = 'none';
+            clearButton.innerHTML = '✕';
+
+            // Add clear button to DOM
+            const inputWrapper = document.querySelector('#historyDuration').parentElement;
+            inputWrapper.appendChild(clearButton);
+
+            // Initialize flatpickr
+            const picker = flatpickr("#historyDuration", {
+                mode: "range",
+                dateFormat: "M Y",
+                plugins: [],
+                closeOnSelect: false,
+                conjunction: " to ",
+                static: true,
+                monthSelectorType: "static",
+
+                onOpen: function (selectedDates, dateStr, instance) {
+                    if (selectedDates.length === 2) {
+                        instance.clear();
+                    }
+                },
+
+                onChange: function (selectedDates, dateStr, instance) {
+                    clearButton.style.display = selectedDates.length > 0 ? 'block' : 'none';
+
+                    if (selectedDates.length === 2) {
+                        const formattedStart = selectedDates[0].toLocaleString('en-US', {
+                            month: 'short',
+                            year: 'numeric'
+                        });
+                        const formattedEnd = selectedDates[1].toLocaleString('en-US', {
+                            month: 'short',
+                            year: 'numeric'
+                        });
+                        instance.input.value = `${formattedStart} to ${formattedEnd}`;
+                        applyDurationFilter(formattedStart, formattedEnd);
+                        instance.close();
+                    }
+                },
+
+                onReady: function (selectedDates, dateStr, instance) {
+                    clearButton.style.display = 'none';
+                },
+
+                formatDate: function (date) {
+                    return date.toLocaleString('en-US', {
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                }
+            });
+
+            // Add clear button event listener
+            clearButton.addEventListener('click', function (e) {
+                e.preventDefault();
+                picker.clear();
+                historyTable.clearFilter();
+                document.getElementById('historyDuration').value = '';
+                this.style.display = 'none';
+            });
+
+            function applyDurationFilter(formattedStart, formattedEnd) {
+                // Parse the formatted dates into Date objects
+                const startDate = new Date(formattedStart);
+                const endDate = new Date(formattedEnd);
+
+                // Custom filter function for the Tabulator table
+                historyTable.setFilter(function (data) {
+                    // Skip if no start or end date in row data
+                    if (!data.startDate || !data.endDate) {
+                        return false;
+                    }
+
+                    // Convert row's dates to Date objects
+                    const rowStartDate = new Date(data.startDate);
+                    const rowEndDate = new Date(data.endDate);
+
+                    // Extract month and year for comparison
+                    const filterStartMonth = startDate.getMonth();
+                    const filterStartYear = startDate.getFullYear();
+                    const filterEndMonth = endDate.getMonth();
+                    const filterEndYear = endDate.getFullYear();
+
+                    const rowStartMonth = rowStartDate.getMonth();
+                    const rowStartYear = rowStartDate.getFullYear();
+                    const rowEndMonth = rowEndDate.getMonth();
+                    const rowEndYear = rowEndDate.getFullYear();
+
+                    // Create comparable numbers for date comparison (YYYYMM format)
+                    const filterStart = filterStartYear * 12 + filterStartMonth;
+                    const filterEnd = filterEndYear * 12 + filterEndMonth;
+                    const rowStart = rowStartYear * 12 + rowStartMonth;
+                    const rowEnd = rowEndYear * 12 + rowEndMonth;
+
+                    // Check if the row's date range overlaps with the filter date range
+                    // A row matches if:
+                    // 1. The row's date range contains the filter range, OR
+                    // 2. The filter range contains the row's date range, OR
+                    // 3. The row's date range partially overlaps with the filter range
+                    return !(rowEnd < filterStart || rowStart > filterEnd);
+                });
+            }
+        });
+        function showModal() {
+            modal.show();
+        }
+    </script>
+}

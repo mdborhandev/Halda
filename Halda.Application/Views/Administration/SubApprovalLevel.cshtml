@@ -1,0 +1,953 @@
+﻿@{
+    ViewData["Title"] = "Sub Approval Levels";
+}
+
+<script src="~/js/filter.js"></script>
+
+
+    <div class="card p-2">
+        <div class="row">
+            <div class="col-12 d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                    <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                    <span class="fw-bold">Back</span>
+                </div>
+                <span>Sub Approval Levels</span>
+            </div>
+          <div class="col-md-4">
+            <!-- Approval Type -->
+            <div class="mb-3">
+                <label for="approvalTypeInput" class="form-label">
+                    Approval Type
+                </label>
+                <select class="form-select" id="approvalTypeInput">
+                    <!-- Options go here -->
+                </select>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <!-- Associated Type -->
+            <div class="mb-3">
+                <label for="associatedTypeInput" class="form-label">
+                    Associated Type
+                </label>
+                <select class="form-select" id="associatedTypeInput">
+                    <option value="">All</option>
+                    <option value="Department">Department</option>
+                    <option value="Designation">Designation</option>
+                    <option value="Employee">Employee</option>
+                    <option value="Line">Line</option>
+                    <option value="Section">Section</option>
+                    <option value="Floor">Floor</option>
+                    <option value="Unit">Unit</option>
+                </select>
+            </div>
+          </div>
+          <div class="col-md-1">
+            <!-- Load Button -->
+            <label class="form-label">Click Button</label>
+            <button id="loadApprovalBtn" class="btn btn-outline-primary">
+                Load
+            </button>
+          </div>
+        <div class="col-md-3">
+          </div>
+                
+                
+        <div class="d-flex align-items-center justify-content-between gap-1 flex-nowrap">
+                <div class="filter-container"></div>
+
+                <!-- Settings + Export -->
+                <div class="d-flex align-items-center gap-1 flex-nowrap">
+                    <!-- Settings Dropdown -->
+                    <div title="Settings" class="dropdown1 custom-grid d-inline-block">
+                        <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                        </button>
+                        <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton1">
+                            <div class="row p-4 main-dropdown-size overflow-hidden">
+                                <div class="col">
+                                    <span class="fw-bold ms-3">Columns</span>
+                                    <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                    <ul class="list-unstyled">
+                                        <li>
+                                            <div id="SubApprovalLevelColumnList" class="custom-grid"></div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="d-flex">
+                                <div class="p-4">
+                                    <button id="saveSubApprovalLevelFilter" class="btn btn-outline-primary">Save Filter</button>
+                                </div>
+                                <div class="p-4">
+                                    <button id="deleteSubApprovalLevelFilter" class="btn btn-outline-danger" onclick="DeleteFilter_SubApprovalLevel('SubApprovalLevel')">Remove Filter</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Export Buttons -->
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-outline-primary">
+                            <i id="PDF" class="hgi hgi-stroke hgi-pdf-02 fs-5"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-primary">
+                            <i id="EXEL" class="hgi hgi-stroke hgi-google-sheet fs-5"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-primary">
+                            <i id="PRINT" class="hgi hgi-stroke hgi-printer fs-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 mt-2">
+                <div id="Data-Table"></div>
+            </div>
+        </div>
+    </div>
+
+
+<div class="offcanvas offcanvas-end my-3 mx-2" tabindex="-1" id="EditSubApprovalOffcanvas" aria-labelledby="EditSubApprovalOffcanvasLabel">
+    <div class="offcanvas-header mx-3">
+        <h5 id="EditSubApprovalOffcanvasLabel">Edit Sub Approval Level</h5>
+        <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body mx-3">
+        <label class="form-label">Approval Type</label>
+        <h6 id="editApprovalTypeText"></h6>
+
+        <label class="form-label">Employee</label>
+        <h6 id="editEmployeeName"></h6>
+
+        <div id="editApprovalLevelsContainer"></div>
+
+        <div class="d-flex justify-content-end w-100 gap-2 mt-3">
+            <button type="button" class="btn btn-outline-primary" id="editAddLevelButton">Add Level</button>
+            <button type="button" class="btn btn-outline-primary" id="editSaveAllButton">Update</button>
+        </div>
+    </div>
+</div>
+
+
+
+@section Scripts {
+    <script>
+            var comid = '@ViewBag.CompanyId';
+            var userid = '@ViewBag.UserId';
+
+            var colorPalette = [
+                '#FFB3B3', // Soft Red
+                '#B3E5FC', // Light Blue
+                '#C8E6C9', // Pastel Green
+                '#FFF9C4', // Light Yellow
+                '#E1BEE7', // Soft Purple
+                '#FFCCBC', // Peach
+                '#B2EBF2', // Light Cyan
+                '#F8BBD0', // Light Pink
+                '#D7CCC8', // Warm Beige
+                '#DCEDC8'  // Soft Lime Green
+            ];
+
+            $(document).ready(function () {
+                SubApprovalLevelGear();
+                select2Initializer("#approvalTypeInput", "@Url.Action("SearchVariable", "Variable")", "approval", "");
+                $("#associatedTypeInput").select2();
+            });
+
+            var TableFields = [
+                { title: "Approval Type", field: "approvalType", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center",visible: true },
+                { title: "Associated Type", field: "associatedType", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle",hozAlign: "center", visible: true },
+                {
+                    title: "Employee",
+                    field: "employeeInfo",
+                    headerSort: false,
+                    widthGrow: 2,
+                    visible: true,
+                    hozAlign: "center",
+                    headerHozAlign: "center",
+                    formatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        var empName = `[${data.employeeCode}]--${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                        var designation = data.employeeDesignation || 'N/A';
+                        var department = data.employeeDepartment || 'N/A';
+                        var photoPath = data.employeePhotoPath;
+
+                        var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                        var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                        var initials = (firstLetter + lastLetter) || 'N/A';
+
+                        var nameHash = (empName === 'N/A') ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                        var colorIndex = nameHash % colorPalette.length;
+                        var selectedColor = colorPalette[colorIndex];
+
+                        var imageElement = photoPath ?
+                            `<img src="/${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;"
+                                onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                            : '';
+
+                        var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                            background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center;
+                            justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">
+                            ${initials}
+                        </div>`;
+
+                        return `
+                        <div class="employee-info d-flex align-items-center gap-10px">
+                            <div class="position- relative">
+                                ${imageElement}
+                                ${letterAvatar}
+                            </div>
+                            <div class="employee-details d-flex flex-column">
+                                <span class="employee-name">${empName}</span>
+                                <span class="employee-department">${department}</span>
+                                <span class="employee-designation">${designation}</span>
+                            </div>
+                        </div>
+                        `;
+                    },
+                    cellClick: function (e, cell) {
+                        e.stopPropagation();
+                    }
+                },
+                {
+                    title: "Approver",
+                    field: "approverInfo",
+                    headerSort: false,
+                    widthGrow: 2,
+                    visible: true,
+                    hozAlign: "center",
+                    headerHozAlign: "center",
+                    formatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        var apprName = `[${data.approverEmployeeCode}]-- ${data.approverFirstName} ${data.approverLastName}`.trim() || 'N/A';
+                        var designation = data.approverDesignation || 'N/A';
+                        var department = data.approverDepartment || 'N/A';
+                        var photoPath = data.approverPhotoPath;
+
+                        var firstLetter = data.approverFirstName ? data.approverFirstName.charAt(0).toUpperCase() : '';
+                        var lastLetter = data.approverLastName ? data.approverLastName.charAt(0).toUpperCase() : '';
+                        var initials = (firstLetter + lastLetter) || 'N/A';
+
+                        var nameHash = (apprName === 'N/A') ? 0 : apprName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                        var colorIndex = nameHash % colorPalette.length;
+                        var selectedColor = colorPalette[colorIndex];
+
+                        var imageElement = photoPath ?
+                            `<img src="/${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;"
+                                onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                            : '';
+
+                        var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                            background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center;
+                            justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">
+                            ${initials}
+                        </div>`;
+
+                        return `
+                        <div class="employee-info d-flex align-items-center gap-10px">
+                            <div class ="position-relative">
+                                ${imageElement}
+                                ${letterAvatar}
+                            </div>
+                            <div class="employee-details d-flex flex-column">
+                                <span class="employee-name">${apprName}</span>
+                                <span class="employee-department">${department}</span>
+                                <span class="employee-designation">${designation}</span>
+                            </div>
+                        </div>
+                        `;
+                    },
+                    cellClick: function (e, cell) {
+                        e.stopPropagation();
+                    }
+                },
+
+                { title: "Approval Layer", field: "levelOrderText", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+                 { title: "Level Order", field: "levelOrder", headerHozAlign: "center", widthGrow: 0.5, vertAlign: "middle", hozAlign: "center", visible: true, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+                // New hidden columns for filtering
+                { title: "Employee Code", field: "employeeCode", headerHozAlign: "center", widthGrow: 1, minWidth: 150, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+                { title: "Approver Employee Code", field: "approverEmployeeCode", headerHozAlign: "center", widthGrow: 1, minWidth: 150, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+                { title: "Approval Step Name", field: "approvalStepName", headerHozAlign: "center", widthGrow: 1, minWidth: 200, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+                { title: "Employee Department", field: "employeeDepartment", headerHozAlign: "center", widthGrow: 1, minWidth: 150, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+                { title: "Employee Designation", field: "employeeDesignation", headerHozAlign: "center", widthGrow: 1, minWidth: 150, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+                { title: "Approver Department", field: "approverDepartment", headerHozAlign: "center", widthGrow: 1, minWidth: 150, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+                { title: "Approver Designation", field: "approverDesignation", headerHozAlign: "center", widthGrow: 1, minWidth: 150, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+                       // Hidden fields for Employee
+        { title: "Employee First Name", field: "firstName", headerHozAlign: "center", widthGrow: 1, minWidth: 150, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+        { title: "Employee Last Name", field: "lastName", headerHozAlign: "center", widthGrow: 1, minWidth: 150, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+
+        // Hidden fields for Approver
+        { title: "Approver First Name", field: "approverFirstName", headerHozAlign: "center", widthGrow: 1, minWidth: 150, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+        { title: "Approver Last Name", field: "approverLastName", headerHozAlign: "center", widthGrow: 1, minWidth: 150, vertAlign: "middle", visible: false, formatter: function(cell) { return cell.getValue() !== null ? cell.getValue() : "N/A"; } },
+                {
+            title: "Actions",
+            field: "button",
+            headerHozAlign: "center",
+            vertAlign: "middle",
+            hozAlign: "center",
+            frozen: true,
+            width: 100,
+            visible: true,
+            formatter: function(cell) {
+                const rowdata = cell.getRow().getData();
+                if (rowdata.deptName == "N/A") {
+                    return "";
+                }
+                return `
+                    <button class="editBtn btn btn-outline-primary me-2 p-1" aria-label="Edit" data-employeeid="${rowdata.employeeId}" data-approvaltype="${rowdata.approvalType}" data-associatedtype="${rowdata.associatedType}" data-associatedid="${rowdata.associatedId}">
+                        <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                    </button>
+                    <button class="deleteBtn btn btn-outline-danger p-1">
+                        <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                    </button>
+                `;
+            }
+        }
+            ];
+
+            var Table;
+
+            function SubApprovalLevelGear() {
+                $.ajax({
+                    url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                    type: 'GET',
+                    contentType: 'application/json',
+                    data: { type: 'SubApprovalLevel' },
+                    success: function (response) {
+                        if (response.success == 1 && response.data.keyValue) {
+                            let savedColDefs = JSON.parse(response.data.keyValue).colDefs;
+                            // Map saved columns to include combined fields
+                            savedColDefs = savedColDefs.map(col => {
+                                if (col.field === 'employeeDetails') {
+                                    return { ...col, field: 'employeeInfo', title: 'Employee' };
+                                }
+                                if (col.field === 'approverDetails') {
+                                    return { ...col, field: 'approverInfo', title: 'Approver' };
+                                }
+                                return col;
+                            });
+                            // Remove duplicates
+                            savedColDefs = savedColDefs.filter((col, index, self) =>
+                                index === self.findIndex(c => c.field === col.field)
+                            );
+                            // Ensure new columns are always hidden and not overridden by saved settings
+                            const hiddenFields = ['associatedId', 'employeeCode', 'approverEmployeeCode', 'approvalStepName', 'employeeDepartment', 'employeeDesignation', 'approverDepartment', 'approverDesignation'];
+                            savedColDefs = savedColDefs.map(col => ({
+                                ...col,
+                                visible: hiddenFields.includes(col.field) ? false : col.visible
+                            }));
+                            // Merge saved columns with TableFields, preserving hidden columns
+                            TableFields = TableFields.map(field => {
+                                const savedCol = savedColDefs.find(c => c.field === field.field);
+                                return savedCol && !hiddenFields.includes(field.field) ? { ...field, visible: savedCol.visible } : field;
+                            });
+                        }
+                        populateCheckbox();
+                        DataList();
+                    },
+                    error: function (error) {
+                        console.error("Error fetching column settings:", error);
+                        populateCheckbox();
+                        DataList();
+                    }
+                });
+            }
+
+            function populateCheckbox() {
+                // Exclude new hidden columns from the show/hide modal
+               const hiddenFields = ['associatedId', 'employeeCode', 'approverEmployeeCode', 'approvalStepName', 'employeeDepartment', 'employeeDesignation', 'approverDepartment', 'approverDesignation', 'firstName', 'lastName', 'approverFirstName', 'approverLastName'];
+                let items = TableFields
+                    .filter(x => !['approvalType', 'button'].includes(x.field) && !hiddenFields.includes(x.field))
+                    .map(x => {
+                        return `
+                            <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                                <span class="d-flex align-items-center">
+                                    <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                                </span>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input toggle-column subapprovallevel-column" type="checkbox" role="switch"
+                                           id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                           onclick="showHideColumn('${x.field}')">
+                                </div>
+                            </li>`;
+                    });
+
+                const columnList = document.getElementById('SubApprovalLevelColumnList');
+                columnList.innerHTML = items.join('');
+                enableDragAndDrop();
+            }
+
+            function enableDragAndDrop() {
+                new Sortable(document.getElementById('SubApprovalLevelColumnList'), {
+                    animation: 200,
+                    handle: '.handle',
+                    ghostClass: 'sortable-ghost',
+                    chosenClass: 'sortable-chosen',
+                    dragClass: 'sortable-drag',
+                    forceFallback: true,
+                    fallbackTolerance: 5,
+                    scroll: true,
+                    scrollSensitivity: 30,
+                    scrollSpeed: 10,
+                    onEnd: function (evt) {
+                        updateColumnOrder();
+                    }
+                });
+            }
+
+            function updateColumnOrder() {
+                let newOrder = [];
+                document.querySelectorAll('#SubApprovalLevelColumnList .draggable-item').forEach(item => {
+                    const field = item.getAttribute('data-field');
+                    const title = item.querySelector('span').innerText.trim();
+                    const visible = item.querySelector('input').checked;
+                    newOrder.push({ field: field, title: title, visible: visible });
+                });
+
+                let allColumns = Table.getColumns().map(col => col.getDefinition());
+                let fixedStartColumns = allColumns.filter(col => ['approvalType'].includes(col.field));
+                let fixedEndColumns = allColumns.filter(col => ['button'].includes(col.field));
+                const hiddenFields = ['associatedId', 'employeeCode', 'approverEmployeeCode', 'approvalStepName', 'employeeDepartment', 'employeeDesignation', 'approverDepartment', 'approverDesignation'];
+                let hiddenColumns = TableFields.filter(col => hiddenFields.includes(col.field));
+                let newOrderColumns = newOrder.map(col => {
+                    let existingColumn = Table.getColumn(col.field);
+                    return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+                });
+
+                let newColumns = [
+                    ...fixedStartColumns,
+                    ...newOrderColumns,
+                    ...fixedEndColumns,
+                    ...hiddenColumns
+                ].filter(col => col);
+
+                Table.setColumns(newColumns);
+
+                // Re-populate checkboxes, excluding hidden fields
+                populateCheckbox();
+            }
+
+            function showHideColumn(colName) {
+                Table.toggleColumn(colName);
+            }
+
+            $("#saveSubApprovalLevelFilter").on("click", function () {
+                var columnData = [];
+                var colDefs = Table.getColumnDefinitions();
+
+                $(".subapprovallevel-column").each(function () {
+                    var field = $(this).val();
+                    var isVisible = $(this).is(":checked");
+
+                    colDefs.forEach(function (colDef) {
+                        if (colDef.field === field) {
+                            colDef.visible = isVisible;
+                        }
+                    });
+                });
+
+                // Ensure hidden columns remain hidden when saving
+                const hiddenFields = ['associatedId', 'employeeCode', 'approverEmployeeCode', 'approvalStepName', 'employeeDepartment', 'employeeDesignation', 'approverDepartment', 'approverDesignation'];
+                var filteredColDefs = colDefs.filter(colDef => !['approvalType'].includes(colDef.field));
+                filteredColDefs = filteredColDefs.map(col => ({
+                    ...col,
+                    visible: hiddenFields.includes(col.field) ? false : col.visible
+                }));
+                var finaldata = { colDefs: filteredColDefs };
+
+                $.ajax({
+                    url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ keyValue: JSON.stringify(finaldata), type: 'SubApprovalLevel' }),
+                    success: function (response) {
+                        toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                        SubApprovalLevelGear();
+                    },
+                    error: function (error) {
+                        console.error("Error saving settings:", error);
+                        toastr.error("Error saving filter settings.");
+                    }
+                });
+            });
+
+            function DeleteFilter_SubApprovalLevel(data) {
+                $.ajax({
+                    url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                    type: 'GET',
+                    data: { type: data },
+                    success: function (response) {
+                        if (response.success == "1") {
+                            toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                            SubApprovalLevelGear();
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error(xhr.responseText);
+                        toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                    }
+                });
+            }
+
+            document.addEventListener("click", function (event) {
+                let dropdown = document.querySelector(".gear-dropdown1");
+                let button = document.getElementById("dropdownMenuButton1");
+                if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                    dropdown.classList.remove("show");
+                }
+            });
+
+            document.querySelector(".gear-dropdown1").addEventListener("click", function (event) {
+                event.stopPropagation();
+            });
+
+            function DataList() {
+                var Datalisturl = '@Url.Action("GetSubApprovalLevelList", "Administration")';
+
+                Table = new Tabulator("#Data-Table", {
+                    layout: "fitColumns",
+                    resizableColumnFit: true,
+                    pagination: true,
+                    paginationMode: "remote",
+                    paginationSize: 10,
+                    paginationInitialPage: 1,
+                    paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                    paginationCounter: "rows",
+                    ajaxURL: Datalisturl,
+                    ajaxConfig: "get",
+                    ajaxContentType: "json",
+
+                    ajaxParams: function (params = {}) {
+                        return {
+                            searchQuery: params.searchQuery || "",
+                            page: params.page || 1,
+                            size: params.size || 10,
+                            approvalType: $("#approvalTypeInput option:selected").text() || "",
+                            associatedType: $("#associatedTypeInput").val() || "",
+                            filterData: window.tagFilter && Object.keys(window.tagFilter.currentFilters).length > 0
+                                ? JSON.stringify(window.tagFilter.currentFilters)
+                                : null
+                        };
+                    },
+
+                    ajaxURLGenerator: function (url, config, params) {
+                        const filterParams = window.tagFilter ? {
+                            searchQuery: window.tagFilter.currentSearchTerm,
+                            filterData: Object.keys(window.tagFilter.currentFilters).length > 0
+                                ? JSON.stringify(window.tagFilter.currentFilters)
+                                : null
+                        } : {};
+
+                        return `${url}?${new URLSearchParams({
+                            page: params.page,
+                            size: params.size,
+                            approvalType: $("#approvalTypeInput option:selected").text() || "",
+                            associatedType: $("#associatedTypeInput").val() || "",
+                            ...filterParams
+                        })}`;
+                    },
+        ajaxResponse: function(url, params, response) {
+                  console.log("Data from server:", response.data);
+                  return {
+                    data: response.data,
+                    last_page: response.pageCount,
+                    last_row: response.totalRecordCount
+                  };
+                },
+
+                    ajaxError: function (xhr, textStatus, errorThrown) {
+                        console.error("Ajax error:", textStatus, errorThrown);
+                        toastr.error("Error loading data: " + textStatus);
+                    },
+
+                    columns: TableFields
+                });
+
+                Table.on("tableBuilt", function () {
+                    window.tagFilter = new TabulatorTagFilter(Table);
+                });
+            }
+
+            // Excel Download
+            document.getElementById("EXEL").addEventListener("click", function () {
+                Table.download("xlsx", "SubApprovalLevel.xlsx", {
+                    sheetName: "SubApprovalLevel",
+                    documentProcessing: function (workbook) {
+                        var data = Table.getData();
+
+                        var worksheet = XLSX.utils.json_to_sheet(data.map(function (row) {
+                            var formattedRow = {};
+
+                            TableFields.forEach(function (field) {
+                                if (field.visible) {
+                                    if (field.field === "employeeInfo") {
+                                        var empName = `${row.firstName} ${row.lastName}`.trim() || 'N/A';
+                                        var designation = row.employeeDesignation || 'N/A';
+                                        var department = row.employeeDepartment || 'N/A';
+
+                                        formattedRow["Employee Name"] = empName;
+                                        formattedRow["Employee Designation"] = designation;
+                                        formattedRow["Employee Department"] = department;
+                                    } else if (field.field === "approverInfo") {
+                                        var apprName = `${row.approverFirstName} ${row.approverLastName}`.trim() || 'N/A';
+                                        var designation = row.approverDesignation || 'N/A';
+                                        var department = row.approverDepartment || 'N/A';
+
+                                        formattedRow["Approver Name"] = apprName;
+                                        formattedRow["Approver Designation"] = designation;
+                                        formattedRow["Approver Department"] = department;
+                                    } else {
+                                        var fieldValue = row[field.field] || "N/A";
+                                        formattedRow[field.title] = fieldValue;
+                                    }
+                                }
+                            });
+
+                            return formattedRow;
+                        }));
+
+                        workbook.Sheets[workbook.SheetNames[0]] = worksheet;
+
+                        return workbook;
+                    }
+                });
+            });
+
+            // PDF Download
+            document.getElementById("PDF").addEventListener("click", function () {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                var data = Table.getData();
+
+                var tableData = [];
+                var tableHeaders = [];
+
+                TableFields.forEach(function (field) {
+                    if (field.visible) {
+                        if (field.field === "employeeInfo") {
+                            tableHeaders.push("Employee Name", "Employee Designation", "Employee Department");
+                        } else if (field.field === "approverInfo") {
+                            tableHeaders.push("Approver Name", "Approver Designation", "Approver Department");
+                        } else {
+                            tableHeaders.push(field.title);
+                        }
+                    }
+                });
+
+                data.forEach(function (row) {
+                    var formattedRow = [];
+                    TableFields.forEach(function (field) {
+                        if (field.visible) {
+                            if (field.field === "employeeInfo") {
+                                formattedRow.push(`${row.firstName} ${row.lastName}`.trim() || "N/A");
+                                formattedRow.push(row.employeeDesignation || "N/A");
+                                formattedRow.push(row.employeeDepartment || "N/A");
+                            } else if (field.field === "approverInfo") {
+                                formattedRow.push(`${row.approverFirstName} ${row.approverLastName}`.trim() || "N/A");
+                                formattedRow.push(row.approverDesignation || "N/A");
+                                formattedRow.push(row.approverDepartment || "N/A");
+                            } else {
+                                var fieldValue = row[field.field] || "N/A";
+                                formattedRow.push(fieldValue);
+                            }
+                        }
+                    });
+                    tableData.push(formattedRow);
+                });
+
+                doc.autoTable({
+                    head: [tableHeaders],
+                    body: tableData,
+                    startY: 20,
+                    theme: 'grid',
+                    styles: { fontSize: 10, cellPadding: 2 },
+                    headStyles: { fillColor: [74, 161, 71] },
+                    alternateRowStyles: { fillColor: [245, 245, 245] }
+                });
+
+                doc.save("SubApprovalLevel.pdf");
+            });
+
+            document.getElementById("PRINT").addEventListener("click", function () {
+                Table.print(false, true);
+            });
+
+            $('#loadApprovalBtn').click(function () {
+                const approvalType = $("#approvalTypeInput option:selected").text();
+                const associatedType = $("#associatedTypeInput").val();
+
+                if (!approvalType) {
+                    toastr.warning("Please select an approval type.");
+                    return;
+                }
+
+                Table.setData('@Url.Action("GetSubApprovalLevelList", "Administration")', {
+                    approvalType: approvalType,
+                    associatedType: associatedType || "",
+                    filterData: window.tagFilter && Object.keys(window.tagFilter.currentFilters).length > 0
+                        ? JSON.stringify(window.tagFilter.currentFilters)
+                        : null
+                });
+            });
+
+        let editLevelCounter = 0;
+
+           $(document).ready(function () {
+               initializeEditOffcanvas();
+           });
+
+           // 🔹 Initialize offcanvas events
+           function initializeEditOffcanvas() {
+               // Add new approver level
+               $('#editAddLevelButton').on('click', function () {
+                   addApproverLevel();
+               });
+
+               // Remove level (delegated)
+               $('#editApprovalLevelsContainer').on('click', '.removeLevelButton', function () {
+                   $(this).closest('.approval-level').remove();
+                   updateEditLevelOrders();
+                   editLevelCounter = $('#editApprovalLevelsContainer .approval-level').length;
+               });
+
+               // Save all levels
+               $('#editSaveAllButton').on('click', function () {
+                   saveApprovalLevels();
+               });
+           }
+
+           // 🔹 Add new approver level
+           function addApproverLevel(approver = null) {
+               editLevelCounter++;
+               const levelHtml = getEditApprovalLevelHtml(editLevelCounter);
+               $('#editApprovalLevelsContainer').append(levelHtml);
+
+               // Initialize employee dropdown
+               select2Initializer(
+                   `.approval-level[data-level="${editLevelCounter}"] .employeeSelect`,
+                   '@Url.Action("SearchEmployee", "EmployeeAdmin")',
+                   "Select Employee",
+                   "#EditSubApprovalOffcanvas"
+               );
+
+               // Initialize approval state dropdown
+               select2Initializer(
+                   `.approval-level[data-level="${editLevelCounter}"] .approvalStateSelect`,
+                   '@Url.Action("SearchVariableByCom", "Variable")',
+                   "Approval State",
+                   "#EditSubApprovalOffcanvas"
+               );
+
+               // If editing existing data, set defaults
+               if (approver) {
+                   DefaultSelected(
+                       `#employeeSelect-${editLevelCounter}`,
+                       approver.approverId || "",
+                       approver.approverFullName || "Select Employee"
+                   );
+
+                   DefaultSelected(
+                       `#approvalStateSelect-${editLevelCounter}`,
+                       approver.approvalStepName || "",
+                       approver.approvalStepName || ""
+                   );
+
+                   $(`.approval-level[data-level="${editLevelCounter}"] .levelOrder`).val(approver.levelOrder);
+               }
+
+               updateEditLevelOrders();
+           }
+
+           // 🔹 Save approvers
+           function saveApprovalLevels() {
+               const approversList = [];
+               let valid = true;
+
+               $('#editApprovalLevelsContainer .approval-level').each(function () {
+                   const levelOrder = parseInt($(this).find('.levelOrder').val());
+                   const approverId = $(this).find('.employeeSelect').val();
+                   const approvalState = $(this).find('.approvalStateSelect').val();
+
+                    if (!approverId) {
+                        toastr.warning('Please select approver for all levels.');
+                        valid = false;
+                        return false; // break out of loop
+                    }
+
+                   approversList.push({
+                       Id: null,
+                       ApprovalType: $('#editApprovalTypeText').data("approvaltype"), // hidden in header
+                       EmployeeId: $('#editEmployeeName').data("employeeid"),         // hidden in header
+                       AssociatedType: $('#editEmployeeName').data("associatedtype"),
+                       AssociatedId: $('#editEmployeeName').data("associatedid"),
+                       LevelOrder: levelOrder,
+                       ApproverId: approverId,
+                       ApprovalStepName: approvalState
+                   });
+               });
+
+               if (!valid || approversList.length === 0) return;
+
+               $.ajax({
+                   url: '@Url.Action("SaveSingleEmpSubApprovalLevel", "Administration")',
+                   type: 'POST',
+                   contentType: 'application/json',
+                   data: JSON.stringify(approversList),
+                   success: function (response) {
+                       if (!response.error) {
+                           toastr.success(response.message, 'Success');
+                           Table.setData();
+                           $('#EditSubApprovalOffcanvas').offcanvas('hide');
+                       } else {
+                           toastr.error(response.message, 'Error');
+                       }
+                   },
+                   error: function () { toastr.error("An unexpected error occurred."); }
+               });
+           }
+
+           // 🔹 Template for approver level
+           function getEditApprovalLevelHtml(levelCounter) {
+               return `
+                   <div class="approval-level mb-4 p-3 border border-secondary rounded" data-level="${levelCounter}">
+                       <div class="row align-items-center">
+                           <div class="col-12 mb-3">
+                               <label class="form-label mb-1">Select Approver</label>
+                               <select class="form-select employeeSelect" id="employeeSelect-${levelCounter}">
+                                   <option value="">Select Employee</option>
+                               </select>
+                           </div>
+                           <div class="col-12 mb-3">
+                               <label class="form-label mb-1">Approval State</label>
+                               <select class="form-select approvalStateSelect" id="approvalStateSelect-${levelCounter}">
+                                   <option value="">Approval State</option>
+                               </select>
+                           </div>
+                           <div class="col-8 mb-3 d-flex align-items-center">
+                               <label class="form-label mb-0 me-2" style="font-size:16px;">Order</label>
+                               <input type="number" class="form-control levelOrder" min="1" value="${levelCounter}" placeholder="Level Order">
+                           </div>
+                           <div class="col-4 text-center mb-3">
+                               <button type="button" class="removeLevelButton btn btn-outline-danger">
+                                   <i class="hgi hgi-stroke hgi-delete-02"></i>
+                               </button>
+                           </div>
+                       </div>
+                   </div>
+               `;
+           }
+
+           // 🔹 Keep orders consistent
+           function updateEditLevelOrders() {
+               let currentLevel = 1;
+               $('#editApprovalLevelsContainer .approval-level').each(function () {
+                   $(this).find('.levelOrder').val(currentLevel);
+                   currentLevel++;
+               });
+           }
+
+           // 🔹 Fetch data when clicking Edit button
+           $(document).on("click", ".editBtn", function () {
+               const employeeId = $(this).data('employeeid');
+               const approvalType = $(this).data('approvaltype');
+               const associatedType = $(this).data('associatedtype');
+               const associatedId = $(this).data('associatedid');
+
+               $.ajax({
+                   url: '@Url.Action("GetEmployeeSubApprovalLevelApprovers", "Administration")',
+                   type: 'GET',
+                   data: { employeeId, approvalType, associatedType, associatedId },
+                   success: function (response) {
+                       if (response.error) { toastr.error(response.message); return; }
+                       const dto = response.data;
+                       if (!dto?.approvers?.length) { toastr.warning("No approvers found."); return; }
+
+                       $('#editApprovalLevelsContainer').empty();
+                       editLevelCounter = 0;
+
+                       // Show header info + keep hidden data
+                       $('#editApprovalTypeText').text(dto.approvalType).data("approvaltype", dto.approvalType);
+                       $('#editEmployeeName').text(dto.employeeFullName)
+                           .data("employeeid", dto.employeeId)
+                           .data("associatedtype", dto.associatedType)
+                           .data("associatedid", dto.associatedId);
+
+                       // Append approvers
+                       dto.approvers.forEach(approver => addApproverLevel(approver));
+
+                       $('#EditSubApprovalOffcanvas').offcanvas('show');
+                   },
+                   error: function () { toastr.error("Error fetching sub approval levels."); }
+               });
+           });
+
+
+               // 🔹 Delete SubApprovalLevel
+        $(document).on("click", ".deleteBtn", function () {
+            var row = Table.getRow(this.closest(".tabulator-row"));
+            var rowData = row.getData();
+
+            var approvalType = rowData.approvalType;
+            var employeeId = rowData.employeeId;
+            var approverId = rowData.approverId;   // make sure backend returns approverId in row
+            var associatedType = rowData.associatedType;
+
+            if (!approvalType || !employeeId || !approverId || !associatedType) {
+                toastr.warning("Missing data for deletion.");
+                return;
+            }
+
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "Do you really want to delete this Sub-Approval Level?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#4AA147',
+                cancelButtonColor: '#d33',
+                cancelButtonText: 'Cancel',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("DeleteSingleEmpSubApprovalLevel", "Administration")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({
+                            approvalType: approvalType,
+                            employeeId: employeeId,
+                            approverId: approverId,
+                            associatedType: associatedType
+                        }),
+                        success: function (response) {
+                            if (response.success === "1") {
+                                toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                                row.delete();
+                            } else {
+                                toastr.error(response.msg, "", { "toastClass": "toast-red" });
+                            }
+                        },
+                        error: function (xhr) {
+                            let errorMsg = "An error occurred while deleting the Sub-Approval Level.";
+                            try {
+                                if (xhr.responseJSON && xhr.responseJSON.msg) {
+                                    errorMsg = xhr.responseJSON.msg;  // backend returned JSON
+                                } else if (xhr.responseText) {
+                                    let parsed = JSON.parse(xhr.responseText);
+                                    if (parsed.msg) errorMsg = parsed.msg;
+                                }
+                            } catch (e) {
+                                console.error("Error parsing response:", e);
+                            }
+                            toastr.error(errorMsg, "", { "toastClass": "toast-red" });
+                        }
+                    });
+                }
+            });
+        });
+
+
+    </script>
+}

@@ -1,0 +1,624 @@
+﻿@{
+    ViewData["Title"] = "Salary & Currency Setup";
+}
+
+<div class="card p-2">
+        <div class="row mb-3">
+            <div class="col-6 d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                    <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                    <span>Back</span>
+                </div>
+                <span>Salary & Currency Setup</span>
+            </div>
+        </div>
+
+    <!-- Salary Range Section -->
+    <div class="row mb-3 mx-5">
+        <div class="col-12">
+            <h5>Salary Configuration</h5>
+        </div>
+        <div class="col-md-12 mb-3">
+            <label for="SalaryType" class="form-label">Salary Type</label>
+            <select id="SalaryType" class="form-select">
+                <option value="Monthly">Monthly</option>
+                <option value="Weekly">Weekly</option>
+            </select>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label for="RangeStartDay" class="form-label">Range Start Day</label>
+            <select id="RangeStartDay" class="form-select">
+            </select>
+        </div>
+
+        <div id="endPortion" class="col-md-6 mb-3">
+            <label for="RangeEndDay" class="form-label">Range End Day</label>
+            <div class="d-flex gap-2 align-items-center">
+                <select id="RangeEndDay" class="form-select" style="flex: 1" disabled>
+                </select>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="IsEndDayLastDay" checked>
+                    <label class="form-check-label" for="IsEndDayLastDay">
+                        Last day of period
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Process & Disburse Section -->
+    <div class="row mb-3 mx-5">
+        <div class="col-12">
+            <h5>Process & Disburse Configuration</h5>
+        </div>
+        <div class="col-12 mb-3">
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="IsLastDayProcess">
+                <label class="form-check-label" for="IsLastDayProcess">
+                    Process on last day of the period
+                </label>
+            </div>
+            <div id="processDateContainer">
+                <label for="ProcessDate" class="form-label">Process Day</label>
+                <select id="ProcessDate" class="form-select">
+                    @for (int i = 1; i <= 31; i++)
+                    {
+                        <option value="@i">@i</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="col-12 mb-3">
+            <label for="DisburseDate" class="form-label">Disburse Day</label>
+            <select id="DisburseDate" class="form-select">
+                @for (int i = 1; i <= 31; i++)
+                {
+                    <option value="@i">@i</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <!-- Currency Setup Section -->
+    <div class="row mb-3 mx-5">
+        <div class="col-12">
+            <h5>Currency Setup</h5>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="CurrencyName" class="form-label">Currency Name</label>
+            <select id="CurrencyName" class="form-select">
+                <!-- This will be populated from the Country model -->
+            </select>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="CurrencySign" class="form-label">Currency Symbol</label>
+            <select id="CurrencySign" class="form-select">
+                <!-- This will be populated from the Country model -->
+            </select>
+        </div>
+        
+        <div class="col-md-4 mb-3">
+            <label for="DecimalPlaces" class="form-label">Decimal Places</label>
+            <select id="DecimalPlaces" class="form-select">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+            </select>
+        </div>
+
+        <!-- Round Up Checkbox - Only visible when decimal places is 0 -->
+        <div class="col-md-12 mb-3 d-none" id="roundUpContainer">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="IsRoundUp">
+                <label class="form-check-label" for="IsRoundUp">
+                    Round up values greater than 0.50
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <input type="hidden" id="SalarySetupId" value="" />
+
+    <!-- Action Buttons -->
+    <div class="row mx-5">
+        <div class="col-12 d-flex justify-content-end">
+            <button type="button" class="btn btn-outline-primary me-2" onclick="saveSalarySetup()">Save</button>
+            <a href="@Url.Action("generalsetting", "Administration")" class="btn btn-outline-dark">Cancel</a>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+
+    <script>
+        var comid = "@ViewBag.CompanyId";
+        var userid = "@ViewBag.UserId";
+        const salaryTypeSelect = document.getElementById("SalaryType");
+        const rangeStartDay = document.getElementById("RangeStartDay");
+        const rangeEndDay = document.getElementById("RangeEndDay");
+        const isEndDayLastDay = document.getElementById("IsEndDayLastDay");
+
+        $(document).ready(function () {
+            updateViewBasedOnSalaryType($("#SalaryType").val());
+        fetchCurrencyData(function() {
+          // Only after currency data is loaded and Select2 is initialized,
+          // then fetch and apply the salary setup data
+          fetchSalarySetupData();
+        });
+          $("#SalaryType").on("change", function () {
+            const selectedType = $(this).val();
+            updateViewBasedOnSalaryType(selectedType);
+          });
+
+          // Initial setup
+          salaryTypeSelect.addEventListener("change", handleSalaryTypeChange);
+          isEndDayLastDay.addEventListener("change", handleLastDayToggle);
+
+          // Handle salary type change
+          $("#SalaryType").change(function () {
+            const maxDay = $(this).val() === "Weekly" ? 7 : 31;
+            updateDayOptions(maxDay);
+          });
+
+          // Handle last day process checkbox
+          $("#IsLastDayProcess").change(function () {
+            $("#processDateContainer").toggle(!this.checked);
+          });
+
+          // Handle end day last day checkbox
+          $("#IsEndDayLastDay").change(function () {
+            $("#RangeEndDay").prop("disabled", this.checked);
+          });
+
+          $("#RangeEndDay").change(function () {
+            $("#ProcessDate").val($(this).val()); // Set ProcessDate to match RangeEndDay
+          });
+
+          // First fetch the existing data
+          // $.ajax({
+          //   url: "/Administration/GetSalarySetupByCompanyId",
+          //   type: "GET",
+          //   success: function (response) {
+          //     if (!response.error) {
+          //       Store this data for later use after dropdowns are populated
+          //       window.salarySetupData = response.salarySetup;
+
+          //       Now get the currency data
+          //       fetchCurrencyData();
+          //     } else {
+          //       toastr.error(response.message, "Error");
+          //       fetchCurrencyData(); Still fetch currency data
+          //     }
+          //   },
+          //   error: function (xhr, status, error) {
+          //     toastr.error("Error fetching salary setup data", "Error");
+          //     Still fetch currency data even if we don't have existing setup
+          //     fetchCurrencyData();
+          //   },
+          // });
+
+          $("#DecimalPlaces").change(function () {
+            const decimalPlaces = parseInt($(this).val());
+            if (decimalPlaces === 0) {
+              $("#roundUpContainer").show();
+            } else {
+              $("#roundUpContainer").hide();
+              $("#IsRoundUp").prop("checked", false); // Reset checkbox when hiding
+            }
+          });
+
+          // Initialize the round up container visibility on page load
+          const initialDecimalPlaces = parseInt($("#DecimalPlaces").val());
+          if (initialDecimalPlaces === 0) {
+            $("#roundUpContainer").show();
+          } else {
+            $("#roundUpContainer").hide();
+          }
+          // Call once on load to ensure state is synced
+          handleSalaryTypeChange();
+        });
+
+        let isInitialLoad = true;
+
+                    function fetchCurrencyData(callback) {
+          // console.log("Fetching currency data...");
+          $.ajax({
+            url: "/Administration/GetCountryCurrencies",
+            type: "GET",
+            success: function (response) {
+              // console.log("Currency data received");
+              if (response && response.length > 0) {
+                // Populate Currency Name dropdown
+                var currencyNameDropdown = $("#CurrencyName");
+                currencyNameDropdown.empty();
+
+                // Using a Set to track unique values
+                var uniqueCurrencyNames = new Set();
+
+                $.each(response, function (index, country) {
+                  if (!uniqueCurrencyNames.has(country.currencyName)) {
+                    uniqueCurrencyNames.add(country.currencyName);
+                    currencyNameDropdown.append(
+                      $("<option>", {
+                        value: country.currencyName,
+                        text: country.currencyName + " (" + country.currencyShortName + ")",
+                      })
+                    );
+                  }
+                });
+
+                // Populate Currency Symbol dropdown
+                var currencySignDropdown = $("#CurrencySign");
+                currencySignDropdown.empty();
+
+                // Using a Set to track unique values
+                var uniqueCurrencySymbols = new Set();
+
+                $.each(response, function (index, country) {
+                  if (!uniqueCurrencySymbols.has(country.currencySymbol)) {
+                    uniqueCurrencySymbols.add(country.currencySymbol);
+                    currencySignDropdown.append(
+                      $("<option>", {
+                        value: country.currencySymbol,
+                        text: country.currencySymbol,
+                      })
+                    );
+                  }
+                });
+
+                // console.log("Currency dropdowns populated");
+                // console.log("CurrencySign options count: " + $("#CurrencySign option").length);
+                // console.log("CurrencyName options count: " + $("#CurrencyName option").length);
+
+                // Initialize Select2 after populating options
+                $("#CurrencyName").select2({
+                  placeholder: "Search...",
+                  allowClear: true,
+                  width: "100%",
+                  tags: true // Allow creating new options if needed
+                });
+
+                $("#CurrencySign").select2({
+                  placeholder: "Search...",
+                  allowClear: true,
+                  width: "100%",
+                  tags: true // Allow creating new options if needed
+                });
+
+                // console.log("Select2 initialized");
+                let programmaticChange = false;
+                // Set up currency name change event after initializing Select2
+                       $("#CurrencyName").on("change", function () {
+          // Skip the automatic symbol update during initial data load
+                 if (programmaticChange) {
+          console.log("Skipping programmatic currency change");
+          return;
+        }
+
+          var selectedCurrencyName = $(this).val();
+
+          // If no currency name is selected, don't do anything
+          if (!selectedCurrencyName) {
+            return;
+          }
+
+          // console.log("User changed currency name to: " + selectedCurrencyName + ", fetching symbol");
+
+          $.ajax({
+            url: "/Administration/GetCurrencySymbol",
+            type: "GET",
+            data: { currencyName: selectedCurrencyName },
+            success: function (response) {
+              // console.log("Symbol received for " + selectedCurrencyName + ":", response);
+
+              // Check if response is an object and extract the symbol property
+              let symbol = response;
+              if (typeof response === 'object' && response !== null) {
+                // Try to get a property that might contain the symbol
+                if (response.symbol) symbol = response.symbol;
+                else if (response.currencySymbol) symbol = response.currencySymbol;
+                else {
+                  // Get the first property if specific properties don't exist
+                  for (let key in response) {
+                    if (response.hasOwnProperty(key)) {
+                      symbol = response[key];
+                      break;
+                    }
+                  }
+                }
+              }
+
+              // console.log("Extracted symbol:", symbol);
+
+              // Only update if a valid symbol is returned
+              if (symbol && symbol !== "") {
+                setCurrencySymbol(symbol);
+              }
+            },
+            error: function () {
+              console.log("No Currency Symbol Found");
+            },
+          });
+        });
+
+                // Call the callback when done to proceed to next step
+                if (typeof callback === 'function') {
+                  // console.log("Currency setup complete, calling callback...");
+                  callback();
+                }
+              }
+            },
+            error: function (xhr, status, error) {
+              console.error("Error fetching currency data: " + error);
+              toastr.error("Error fetching currency data", "Error");
+              // Call callback even on error
+              if (typeof callback === 'function') {
+                callback();
+              }
+            },
+          });
+        }
+
+
+                function fetchSalarySetupData() {
+          //console.log("Fetching salary setup data...");
+          $.ajax({
+            url: "/Administration/GetSalarySetupByCompanyId",
+            type: "GET",
+            success: function (response) {
+              //console.log("Salary setup data received");
+              if (!response.error) {
+               // console.log("Populating form with salary setup data");
+                // Since Select2 is already initialized, we can directly populate the form
+                populateForm(response.salarySetup);
+              } 
+              // else {
+              //   console.error("Error in salary setup response: " + response.message);
+              //   toastr.error(response.message, "Error");
+              // }
+            },
+            // error: function (xhr, status, error) {
+            //   console.error("Error fetching salary setup data: " + error);
+            //   toastr.error("Error fetching salary setup data", "Error");
+            // }
+          });
+        }
+
+
+
+        function updateDayOptions(maxDay, salaryType) {
+          const $startDay = $("#RangeStartDay");
+          $startDay.empty();
+
+          if (salaryType === "Weekly") {
+            const weekdays = [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday",
+            ];
+            weekdays.forEach((day, index) => {
+              $startDay.append(`<option value="${index + 1}">${day}</option>`);
+            });
+          } else {
+            for (let i = 1; i <= maxDay; i++) {
+              $startDay.append(`<option value="${i}">${i}</option>`);
+            }
+          }
+        }
+
+                function updateViewBasedOnSalaryType(salaryType) {
+          const isWeekly = salaryType === "Weekly";
+          const $endDayContainer = $("#RangeEndDay").closest(".mb-3"); // full column
+          const $lastDayCheckbox = $("#IsEndDayLastDay").closest(".form-check");
+          const $endPortion = $("#endPortion"); 
+
+          if (isWeekly) {
+            $endPortion.hide();
+            $endDayContainer.hide();
+            $lastDayCheckbox.hide();
+            updateDayOptions(7, "Weekly");
+          } else {
+            $endPortion.show(); 
+            $endDayContainer.show();
+            $lastDayCheckbox.show();
+            updateDayOptions(31, "Monthly");
+          }
+        }
+
+                        function populateForm(data) {
+         // console.log("Populating form with data:", data);
+
+          // Set initial load flag to true at the beginning
+          isInitialLoad = true;
+
+          $("#IsLastDayProcess").prop("checked", data.isLastDayProcess);
+          $("#ProcessDate").val(data.processDate);
+          $("#DisburseDate").val(data.disburseDate);
+          $("#SalarySetupId").val(data.id);
+
+          // Call this first
+          updateViewBasedOnSalaryType(data.salaryType);
+
+          // Now set the values (after options are loaded)
+          $("#SalaryType").val(data.salaryType);
+          $("#RangeStartDay").val(data.rangeStartDay);
+          if (data.salaryType === "Monthly") {
+             $('#endPortion').show();
+
+            $("#RangeEndDay").val(data.rangeEndDay);
+            $("#RangeEndDay").prop("disabled", data.isEndDayLastDay);
+            $("#IsEndDayLastDay").prop("checked", data.isEndDayLastDay);
+          } else {
+            $("#RangeEndDay").val(null);
+            $("#IsEndDayLastDay").prop("checked", false);
+          }
+
+          // Set currency values - first set currency name
+          if (data.currencyName) {
+           // console.log("Setting currency name to: " + data.currencyName);
+            setCurrencyName(data.currencyName);
+          }
+
+          // IMPORTANT: Set the currency symbol AFTER setting the currency name
+          // This ensures that the user's custom symbol overrides any default one
+          if (data.currencySign) {
+           // console.log("Setting currency sign to: " + data.currencySign);
+            setCurrencySymbol(data.currencySign);
+          }
+
+          $("#DecimalPlaces").val(data.decimalPlaces || 2);
+          $("#IsRoundUp").prop("checked", data.isRoundUp || false);
+          // Update UI state
+          $("#RangeEndDay").prop("disabled", data.isEndDayLastDay);
+          $("#processDateContainer").toggle(!data.isLastDayProcess);
+
+          $("#DecimalPlaces").trigger("change");
+
+          // Reset the initial load flag after a short delay to ensure all initialization is complete
+          setTimeout(function() {
+            isInitialLoad = false;
+            console.log("Initial load complete, currency name changes will now trigger symbol updates");
+          }, 100);
+        }
+
+                // Helper functions to set currency values
+                      function setCurrencySymbol(value) {
+          //console.log("Setting currency symbol: " + value);
+          //console.log("Available options: " + $('#CurrencySign option').map(function() { return $(this).val(); }).get().join(', '));
+
+          // First destroy and recreate the Select2 to avoid any initialization issues
+          $("#CurrencySign").select2('destroy');
+
+          // Check if the option exists in the dropdown
+          if ($('#CurrencySign option[value="' + value + '"]').length > 0) {
+           // console.log("Currency symbol option exists, setting value");
+            // Make sure the option is selected in the base select element
+            $("#CurrencySign").val(value);
+          } else {
+            // console.log("Currency symbol option doesn't exist, creating new option");
+            // If option doesn't exist, create and add it
+            var newOption = new Option(value, value, true, true);
+            $("#CurrencySign").append(newOption);
+          }
+
+          // Reinitialize Select2
+          $("#CurrencySign").select2({
+            placeholder: "Search...",
+            allowClear: true,
+            width: "100%",
+            tags: true
+          });
+
+          // Force a trigger of change event after a slight delay to ensure Select2 has fully initialized
+          setTimeout(function() {
+            $("#CurrencySign").trigger("change");
+            //console.log("Currency symbol select2 reinitialized with value: " + $("#CurrencySign").val());
+          }, 100);
+        }
+
+                function setCurrencyName(value) {
+          programmaticChange = true;
+
+          if ($('#CurrencyName option[value="' + value + '"]').length > 0) {
+            $("#CurrencyName").val(value).trigger("change");
+          } else {
+            var newOption = new Option(value + " (" + value + ")", value, true, true);
+            $("#CurrencyName").append(newOption).trigger("change");
+          }
+
+          setTimeout(() => { programmaticChange = false; }, 100);
+        }
+
+        function saveSalarySetup() {
+          const data = {
+            Id: $("#SalarySetupId").val(),
+            SalaryType: $("#SalaryType").val(),
+            RangeStartDay: parseInt($("#RangeStartDay").val()),
+            RangeEndDay: $("#IsEndDayLastDay").is(":checked")
+              ? 0
+              : parseInt($("#RangeEndDay").val()),
+            IsEndDayLastDay: $("#IsEndDayLastDay").is(":checked"),
+            IsLastDayProcess: $("#IsLastDayProcess").is(":checked"),
+            ProcessDate: $("#IsLastDayProcess").is(":checked")
+              ? 0
+              : parseInt($("#ProcessDate").val()),
+            DisburseDate: parseInt($("#DisburseDate").val()),
+            CurrencySign: $("#CurrencySign").val(),
+            CurrencyName: $("#CurrencyName").val(),
+            DecimalPlaces: parseInt($("#DecimalPlaces").val()),
+            IsRoundUp: $("#IsRoundUp").is(":checked"), // Add this line
+            CompanyId: comid,
+            UserId: userid,
+          };
+          // console.log(data);
+          $.ajax({
+            url: "/Administration/SaveSalarySetup",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify(data),
+            success: function (response) {
+              if (!response.error) {
+                toastr.success("Salary setup saved successfully", "Success");
+              } else {
+                toastr.error(response.message, "Error");
+              }
+            },
+            error: function (xhr, status, error) {
+              toastr.error("Error saving salary setup", "Error");
+            },
+          });
+        }
+
+        const weekdays = [
+          { value: "1", text: "Monday" },
+          { value: "2", text: "Tuesday" },
+          { value: "3", text: "Wednesday" },
+          { value: "4", text: "Thursday" },
+          { value: "5", text: "Friday" },
+          { value: "6", text: "Saturday" },
+          { value: "7", text: "Sunday" },
+        ];
+
+        function populateDropdown(selectElement, items) {
+          selectElement.innerHTML = ""; // Clear existing options
+          items.forEach((item) => {
+            const option = document.createElement("option");
+            option.value = item.value;
+            option.textContent = item.text;
+            selectElement.appendChild(option);
+          });
+        }
+
+        function handleSalaryTypeChange() {
+          if (salaryTypeSelect.value === "Weekly") {
+            populateDropdown(rangeStartDay, weekdays);
+            populateDropdown(rangeEndDay, weekdays);
+          } else {
+            const days = Array.from({ length: 31 }, (_, i) => ({
+              value: i + 1,
+              text: i + 1,
+            }));
+            populateDropdown(rangeStartDay, days);
+            populateDropdown(rangeEndDay, days);
+          }
+
+          // Set RangeEndDay disabled state based on checkbox
+          rangeEndDay.disabled = isEndDayLastDay.checked;
+        }
+
+        function handleLastDayToggle() {
+          rangeEndDay.disabled = isEndDayLastDay.checked;
+          rangeEndDay.value = "";
+        }
+
+    </script>
+}

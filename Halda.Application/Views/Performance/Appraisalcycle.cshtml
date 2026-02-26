@@ -1,0 +1,2864 @@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+<script src="~/js/filter.js"></script>
+
+@{
+    ViewData["Title"] = "Appraisal Cycle Create";
+    var mediaServerPath = config.GetValue<string>("MediaServer");
+    var currentDateTime = DateTime.Now;
+}
+
+<style>
+
+
+
+    #appraisalModulesTable .tabulator-cell,
+    #employeeTable .tabulator-cell,
+    #reviewerTable .tabulator-cell {
+        vertical-align: middle;
+    }
+
+
+    .employee-preview {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .employee-tag {
+        border: 1px solid #e9ecef;
+        border-radius: 20px;
+        padding: 5px 12px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+        .employee-tag .remove-btn {
+            color: #dc3545;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+            .employee-tag .remove-btn:hover {
+                color: #a71e2a;
+            }
+
+    .more-tag {
+        background-color: #e7f3ff;
+        border: 1px solid #0066cc;
+        border-radius: 20px;
+        padding: 5px 12px;
+        font-size: 14px;
+        cursor: pointer;
+        color: #0066cc;
+    }
+
+        .more-tag:hover {
+            background-color: #cce7ff;
+            border-color: #0052a3;
+        }
+
+    .add-employee-btn {
+        background-color: #e7f3ff;
+        border: 2px dashed #0066cc;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 10px;
+    }
+
+        .add-employee-btn:hover {
+            background-color: #cce7ff;
+            border-color: #0052a3;
+        }
+
+        .add-employee-btn i {
+            font-size: 24px;
+            color: #0066cc;
+            margin-bottom: 5px;
+        }
+
+    .employee-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .employee-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: #414042;
+        font-weight: 500;
+    }
+
+    .employee-details {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+
+
+    .tabulator-row.tabulator-selected {
+        background-color: #e6f3ff !important;
+    }
+
+
+
+    .employee-count {
+        background-color: #4AA147;
+        color: white;
+        border-radius: 12px;
+        padding: 2px 8px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .tabulator-row .tabulator-cell .tabulator-row-selection {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .employee-list-item {
+        padding: 10px;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+        .employee-list-item:last-child {
+            border-bottom: none;
+        }
+
+    .nav-pills ~ .tab-content {
+        border-radius: 15px;
+        border: 1.5px solid #664040;
+        box-shadow: var(--bs-nav-box-shadow);
+    }
+</style>
+
+
+
+<div class="card p-2">
+    <!-- Back Link -->
+    <div class="col-12 d-flex align-items-center mb-4 gap-2">
+        <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+            <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+            <span>Back</span>
+        </div>
+        <h6 class="appraisal-details mb-0">Appraisal Cycle Details</span>
+    </div>
+
+
+    <!-- ==================== TAB NAVIGATION WITH ERROR INDICATORS ==================== -->
+    <ul class="nav nav-pills mb-4" id="appraisalTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active d-flex align-items-center" data-bs-toggle="tab" data-bs-target="#tabBasic" type="button">
+                Basic Information
+                <span class="ms-2 badge rounded-pill bg-dark d-none" id="tabBasicErrorBadge">!</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link d-flex align-items-center" data-bs-toggle="tab" data-bs-target="#tabEmpRev" type="button">
+                Employees & Reviewers
+                <span class="ms-2 badge rounded-pill bg-dark d-none" id="tabEmpRevErrorBadge">!</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link d-flex align-items-center" data-bs-toggle="tab" data-bs-target="#tabModules" type="button">
+                Appraisal Items Configuration
+                <span class="ms-2 badge rounded-pill bg-dark d-none" id="tabModulesErrorBadge">!</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link d-flex align-items-center" data-bs-toggle="tab" data-bs-target="#tabDocs" type="button">
+                Supporting Documents
+                <span class="ms-2 badge rounded-pill bg-dark d-none" id="tabDocsErrorBadge">!</span>
+            </button>
+        </li>
+    </ul>
+
+    <!-- ==================== TAB CONTENT ==================== -->
+    <div class="tab-content" id="appraisalTabContent">
+        <!-- ====================== TAB 1: Basic & Dates ====================== -->
+        <div class="tab-pane fade show active" id="tabBasic" role="tabpanel">
+            <div class="row g-3">
+                <!-- Cycle Name -->
+                <div class="col-12 col-md-8">
+                    <label for="CycleName" class="form-label">
+                        Appraisal Cycle Name <span class="text-dark">*</span>
+                    </label>
+                    <input type="text" class="form-control" id="CycleName" name="CycleName"
+                           oninput="this.value = this.value.toUpperCase();" />
+                </div>
+                <!-- Cycle Code -->
+                <div class="col-12 col-md-4">
+                    <label for="CycleCode" class="form-label">
+                        Appraisal Cycle Code <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" class="form-control" id="CycleCode" name="CycleCode"
+                           oninput="this.value = this.value.toUpperCase();" />
+                </div>
+                <!-- Start Period -->
+                <div class="col-12 col-md-3">
+                    <label for="StartPeriod" class="form-label">
+                        Start Period <span class="text-danger">*</span>
+                    </label>
+                    <input type="date" class="form-control" id="StartPeriod" name="StartPeriod" />
+                </div>
+                <!-- End Period -->
+                <div class="col-12 col-md-3">
+                    <label for="EndPeriod" class="form-label">
+                        End Period <span class="text-danger">*</span>
+                    </label>
+                    <input type="date" class="form-control" id="EndPeriod" name="EndPeriod" />
+                </div>
+                <!-- Visibility Start Date (Hidden) -->
+                <div class="col-12 col-md-3 d-none">
+                    <label for="VisibilityStartDate" class="form-label">
+                        Visibility Start Date <span class="text-danger">*</span>
+                    </label>
+                    <input type="date" class="form-control" id="VisibilityStartDate" name="VisibilityStartDate" />
+                </div>
+                <!-- Review Start Date -->
+                <div class="col-12 col-md-3">
+                    <label for="ReviewStartDate" class="form-label">
+                        Review Start Date <span class="text-danger">*</span>
+                    </label>
+                    <input type="date" class="form-control" id="ReviewStartDate" name="ReviewStartDate" />
+                </div>
+                <!-- Review End Date -->
+                <div class="col-12 col-md-3">
+                    <label for="ReviewEndDate" class="form-label">
+                        Review End Date <span class="text-danger">*</span>
+                    </label>
+                    <input type="date" class="form-control" id="ReviewEndDate" name="ReviewEndDate" />
+                </div>
+                <!-- Notice Date (Hidden) -->
+                <div class="col-12 col-md-3 d-none">
+                    <label for="NoticeDate" class="form-label">Notice Date</label>
+                    <input type="date" class="form-control" id="NoticeDate" name="NoticeDate" />
+                </div>
+                <!-- Is Self Appraisal (Hidden) -->
+                <div class="col-12 col-md-3 d-none">
+                    <label for="IsSelfAppraisal" class="form-label"></label>
+                    <div class="form-check form-switch" style="transform: scale(1.5); transform-origin: left center;">
+                        Is Self Appraisal?
+                        <input class="form-check-input" type="checkbox" id="IsSelfAppraisal" onchange="toggleSelfAppraisalOptions()" />
+                    </div>
+                </div>
+                <!-- Is Hit Salary -->
+                <div class="col-12 col-md-3 pt-4">
+                    <label for="IsHitSalary" class="form-label"></label>
+                    <div class="form-check form-switch" style="transform: scale(1.5); transform-origin: left center;">
+                        Is Hit Salary?
+                        <input class="form-check-input" type="checkbox" id="IsHitSalary" onchange="toggleHitSalaryOptions()" />
+                    </div>
+                </div>
+
+                <!-- Hit Type (Conditional) -->
+                <div class="col-12 col-md-3 d-none" id="HitTypeGroup">
+                    <label class="form-label" for="HitType">Hit Type</label>
+                    <select class="form-select" id="HitType" name="HitType" onchange="updateHitAmountInput()">
+                        <option value="Percentage">Percentage</option>
+                        <option value="Fixed">Fixed Amount</option>
+                    </select>
+                </div>
+
+                <!-- Hit Amount (Conditional) -->
+                <div class="col-12 col-md-3 d-none" id="HitAmountGroup">
+                    <label class="form-label" for="HitAmount" id="HitAmountLabel">Percentage</label>
+                    <div class="input-group">
+                        <input type="number" min="0" class="form-control" id="HitAmount" name="HitAmount" />
+                        <span class="input-group-text" id="AmountSuffix">%</span>
+                    </div>
+                </div>
+                <div class="row">
+                    <!-- Description -->
+                    <div class="col-12 col-md-6 mb-3">
+                        <label for="Description" class="form-label">Description</label>
+                        <textarea class="form-control halda-custom-input-box p-3" id="Description" name="Description" rows="5"
+                                  style="resize: vertical; border: 1px solid #ccc; border-radius: 5px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);"></textarea>
+                    </div>
+                    <!-- Policy Document Upload -->
+                    <div class="col-12 col-md-6 mb-3">
+                        <label for="DocumentFile" class="form-label">
+                            Appraisal Cycle Policy Document
+                        </label>
+                        <div class="d-flex align-items-center gap-3 mt-2">
+                            <h6 id="filePathHeader" class="d-none mb-0 text-truncate"
+                                style="max-width: 70%; font-size: 14px; color: #1f2937;"></h6>
+                            <input type="hidden" id="fullFilePath" value="">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="d-flex align-items-center" style="cursor:pointer;"
+                                      onclick="document.getElementById('DocumentFile').click();">
+                                    Upload
+                                    <i class="hgi hgi-stroke hgi-cloud-upload fs-4 ms-1"></i>
+                                </span>
+                                <span id="downloadWrapper" class="d-flex align-items-center"
+                                      style="cursor:pointer; display:none;"
+                                      onclick="downloadFile(document.getElementById('fullFilePath').value);">
+                                    Download
+                                    <i class="hgi hgi-stroke hgi-cloud-download fs-4 ms-1"></i>
+                                </span>
+                            </div>
+                        </div>
+                        <input type="file" class="form-control halda-custom-input-box p-3 mt-2"
+                               id="DocumentFile" name="DocumentFile" onchange="updateFilePathHeader();" />
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end mt-4">
+                <button type="button" class="btn btn-outline-primary" onclick="nextTab()">Next</button>
+            </div>
+        </div>
+
+        <!-- ====================== TAB 2: Employee & Reviewer ====================== -->
+        <div class="tab-pane fade" id="tabEmpRev" role="tabpanel">
+            <div class="">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">Employee & Reviewer Assignment</h6>
+                    <div class="d-flex align-items-center">
+                                                <div class="input-group input-group-merge me-2" style="width: 300px;">
+                            <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                            <input type="text" id="employeeSearch" class="form-control" placeholder="Search Employees..." aria-label="Search Employees..." aria-describedby="basic-addon-search31" />
+                        </div>
+                        <div class="dropdown">
+                            <span class="dropdown-toggle btn btn-outline-primary" data-bs-toggle="dropdown" style="cursor: pointer;">
+                                <i class="hgi hgi-stroke hgi-ai-setting me-2"></i> Set Reviewer & Employee
+                            </span>
+                            <ul class="dropdown-menu">
+                                <li><a href="javascript:void(0);" class="dropdown-item" onclick="openEmployeeOffcanvas()">Add Employees</a></li>
+                                <li><a href="javascript:void(0);" class="dropdown-item" onclick="openCommonReviewerOffcanvas()">Set Common Reviewer</a></li>
+                                <li><a href="javascript:void(0);" class="dropdown-item" onclick="setReportingBossesAsReviewers()">Set Reviewer from Core HR </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a href="javascript:void(0);" class="dropdown-item text-dark" onclick="removeAllReviewers()">Remove All Reviewers</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-2">
+                    <div id="employeeReviewerTable"></div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-outline-dark" onclick="prevTab()">Previous</button>
+                <button type="button" class="btn btn-outline-primary" onclick="nextTab()">Next</button>
+            </div>
+        </div>
+
+        <!-- ====================== TAB 3: Modules ====================== -->
+        <div class="tab-pane fade" id="tabModules" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0">Items Configuration</h5>
+                <span class="employee-count" id="totalWeightage">Total Weightage: 0%</span>
+            </div>
+            <div id="appraisalModulesTable"></div>
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-outline-dark" onclick="prevTab()">Previous</button>
+                <button type="button" class="btn btn-outline-primary" onclick="nextTab()">Next</button>
+            </div>
+        </div>
+
+        <!-- ====================== TAB 4: Documents ====================== -->
+        <div class="tab-pane fade" id="tabDocs" role="tabpanel">
+            <div class="">
+                <div class=" d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">Additional Documents Upload For Contributer</h6>
+                    <button type="button" class="btn btn-outline-dark btn-sm" onclick="addDocumentRow()">
+                        Add Document
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="documentTable"></div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-outline-dark" onclick="prevTab()">Previous</button>
+                <div>
+                    <button id="btnCancel" class="btn btn-outline-dark">Cancel</button>
+                    <button id="btnSave" class="btn btn-outline-primary">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ==================== EMPLOYEE OFFCANVAS ==================== -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="employeeOffcanvas" style="width: 900px;">
+    <div class="offcanvas-header">
+        <h5>Select Employees</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+                    <div class="d-flex justify-content-end align-items-center mb-3">
+                        <button type="button" class="btn btn-outline-primary me-auto" id="assignAllBtn">Assign All Employees</button>
+                        <button type="button" id="cancelEmployeeSelection" class="btn btn-outline-dark me-2" data-bs-dismiss="offcanvas">Cancel</button>
+                        <button class="btn btn-outline-primary" id="saveSelectedEmployees">Save Selection</button>
+                    </div>        <div class="filter-container mb-3"></div>
+        <div id="employeeTable"></div>
+    </div>
+</div>
+
+<!-- ==================== REVIEWER OFFCANVAS ==================== -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="reviewerOffcanvas" style="width: 900px;">
+    <div class="offcanvas-header">
+        <h5>Select Reviewers</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+                    <div class="d-flex justify-content-end align-items-center mb-3">
+                        <button type="button" id="cancelReviewerSelection" class="btn btn-outline-primary me-2" data-bs-dismiss="offcanvas">Cancel</button>
+                        <button class="btn btn-outline-primary" id="saveSelectedReviewers">Save Selection</button>
+                    </div>        <div class="filter-container mb-3"></div>
+        <div id="reviewerTable"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let employeeTable;
+        let reviewerTable;
+        let documentTable;
+        let appraisalModulesTable;
+        let selectedEmployees = [];
+        let selectedReviewers = [];
+        let isEmployeeTagsExpanded = false;
+        let isReviewerTagsExpanded = false;
+        let backupSelectedEmployees = [];
+        let backupSelectedReviewers = [];
+        let employeeReviewersMap = {};
+        let reviewerAssignMode = null; // "common" or "individual"
+        let reviewerAssignTargetEmployeeId = null;
+        const mediaServerPath = '@mediaServerPath';
+        const ITEMS_PER_PAGE = 10;
+        let currentPage = 1;
+
+        // Employee info formatter with proper case and null checks
+        function employeeInfoFormatter(cell) {
+            try {
+                const data = cell.getRow().getData();
+                const empName = `${data.firstName || ''} ${data.lastName || ''}`.trim() || 'N/A';
+                const department = data.deptName || 'N/A';
+                const designation = data.desigName || 'N/A';
+                const photoPath = data.photoPath || '';
+                const initials = (data.firstName?.charAt(0)?.toUpperCase() || '') + (data.lastName?.charAt(0)?.toUpperCase() || '') || 'N/A';
+                const colorPalette = ['#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7', '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'];
+                const nameHash = empName === 'N/A' ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                const selectedColor = colorPalette[nameHash % colorPalette.length];
+                const imageElement = photoPath ? `<img src="${mediaServerPath}${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">` : '';
+                const letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%; background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center; justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">${initials}</div>`;
+
+                return `
+                    <div class="employee-info" style="display: flex; align-items: center; gap: 10px;">
+                        <div style="position: relative;">${imageElement}${letterAvatar}</div>
+                        <div class="employee-details">
+                            <span class="employee-name">${empName}</span>
+                            <span class="employee-department">${department}</span>
+                            <span class="employee-designation">${designation}</span>
+                        </div>
+                    </div>`;
+            } catch (error) {
+                console.error("Error in employeeInfo formatter:", error);
+                return '<div>Error rendering employee info</div>';
+            }
+        }
+
+        function renderEmployeeTagsInOffcanvas() {
+            const previewContainer = document.querySelector('#employeeOffcanvas .offcanvas-body');
+            let tagArea = previewContainer.querySelector('#employee-tag-preview');
+            const TAG_LIMIT = 20;
+
+            // Create the preview area if it doesn't exist
+            if (!tagArea) {
+                tagArea = document.createElement('div');
+                tagArea.id = 'employee-tag-preview';
+                tagArea.className = 'mb-3';
+                const filterContainer = previewContainer.querySelector('.filter-container');
+                previewContainer.insertBefore(tagArea, filterContainer);
+            }
+
+            tagArea.innerHTML = ''; // Clear previous tags
+
+            const header = document.createElement('div');
+            header.className = '';
+            header.innerHTML = `
+                <h6>Selected Employees</h6>
+                <span class="employee-count">${selectedEmployees.length}</span>
+            `;
+            tagArea.appendChild(header);
+
+            if (selectedEmployees.length > 0) {
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.className = 'form-control my-2';
+                searchInput.placeholder = 'Search selected employees...';
+                tagArea.appendChild(searchInput);
+
+                const tagWrapper = document.createElement('div');
+                tagWrapper.className = 'employee-preview p-2 border rounded';
+
+                selectedEmployees.forEach(emp => {
+                    const tag = document.createElement('div');
+                    tag.className = 'employee-tag';
+                    tag.style.display = 'flex';
+                    tag.innerHTML = `
+                        ${emp.firstName} ${emp.lastName}
+                        <span class="remove-btn" data-id="${emp.id}" style="cursor: pointer;">&times;</span>
+                    `;
+                    tagWrapper.appendChild(tag);
+                });
+                tagArea.appendChild(tagWrapper);
+
+                const moreTag = document.createElement('div');
+                moreTag.className = 'more-tag mt-2';
+                moreTag.style.cursor = 'pointer';
+                moreTag.style.display = 'none';
+                moreTag.addEventListener('click', () => {
+                    isEmployeeTagsExpanded = true;
+                    renderEmployeeTagsInOffcanvas();
+                });
+                tagArea.appendChild(moreTag);
+                
+                const restoreViewState = () => {
+                    const isCollapsed = selectedEmployees.length > TAG_LIMIT && !isEmployeeTagsExpanded;
+                    const searchTerm = searchInput.value.toLowerCase();
+                    
+                    if(searchTerm.length > 0) {
+                         if (moreTag) moreTag.style.display = 'none';
+                        tagWrapper.querySelectorAll('.employee-tag').forEach(tag => {
+                            const tagName = (tag.textContent || tag.innerText).toLowerCase();
+                            tag.style.display = tagName.includes(searchTerm) ? 'flex' : 'none';
+                        });
+                        return;
+                    }
+
+                    tagWrapper.querySelectorAll('.employee-tag').forEach((tag, index) => {
+                        tag.style.display = (isCollapsed && index >= TAG_LIMIT) ? 'none' : 'flex';
+                    });
+
+                    if (moreTag) {
+                        if (isCollapsed) {
+                            moreTag.style.display = 'inline-block';
+                            moreTag.textContent = `+ ${selectedEmployees.length - TAG_LIMIT} more`;
+                        } else {
+                            moreTag.style.display = 'none';
+                        }
+                    }
+                };
+
+                searchInput.addEventListener('keyup', restoreViewState);
+
+                tagArea.querySelectorAll('.remove-btn').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        const empId = this.getAttribute('data-id');
+                        selectedEmployees = selectedEmployees.filter(e => e.id !== empId);
+                        renderEmployeeTagsInOffcanvas();
+                        if (employeeTable) {
+                            const row = employeeTable.getRow(empId);
+                            if (row) row.deselect();
+                        }
+                    });
+                });
+                
+                restoreViewState();
+            } else {
+                const noSelection = document.createElement('p');
+                noSelection.className = 'text-muted text-center mt-2';
+                noSelection.textContent = 'No employees selected.';
+                tagArea.appendChild(noSelection);
+            }
+        }
+
+        function renderReviewerTagsInOffcanvas() {
+            const previewContainer = document.querySelector('#reviewerOffcanvas .offcanvas-body');
+            let tagArea = previewContainer.querySelector('#reviewer-tag-preview');
+            const TAG_LIMIT = 20;
+
+            // Create the preview area if it doesn't exist
+            if (!tagArea) {
+                tagArea = document.createElement('div');
+                tagArea.id = 'reviewer-tag-preview';
+                tagArea.className = 'mb-3';
+                const filterContainer = previewContainer.querySelector('.filter-container');
+                previewContainer.insertBefore(tagArea, filterContainer);
+            }
+
+            tagArea.innerHTML = ''; // Clear previous tags
+
+            const header = document.createElement('div');
+            header.className = '';
+            header.innerHTML = `
+                <h6>Selected Reviewers</h6>
+                <span class="employee-count">${selectedReviewers.length}</span>
+            `;
+            tagArea.appendChild(header);
+
+            if (selectedReviewers.length > 0) {
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.className = 'form-control my-2';
+                searchInput.placeholder = 'Search selected reviewers...';
+                tagArea.appendChild(searchInput);
+
+                const tagWrapper = document.createElement('div');
+                tagWrapper.className = 'employee-preview p-2 border rounded';
+
+                selectedReviewers.forEach(rev => {
+                    const tag = document.createElement('div');
+                    tag.className = 'employee-tag';
+                    tag.style.display = 'flex';
+                    tag.innerHTML = `
+                        ${rev.firstName} ${rev.lastName}
+                        <span class="remove-btn" data-id="${rev.id}" style="cursor: pointer;">&times;</span>
+                    `;
+                    tagWrapper.appendChild(tag);
+                });
+                tagArea.appendChild(tagWrapper);
+
+                const moreTag = document.createElement('div');
+                moreTag.className = 'more-tag mt-2';
+                moreTag.style.cursor = 'pointer';
+                moreTag.style.display = 'none';
+                moreTag.addEventListener('click', () => {
+                    isReviewerTagsExpanded = true;
+                    renderReviewerTagsInOffcanvas();
+                });
+                tagArea.appendChild(moreTag);
+
+                const restoreViewState = () => {
+                    const isCollapsed = selectedReviewers.length > TAG_LIMIT && !isReviewerTagsExpanded;
+                    const searchTerm = searchInput.value.toLowerCase();
+                    
+                    if(searchTerm.length > 0) {
+                         if (moreTag) moreTag.style.display = 'none';
+                        tagWrapper.querySelectorAll('.employee-tag').forEach(tag => {
+                            const tagName = (tag.textContent || tag.innerText).toLowerCase();
+                            tag.style.display = tagName.includes(searchTerm) ? 'flex' : 'none';
+                        });
+                        return;
+                    }
+
+                    tagWrapper.querySelectorAll('.employee-tag').forEach((tag, index) => {
+                        tag.style.display = (isCollapsed && index >= TAG_LIMIT) ? 'none' : 'flex';
+                    });
+
+                    if (moreTag) {
+                        if (isCollapsed) {
+                            moreTag.style.display = 'inline-block';
+                            moreTag.textContent = `+ ${selectedReviewers.length - TAG_LIMIT} more`;
+                        } else {
+                            moreTag.style.display = 'none';
+                        }
+                    }
+                };
+                
+                searchInput.addEventListener('keyup', restoreViewState);
+
+                tagArea.querySelectorAll('.remove-btn').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        const revId = this.getAttribute('data-id');
+                        selectedReviewers = selectedReviewers.filter(r => r.id !== revId);
+                        renderReviewerTagsInOffcanvas();
+                        if (reviewerTable) {
+                            const row = reviewerTable.getRow(revId);
+                            if (row) row.deselect();
+                        }
+                    });
+                });
+
+                restoreViewState();
+            } else {
+                const noSelection = document.createElement('p');
+                noSelection.className = 'text-muted text-center mt-2';
+                noSelection.textContent = 'No reviewers selected.';
+                tagArea.appendChild(noSelection);
+            }
+        }
+
+        function loadEmployeesFromAPI(searchTerm = '', page = 1, size = 10) {
+            const params = new URLSearchParams({
+                searchquery: searchTerm,
+                page: page,
+                size: size
+            });
+
+            return fetch(`/EmployeeAdmin/GetActiveEmployeeList?${params}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}, statusText: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('API response:', data);
+                    if (!data.success) {
+                        throw new Error('API returned unsuccessful response');
+                    }
+                    return {
+                        success: data.success,
+                        data: Array.isArray(data.data) ? data.data : [],
+                        totalRecordCount: data.totalRecordCount || 0,
+                        pageCount: data.pageCount || 0
+                    };
+                })
+                .catch(error => {
+                    console.error('Error loading employees:', error);
+                    toastr.error('Failed to load employees: ' + error.message);
+                    return { success: false, data: [], totalRecordCount: 0, pageCount: 0 };
+                });
+        }
+
+        function openEmployeeOffcanvas() {
+            isEmployeeTagsExpanded = false;
+            backupSelectedEmployees = JSON.parse(JSON.stringify(selectedEmployees));
+            const offcanvasEl = document.getElementById("employeeOffcanvas");
+            const offcanvas = new bootstrap.Offcanvas(offcanvasEl);
+            offcanvas.show();
+
+            offcanvasEl.addEventListener('shown.bs.offcanvas', function () {
+                renderEmployeeTagsInOffcanvas(); // Immediately render tags
+
+                if (employeeTable) {
+                    employeeTable.setData('/EmployeeAdmin/GetActiveEmployeeList').catch(error => {
+                        console.error('Error refreshing employee table:', error);
+                        toastr.error('Failed to load employee list');
+                    });
+                }
+            }, { once: true });
+        }
+
+        function openCommonReviewerOffcanvas() {
+            isReviewerTagsExpanded = false;
+            reviewerAssignMode = "common";
+            reviewerAssignTargetEmployeeId = null;
+            selectedReviewers = []; // Clear for new common selection
+            backupSelectedReviewers = JSON.parse(JSON.stringify(selectedReviewers));
+            const offcanvasEl = document.getElementById("reviewerOffcanvas");
+            const offcanvas = new bootstrap.Offcanvas(offcanvasEl);
+            offcanvas.show();
+
+            offcanvasEl.addEventListener('shown.bs.offcanvas', function () {
+                renderReviewerTagsInOffcanvas(); // Render the empty state
+                if (reviewerTable) {
+                    reviewerTable.setData('/EmployeeAdmin/GetActiveEmployeeList').catch(error => {
+                        console.error('Error refreshing reviewer table:', error);
+                        toastr.error('Failed to load reviewer list');
+                    });
+                }
+            }, { once: true });
+        }
+
+        function removeAllReviewers() {
+            if (selectedEmployees.length === 0) {
+                toastr.warning("No employees selected to remove reviewers from.");
+                return;
+            }
+            Swal.fire({
+                title: 'Are you sure?',
+                text: 'This will remove ALL reviewers from all selected employees. This action cannot be undone!',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, remove all!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    employeeReviewersMap = {};
+                    renderEmployeeReviewerTable();
+                    toastr.success("All reviewers have been removed.");
+                }
+            });
+        }
+
+        function openReviewerOffcanvasForEmployee(empId) {
+            isReviewerTagsExpanded = false;
+            reviewerAssignMode = "individual";
+            reviewerAssignTargetEmployeeId = empId;
+            // Make a deep copy to avoid modifying the original map until save
+            selectedReviewers = JSON.parse(JSON.stringify(employeeReviewersMap[empId] || []));
+            backupSelectedReviewers = JSON.parse(JSON.stringify(selectedReviewers));
+
+            const offcanvasEl = document.getElementById("reviewerOffcanvas");
+            const offcanvas = new bootstrap.Offcanvas(offcanvasEl);
+            offcanvas.show();
+
+            offcanvasEl.addEventListener('shown.bs.offcanvas', function () {
+                renderReviewerTagsInOffcanvas();
+                if (reviewerTable) {
+                    reviewerTable.setData('/EmployeeAdmin/GetActiveEmployeeList').then(() => {
+                        console.log('Reviewer table refreshed for employee ID:', empId);
+                        // Pre-select rows based on the current employee's reviewers
+                        reviewerTable.getRows().forEach(row => {
+                            const rowData = row.getData();
+                            if (selectedReviewers.some(selected => selected.id === rowData.id)) {
+                                row.select();
+                            }
+                        });
+                    }).catch(error => {
+                        console.error('Error refreshing reviewer table:', error);
+                        toastr.error('Failed to load reviewer list');
+                    });
+                }
+            }, { once: true });
+        }
+
+        function updateEmployeePreview() {
+            console.log('Updating employee preview:', selectedEmployees);
+            renderEmployeeReviewerTable();
+        }
+
+        function updateReviewerPreview() {
+            console.log('Updating reviewer preview:', selectedReviewers);
+            renderEmployeeReviewerTable();
+        }
+
+        let employeeReviewerTable;
+
+        // === Render Employee–Reviewer Table with Pagination ===
+        function renderEmployeeReviewerTable() {
+            if (employeeReviewerTable) {
+                const tableData = selectedEmployees.map(emp => {
+                    return { ...emp, reviewers: employeeReviewersMap[emp.id] || [] };
+                });
+                employeeReviewerTable.setData(tableData);
+            }
+        }
+
+        function initializeEmployeeReviewerTable() {
+            employeeReviewerTable = new Tabulator("#employeeReviewerTable", {
+                data: [],
+                layout: "fitColumns",
+                pagination: "local",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100, true],
+                paginationCounter: "rows",
+                columns: [
+                    {
+                        title: "Employee",
+                        field: "firstName",
+                        widthGrow: 2,
+                        headerHozAlign: "center",
+                        formatter: function (cell, formatterParams, onRendered) {
+                            const data = cell.getRow().getData();
+                            return `${data.employeeCode} - ${data.firstName} ${data.lastName}`;
+                        }
+                    },
+                    {
+                        title: "Reviewer(s)",
+                        field: "reviewers",
+                        widthGrow: 3,
+                        headerHozAlign: "center",
+                        formatter: function (cell, formatterParams, onRendered) {
+                            const reviewers = cell.getValue() || [];
+                            if (reviewers.length === 0) {
+                                return `<span class="text-muted">No reviewer assigned</span>`;
+                            }
+                            return reviewers.map(r => `
+                                <span class="badge rounded-pill text-bg-primary">
+                                    ${r.employeeCode} - ${r.firstName} ${r.lastName}
+                                    <i class="bi bi-x ms-1" style="cursor: pointer;" onclick="removeReviewer('${cell.getRow().getData().id}', '${r.id}')"></i>
+                                </span>
+                            `).join("");
+                        },
+                        variableHeight:true,
+                    },
+                    {
+                        title: "Action",
+                        width: 200,
+                        headerHozAlign: "center",
+                        formatter: function (cell, formatterParams, onRendered) {
+                            const emp = cell.getRow().getData();
+                            return `
+                                <div class="d-flex">
+                                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openReviewerOffcanvasForEmployee('${emp.id}')">
+                                       <i class="hgi hgi-stroke hgi-user-add-01 me-2"></i> Reviewer
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="removeEmployee('${emp.id}')">
+                                        <i class="hgi hgi-stroke hgi-delete-02"></i>
+                                    </button>
+                                </div>
+                            `;
+                        }
+                    }
+                ]
+            });
+
+             //setup search
+            document.getElementById("employeeSearch").addEventListener("keyup", function(){
+                var filterValue = this.value;
+                employeeReviewerTable.setFilter(function(data){
+                    return (data.firstName && data.firstName.toLowerCase().includes(filterValue.toLowerCase())) ||
+                           (data.lastName && data.lastName.toLowerCase().includes(filterValue.toLowerCase())) ||
+                           (data.employeeCode && data.employeeCode.toLowerCase().includes(filterValue.toLowerCase()));
+                });
+            });
+        }
+
+
+
+
+        function removeEmployee(empId) {
+            selectedEmployees = selectedEmployees.filter(e => e.id !== empId);
+            delete employeeReviewersMap[empId];
+            renderEmployeeReviewerTable();
+            toastr.success('Employee removed');
+        }
+
+        function removeReviewer(empId, revId) {
+            if (employeeReviewersMap[empId]) {
+                employeeReviewersMap[empId] = employeeReviewersMap[empId].filter(r => r.id !== revId);
+            }
+            renderEmployeeReviewerTable();
+            toastr.success('Reviewer removed');
+        }
+
+        // Initialize employee and reviewer tables with remote pagination
+        function initializeTable(tableId, context, offcanvasId, selectedItems, updatePreviewFn) {
+            const EMPURL = '/EmployeeAdmin/GetActiveEmployeeList';
+
+            let config = {
+                layout: "fitColumns",
+                selectable: true,
+                pagination: "remote",
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector:  [5, 10, 25, 50, 100, 500, 1000, true],
+                paginationCounter: "rows",
+                ajaxURL: EMPURL,
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+        ajaxParams: function (params = {}) {
+                    return {
+                        searchquery: params.searchquery || "",
+                        page: params.page || 1,
+                        size: params.size || 10
+                    };
+                },
+                ajaxURLGenerator: function(url, config, params) {
+                    const filterParams = window.tagFilter ? {
+                        searchquery: window.tagFilter.currentSearchTerm || '',
+                        filterData: Object.keys(window.tagFilter.currentFilters || {}).length > 0
+                            ? JSON.stringify(window.tagFilter.currentFilters)
+                            : null
+                    } : {};
+
+                    // If the user selected "All" (true in paginationSizeSelector), send a very large page size
+                    const sizeParam = params.size === true ? 999999 : params.size;
+
+                    // Clean up null/undefined/empty params
+                    const allParams = {
+                        page: params.page,
+                        size: sizeParam,
+                        ...filterParams
+                    };
+
+                    Object.keys(allParams).forEach(key => {
+                        if (allParams[key] === null || allParams[key] === undefined || allParams[key] === '') {
+                            delete allParams[key];
+                        }
+                    });
+
+                    return `${url}?${new URLSearchParams(allParams)}`;
+                },
+                ajaxResponse: function (url, params, response) {
+                    console.log(`${context} table raw API response:`, response);
+                    const data = Array.isArray(response.data) ? response.data : [];
+                    const last_page = typeof response.last_page === 'number' ? response.last_page : 0;
+                    return {
+                        data: data,
+                        last_page: last_page
+                    };
+                },
+                columns: [
+                    {
+                        formatter: "rowSelection",
+                        titleFormatter: "rowSelection",
+                        hozAlign: "center",
+                        headerSort: false,
+                        width: 60,
+                        cssClass: "text-center",
+                        cellClick: function(e, cell) {
+                            e.stopPropagation(); // Prevent double toggle when clicking checkbox
+                            cell.getRow().toggleSelect();
+                        }
+                    },
+                    {
+                        title: `${context} Info`,
+                        field: "employeeInfo",
+                        formatter: employeeInfoFormatter,
+                        headerSort: true,
+                        frozen: true,
+                        widthGrow: 2,
+                        minWidth: 250,
+                        hozAlign: "center",
+                        headerHozAlign: "center"
+                    },
+                    {
+                        title: "Employee Code",
+                        field: "employeeCode",
+                        widthGrow: 1,
+                        minWidth: 150,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        visible: true,
+                    },
+                    {
+                        title: "Employee Type",
+                        field: "employeeType",
+                        widthGrow: 1,
+                        minWidth: 150,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        visible: true,
+                    },
+                    {
+                        title: "Gender",
+                        field: "gender",
+                        widthGrow: 1,
+                        minWidth: 150,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        visible: true,
+                    },
+                    {
+                        title: "Primary Email",
+                        field: "primaryEmail",
+                        widthGrow: 1.5,
+                         minWidth: 150,
+                        hozAlign: "left",
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        visible: true,
+                    },
+                    {
+                        title: "Primary Phone",
+                        field: "primaryMNo",
+                        widthGrow: 1,
+                        minWidth: 150,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        visible: true,
+                    },
+                    { title: "Id", field: "id", visible: false },
+                    { title: "First Name", field: "firstName", visible: false, editor: "input" },
+                    { title: "Last Name", field: "lastName", visible: false, editor: "input" },
+                    { title: "Employee Code", field: "employeeCode", visible: false, editor: "input" },
+                    { title: "Department Name", field: "deptName", visible: false },
+                    { title: "Designation Name", field: "desigName", visible: false },
+                    { title: "Section", field: "secName", visible: false },
+                    { title: "Line Name", field: "lineName", visible: false },
+                    { title: "Floor Name", field: "floorName", visible: false },
+                    { title: "Shift Name", field: "shiftName", visible: false },
+                    { title: "Unit Name", field: "unitName", visible: false },
+                    { title: "Emergency Contact", field: "emergencyContact", visible: false  },
+                    { title: "Old Finger ID", field: "oldFingerId", visible: false  },
+                    { title: "Job Title", field: "jobTitle",visible: false },
+                    { title: "Location", field: "location",visible: false },
+                    { title: "NID", field: "nid", width: 200,visible: false },
+                    { title: "Nationality", field: "nationality", visible: false },
+                    { title: "Marital Status", field: "meritalStatus",visible: false  },
+                    { title: "Emp Status", field: "empStatus", visible: false },
+                    { title: "Religion", field: "religion", visible: false },
+                    { title: "Gender", field: "gender", visible: false  },
+                    { title: "Date of Birth", field: "dob", visible: false  },
+                    { title: "Father's Name", field: "fatherName", visible: false  },
+                    { title: "Mother's Name", field: "motherName", visible: false  },
+                    { title: "Card No", field: "cardNo",visible: false  },
+                    { title: "Confirmation Date", field: "confirmationDate", visible: false  },
+                    { title: "Promotion Date", field: "promotionDate", visible: false },
+                    { title: "Release Date", field: "releaseDate",visible: false  },
+                    { title: "Increment Date", field: "incrementDate",visible: false  },
+                    { title: "Skill Rate", field: "rate", visible: false },
+                    { title: "Unit Name", field: "unitName", visible: false  },
+                    { title: "Primary Mobile No", field: "primaryMNo", visible: false  },
+                    { title: "Sub Section Name", field: "subSectionName",visible: false  },
+                    { title: "Secondary Mobile No", field: "secMNo",visible: false  },
+                    { title: "Blood Group", field: "bloodGroup", visible: false  },
+                    { title: "Passport Number", field: "passportNumber", visible: false },
+                    { title: "Passport Issue Date", field: "passportIssueDate",visible: false }
+                ],
+            };
+
+            const table = new Tabulator(tableId, config);
+
+            if (context === "Employee") {
+                table.on("rowSelected", function (row) {
+                    const data = row.getData();
+                    if (!selectedEmployees.some(e => e.id === data.id)) {
+                        selectedEmployees.push({
+                            id: data.id, employeeCode: data.employeeCode || '', firstName: data.firstName || '', lastName: data.lastName || '',
+                            deptName: data.deptName || '', desigName: data.desigName || '', photoPath: data.photoPath || ''
+                        });
+                    }
+                    renderEmployeeTagsInOffcanvas();
+                });
+
+                table.on("rowDeselected", function (row) {
+                    const data = row.getData();
+                    selectedEmployees = selectedEmployees.filter(e => e.id !== data.id);
+                    renderEmployeeTagsInOffcanvas();
+                });
+
+                table.on("dataLoaded", function (data) {
+                    console.log(`Employee table data loaded:`, data);
+                    renderEmployeeTagsInOffcanvas();
+                });
+
+                document.getElementById(`saveSelectedEmployees`).addEventListener('click', function () {
+                    console.log(`=== Saving selected employees ===`);
+                    updateEmployeePreview();
+                    const employeeCount = selectedEmployees.length;
+                    toastr.success(`${employeeCount} employee${employeeCount === 1 ? '' : 's'} selected.`);
+                    bootstrap.Offcanvas.getInstance(document.getElementById(offcanvasId)).hide();
+                });
+
+            } else { // For "Reviewer"
+                                 table.on("rowSelected", function (row) {
+                                    const data = row.getData();
+                                    if (!selectedReviewers.some(r => r.id === data.id)) {
+                                        selectedReviewers.push({
+                                            id: data.id, employeeCode: data.employeeCode || '', firstName: data.firstName || '', lastName: data.lastName || '',
+                                            deptName: data.deptName || '', desigName: data.desigName || '', photoPath: data.photoPath || ''
+                                        });
+                                    }
+                                    renderReviewerTagsInOffcanvas();
+                                });
+                
+                                table.on("rowDeselected", function (row) {
+                                    const data = row.getData();
+                                    selectedReviewers = selectedReviewers.filter(r => r.id !== data.id);
+                                    renderReviewerTagsInOffcanvas();
+                                });
+                table.on("dataLoaded", function (data) {
+                    console.log(`${context} table data loaded:`, data);
+                     renderReviewerTagsInOffcanvas();
+                });
+
+                 document.getElementById(`saveSelectedReviewers`).addEventListener('click', function () {
+                    if (reviewerAssignMode === "common") {
+                        let count = 0;
+                        selectedEmployees.forEach(emp => {
+                            if (!employeeReviewersMap[emp.id]) {
+                                employeeReviewersMap[emp.id] = [];
+                            }
+                            selectedReviewers.forEach(newRev => {
+                                const exists = employeeReviewersMap[emp.id].some(existing => existing.id === newRev.id);
+                                if (!exists) {
+                                    employeeReviewersMap[emp.id].push({ ...newRev });
+                                }
+                            });
+                        });
+                        count = selectedReviewers.length;
+                        if (count > 0) {
+                            toastr.success(`${count} common reviewer(s) added/updated for all selected employees.`);
+                        }
+                    } else if (reviewerAssignMode === "individual" && reviewerAssignTargetEmployeeId) {
+                        // Directly replace the reviewers for the specific employee
+                        employeeReviewersMap[reviewerAssignTargetEmployeeId] = JSON.parse(JSON.stringify(selectedReviewers));
+                         toastr.success(`Reviewers updated for employee.`);
+                    }
+
+                    // Reset and close
+                    selectedReviewers = [];
+                    updatePreviewFn(); // This calls renderEmployeeReviewerTable()
+                    bootstrap.Offcanvas.getInstance(document.getElementById(offcanvasId)).hide();
+                });
+            }
+
+            // Enable full row click to select/deselect for both contexts
+            table.on("rowClick", function(e, row) {
+                if (e.target.closest('.tabulator-row-selection') || e.target.closest('button') || e.target.closest('input') || e.target.closest('a')) {
+                    return;
+                }
+                row.toggleSelect();
+            });
+
+            return table;
+        }
+
+        function toggleHitSalaryOptions() {
+            const isChecked = document.getElementById("IsHitSalary").checked;
+            document.getElementById("HitTypeGroup").classList.toggle("d-none", !isChecked);
+            document.getElementById("HitAmountGroup").classList.toggle("d-none", !isChecked);
+        }
+
+        function updateHitAmountInput() {
+            const type = document.getElementById("HitType").value;
+            const suffix = document.getElementById("AmountSuffix");
+            const amountInput = document.getElementById("HitAmount");
+            const amountLabel = document.getElementById("HitAmountLabel");
+
+            if (type === "Percentage") {
+                suffix.innerText = "%";
+                amountInput.setAttribute("max", "100");
+                amountLabel.textContent = "Percentage";
+            } else {
+                suffix.innerText = "";
+                amountInput.removeAttribute("max");
+                amountLabel.textContent = "Fixed Amount";
+            }
+        }
+
+        /* --------------------------------------------------------------
+           Helper: show / hide error under an input
+           -------------------------------------------------------------- */
+        function setFieldError(inputEl, message) {
+            const old = inputEl.parentNode.querySelector('.field-error');
+            if (old) old.remove();
+            if (!message) return;
+            const span = document.createElement('span');
+            span.className = 'field-error text-dark small d-block mt-1';
+            span.textContent = message;
+            inputEl.parentNode.appendChild(span);
+            inputEl.classList.add('is-invalid');
+        }
+        function clearFieldError(inputEl) {
+            setFieldError(inputEl, '');
+            if (inputEl) inputEl.classList.remove('is-invalid');
+        }
+
+        /* --------------------------------------------------------------
+           Tab Error Badge Control
+           -------------------------------------------------------------- */
+        function showTabError(tabId) {
+            const badge = document.getElementById(tabId + 'ErrorBadge');
+            if (badge) badge.classList.remove('d-none');
+        }
+        function hideTabError(tabId) {
+            const badge = document.getElementById(tabId + 'ErrorBadge');
+            if (badge) badge.classList.add('d-none');
+        }
+        function resetAllTabErrors() {
+            ['tabBasic', 'tabEmpRev', 'tabModules', 'tabDocs'].forEach(hideTabError);
+        }
+
+        /* --------------------------------------------------------------
+           Main validation
+           -------------------------------------------------------------- */
+        function validateForm() {
+            let isValid = true;
+            const focusQueue = [];
+            const tabErrors = { tabBasic: false, tabEmpRev: false, tabModules: false, tabDocs: false };
+
+            /* ---------- Helper: Add date error ---------- */
+            function addDateError(el, message, id) {
+                if (!el || !message) return;
+                const old = el.parentNode.querySelector('.date-error');
+                if (old) old.remove();
+                const span = document.createElement('span');
+                span.className = 'date-error text-dark small d-block mt-1';
+                span.textContent = message;
+                if (id) span.id = id;
+                span.tabIndex = -1;
+                el.parentNode.appendChild(span);
+                el.classList.add('is-invalid');
+            }
+            function clearDateError(el) {
+                if (!el) return;
+                const old = el.parentNode.querySelector('.date-error');
+                if (old) old.remove();
+                el.classList.remove('is-invalid');
+            }
+
+            /* ---------- 1. Basic & Dates Tab ---------- */
+            const cycleNameEl = document.getElementById('CycleName');
+            const cycleName = (cycleNameEl?.value ?? '').trim();
+            if (!cycleName || cycleName.length < 3 || cycleName.length > 50) {
+                setFieldError(cycleNameEl, !cycleName ? 'Required' : cycleName.length < 3 ? 'Min 3 chars' : 'Max 50 chars');
+                focusQueue.push(cycleNameEl);
+                tabErrors.tabBasic = true;
+            } else {
+                clearFieldError(cycleNameEl);
+            }
+
+            const startEl = document.getElementById('StartPeriod');
+            const endEl = document.getElementById('EndPeriod');
+            const startVal = startEl?.value ?? '';
+            const endVal = endEl?.value ?? '';
+            if (!startVal) {
+                addDateError(startEl, 'Required');
+                focusQueue.push(startEl);
+                tabErrors.tabBasic = true;
+            } else {
+                clearDateError(startEl);
+            }
+            if (!endVal) {
+                addDateError(endEl, 'Required');
+                focusQueue.push(endEl);
+                tabErrors.tabBasic = true;
+            } else {
+                clearDateError(endEl);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0); // Normalize today's date to midnight for comparison
+                const endPeriodDate = new Date(endVal);
+                if (endPeriodDate <= today) {
+                    addDateError(endEl, 'Cannot be today or earlier');
+                    focusQueue.push(endEl);
+                    tabErrors.tabBasic = true;
+                }
+            }
+            if (startVal && endVal && new Date(endVal) <= new Date(startVal)) {
+                addDateError(endEl, 'Must be after Start Period');
+                focusQueue.push(endEl);
+                tabErrors.tabBasic = true;
+            }
+
+            const revStartEl = document.getElementById('ReviewStartDate');
+            const revEndEl = document.getElementById('ReviewEndDate');
+            const revStartVal = revStartEl?.value ?? '';
+            const revEndVal = revEndEl?.value ?? '';
+            if (!revStartVal) {
+                addDateError(revStartEl, 'Required');
+                focusQueue.push(revStartEl);
+                tabErrors.tabBasic = true;
+            } else {
+                clearDateError(revStartEl);
+            }
+            if (!revEndVal) {
+                addDateError(revEndEl, 'Required');
+                focusQueue.push(revEndEl);
+                tabErrors.tabBasic = true;
+            } else {
+                clearDateError(revEndEl);
+            }
+            if (revStartVal && revEndVal && new Date(revEndVal) <= new Date(revStartVal)) {
+                addDateError(revEndEl, 'Must be after Review Start');
+                focusQueue.push(revEndEl);
+                tabErrors.tabBasic = true;
+            }
+
+            // Hit Salary validation with proper clearing when unchecked
+            const hitSalaryChk = document.getElementById('IsHitSalary');
+            const hitTypeEl = document.getElementById('HitType');
+            const hitAmtEl = document.getElementById('HitAmount');
+            if (hitSalaryChk?.checked) {
+                const hitType = hitTypeEl?.value ?? '';
+                if (!hitType) {
+                    setFieldError(hitTypeEl, 'Required');
+                    focusQueue.push(hitTypeEl);
+                    tabErrors.tabBasic = true;
+                } else {
+                    clearFieldError(hitTypeEl);
+                }
+                const hitAmt = (hitAmtEl?.value ?? '').trim();
+                const hitNum = parseFloat(hitAmt);
+                if (!hitAmt || isNaN(hitNum) || hitNum < 0 || (hitType === 'Percentage' && hitNum > 100)) {
+                    setFieldError(hitAmtEl, !hitAmt ? 'Required' : (hitType === 'Percentage' ? '0–100%' : 'Positive number'));
+                    focusQueue.push(hitAmtEl);
+                    tabErrors.tabBasic = true;
+                } else {
+                    clearFieldError(hitAmtEl);
+                }
+            } else {
+                clearFieldError(hitTypeEl);
+                clearFieldError(hitAmtEl);
+            }
+
+            /* ---------- 2. Employee & Reviewer ---------- */
+            const empTable = document.getElementById('employeeReviewerTable');
+            const empErrorContainer = empTable?.closest('.card-body')?.querySelector('.emp-rev-error');
+            if (empErrorContainer) empErrorContainer.remove();
+
+            let empRevValid = true;
+            const empErrors = [];
+            if ((selectedEmployees?.length ?? 0) === 0) {
+                empErrors.push('At least one employee must be selected');
+                empRevValid = false;
+            } else {
+                const missingReviewer = selectedEmployees.some(emp => !(employeeReviewersMap[emp.id] || []).length);
+                if (missingReviewer) {
+                    empErrors.push('Every employee must have at least one reviewer');
+                    empRevValid = false;
+                }
+            }
+            if (!empRevValid) {
+                tabErrors.tabEmpRev = true;
+                const span = document.createElement('div');
+                span.className = 'emp-rev-error text-dark mt-2';
+                span.innerHTML = empErrors.map(e => `<div>${e}</div>`).join('');
+                span.tabIndex = -1;
+                empTable?.closest('.card-body')?.appendChild(span);
+                focusQueue.push(span);
+            }
+
+            /* ---------- 3. Modules Configuration ---------- */
+            const modTable = document.getElementById('appraisalModulesTable');
+            const modErrorContainer = modTable?.parentNode.querySelector('.mod-error');
+            if (modErrorContainer) modErrorContainer.remove();
+
+            const moduleData = appraisalModulesTable?.getData() ?? [];
+            const includedScored = moduleData.filter(m => m.isInclude && m.isScore);
+            const modErrors = [];
+
+            if (includedScored.length === 0) modErrors.push('At least one module must be included and scored');
+            includedScored.forEach(mod => {
+                const disp = (mod.displayName || '').trim();
+                if (!disp) modErrors.push(`Display Name required for ${mod.moduleName}`);
+                else if (disp.length > 30) modErrors.push(`Display Name for ${mod.moduleName} ≤ 30 chars`);
+            });
+            let totalWeight = 0;
+            moduleData.forEach(mod => {
+                const w = parseFloat(mod.weightage) || 0;
+                if (mod.isScore && w <= 0) modErrors.push(`${mod.moduleName}: weightage > 0`);
+                if (w > 100) modErrors.push(`${mod.moduleName}: weightage ≤ 100`);
+                if (mod.isInclude && mod.isScore) totalWeight += w;
+                // New validation: If weightage > 0, isScore must be true
+                if (w > 0 && !mod.isScore) {
+                    modErrors.push(`${mod.moduleName}: Must be scored if weightage is greater than 0`);
+                }
+            });
+            if (includedScored.length && Math.abs(totalWeight - 100) > 0.001) {
+                modErrors.push('Total weightage must be exactly 100%');
+            }
+
+            if (modErrors.length) {
+                tabErrors.tabModules = true;
+                const span = document.createElement('div');
+                span.className = 'mod-error text-dark mt-2';
+                span.innerHTML = modErrors.map(e => `<div>${e}</div>`).join('');
+                span.tabIndex = -1;
+                modTable?.parentNode.appendChild(span);
+                focusQueue.push(span);
+            }
+
+            /* ---------- Set overall validity ---------- */
+            isValid = focusQueue.length === 0;
+
+            /* ---------- Final: Show Tab Errors ---------- */
+            resetAllTabErrors();
+            Object.keys(tabErrors).forEach(tab => {
+                if (tabErrors[tab]) showTabError(tab);
+            });
+
+            if (!isValid) {
+                const firstError = focusQueue.find(el => el && typeof el.focus === 'function');
+                if (firstError) {
+                    firstError.focus();
+                    // Optional: switch to tab with error
+                    const tabId = Object.keys(tabErrors).find(t => tabErrors[t]);
+                    if (tabId) {
+                        const tabBtn = document.querySelector(`[data-bs-target="#${tabId}"]`);
+                        if (tabBtn) new bootstrap.Tab(tabBtn).show();
+                    }
+                }
+            }
+
+            return isValid;
+        }
+
+        function updateTotalWeightage() {
+            const moduleData = appraisalModulesTable.getData();
+            const totalWeightage = moduleData.reduce((sum, module) => {
+                const weightage = parseFloat(module.weightage) || 0;
+                return module.isInclude && module.isScore ? sum + weightage : sum;
+            }, 0);
+            const totalWeightageElement = document.getElementById("totalWeightage");
+            totalWeightageElement.textContent = `Total Weightage: ${totalWeightage}%`;
+            totalWeightageElement.style.backgroundColor = totalWeightage === 100 ? "#4AA147" : "#dc3545";
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            // Initialize date pickers
+            document.querySelectorAll('input[type="date"]').forEach(input => {
+                const config = {
+                    dateFormat: "Y-m-d",
+                    altInput: true,
+                    altFormat: "d-M-Y",
+                    allowInput: true
+                };
+
+                if (input.id === 'EndPeriod') {
+                    config.onChange = function (selectedDates, dateStr, instance) {
+                        const endPeriodValue = dateStr;
+                        const reviewStartDateInput = document.getElementById("ReviewStartDate");
+                        const reviewEndDateInput = document.getElementById("ReviewEndDate");
+                        const reviewStartPicker = reviewStartDateInput._flatpickr;
+                        const reviewEndPicker = reviewEndDateInput._flatpickr;
+
+                        if (!endPeriodValue) {
+                            if (reviewStartPicker) reviewStartPicker.clear();
+                            if (reviewEndPicker) reviewEndPicker.clear(); // Always clear ReviewEndDate
+                            return;
+                        }
+
+                        const endDate = new Date(endPeriodValue);
+
+                        // Update Review Start Date
+                        const reviewStartDate = new Date(endDate);
+                        reviewStartDate.setDate(endDate.getDate() + 1); // Review Start Date = End Period + 1 day
+                        const formattedReviewStartDate = reviewStartDate.toISOString().split("T")[0];
+                        if (reviewStartPicker) {
+                            reviewStartPicker.setDate(formattedReviewStartDate, false);
+                        }
+
+                        // Update Review End Date (now always derived from ReviewStartDate)
+                        const reviewEndDate = new Date(reviewStartDate);
+                        reviewEndDate.setDate(reviewStartDate.getDate() + 1); // Review End Date = Review Start Date + 1 day
+                        const formattedReviewEndDate = reviewEndDate.toISOString().split("T")[0];
+                        if (reviewEndPicker) {
+                            reviewEndPicker.setDate(formattedReviewEndDate, false);
+                        }
+                    };
+                }
+
+                flatpickr(input, config);
+            });
+
+            // Initialize appraisal modules table
+            const AppraisalModule = [
+                "KRA",
+                "KPI",
+                "Skill",
+                "Goal",
+                "Project",
+                "Attendance",
+                "Competency",
+                "Documentation",
+                "Discipline",
+                "Production"
+            ];
+
+            const originalData = AppraisalModule.map(moduleName => ({
+                moduleName,
+                displayName: moduleName,
+                weightage: 0,
+                isInclude: false,
+                isScore: false
+            }));
+
+        appraisalModulesTable = new Tabulator("#appraisalModulesTable", {
+                 height: "auto",
+                 data: JSON.parse(JSON.stringify(originalData)),
+                 layout: "fitColumns",
+                 columns: [
+                     { title: "Item Name", field: "moduleName", hozAlign: "center", headerHozAlign: "center", vertAlign: "middle", editor: false },
+                     { title: "Item Display Name", field: "displayName",hozAlign: "center", headerHozAlign: "center", vertAlign: "middle", editor: "input" },
+        {
+            title: "Weightage",
+            field: "weightage",
+            hozAlign: "center",
+            headerHozAlign: "center",
+            vertAlign: "middle",
+            width: 250,                     // same width as the Progress column
+            validator: ["numeric", "min:0", "max:100"],
+
+            // --------------------------------------------------------------
+            // 1. Re-use the same drag-progress formatter/editor (0-100)
+            // --------------------------------------------------------------
+            ...modernWeightageProgress(0, 100, "#4AA147"),   // colour matches your original gradient start
+
+            // --------------------------------------------------------------
+            // 2. Keep your original cellEdited callback
+            // --------------------------------------------------------------
+            cellEdited: function (cell) {
+                const value = parseFloat(cell.getValue());
+                const row   = cell.getRow();
+
+                if (isNaN(value) || value < 0) {
+                    toastr.error("Weightage must be a number greater than or equal to 0.");
+                    cell.setValue(0);
+                    row.update({ isInclude: false, isScore: false });
+                } else if (value > 100) {
+                    toastr.error("Weightage cannot exceed 100.");
+                    cell.setValue(0);
+                    row.update({ isInclude: false, isScore: false });
+                } else {
+                    row.update({
+                        isInclude: value > 0,
+                        isScore:   value > 0
+                    });
+                }
+                updateTotalWeightage();          // your existing total-weightage routine
+            }
+        },
+                     {
+                         title: "Included",
+                         field: "isInclude",
+                         formatter: customToggleFormatter,
+                         hozAlign: "center", headerHozAlign: "center", vertAlign: "middle",
+                         headerSort: false,
+                         cellClick: function(e, cell) {
+                             const row = cell.getRow();
+                             const rowData = row.getData();
+                             const newValue = !rowData.isInclude;
+                             row.update({
+                                 isInclude: newValue,
+                                 isScore: newValue ? rowData.isScore : false,
+                                 weightage: newValue ? rowData.weightage : 0
+                             });
+                             updateTotalWeightage();
+                         }
+                     },
+                     {
+                         title: "Scored",
+                         field: "isScore",
+                         formatter: customToggleFormatter,
+                         hozAlign: "center", headerHozAlign: "center", vertAlign: "middle",
+                         headerSort: false,
+                         cellClick: function(e, cell) {
+                             const row = cell.getRow();
+                             const rowData = row.getData();
+                             if (!rowData.isInclude) {
+                                 toastr.warning("Cannot toggle Is Score when module is not included.");
+                                 return;
+                             }
+                             const newValue = !rowData.isScore;
+                             row.update({
+                                 isScore: newValue,
+                                 weightage: newValue ? rowData.weightage : 0
+                             });
+                             updateTotalWeightage();
+                         }
+                     }
+                 ]
+             });
+
+            // Initialize total weightage display
+            updateTotalWeightage();
+
+
+            // Initialize document table
+            const originalDocumentData = [{
+                id: null,
+                documentName: '',
+                documentPath: '',
+                documentFile: null,
+                isVisibleToAdmin: true,
+                isVisibleToReviewer: true,
+                isVisibleToEmployee: true
+            }];
+
+            documentTable = new Tabulator("#documentTable", {
+                height: "auto",
+                data: JSON.parse(JSON.stringify(originalDocumentData)),
+                layout: "fitColumns",
+                columns: [
+                    { title: "Document Name", field: "documentName", editor: "input", widthGrow: 2, headerHozAlign: "center" },
+                    {
+                        title: "Document",
+                        field: "documentPath",
+                         hozAlign: "center",
+                        headerHozAlign: "center",
+                        formatter: documentFormatter,
+                        widthGrow: 1
+                    },
+                    {
+                        title: "Admin View",
+                        field: "isVisibleToAdmin",
+                        formatter: customToggleFormatter,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        headerSort: false
+                    },
+                    {
+                        title: "Reviewer View",
+                        field: "isVisibleToReviewer",
+                        formatter: customToggleFormatter,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        headerSort: false
+                    },
+                    {
+                        title: "Employee View",
+                        field: "isVisibleToEmployee",
+                        formatter: customToggleFormatter,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        headerSort: false
+                    },
+                    {
+                        title: "Action",
+                        formatter: function(cell) {
+                            const row = cell.getRow();
+                            const btn = document.createElement("button");
+                            btn.className = "btn btn-outline-dark btn-sm";
+                            btn.textContent = "Remove";
+                            btn.addEventListener("click", () => {
+                                row.delete();
+                                toastr.success('Document row removed');
+                            });
+                            return btn;
+                        },
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        headerSort: false,
+                        width: 100
+                    }
+                ]
+            });
+
+            // Initialize employee reviewer table
+            initializeEmployeeReviewerTable();
+
+            // Initialize employee and reviewer tables
+            loadEmployeesFromAPI('', 1, 10).then(initialData => {
+                employeeTable = initializeTable(
+                    "#employeeTable",
+                    "Employee",
+                    "employeeOffcanvas",
+                    selectedEmployees,
+                    updateEmployeePreview
+                );
+                reviewerTable = initializeTable(
+                    "#reviewerTable",
+                    "Reviewer",
+                    "reviewerOffcanvas",
+                    selectedReviewers,
+                    updateReviewerPreview
+                );
+
+                // Initialize filter for employee table when the offcanvas is shown
+                const employeeOffcanvasEl = document.getElementById("employeeOffcanvas");
+                employeeOffcanvasEl.addEventListener('shown.bs.offcanvas', function () {
+                    const employeeFilterContainer = document.querySelector('#employeeOffcanvas .filter-container');
+                    if (employeeFilterContainer) {
+                        employeeFilterContainer.innerHTML = '';
+                    }
+
+                    window.tagFilterInstance = null;
+                    window.tagFilter = new TabulatorTagFilter(employeeTable, {
+                        containerSelector: '#employeeOffcanvas .filter-container'
+                    });
+
+                    employeeTable.redraw(true);
+                });
+
+                // Initialize filter for reviewer table when the offcanvas is shown
+                const reviewerOffcanvasEl = document.getElementById("reviewerOffcanvas");
+                reviewerOffcanvasEl.addEventListener('shown.bs.offcanvas', function () {
+                    const reviewerFilterContainer = document.querySelector('#reviewerOffcanvas .filter-container');
+                    if (reviewerFilterContainer) {
+                        reviewerFilterContainer.innerHTML = '';
+                    }
+
+                    window.tagFilterInstance = null;
+                    window.tagFilter = new TabulatorTagFilter(reviewerTable, {
+                        containerSelector: '#reviewerOffcanvas .filter-container',
+                        filterFields: ['firstName', 'lastName', 'employeeCode', 'deptName', 'desigName']
+                    });
+
+                    reviewerTable.redraw(true);
+
+                    reviewerTable.setData('/EmployeeAdmin/GetActiveEmployeeList').then(() => {
+                        console.log('Reviewer table data refreshed');
+                        reviewerTable.getRows().forEach(row => {
+                            const rowData = row.getData();
+                            if (selectedReviewers.some(selected => selected.id === rowData.id)) {
+                                row.select();
+                            }
+                        });
+                    }).catch(error => {
+                        console.error('Error refreshing reviewer table:', error);
+                        toastr.error('Failed to load reviewer list');
+                    });
+                });
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const appraisalCycleId = urlParams.get('id');
+                if (appraisalCycleId) {
+                    Swal.fire({
+                        title: 'Loading Appraisal Cycle Data...',
+                        allowOutsideClick: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                    fetchAppraisalCycleById(appraisalCycleId)
+                        .then(data => {
+                            if (data) {
+                                populateFormWithData(data);
+                                document.getElementById('btnSave').textContent = 'Update';
+                                document.title = 'Appraisal Cycle Edit';
+                                updateEmployeePreview();
+                                updateReviewerPreview();
+                                updateTotalWeightage(); // Call after populating form data
+                            }
+                            Swal.close();
+                        })
+                        .catch(error => {
+                            console.error('Error loading appraisal cycle by ID:', error);
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: 'Failed to load appraisal cycle data.',
+                                confirmButtonText: 'OK'
+                            });
+                        });
+                }
+            });
+
+            // Save button handler
+            document.getElementById("btnSave").addEventListener("click", function () {
+                if (!validateForm()) return;
+
+                const saveButton = document.getElementById('btnSave');
+                const cancelButton = document.getElementById('btnCancel');
+                
+                saveButton.disabled = true;
+                cancelButton.disabled = true;
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const appraisalCycleId = urlParams.get('id');
+
+                const moduleNameToIndex = {
+                    "KRA": 0,
+                    "KPI": 1,
+                    "Skill": 2,
+                    "Goal": 3,
+                    "Project": 4,
+                    "Attendance": 5,
+                    "Competency": 6,
+                    "Documentation": 7,
+                    "Discipline": 8,
+                    "Production": 9
+                };
+
+                // Create FormData object
+                const formData = new FormData();
+
+                // Append form fields
+                formData.append('Id', appraisalCycleId || '');
+                formData.append('CycleName', document.getElementById('CycleName').value);
+                formData.append('CycleCode', document.getElementById('CycleCode').value);
+                formData.append('Description', document.getElementById('Description').value);
+                formData.append('StartPeriod', document.getElementById('StartPeriod').value || '');
+                formData.append('EndPeriod', document.getElementById('EndPeriod').value || '');
+                formData.append('VisibilityStartDate', document.getElementById('VisibilityStartDate').value || '');
+                formData.append('ReviewStartDate', document.getElementById('ReviewStartDate').value || '');
+                formData.append('ReviewEndDate', document.getElementById('ReviewEndDate').value || '');
+                formData.append('NoticeDate', document.getElementById('NoticeDate').value || '');
+                formData.append('IsHitSalary', document.getElementById('IsHitSalary').checked);
+                formData.append('HitType', document.getElementById('HitType').value || '');
+                formData.append('HitAmount', document.getElementById('HitAmount').value ? parseFloat(document.getElementById('HitAmount').value) : '');
+                formData.append('Status', 2);
+                formData.append('IsSelfReviewers', document.getElementById('IsSelfAppraisal').checked);
+                formData.append('ClosedOn', '');
+                formData.append('ClosedBy', '');
+
+                // Append module configurations
+                const moduleConfigs = appraisalModulesTable.getData()
+                    .filter(module => module.isInclude)
+                    .map(module => ({
+                        Module: moduleNameToIndex[module.moduleName],
+                        Weightage: parseFloat(module.weightage) || 0,
+                        IsInclude: module.isInclude,
+                        IsScore: module.isScore || false,
+                        DisplayName: module.displayName || module.moduleName
+                    }));
+                formData.append('ModuleConfigs', JSON.stringify(moduleConfigs));
+
+                // Append employees with reviewers
+                const employees = selectedEmployees.map(emp => ({
+                    EmpId: emp.id,
+                    Reviewers: (employeeReviewersMap[emp.id] || []).map(r => ({ ReviewerEmpId: r.id }))
+                }));
+                formData.append('Employees', JSON.stringify(employees));
+
+                // Append single document
+                const fileInput = document.getElementById('DocumentFile');
+                if (fileInput.files.length > 0) {
+                    formData.append('DocumentFile', fileInput.files[0]);
+                }
+
+                // Append additional documents (new uploads and existing documents)
+                const documentData = documentTable.getData();
+                documentData.forEach((doc, index) => {
+                    if (doc.documentFile) {
+                        // New upload: Append file and metadata
+                        formData.append(`AdditionalDocumentFiles`, doc.documentFile);
+                    }
+                    // Append metadata for all
+                    formData.append(`AdditionalDocuments[${index}].Id`, doc.id || '');
+                    formData.append(`AdditionalDocuments[${index}].DocumentName`, doc.documentName || (doc.documentFile ? doc.documentFile.name : ''));
+                    formData.append(`AdditionalDocuments[${index}].DocumentPath`, doc.documentPath || '');
+                    formData.append(`AdditionalDocuments[${index}].IsVisibleToAdmin`, doc.isVisibleToAdmin);
+                    formData.append(`AdditionalDocuments[${index}].IsVisibleToReviewer`, doc.isVisibleToReviewer);
+                    formData.append(`AdditionalDocuments[${index}].IsVisibleToEmployee`, doc.isVisibleToEmployee);
+                });
+
+                      $.ajax({
+            url: '/Performance/SaveAppraisalCycle',
+            type: 'POST',
+            data: formData,
+            contentType: false,
+            processData: false,
+            success: function(result) {
+                saveButton.disabled = false;
+                cancelButton.disabled = false;
+                const successMessage = result.message || (appraisalCycleId ? "Appraisal cycle updated successfully!" : "Appraisal cycle saved successfully!");
+
+                if (!result.error) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success',
+                        text: successMessage,
+                        confirmButtonText: 'OK'
+                    }).then((swalResult) => {
+                        if (swalResult.isConfirmed) {
+                            if (!appraisalCycleId) {
+                                // Reset form
+                                document.getElementById('CycleName').value = '';
+                                document.getElementById('CycleCode').value = '';
+                                document.getElementById('Description').value = '';
+                                document.getElementById('StartPeriod').value = '';
+                                document.getElementById('EndPeriod').value = '';
+                                document.getElementById('VisibilityStartDate').value = '';
+                                document.getElementById('ReviewStartDate').value = '';
+                                document.getElementById('ReviewEndDate').value = '';
+                                document.getElementById('NoticeDate').value = '';
+                                document.getElementById('IsHitSalary').checked = false;
+                                document.getElementById('HitType').value = 'Percentage';
+                                document.getElementById('HitAmount').value = '';
+                                document.getElementById('IsSelfAppraisal').checked = false;
+                                document.getElementById('DocumentFile').value = '';
+                                document.getElementById('filePathHeader').textContent = '';
+                                document.getElementById('fullFilePath').value = '';
+                                document.getElementById('filePathHeader').classList.add('d-none');
+                                document.getElementById('downloadWrapper').style.display = 'none';
+                                selectedEmployees = [];
+                                employeeReviewersMap = {};
+                                updateEmployeePreview();
+                                appraisalModulesTable.setData(JSON.parse(JSON.stringify(originalData)));
+                                documentTable.setData(JSON.parse(JSON.stringify(originalDocumentData)));
+                                window.location.href = '/Performance/AppraisalcycleTemplate';
+                            } else {
+                                window.location.href = '/Performance/AppraisalcycleTemplate';
+                            }
+                        }
+                    });
+                } else {
+                    const errorMessage = result.message || "Failed to save appraisal cycle";
+                    if (errorMessage.toLowerCase().includes("document prefix not configured")) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Configuration Missing',
+                            html: `${errorMessage}<br/><br/>Please go to the <a class href="/Administration/DocPrefix" target="_blank">Document Prefix Setup <i class="hgi hgi-stroke hgi-arrow-up-right-01 ms-1 fs-4"></i></a> page to configure it.`,
+                            confirmButtonText: 'OK'
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: errorMessage,
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                }
+            },
+            error: function(xhr, status, error) {
+                saveButton.disabled = false;
+                cancelButton.disabled = false;
+                console.error('Error saving appraisal cycle:', error, xhr.responseText);
+                let errorMessage = 'An error occurred while saving the appraisal cycle';
+                if (xhr.responseJSON?.message) {
+                    errorMessage = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    errorMessage = xhr.responseText;
+                }
+
+                if (errorMessage.toLowerCase().includes("document prefix not configured")) {
+                     Swal.fire({
+                        icon: 'error',
+                        title: 'Configuration Missing',
+                        html: `${errorMessage}<br/><br/>Please go to the <a href="/System/Config?pageName=DocumentPrefix" target="_blank">Document Prefix Setup</a> page to configure it.`,
+                        confirmButtonText: 'OK'
+                    });
+                }
+                else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: errorMessage,
+                        confirmButtonText: 'OK'
+                    });
+                }
+            }
+        });
+            });
+
+            // Cancel button handlers
+            document.getElementById('cancelEmployeeSelection').addEventListener('click', () => {
+                selectedEmployees = backupSelectedEmployees;
+                renderEmployeeTagsInOffcanvas();
+                updateEmployeePreview();
+            });
+            document.getElementById('cancelReviewerSelection').addEventListener('click', () => {
+                selectedReviewers = backupSelectedReviewers;
+                renderReviewerTagsInOffcanvas();
+            });
+
+            // "Assign All Employees" button handler
+            const assignAllBtn = document.getElementById("assignAllBtn");
+            if (assignAllBtn) {
+                assignAllBtn.addEventListener("click", function () {
+                    const filterParams = window.tagFilter ? {
+                        searchquery: window.tagFilter.currentSearchTerm || '',
+                        filterData: Object.keys(window.tagFilter.currentFilters || {}).length > 0
+                            ? JSON.stringify(window.tagFilter.currentFilters)
+                            : null
+                    } : {};
+
+                    const allParams = {
+                        page: 1,
+                        size: 999999, // Fetch all
+                        ...filterParams
+                    };
+                    
+                    Object.keys(allParams).forEach(key => {
+                        if (allParams[key] === null || allParams[key] === undefined || allParams[key] === '') {
+                            delete allParams[key];
+                        }
+                    });
+
+                    const url = `/EmployeeAdmin/GetActiveEmployeeList?${new URLSearchParams(allParams)}`;
+
+                    fetch(url)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success && Array.isArray(data.data)) {
+                                const existingIds = new Set(selectedEmployees.map(e => e.id));
+                                data.data.forEach(emp => {
+                                    if (!existingIds.has(emp.id)) {
+                                        selectedEmployees.push({
+                                            id: emp.id,
+                                            employeeCode: emp.employeeCode || '',
+                                            firstName: emp.firstName || '',
+                                            lastName: emp.lastName || '',
+                                            deptName: emp.deptName || '',
+                                            desigName: emp.desigName || '',
+                                            photoPath: emp.photoPath || ''
+                                        });
+                                    }
+                                });
+                                renderEmployeeTagsInOffcanvas();
+                                if (employeeTable) {
+                                    employeeTable.getRows().forEach(row => {
+                                        if (selectedEmployees.some(e => e.id === row.getData().id)) {
+                                            row.select();
+                                        }
+                                    });
+                                }
+                                toastr.success(`All ${data.data.length} filtered employees have been selected.`);
+                            } else {
+                                toastr.error('Failed to load all employees.');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error assigning all employees:', error);
+                            toastr.error('An error occurred while assigning all employees.');
+                        });
+                });
+            }
+
+
+            // Cancel button handler
+            document.getElementById("btnCancel").addEventListener("click", () => {
+                if (confirm("Are you sure you want to cancel? All unsaved changes will be lost.")) {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    if (urlParams.get('id')) {
+                        window.location.href = '/Performance/AppraisalcycleTemplate';
+                    } else {
+                        document.getElementById('CycleName').value = '';
+                        document.getElementById('CycleCode').value = '';
+                        document.getElementById('Description').value = '';
+                        document.getElementById('StartPeriod').value = '';
+                        document.getElementById('EndPeriod').value = '';
+                        document.getElementById('VisibilityStartDate').value = '';
+                        document.getElementById('ReviewStartDate').value = '';
+                        document.getElementById('ReviewEndDate').value = '';
+                        document.getElementById('NoticeDate').value = '';
+                        document.getElementById('IsHitSalary').checked = false;
+                        document.getElementById('HitType').value = 'Percentage';
+                        document.getElementById('HitAmount').value = '';
+                        document.getElementById('IsSelfAppraisal').checked = false;
+                        document.getElementById('DocumentFile').value = '';
+                        document.getElementById('filePathHeader').textContent = '';
+                        document.getElementById('fullFilePath').value = '';
+                        document.getElementById('filePathHeader').classList.add('d-none');
+                        document.getElementById('downloadWrapper').style.display = 'none';
+                        selectedEmployees = [];
+                        employeeReviewersMap = {};
+                        updateEmployeePreview();
+                        appraisalModulesTable.setData(JSON.parse(JSON.stringify(originalData)));
+                        documentTable.setData(JSON.parse(JSON.stringify(originalDocumentData)));
+                        window.location.href = `/Performance/AppraisalcycleTemplate`;
+                    }
+                }
+            });
+        });
+
+        function setTodayDateForAllFields() {
+            const today = new Date();
+            const formattedToday = today.toISOString().split('T')[0];
+
+            // Set EndPeriod = today + 60 days
+            const endPeriod = new Date(today);
+            endPeriod.setDate(today.getDate() + 60);
+            const formattedEndPeriod = endPeriod.toISOString().split('T')[0];
+
+            // Set ReviewStartDate = EndPeriod + 1 day
+            const reviewStart = new Date(endPeriod);
+            reviewStart.setDate(endPeriod.getDate() + 1);
+            const formattedReviewStart = reviewStart.toISOString().split('T')[0];
+
+            // Assign all values
+            document.getElementById('StartPeriod').value = formattedToday;
+            document.getElementById('EndPeriod').value = formattedEndPeriod;
+            document.getElementById('VisibilityStartDate').value = formattedToday;
+            document.getElementById('ReviewStartDate').value = formattedReviewStart;  // +1 day after EndPeriod
+            document.getElementById('ReviewEndDate').value = formattedToday;
+            document.getElementById('NoticeDate').value = formattedToday;
+        }
+
+        setTodayDateForAllFields();
+
+
+        function updateFilePathHeader() {
+            const fileInput = document.getElementById('DocumentFile');
+            const filePathHeader = document.getElementById('filePathHeader');
+            const fullFilePath = document.getElementById('fullFilePath');
+            const downloadWrapper = document.getElementById('downloadWrapper');
+
+            if (fileInput.files.length > 0) {
+                const fileName = fileInput.files[0].name;
+                const tempPath = `Media\\AppraisalDocuments\\${fileName}`;
+                filePathHeader.textContent = fileName;
+                fullFilePath.value = tempPath;
+                filePathHeader.classList.remove("d-none");
+                downloadWrapper.style.display = 'inline-flex';
+            } else {
+                filePathHeader.textContent = '';
+                fullFilePath.value = '';
+                filePathHeader.classList.add("d-none");
+                downloadWrapper.style.display = 'none';
+            }
+        }
+
+        function downloadFile(filePath) {
+            fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`, {
+                method: 'GET',
+                headers: {
+                    'Accept': '*/*'
+                }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const contentType = response.headers.get('content-type') || 'application/octet-stream';
+                    const contentDisposition = response.headers.get('content-disposition');
+                    let filename = filePath.split('/').pop();
+                    if (contentDisposition) {
+                        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                        if (filenameMatch && filenameMatch[1]) {
+                            filename = filenameMatch[1].replace(/['"]/g, '');
+                        }
+                    }
+                    return response.blob().then(blob => ({
+                        blob: new Blob([blob], { type: contentType }),
+                        filename: filename
+                    }));
+                })
+                .then(({ blob, filename }) => {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => {
+                        URL.revokeObjectURL(link.href);
+                    }, 100);
+                })
+                .catch(error => {
+                    console.error('Error downloading file:', error);
+                    alert('No Attachment File To Download');
+                });
+        }
+
+        function fetchAppraisalCycleById(id) {
+            return new Promise((resolve, reject) => {
+                $.ajax({
+                    url: `/Performance/GetAppraisalCycleById?id=${id}`,
+                    type: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    success: function(result) {
+                        console.log('GetAppraisalCycleById Response:', result);
+                        if (result.success && result.data) {
+                            resolve(result.data);
+                        } else {
+                            console.error('Failed to fetch appraisal cycle:', result.message || 'No data returned');
+                            toastr.error(result.message || 'Failed to fetch appraisal cycle');
+                            resolve(null);
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error fetching appraisal cycle:', error, xhr.responseText);
+                        toastr.error('An error occurred while fetching the appraisal cycle');
+                        resolve(null);
+                    }
+                });
+            });
+        }
+
+        function populateFormWithData(data) {
+            if (!data) {
+                console.error('No data received from GetAppraisalCycleById');
+                toastr.error('No appraisal cycle data found');
+                return;
+            }
+
+            console.log('Populating form with data:', data);
+
+            // Helper: format date
+            function formatDate(dateStr) {
+                if (!dateStr) return '';
+                try {
+                    const date = new Date(dateStr);
+                    if (isNaN(date.getTime())) return '';
+                    return date.toISOString().split('T')[0];
+                } catch {
+                    return '';
+                }
+            }
+
+            // Text fields
+            document.getElementById('CycleName').value = data.cycleName || '';
+            document.getElementById('CycleCode').value = data.cycleCode || '';
+            document.getElementById('Description').value = data.description || '';
+
+            // Date fields
+            const dateFields = [
+                { id: 'StartPeriod', value: formatDate(data.startPeriod) },
+                { id: 'EndPeriod', value: formatDate(data.endPeriod) },
+                { id: 'VisibilityStartDate', value: formatDate(data.visibilityStartDate) },
+                { id: 'ReviewStartDate', value: formatDate(data.reviewStartDate) },
+                { id: 'ReviewEndDate', value: formatDate(data.reviewEndDate) },
+                { id: 'NoticeDate', value: formatDate(data.noticeDate) }
+            ];
+
+            dateFields.forEach(field => {
+                const input = document.getElementById(field.id);
+                if (input) {
+                    input.value = field.value;
+                    const picker = flatpickr(`#${field.id}`, {
+                        dateFormat: "Y-m-d",
+                        altInput: true,
+                        altFormat: "d-M-Y",
+                        allowInput: true
+                    });
+                    picker.setDate(field.value, false, "Y-m-d");
+                }
+            });
+
+            // Salary fields
+            document.getElementById('IsHitSalary').checked = data.isHitSalary || false;
+            document.getElementById('HitType').value = data.hitType || 'Percentage';
+            document.getElementById('HitAmount').value = data.hitAmount || '';
+            document.getElementById('IsSelfAppraisal').checked = data.isSelfReviewers || false;
+            toggleHitSalaryOptions();
+            updateHitAmountInput();
+
+            // Single document
+            const filePathHeader = document.getElementById('filePathHeader');
+            const fullFilePath = document.getElementById('fullFilePath');
+            const downloadWrapper = document.getElementById('downloadWrapper');
+
+            if (filePathHeader && fullFilePath && downloadWrapper) {
+                const fileName = data.document ? data.document.split('\\').pop() : '';
+                if (fileName) {
+                    filePathHeader.textContent = fileName;
+                    fullFilePath.value = data.document;
+                    filePathHeader.classList.remove("d-none");
+                    downloadWrapper.style.display = 'inline-flex';
+                } else {
+                    filePathHeader.textContent = '';
+                    fullFilePath.value = '';
+                    filePathHeader.classList.add("d-none");
+                    downloadWrapper.style.display = 'none';
+                }
+            }
+
+            if (data.additionalDocuments && data.additionalDocuments.length > 0) {
+                const documentData = data.additionalDocuments.map(doc => ({
+                    id: doc.id || null,
+                    documentName: doc.documentName || '',
+                    documentPath: doc.documentPath || '',
+                    documentFile: null,
+                    isVisibleToAdmin: doc.isVisibleToAdmin || false,
+                    isVisibleToReviewer: doc.isVisibleToReviewer || false,
+                    isVisibleToEmployee: doc.isVisibleToEmployee || false
+                }));
+                documentTable.setData(documentData);
+            }
+
+            const moduleNameToIndex = {
+                "KRA": 0,
+                "KPI": 1,
+                "Skill": 2,
+                "Goal": 3,
+                "Project": 4,
+                "Attendance": 5,
+                "Competency": 6,
+                "Documentation": 7,
+                "Discipline": 8,
+                "Production": 9
+            };
+
+            const allModules = Object.keys(moduleNameToIndex).map(name => {
+                const config = data.moduleConfigs?.find(c => c.module === moduleNameToIndex[name]) || {};
+                return {
+                    moduleName: name,
+                    displayName: config.displayName || name,
+                    weightage: config.weightage || 0,
+                    isInclude: config.isInclude || false,
+                    isScore: config.isScore || false
+                };
+            });
+
+            appraisalModulesTable.setData(allModules);
+
+            // Employees and reviewers
+            selectedEmployees = data.employees?.map(item => ({
+                id: item.empId,
+                employeeCode: item.emp?.employeeCode || '',
+                firstName: item.emp?.firstName || '',
+                lastName: item.emp?.lastName || '',
+                deptName: item.emp?.deptName || '',
+                desigName: item.emp?.desigName || '',
+                photoPath: item.emp?.photoPath || ''
+            })) || [];
+
+            employeeReviewersMap = {};
+            data.employees?.forEach(item => {
+                const empId = item.empId;
+                if (empId && item.reviewers) {
+                    employeeReviewersMap[empId] = item.reviewers.map(r => ({
+                        id: r.reviewerEmpId,
+                        employeeCode: r.reviewerEmp?.employeeCode || '',
+                        firstName: r.reviewerEmp?.firstName || '',
+                        lastName: r.reviewerEmp?.lastName || '',
+                        deptName: r.reviewerEmp?.deptName || '',
+                        desigName: r.reviewerEmp?.desigName || '',
+                        photoPath: r.reviewerEmp?.photoPath || ''
+                    }));
+                }
+            });
+
+            updateEmployeePreview();
+
+            console.log('Selected Employees:', selectedEmployees);
+            console.log('Employee Reviewers Map:', employeeReviewersMap);
+        }
+
+        function customToggleFormatter(cell, formatterParams, onRendered) {
+            const value = cell.getValue();
+            const div = document.createElement("div");
+            div.className = "form-check form-switch d-flex justify-content-center";
+            div.style.transform = "scale(1.5)";
+            div.style.transformOrigin = "center";
+
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.className = "form-check-input";
+            input.checked = value;
+
+            input.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const newValue = input.checked;
+                cell.setValue(newValue);
+            });
+
+            div.appendChild(input);
+            return div;
+        }
+
+        function documentFormatter(cell) {
+            const filePath = cell.getValue(); // This holds the file name (e.g., "report.pdf")
+            const row = cell.getRow();
+            const data = row.getData();
+
+            // Assuming this column is for a generic document (you can adjust field names if needed)
+            const fileField = 'documentFile';       // Stores the actual File object
+            const fileNameField = 'documentName';   // Optional: if you store name separately
+
+            const fileExtension = filePath ? filePath.split('.').pop().toLowerCase() : '';
+
+            const container = document.createElement('div');
+            container.style.display = 'flex';
+            container.style.alignItems = 'center';
+            container.style.justifyContent = 'center';
+            container.style.gap = '8px';
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept =
+                "application/pdf," +
+                "image/jpeg,image/png,image/gif," +
+                "application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation," +
+                "application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet," +
+                "application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+            fileInput.style.display = 'none';
+
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files[0];
+                if (file) {
+                    // Validate file type
+                    const allowedTypes = [
+                        'application/pdf',
+                        'image/jpeg',
+                        'image/png',
+                        'image/gif',
+                        'application/vnd.ms-powerpoint',
+                        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                        'application/vnd.ms-excel',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        'application/msword',
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    ];
+
+                    if (!allowedTypes.includes(file.type)) {
+                        toastr.error(`Invalid file type. Allowed: PDF, JPG, PNG, GIF, PPT/PPTX, XLS/XLSX, DOC/DOCX`);
+                        fileInput.value = '';
+                        return;
+                    }
+
+                    // Validate file size (10MB limit)
+                    const maxSize = 10 * 1024 * 1024; // 10MB
+                    if (file.size > maxSize) {
+                        toastr.error(`File size exceeds 10MB limit`);
+                        fileInput.value = '';
+                        return;
+                    }
+
+                    // Update data and cell
+                    data[fileField] = file;
+                    cell.setValue(file.name, true);
+
+                    // Update row (adjust fields as per your data structure)
+                    row.update({
+                        documentName: file.name,        // or whatever field you use for display name
+                        [fileField]: file
+                    });
+
+                    toastr.success(`File "${file.name}" selected successfully.`);
+                }
+            });
+
+            if (filePath) {
+                // Determine icon based on extension
+                let iconClass = 'hgi hgi-stroke hgi-file-02 fs-4 me-1'; // default
+                switch (fileExtension) {
+                    case 'pdf':
+                        iconClass = 'hgi hgi-stroke hgi-pdf-02 fs-4 me-1';
+                        break;
+                    case 'jpg':
+                    case 'jpeg':
+                    case 'png':
+                    case 'gif':
+                        iconClass = 'hgi hgi-stroke hgi-jpg-02 fs-4 me-1';
+                        break;
+                    case 'ppt':
+                    case 'pptx':
+                        iconClass = 'hgi hgi-stroke hgi-ppt-02 fs-4 me-1';
+                        break;
+                    case 'xls':
+                    case 'xlsx':
+                        iconClass = 'hgi hgi-stroke hgi-xls-02 fs-4 me-1';
+                        break;
+                    case 'doc':
+                    case 'docx':
+                        iconClass = 'hgi hgi-stroke hgi-doc-02 fs-4 me-1';
+                        break;
+                }
+
+                // File type icon (view)
+                const iconWrapper = document.createElement('div');
+                iconWrapper.innerHTML = `<i class="${iconClass}" style="cursor:pointer;"></i>`;
+                iconWrapper.querySelector('i').addEventListener('click', () => {
+                    if (data[fileField]) {
+                        const fileURL = URL.createObjectURL(data[fileField]);
+                        window.open(fileURL, '_blank');
+                        URL.revokeObjectURL(fileURL);
+                    } else if (filePath && data.documentPath) {
+                        // Assuming you might have a server path stored separately
+                        downloadFile(data.documentPath);
+                    }
+                });
+
+                // Download icon
+                const downloadIconWrapper = document.createElement('div');
+                downloadIconWrapper.innerHTML = `<i class="hgi hgi-stroke hgi-download-circle-01 fs-4 me-1" style="cursor:pointer;"></i>`;
+                downloadIconWrapper.querySelector('i').addEventListener('click', () => {
+                    if (data[fileField]) {
+                        const fileURL = URL.createObjectURL(data[fileField]);
+                        const link = document.createElement('a');
+                        link.href = fileURL;
+                        link.download = filePath;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(fileURL);
+                    } else if (filePath && data.documentPath) {
+                        downloadFile(data.documentPath);
+                    }
+                });
+
+                // Re-upload button
+                const reuploadBtn = document.createElement('button');
+                reuploadBtn.className = 'btn btn-outline-primary btn-sm';
+                reuploadBtn.textContent = 'Re-upload';
+                reuploadBtn.addEventListener('click', () => fileInput.click());
+
+                container.appendChild(iconWrapper);
+                container.appendChild(downloadIconWrapper);
+                container.appendChild(reuploadBtn);
+                container.appendChild(fileInput);
+            } else {
+                // No file yet → show Upload button
+                const uploadBtn = document.createElement('button');
+                uploadBtn.className = 'btn btn-outline-dark btn-sm';
+                uploadBtn.textContent = 'Upload File';
+                uploadBtn.addEventListener('click', () => fileInput.click());
+
+                container.appendChild(uploadBtn);
+                container.appendChild(fileInput);
+            }
+
+            return container;
+        }
+
+        function addDocumentRow() {
+            const newRow = {
+                id: null,
+                documentName: '',
+                documentPath: '',
+                documentFile: null,
+                isVisibleToAdmin: true,
+                isVisibleToReviewer: true,
+                isVisibleToEmployee: true
+            };
+            documentTable.addRow(newRow);
+            toastr.success('New document row added');
+        }
+
+
+
+        async function setReportingBossesAsReviewers() {
+            if (selectedEmployees.length === 0) {
+                toastr.warning('No employees selected to assign reporting bosses');
+                return;
+            }
+
+            // Ensure employee IDs are strings
+            const employeeIds = selectedEmployees.map(emp => String(emp.id));
+
+            try {
+                const response = await fetch('/Performance/GetReportingBosses', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(employeeIds)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                console.log('Reporting bosses response:', result);
+
+                if (result.success && result.data) {
+                    let assignedCount = 0;
+                    let skippedCount = 0;
+
+                    result.data.forEach(item => {
+                        if (item.boss) {
+                            const boss = {
+                                id: String(item.boss.id), // Ensure boss ID is treated as string
+                                employeeCode: item.boss.employeeCode || '',
+                                firstName: item.boss.firstName || '',
+                                lastName: item.boss.lastName || '',
+                                deptName: item.boss.deptName || '',
+                                desigName: item.boss.desigName || '',
+                                photoPath: item.boss.photoPath || ''
+                            };
+
+                            if (!employeeReviewersMap[item.employeeId]) {
+                                employeeReviewersMap[item.employeeId] = [];
+                            }
+
+                            // Check if not already added and ensure employee is not their own boss
+                            if (boss.id !== item.employeeId && !employeeReviewersMap[item.employeeId].some(r => r.id === boss.id)) {
+                                employeeReviewersMap[item.employeeId].push(boss);
+                                assignedCount++;
+                            } else {
+                                skippedCount++;
+                            }
+                        } else {
+                            skippedCount++;
+                        }
+                    });
+
+                    renderEmployeeReviewerTable();
+
+                    let message = `${assignedCount} reporting boss(es) assigned as reviewers.`;
+                    if (skippedCount > 0) {
+                        message += ` ${skippedCount} employee(s) skipped (no reporting boss found or invalid assignment).`;
+                    }
+                    toastr.success(message);
+                } else {
+                    toastr.error(result.message || 'Failed to fetch reporting bosses');
+                }
+            } catch (error) {
+                console.error('Error setting reporting bosses:', error);
+                toastr.error('An error occurred while setting reporting bosses');
+            }
+        }
+
+        // JavaScript code from above
+        function getUrlParameter(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        const isEditMode = getUrlParameter('id') !== null;
+        const displayElement = document.querySelector('.appraisal-details');
+        const id = getUrlParameter('id');
+
+        if (id) {
+            displayElement.innerHTML = `<span>Edit Appraisal Cycle Information</span>`;
+        } else {
+            displayElement.innerHTML = `<span>Create Appraisal Cycle Information</span>`;
+        }
+
+
+
+                 function modernWeightageProgress(min = 0, max = 100, color = "#4AA147") {
+                       const formatter = function(cell) {
+                   let value = Number(cell.getValue()) || 0;
+                   value = Math.max(min, Math.min(max, Math.round(value)));
+                   const percent = ((value - min) / (max - min)) * 100;
+
+                   return `
+                       <div class="weightage-cell" style="
+                           width: 100%;
+                           height: 100%;
+                           display: flex;
+                           align-items: center;
+                           justify-content: space-between;
+                           padding: 0 10px;
+                           gap: 12px;
+                           font-family: system-ui, sans-serif;
+                       ">
+                           <div class="progress-track" style="
+                               flex: 1;
+                               height: 8px;
+                               background: #e3e6ec;
+                               border-radius: 4px;
+                               overflow: hidden;
+                               position: relative;
+                           ">
+                               <div class="progress-fill" style="
+                                   position: absolute;
+                                   inset: 0;
+                                   width: ${percent}%;
+                                   background: ${color};
+                                   border-radius: 4px;
+                                   transition: width 0.18s ease;
+                               "></div>
+                           </div>
+                           <div class="value-box" style="
+                               min-width: 54px;
+                               padding: 4px 8px;
+                               background: #f8f9fa;
+                               border-radius: 6px;
+                               font-weight: 600;
+                               font-size: 13.5px;
+                               color: #1f1f1f;
+                               text-align: center;
+                               border: 1px solid #dadce0;
+                           ">
+                               ${value}%
+                           </div>
+                       </div>
+                   `;
+               };
+
+               const editor = function(cell, onRendered, success, cancel) {
+                   let value = Number(cell.getValue()) || 0;
+                   value = Math.max(min, Math.min(max, Math.round(value)));
+
+                   const percent = ((value - min) / (max - min)) * 100;
+                   const cellEl = cell.getElement();
+                   const originalHTML = cellEl.innerHTML;
+
+                   cellEl.innerHTML = `
+                       <div class="weightage-editor" style="
+                           display: flex;
+                           align-items: center;
+                           gap: 12px;
+                           padding: 0 8px;
+                           height: 100%;
+                           background: #fff;
+                           position: relative;
+                       ">
+                           <input type="range" min="${min}" max="${max}" value="${value}" step="1"
+                               style="
+                                   flex: 1;
+                                   height: 8px;
+                                   -webkit-appearance: none;
+                                   background: #e3e6ec;
+                                   border-radius: 4px;
+                                   outline: none;
+                                   margin: 0;
+                               "
+                           />
+                           <style>
+                               .weightage-editor input[type="range"]::-webkit-slider-thumb {
+                                   -webkit-appearance: none;
+                                   width: 20px;
+                                   height: 20px;
+                                   background: white;
+                                   border: 2.5px solid ${color};
+                                   border-radius: 50%;
+                                   box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+                                   cursor: grab;
+                               }
+                               .weightage-editor input[type="range"]::-webkit-slider-thumb:active {
+                                   cursor: grabbing;
+                                   transform: scale(1.15);
+                               }
+                               .weightage-editor input[type="range"]::-moz-range-thumb {
+                                   width: 20px;
+                                   height: 20px;
+                                   background: white;
+                                   border: 2.5px solid ${color};
+                                   border-radius: 50%;
+                                   box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+                                   cursor: grab;
+                               }
+                           </style>
+
+                           <input type="number" min="${min}" max="${max}" value="${value}"
+                               style="
+                                   width: 64px;
+                                   padding: 6px 8px;
+                                   font-size: 14px;
+                                   font-weight: 600;
+                                   text-align: center;
+                                   border: 1.5px solid ${color};
+                                   border-radius: 6px;
+                                   outline: none;
+                                   transition: all 0.15s;
+                               "
+                           />
+
+                           <div class="suffix" style="
+                               font-weight: 500;
+                               color: #5f6368;
+                               font-size: 13px;
+                           ">%</div>
+                       </div>
+                   `;
+
+                   const range = cellEl.querySelector('input[type="range"]');
+                   const numberInput = cellEl.querySelector('input[type="number"]');
+
+                   // Sync both controls
+                   const update = (newVal) => {
+                       const clamped = Math.max(min, Math.min(max, Math.round(newVal)));
+                       range.value = clamped;
+                       numberInput.value = clamped;
+                   };
+
+                   range.addEventListener('input', () => update(range.value));
+                   numberInput.addEventListener('input', () => {
+                       let v = numberInput.value === '' ? min : Number(numberInput.value);
+                       update(v);
+                   });
+
+                   // Commit on...
+                   const commit = () => {
+                       const finalValue = Math.round(Number(range.value));
+                       success(finalValue);
+                   };
+
+                   const cancelEdit = () => {
+                       cellEl.innerHTML = originalHTML;
+                       cancel();
+                   };
+
+                   range.addEventListener('change', commit);
+                   numberInput.addEventListener('change', commit);
+                   numberInput.addEventListener('blur', commit);
+                   numberInput.addEventListener('keydown', e => {
+                       if (e.key === 'Enter') {
+                           e.preventDefault();
+                           commit();
+                       }
+                       if (e.key === 'Escape') {
+                           e.preventDefault();
+                           cancelEdit();
+                       }
+                   });
+
+                   // Auto focus number input (most people prefer typing)
+                   onRendered(() => {
+                       numberInput.focus();
+                       numberInput.select();
+                   });
+
+                   return cancelEdit; // cleanup function
+               };
+
+               return { formatter, editor };
+           }
+
+
+        function nextTab() {
+            const activeTab = document.querySelector('#appraisalTabs .nav-link.active');
+            const nextTab = activeTab.parentElement.nextElementSibling?.querySelector('.nav-link');
+            if (nextTab) {
+                new bootstrap.Tab(nextTab).show();
+            }
+        }
+
+        function prevTab() {
+            const activeTab = document.querySelector('#appraisalTabs .nav-link.active');
+            const prevTab = activeTab.parentElement.previousElementSibling?.querySelector('.nav-link');
+            if (prevTab) {
+                new bootstrap.Tab(prevTab).show();
+            }
+        }
+    </script>
+}

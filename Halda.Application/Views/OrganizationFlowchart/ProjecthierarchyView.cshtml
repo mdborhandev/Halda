@@ -1,0 +1,499 @@
+﻿@{
+    ViewData["Title"] = "Project Hierarchy";
+}
+<style>
+    #projectHierarchyCanvas ul {
+        list-style: none;
+        margin: 0;
+        padding-left: 1rem;
+        position: relative;
+    }
+
+        #projectHierarchyCanvas ul::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 1px;
+            background: #ccc;
+        }
+
+    #projectHierarchyCanvas li {
+        margin: 0.5rem 0;
+        padding-left: 1rem;
+        position: relative;
+    }
+
+        #projectHierarchyCanvas li::before {
+            content: "";
+            position: absolute;
+            top: 1rem;
+            left: 0;
+            width: 1rem;
+            height: 1px;
+            background: #ccc;
+        }
+
+    #projectHierarchyCanvas .badge.active {
+        outline: 2px dashed #0d6efd;
+    }
+
+    #assignProjEmpForm {
+        max-height: 250px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        padding: 8px;
+    }
+
+        #assignProjEmpForm .form-check {
+            margin-bottom: 4px;
+        }
+
+    #projectStep2Modal .modal-dialog, #projectStep2Modal .modal-content {
+        overflow: visible !important;
+    }
+</style>
+
+<!-- Create Project Button -->
+<button id="createProjectBtn" class="btn btn-primary mt-3">Create Project</button>
+
+<!-- STEP 1: Project Name & Lead Employee -->
+<div class="modal fade" id="projectStep1Modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="margin-top:100px;">
+            <div class="modal-header">
+                <h5 class="modal-title">Step 1: Define Project</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Project Name</label>
+                    <input id="projectNameInput" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Lead Employee</label>
+                    <select id="leadEmployeeSelect" class="form-select">
+                        <option value="">Select employee</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Project Estimation</label>
+                    <div class="input-group">
+                        <input type="number" step="0.1" id="projectEstimationInput" class="form-control" placeholder="e.g. 10.5">
+                        <select id="projectEstimationUnitSelect" class="form-select">
+                            <option value="Hours">Hours</option>
+                            <option value="Days">Days</option>
+                            <option value="Weeks">Weeks</option>
+                        </select>
+                    </div>
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button id="projectToStep2Btn" class="btn btn-primary" disabled>Next</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- STEP 2: Build Project Hierarchy -->
+<div class="modal fade" id="projectStep2Modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content" style="margin-top:100px;">
+            <div class="modal-header">
+                <h5 class="modal-title">Step 2: Arrange Project Hierarchy</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <!-- Inside Left Panel -->
+                    <div class="col-4 border-end">
+                        <h6>Actions</h6>
+                        <button id="addModuleBtn" class="btn btn-sm btn-outline-primary w-100">+ Add Module</button>
+                        <div id="moduleForm" class="d-none mt-2">
+                            <input type="text" id="moduleNameInput" class="form-control mb-2" placeholder="Module Name">
+                            <select id="moduleEmployeeSelect" class="form-select mb-2">
+                                <option value="">Select employee</option>
+                            </select>
+                            <input type="number" step="0.1" id="moduleEstimationInput" class="form-control mb-2" placeholder="Estimation">
+                            <select id="moduleEstimationUnitSelect" class="form-select mb-2">
+                                <option value="Hours">Hours</option>
+                                <option value="Days">Days</option>
+                                <option value="Weeks">Weeks</option>
+                            </select>
+
+                            <button id="saveModuleBtn" class="btn btn-sm btn-primary w-100">Save</button>
+                        </div>
+
+                        <button id="assignProjEmpBtn" class="btn btn-sm btn-outline-primary w-100 mt-2" disabled>+ Assign Employees</button>
+                        <div id="assignProjEmpForm" class="d-none mt-2">
+                            <input type="text" id="projSearchEmp" class="form-control form-control-sm mb-2" placeholder="Search employees...">
+                            <div id="projEmpCheckboxList" style="max-height: 150px; overflow-y: auto;"></div>
+                            <button id="saveProjAssignEmpBtn" class="btn btn-sm btn-primary w-100 mt-2" disabled>Assign Selected</button>
+                        </div>
+                    </div>
+                    <!-- Inside Right Panel -->
+                    <div class="col-8">
+                        <h6>Hierarchy</h6>
+                        <div id="projectHierarchyCanvas"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="projectDoneBtn" class="btn btn-success">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JS Dependencies -->
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Script Logic -->
+<script>
+    let leadId = null, rootNode = null, selectedProjParentId = null, projHierarchyNodes = [];
+
+    function getProjChildren(id) {
+        return projHierarchyNodes.filter(n => n.parentId === id);
+    }
+
+    function toHours(amount, unit) {
+        switch (unit) {
+        case 'Days':   return amount * 24;
+        case 'Weeks':  return amount * 24 * 7;
+        default:       return amount;      // 'Hours' or anything else
+        }
+    }
+
+
+    function renderProjNode(node, depth = 0) {
+        const children = getProjChildren(node.id);
+        const isLeaf = node.employeeId && node.name === node.employeeName;
+
+        let badgeClass;
+        if (isLeaf) {
+            badgeClass = 'bg-secondary';
+        } else {
+            switch (depth) {
+                case 0: badgeClass = 'bg-primary'; break;
+                case 1: badgeClass = 'bg-success'; break;
+                case 2: badgeClass = 'bg-danger'; break;
+                case 3: badgeClass = 'bg-warning'; break;
+                default: badgeClass = 'bg-secondary'; break;
+            }
+        }
+
+        const base = isLeaf
+            ? node.employeeName
+            : node.name + (node.employeeName ? ` (${node.employeeName})` : '');
+        const estPart = node.estimation != null
+            ? ` [${node.estimation} ${node.estimationUnit}]`
+            : '';
+        const displayText = base + estPart;
+
+        const removeBtn = `<button class="btn-close btn-close-white btn-sm ms-1 remove-node" data-id="${node.id}" aria-label="Remove"></button>`;
+        const childHtml = children.length ? `<ul>${children.map(c => renderProjNode(c, depth + 1)).join('')}</ul>` : '';
+
+        return `<li data-id="${node.id}"><span class="badge ${badgeClass}">${displayText}${removeBtn}</span>${childHtml}</li>`;
+    }
+
+    function rerenderProjTree() {
+        if (!rootNode) return $('#projectHierarchyCanvas').empty();
+        $('#projectHierarchyCanvas').html(`<ul>${renderProjNode(rootNode)}</ul>`);
+
+        const totalH  = sumEstimations(rootNode.id);
+        const targetH = toHours(rootNode.estimation, rootNode.estimationUnit);
+    }
+
+    function sumEstimations(parentId) { 
+        return projHierarchyNodes
+        .filter(n => n.parentId === parentId)
+        .reduce((sum, n) => sum + toHours(n.estimation, n.estimationUnit), 0);
+    }
+
+
+
+    $(function () {
+        // Load employees
+        $.getJSON('/OrganizationFlowchart/GetProjectEmployees', data => {
+            projectEmployees = data;
+            const $select = $('#leadEmployeeSelect').empty().append('<option value="">Select employee</option>');
+            data.forEach(e => $select.append(`<option value="${e.id}">${e.name}</option>`));
+        });
+
+        $('#createProjectBtn').click(() => $('#projectStep1Modal').modal('show'));
+        $('#projectNameInput, #leadEmployeeSelect').on('input change', () => {
+            $('#projectToStep2Btn').prop('disabled', !$('#projectNameInput').val().trim() || !$('#leadEmployeeSelect').val());
+        });
+
+        $('#projectToStep2Btn').click(() => {
+            const name     = $('#projectNameInput').val().trim();
+            const empId    = $('#leadEmployeeSelect').val();
+            const empName  = $('#leadEmployeeSelect option:selected').text();
+            const est      = parseFloat($('#projectEstimationInput').val()) || 0;
+            const estUnit  = $('#projectEstimationUnitSelect').val();
+
+            rootNode = {
+                id: 'root',
+                name,
+                employeeId: empId,
+                employeeName: empName,
+                estimation: est,
+                estimationUnit: estUnit
+            };
+
+            projHierarchyNodes = [];
+            selectedProjParentId = null;
+
+            $('#projectStep1Modal').modal('hide');
+            $('#projectStep2Modal').modal('show');
+            rerenderProjTree();
+        });
+
+        $('#projectStep2Modal').on('shown.bs.modal', () => {
+            // highlight root
+            $('#projectHierarchyCanvas .badge').removeClass('active');
+            $('#projectHierarchyCanvas .badge').first().addClass('active');
+            selectedProjParentId = rootNode.id;
+
+            // update Add-Module button
+            $('#addModuleBtn').text('+ Add Module').prop('disabled', false);
+            $('#moduleNameInput').attr('placeholder', 'Module Name');
+
+            // disable Assign Employees on root
+            $('#assignProjEmpBtn').prop('disabled', true);
+        });
+
+
+        $('#addModuleBtn').click(() => {
+            $('#moduleForm').removeClass('d-none');
+            $('#moduleEmployeeSelect').empty().append('<option value="">Select employee</option>');
+            const used = new Set([rootNode.employeeId, ...projHierarchyNodes.map(n => n.employeeId)]);
+            projectEmployees.filter(e => !used.has(e.id)).forEach(emp => {
+                $('#moduleEmployeeSelect').append(`<option value="${emp.id}">${emp.name}</option>`);
+            });
+        });
+
+        $('#saveModuleBtn').click(() => {
+            const name  = $('#moduleNameInput').val().trim();
+            const empId = $('#moduleEmployeeSelect').val();
+            const est   = parseFloat($('#moduleEstimationInput').val()) || 0;
+            const estUnit = $('#moduleEstimationUnitSelect').val();
+
+            if (!name || !est)
+            return alert('Module name and estimation are required.');
+
+            // parent must be selected
+            if (!selectedProjParentId) {
+            return alert("Select a module or root before adding.");
+            }
+
+            // find parent node
+            const parent = selectedProjParentId === rootNode.id
+            ? rootNode
+            : projHierarchyNodes.find(n => n.id === selectedProjParentId);
+            if (!parent) {
+            return alert("Parent no longer exists.");
+            }
+
+            // 1) ensure new module ≤ parent.estimation
+            const newEstH  = toHours(est, estUnit);
+            const usedH    = sumEstimations(parent.id);
+            const parentH  = toHours(parent.estimation, parent.estimationUnit);
+            if (usedH + newEstH > parentH) {
+                return alert(
+                `Cannot allocate ${est} ${estUnit} (=${newEstH} hrs).\n` +
+                `Already used ${usedH} hrs out of ${parentH} hrs.`
+                );
+            }
+
+            // 2) push new module/sub-module
+            projHierarchyNodes.push({
+            id: Date.now().toString(),
+            name,
+            employeeId: empId,
+            employeeName: empId ? projectEmployees.find(e => e.id === empId)?.name : null,
+            parentId: parent.id,
+            estimation: est,
+            estimationUnit: estUnit
+            });
+
+            // reset form
+            $('#moduleForm').addClass('d-none');
+            $('#moduleNameInput, #moduleEmployeeSelect, #moduleEstimationInput').val('');
+            rerenderProjTree();
+
+            // 3) Enable “Done” only when root’s children sum == root.estimation
+            // const rootSum = sumEstimations(rootNode.id);
+            // $('#projectDoneBtn').prop('disabled', rootSum !== rootNode.estimation);
+        });
+
+
+
+        $(document).on('click', '#projectHierarchyCanvas .badge', function(e) {
+            if ($(e.target).hasClass('remove-node')) {
+                return;
+            }
+
+            e.stopPropagation();
+            $('#projectHierarchyCanvas .badge').removeClass('active');
+            $(this).addClass('active');
+
+            selectedProjParentId = $(this).closest('li').attr('data-id');
+
+            // figure out the node
+            const parent = selectedProjParentId === rootNode.id
+            ? rootNode
+            : projHierarchyNodes.find(n => n.id === selectedProjParentId);
+
+            if (!parent) {
+            // shouldn't happen now that IDs match strings,
+            // but just in case, clear selection
+            selectedProjParentId = null;
+            $('#assignProjEmpBtn').prop('disabled', true);
+            $('#assignProjEmpForm').addClass('d-none');
+            return;
+            }
+
+            // toggle your Add-Module/Sub-module button text
+            if (parent === rootNode) {
+            $('#addModuleBtn').text('+ Add Module');
+            $('#moduleNameInput').attr('placeholder', 'Module Name');
+            } else {
+            $('#addModuleBtn').text('+ Add Sub-module');
+            $('#moduleNameInput').attr('placeholder', 'Sub-module Name');
+            }
+            $('#addModuleBtn').prop('disabled', false);
+
+            // allow assignment under any module/submodule (only disallow under employee-leafs)
+            const isLeaf = parent.employeeId && parent.name === parent.employeeName;
+            $('#assignProjEmpBtn').prop('disabled', isLeaf);
+
+            // hide any open employee form
+            $('#assignProjEmpForm').addClass('d-none');
+        });
+
+
+
+
+
+        $('#assignProjEmpBtn').click(() => {
+            if (!selectedProjParentId) {
+                alert("Select a module or sub-module to assign employees.");
+                return;
+            }
+
+            const parent = selectedProjParentId === 'root' ? rootNode : projHierarchyNodes.find(n => n.id === selectedProjParentId);
+            if (!parent) return alert("Selected parent module no longer exists.");
+            const isLeaf = parent.employeeId && parent.name === parent.employeeName;
+
+            if (isLeaf) {
+                alert("Cannot assign employees under another employee.");
+                return;
+            }
+
+            const used = new Set([rootNode.employeeId, ...projHierarchyNodes.map(n => n.employeeId)]);
+            const list = projectEmployees.filter(e => !used.has(e.id)).map(emp =>
+                `<div class='form-check'><input class='form-check-input emp-chk' type='checkbox' value='${emp.id}' id='chk-${emp.id}'><label class='form-check-label' for='chk-${emp.id}'>${emp.name}</label></div>`
+            ).join('');
+
+            $('#projEmpCheckboxList').html(list);
+            $('#projSearchEmp').val('');
+            $('#assignProjEmpForm').removeClass('d-none');
+            $('#saveProjAssignEmpBtn').prop('disabled', true);
+        });
+
+
+        $(document).on('input', '#projSearchEmp', function () {
+            const term = this.value.toLowerCase();
+            $('#projEmpCheckboxList .form-check').each(function () {
+                $(this).toggle($(this).text().toLowerCase().includes(term));
+            });
+        });
+
+        $(document).on('change', '.emp-chk', () => {
+            $('#saveProjAssignEmpBtn').prop('disabled', $('.emp-chk:checked').length === 0);
+        });
+
+        $('#saveProjAssignEmpBtn').click(() => {
+            const parentId = selectedProjParentId;
+            $('.emp-chk:checked').each(function () {
+                const eid = this.value;
+                const emp = projectEmployees.find(e => e.id === eid);
+                projHierarchyNodes.push({
+                    id: `emp-${eid}-${Date.now()}`,
+                    name: emp.name,
+                    employeeId: eid,
+                    employeeName: emp.name,
+                    parentId: parentId
+                });
+            });
+            $('#assignProjEmpForm').addClass('d-none');
+            rerenderProjTree();
+        });
+
+
+        $(document).on('click', '.remove-node', function (e) {
+            e.stopPropagation();
+            const rid = $(this).attr('data-id');
+
+            if (rootNode && rid === rootNode.id) {
+                rootNode = null;
+                projHierarchyNodes = [];
+                rerenderProjTree();
+                $('#projectDoneBtn').prop('disabled', true);
+                return;
+            }
+
+            const toRemove = [rid];
+            for (let i = 0; i < toRemove.length; i++) {
+                getProjChildren(toRemove[i]).forEach(c => toRemove.push(c.id));
+            }
+
+            projHierarchyNodes = projHierarchyNodes.filter(n => !toRemove.includes(n.id));
+            rerenderProjTree();
+            $('#assignProjEmpForm').addClass('d-none');
+            $('#assignProjEmpBtn').prop('disabled', true);
+        });
+
+            // ── DONE: send project hierarchy to server ──
+        $('#projectDoneBtn').click(() => {
+          // 1) Build an array of ProjectModuleDto
+              const modules = projHierarchyNodes.map(node => {
+        const isLeaf = node.id.startsWith('emp-');
+
+            return {
+        Id: node.id, // ✅ essential for tracking
+        ModuleName: isLeaf ? null : node.name,
+        EmployeeId: node.employeeId,
+        ParentId: node.parentId,
+        EstimationDuration: isLeaf ? 0 : node.estimation,
+        EstimationDurationUnit: isLeaf ? "" : node.estimationUnit
+    };
+
+    });
+
+
+          const payload = {
+            ProjectName:                   rootNode.name,
+            LeadEmployeeId:                rootNode.employeeId,
+            ProjectEstimationDuration:     rootNode.estimation,
+            ProjectEstimationDurationUnit: rootNode.estimationUnit,
+            Modules:                       modules
+          };
+
+          $.ajax({
+            url: '/OrganizationFlowchart/SaveProjectHierarchy',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: () => location.reload(),
+            error: xhr => alert('Save failed: ' + xhr.responseText)
+          });
+        });
+
+
+    });
+</script>

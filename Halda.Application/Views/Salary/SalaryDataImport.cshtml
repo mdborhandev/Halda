@@ -1,0 +1,1059 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@{
+    ViewData["Title"] = "Salary Data Import";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<div class="card p-2">
+    <div class="card-body">
+        <div class="row">
+            <h5 class="card-title mb-3">Payroll & Finance</h5>
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Payroll")">Payroll</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "LoanManagement")">Loan Management</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="@Url.Action("Index", "Salary")">Salary</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Increment")">Increment</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "SalaryHold")">Salary Hold</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("BuyerProcess", "Salary")">Buyer</a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active">
+                <ul class="nav nav-tabs">
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("Index", "Salary")">Salary Template</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="@Url.Action("SalaryDataImport", "Salary")">Salary Data Import</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("SalaryProcess", "Salary")">Salary Process</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("SalaryAddition", "Salary")">Salary Addition</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("SalarySheet", "Salary")">Salary Sheet</a>
+                    </li>
+                </ul>
+
+                <div class="border rounded mt-3 p-3">
+                    <!-- File Upload Section -->
+                    <!-- File Upload Section -->
+                    <div class="mb-4">
+                        <h6>Step 1: Prepare and Upload Salary Data</h6>
+
+                        <!-- Simple Download Template Section -->
+                        <div class="alert alert-primary">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <i class="bi bi-file-earmark-excel fs-4"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">Need a template?</h6>
+                                    <p class="mb-2">Download a sample CSV file with the correct format to get started.</p>
+                                    <div class="btn-group" role="group">
+                                        <a href="@Url.Action("DownloadSampleSalaryCsv", "Salary")"
+                                           class="btn btn-sm btn-outline-primary"
+                                           download="Salary_Import_Template.csv">
+                                            <i class="bi bi-download me-1"></i> Download CSV Template
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                data-bs-toggle="modal" data-bs-target="#formatHelpModal">
+                                            <i class="bi bi-question-circle me-1"></i> Format Help
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Format Help Modal -->
+                        <div class="modal fade" id="formatHelpModal" tabindex="-1" aria-labelledby="formatHelpModalLabel" aria-hidden="true">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="formatHelpModalLabel">Salary Import File Format</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-bordered">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th>Column Name</th>
+                                                        <th>Description</th>
+                                                        <th>Required</th>
+                                                        <th>Example</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr>
+                                                        <td><strong>EmployeeCode</strong></td>
+                                                        <td>Employee code/ID (must exist in system)</td>
+                                                        <td><span class="badge bg-danger">Required</span></td>
+                                                        <td>EMP001</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>EmployeeName</strong></td>
+                                                        <td>Employee full name (for reference only)</td>
+                                                        <td><span class="badge bg-success">Optional</span></td>
+                                                        <td>John Smith</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>[Component Name]</strong></td>
+                                                        <td>Any salary component (Basic, HRA, TA, etc.)</td>
+                                                        <td><span class="badge bg-warning">Optional</span></td>
+                                                        <td>25000.00</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <div class="alert alert-info mt-3">
+                                            <h6><i class="bi bi-lightbulb me-2"></i>Tips:</h6>
+                                            <ul class="mb-0">
+                                                <li>First row must contain column headers</li>
+                                                <li>Only include columns you want to update</li>
+                                                <li>All amounts should be numbers only (no currency symbols)</li>
+                                                <li>Supported formats: CSV (.csv), Excel (.xlsx, .xls)</li>
+                                                <li>Blank cells will be treated as zero</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label class="form-label">Select File</label>
+                                    <div class="input-group">
+                                        <input type="file" class="form-control" id="salaryFile" accept=".csv,.xlsx,.xls">
+                                        <button class="btn btn-outline-primary" type="button" id="uploadBtn">
+                                            <i class="bi bi-upload me-1"></i> Upload
+                                        </button>
+                                    </div>
+                                    <div class="form-text">Max file size: 10MB</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Effective Date</label>
+                                    <input type="text" id="importEffectiveDate" class="form-control" placeholder="Select Date">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3" id="fileInfo" style="display: none;">
+                            <div class="alert alert-success d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-check-circle me-2"></i>
+                                    File uploaded: <span id="fileName"></span> (<span id="rowCount"></span> rows)
+                                </div>
+                                <button type="button" class="btn-close" id="clearFile"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column Mapping Section -->
+                    <div class="mb-4" id="mappingSection" style="display: none;">
+                        <h6>Step 2: Map Columns to Salary Components</h6>
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            Please map your file columns to the correct salary components. Unmapped columns will be ignored.
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="mappingTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>File Column</th>
+                                        <th>Sample Value</th>
+                                        <th>Map To Salary Component</th>
+                                        <th>Component Type</th>
+                                        <th>Database Column</th>
+                                        <th>Mark as Base</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Will be populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="mt-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="updateExisting" checked>
+                                <label class="form-check-label" for="updateExisting">
+                                    Update existing salary records for employees (if found)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 d-flex justify-content-end">
+                            <button type="button" class="btn btn-outline-secondary me-2" id="resetMappingBtn">
+                                <i class="bi bi-arrow-clockwise me-1"></i> Reset Mapping
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" id="saveMappingBtn">
+                                <i class="bi bi-check-circle me-1"></i> Save Mapping & Preview Data
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Data Preview Section -->
+                    <div class="mb-4" id="previewSection" style="display: none;">
+                        <h6>Step 3: Preview Data & Confirm Import</h6>
+
+                        <div class="mb-3">
+                            <div class="alert alert-success" id="mappingSummary">
+                                <!-- Mapping summary will be shown here -->
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div id="dataPreviewTable"></div>
+                        </div>
+
+                        <div class="mt-3 d-flex justify-content-between">
+                            <button type="button" class="btn btn-outline-secondary" id="backToMappingBtn">
+                                <i class="bi bi-arrow-left me-1"></i> Back to Mapping
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" id="processImportBtn">
+                                <i class="bi bi-cloud-upload me-1"></i> Process Import
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Import Results Section -->
+                    <div class="mb-4" id="resultsSection" style="display: none;">
+                        <h6>Import Results</h6>
+                        <div class="alert" id="resultsAlert">
+                            <!-- Results will be shown here -->
+                        </div>
+
+                        <div class="mt-3" id="failedRecordsSection" style="display: none;">
+                            <h6>Failed Records</h6>
+                            <div class="table-responsive">
+                                <table class="table table-bordered" id="failedRecordsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Row</th>
+                                            <th>Employee Code</th>
+                                            <th>Error</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 d-flex justify-content-end">
+                            <button type="button" class="btn btn-outline-primary" id="newImportBtn">
+                                <i class="bi bi-plus-circle me-1"></i> New Import
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // Initialize date picker
+            flatpickr("#importEffectiveDate", {
+                dateFormat: "Y-m-d",
+                defaultDate: new Date(),
+            });
+
+            let uploadedData = [];
+            let fileColumns = [];
+            let salaryComponents = [];
+            let columnMapping = {};
+            let mappedData = [];
+            let employeeData = {};
+            let selectedBaseColumn = null;
+
+            // Load salary components for mapping
+            function loadSalaryComponents() {
+                $.ajax({
+                    url: '@Url.Action("GetEmployeeSalaryComponentsForImport", "Salary")',
+                    type: 'GET',
+                    success: function (response) {
+                        if (response && response.success && response.data) {
+                            salaryComponents = response.data;
+                            console.log("Salary components loaded:", salaryComponents.length);
+                        } else {
+                            toastr.error("Failed to load salary components");
+                            console.error("Response:", response);
+                        }
+                    },
+                    error: function (error) {
+                        console.error("Error loading salary components:", error);
+                        toastr.error("Failed to load salary components");
+                    }
+                });
+            }
+
+            // Load employee data for validation
+            function loadEmployeeData() {
+                $.ajax({
+                    url: '@Url.Action("GetEmployeeList", "EmployeeAdmin")',
+                    type: 'GET',
+                    data: { page: 1, size: 10000 },
+                    success: function (response) {
+                        if (response && response.data && Array.isArray(response.data)) {
+                            response.data.forEach(emp => {
+                                employeeData[emp.employeeCode] = {
+                                    id: emp.id,
+                                    name: `${emp.firstName || ''} ${emp.lastName || ''}`.trim(),
+                                    employeeCode: emp.employeeCode
+                                };
+                            });
+                            console.log("Loaded employee data:", Object.keys(employeeData).length, "employees");
+                        }
+                    },
+                    error: function (error) {
+                        console.error("Error loading employee data:", error);
+                    }
+                });
+            }
+
+            // Initialize
+            loadSalaryComponents();
+            loadEmployeeData();
+
+            // File upload handler
+            $("#uploadBtn").click(function () {
+                const file = document.getElementById("salaryFile").files[0];
+                if (!file) {
+                    toastr.error("Please select a file first");
+                    return;
+                }
+
+                const effectiveDate = $("#importEffectiveDate").val();
+                if (!effectiveDate) {
+                    toastr.error("Please select an effective date");
+                    return;
+                }
+
+                // Show loading
+                $(this).prop("disabled", true).html('<span class="spinner-border spinner-border-sm" role="status"></span> Processing...');
+
+                readFile(file);
+            });
+
+            // Read and parse file
+            function readFile(file) {
+                const reader = new FileReader();
+
+                reader.onload = function (e) {
+                    try {
+                        const data = e.target.result;
+                        let workbook;
+
+                        if (file.name.toLowerCase().endsWith('.csv')) {
+                            parseCSV(data);
+                        } else {
+                            workbook = XLSX.read(data, { type: 'binary' });
+                            parseExcel(workbook);
+                        }
+                    } catch (error) {
+                        toastr.error("Error reading file: " + error.message);
+                        $("#uploadBtn").prop("disabled", false).html('<i class="bi bi-upload me-1"></i> Upload');
+                    }
+                };
+
+                reader.onerror = function () {
+                    toastr.error("Error reading file");
+                    $("#uploadBtn").prop("disabled", false).html('<i class="bi bi-upload me-1"></i> Upload');
+                };
+
+                if (file.name.toLowerCase().endsWith('.csv')) {
+                    reader.readAsText(file);
+                } else {
+                    reader.readAsBinaryString(file);
+                }
+            }
+
+            // Parse CSV file
+            function parseCSV(data) {
+                const lines = data.split('\n').filter(line => line.trim() !== '');
+                if (lines.length < 2) {
+                    toastr.error("File is empty or has no data");
+                    return;
+                }
+
+                // Parse headers
+                const headers = lines[0].split(',').map(h => h.trim());
+
+                // Parse data rows
+                uploadedData = [];
+                for (let i = 1; i < lines.length; i++) {
+                    if (lines[i].trim() === '') continue;
+
+                    const values = lines[i].split(',');
+                    const row = {};
+
+                    headers.forEach((header, index) => {
+                        row[header] = values[index] ? values[index].trim() : '';
+                    });
+
+                    uploadedData.push(row);
+                }
+
+                processUploadedData(headers);
+            }
+
+            // Parse Excel file
+            function parseExcel(workbook) {
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                if (jsonData.length < 2) {
+                    toastr.error("Excel file is empty or has no data");
+                    return;
+                }
+
+                // Get headers (first row)
+                const headers = jsonData[0].map(h => h ? h.toString().trim() : '');
+
+                // Process data rows
+                uploadedData = [];
+                for (let i = 1; i < jsonData.length; i++) {
+                    const row = jsonData[i];
+                    if (!row || row.length === 0) continue;
+
+                    const rowData = {};
+                    headers.forEach((header, index) => {
+                        rowData[header] = row[index] !== undefined && row[index] !== null ?
+                                          row[index].toString().trim() : '';
+                    });
+
+                    uploadedData.push(rowData);
+                }
+
+                processUploadedData(headers);
+            }
+
+            // Process uploaded data
+            function processUploadedData(headers) {
+                if (uploadedData.length === 0) {
+                    toastr.error("No data found in file");
+                    $("#uploadBtn").prop("disabled", false).html('<i class="bi bi-upload me-1"></i> Upload');
+                    return;
+                }
+
+                fileColumns = headers;
+
+                // Update file info
+                $("#fileName").text(document.getElementById("salaryFile").files[0].name);
+                $("#rowCount").text(uploadedData.length);
+                $("#fileInfo").show();
+
+                // Show mapping section
+                $("#mappingSection").show();
+
+                // Populate mapping table
+                populateMappingTable();
+
+                // Enable upload button
+                $("#uploadBtn").prop("disabled", false).html('<i class="bi bi-upload me-1"></i> Upload');
+            }
+
+            // Populate mapping table
+            function populateMappingTable() {
+                const tbody = $("#mappingTable tbody");
+                tbody.empty();
+
+                if (salaryComponents.length === 0) {
+                    tbody.append(`
+                        <tr>
+                            <td colspan="6" class="text-center text-danger">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                No salary components found. Please create salary components first.
+                            </td>
+                        </tr>
+                    `);
+                    return;
+                }
+
+                fileColumns.forEach((column, index) => {
+                    const sampleValue = uploadedData[0] ? uploadedData[0][column] || '' : '';
+
+                    // Determine column type
+                    let columnType = 'component';
+                    let mappedOption = '';
+                    let displayText = '';
+
+                    // Normalize column name for comparison
+                    const normalizedColumn = column.toLowerCase().replace(/\s+/g, '');
+
+                    // Check for Employee Code columns
+                    if (normalizedColumn.includes('employeecode') ||
+                        normalizedColumn === 'empcode' ||
+                        normalizedColumn === 'code' ||
+                        normalizedColumn.includes('id') && normalizedColumn.includes('emp')) {
+                        columnType = 'employeeCode';
+                        mappedOption = 'EmployeeCode';
+                        displayText = 'Employee Code (Required)';
+                    }
+                    // Check for Employee Name columns
+                    else if (normalizedColumn.includes('employeename') ||
+                             normalizedColumn.includes('empname') ||
+                             normalizedColumn === 'name' ||
+                             normalizedColumn.includes('firstname') ||
+                             normalizedColumn.includes('lastname')) {
+                        columnType = 'employeeName';
+                        mappedOption = 'EmployeeName';
+                        displayText = 'Employee Name (Reference Only)';
+                    }
+
+                    const tr = $('<tr></tr>');
+
+                    // Column name
+                    tr.append(`<td><strong>${column}</strong></td>`);
+
+                    // Sample value
+                    tr.append(`<td class="text-muted">${sampleValue}</td>`);
+
+                    // Mapping dropdown
+                    const select = $('<select class="form-select mapping-select"></select>');
+                    select.data('column', column);
+                    select.data('columnType', columnType);
+
+                    // Add options based on column type
+                    select.append('<option value="">-- Not Mapped --</option>');
+
+                    if (columnType === 'employeeCode') {
+                        select.append(`<option value="EmployeeCode" selected>${displayText}</option>`);
+                    } else if (columnType === 'employeeName') {
+                        select.append(`<option value="EmployeeName" selected>${displayText}</option>`);
+                    } else {
+                        // Show all components regardless of type
+                        salaryComponents.forEach(comp => {
+                            const displayName = comp.columnName ?
+                                `${comp.salaryComponentName} (${comp.columnName})` :
+                                comp.salaryComponentName;
+                            select.append(`<option value="${comp.id}">${displayName}</option>`);
+                        });
+                    }
+
+                    tr.append($('<td></td>').append(select));
+
+                    // Component type (auto-detected)
+                    let componentTypeText = 'Salary Component';
+                    if (columnType === 'employeeCode') {
+                        componentTypeText = 'Employee Identifier';
+                    } else if (columnType === 'employeeName') {
+                        componentTypeText = 'Employee Reference';
+                    }
+                    tr.append(`<td class="component-type">${componentTypeText}</td>`);
+
+                    // Database column (auto-detected)
+                    let dbColumnText = '';
+                    if (columnType === 'employeeCode') {
+                        dbColumnText = 'EmployeeCode';
+                    } else if (columnType === 'employeeName') {
+                        dbColumnText = 'EmployeeName';
+                    }
+                    tr.append(`<td class="db-column">${dbColumnText}</td>`);
+
+                    // Base radio button (only for salary component columns that aren't employee code/name)
+                    const baseCell = $('<td></td>');
+                    if (columnType === 'component') {
+                        const baseRadio = $(`
+                            <div class="form-check text-center">
+                                <input type="radio" class="form-check-input base-radio"
+                                       name="baseComponent"
+                                       data-column="${column}"
+                                       id="base_${index}">
+                            </div>
+                        `);
+                        baseCell.append(baseRadio);
+                    }
+                    tr.append(baseCell);
+
+                    tbody.append(tr);
+                });
+
+                // Add change event for mapping selects
+                $(".mapping-select").change(function () {
+                    updateMappingDisplay($(this));
+                });
+
+                // Add change event for base radio buttons
+                $(".base-radio").change(function () {
+                    if ($(this).is(':checked')) {
+                        selectedBaseColumn = $(this).data('column');
+
+                        // Highlight the row
+                        $(".base-radio").closest('tr').removeClass('table-warning');
+                        $(this).closest('tr').addClass('table-warning');
+                    }
+                });
+            }
+
+            // Update mapping display when selection changes
+            function updateMappingDisplay(select) {
+                const column = select.data('column');
+                const columnType = select.data('columnType');
+                const selectedValue = select.val();
+                const tr = select.closest('tr');
+                const baseRadio = tr.find('.base-radio');
+
+                if (columnType === 'employeeCode') {
+                    tr.find('.component-type').text('Employee Identifier');
+                    tr.find('.db-column').text('EmployeeCode');
+                    baseRadio.hide().prop('checked', false).prop('disabled', true);
+                } else if (columnType === 'employeeName') {
+                    tr.find('.component-type').text('Employee Reference');
+                    tr.find('.db-column').text('EmployeeName');
+                    baseRadio.hide().prop('checked', false).prop('disabled', true);
+                } else if (selectedValue) {
+                    if (selectedValue === 'EmployeeCode') {
+                        tr.find('.component-type').text('Employee Identifier');
+                        tr.find('.db-column').text('EmployeeCode');
+                        baseRadio.hide().prop('checked', false).prop('disabled', true);
+                    } else if (selectedValue === 'EmployeeName') {
+                        tr.find('.component-type').text('Employee Reference');
+                        tr.find('.db-column').text('EmployeeName');
+                        baseRadio.hide().prop('checked', false).prop('disabled', true);
+                    } else {
+                        const component = salaryComponents.find(c => c.id === selectedValue);
+                        if (component) {
+                            tr.find('.component-type').text(component.cTypeString || 'Salary Component');
+                            tr.find('.db-column').text(component.columnName || component.salaryComponentShortName || 'N/A');
+
+                            // Show base radio button for any component type
+                            baseRadio.show().prop('disabled', false);
+                        }
+                    }
+                } else {
+                    tr.find('.component-type').text('Not Mapped');
+                    tr.find('.db-column').text('');
+                    baseRadio.hide().prop('checked', false).prop('disabled', true);
+
+                    // If this was the selected base column, clear it
+                    if (selectedBaseColumn === column) {
+                        selectedBaseColumn = null;
+                    }
+                }
+
+                // Remove highlight if column is no longer selected as base
+                if (selectedBaseColumn !== column) {
+                    tr.removeClass('table-warning');
+                }
+            }
+
+            // Save mapping and preview
+            $("#saveMappingBtn").click(function () {
+                // Collect mapping
+                columnMapping = {};
+                let employeeCodeColumn = null;
+                let employeeNameColumn = null;
+                let baseColumn = null;
+
+                $(".mapping-select").each(function () {
+                    const column = $(this).data('column');
+                    const columnType = $(this).data('columnType');
+                    const selectedValue = $(this).val();
+
+                    if (selectedValue === "EmployeeCode") {
+                        employeeCodeColumn = column;
+                    } else if (selectedValue === "EmployeeName") {
+                        employeeNameColumn = column;
+                    } else if (selectedValue) {
+                        const component = salaryComponents.find(c => c.id === selectedValue);
+                        if (component) {
+                            const isBase = column === selectedBaseColumn;
+
+                            columnMapping[column] = {
+                                componentId: selectedValue,
+                                componentName: component.salaryComponentName,
+                                columnName: component.columnName || component.salaryComponentShortName,
+                                componentType: component.cTypeString || 'Addition',
+                                isBase: isBase
+                            };
+
+                            if (isBase) {
+                                baseColumn = column;
+                            }
+                        }
+                    }
+                });
+
+                // Validate mapping
+                if (!employeeCodeColumn) {
+                    toastr.error("Please map an Employee Code column (required)");
+                    return;
+                }
+
+                // Check if base component is selected
+                if (!baseColumn) {
+                    const warningMsg = "No component has been marked as Base (Basic Salary). This is required for proper salary calculation.";
+                    toastr.warning(warningMsg);
+
+                    // Show confirmation dialog
+                    if (!confirm(`${warningMsg}\n\nDo you want to continue without marking a Base component?`)) {
+                        return;
+                    }
+                }
+
+                // Prepare data preview
+                prepareDataPreview(employeeCodeColumn, employeeNameColumn, baseColumn);
+            });
+
+            // Prepare data for preview
+            function prepareDataPreview(employeeCodeColumn, employeeNameColumn, baseColumn) {
+                mappedData = [];
+                let errors = [];
+                let validRows = 0;
+
+                uploadedData.forEach((row, index) => {
+                    const employeeCode = row[employeeCodeColumn];
+
+                    if (!employeeCode) {
+                        errors.push(`Row ${index + 2}: Missing employee code`);
+                        return;
+                    }
+
+                    // Validate employee exists
+                    if (!employeeData[employeeCode]) {
+                        errors.push(`Row ${index + 2}: Employee code "${employeeCode}" not found in system`);
+                        return;
+                    }
+
+                    const mappedRow = {
+                        rowNumber: index + 2,
+                        employeeId: employeeData[employeeCode].id,
+                        employeeCode: employeeCode,
+                        employeeName: employeeNameColumn ? row[employeeNameColumn] : employeeData[employeeCode].name,
+                        components: [],
+                        baseAmount: 0 // Track base amount separately
+                    };
+
+                    // Map all components
+                    Object.keys(columnMapping).forEach(fileColumn => {
+                        const mapping = columnMapping[fileColumn];
+                        const value = row[fileColumn];
+
+                        if (value !== undefined && value !== null && value !== '') {
+                            // Convert to number
+                            let numericValue = parseFloat(value);
+                            if (isNaN(numericValue)) {
+                                errors.push(`Row ${index + 2}: Invalid number in column "${fileColumn}": ${value}`);
+                                numericValue = 0;
+                            }
+
+                            const componentData = {
+                                componentId: mapping.componentId,
+                                componentName: mapping.componentName,
+                                columnName: mapping.columnName,
+                                componentType: mapping.componentType,
+                                value: numericValue,
+                                isBase: mapping.isBase
+                            };
+
+                            mappedRow.components.push(componentData);
+
+                            // Track base amount separately
+                            if (mapping.isBase) {
+                                mappedRow.baseAmount = numericValue;
+                            }
+                        }
+                    });
+
+                    // Calculate totals
+                    if (mappedRow.components.length > 0) {
+                        // Separate base from other components
+                        const baseComponent = mappedRow.components.find(c => c.isBase);
+                        const otherEarnings = mappedRow.components.filter(c =>
+                            (c.componentType === 'Earning' || c.componentType === 'Base') && !c.isBase
+                        );
+                        const additions = mappedRow.components.filter(c => c.componentType === 'Addition' && !c.isBase);
+                        const deductions = mappedRow.components.filter(c => c.componentType === 'Deduction' && !c.isBase);
+
+                        const totalOtherEarnings = otherEarnings.reduce((sum, comp) => sum + comp.value, 0);
+                        const totalAdditions = additions.reduce((sum, comp) => sum + comp.value, 0);
+                        const totalDeductions = deductions.reduce((sum, comp) => sum + comp.value, 0);
+
+                        mappedRow.baseAmount = baseComponent ? baseComponent.value : 0;
+                        mappedRow.totalOtherEarnings = totalOtherEarnings;
+                        mappedRow.totalAdditions = totalAdditions;
+                        mappedRow.totalDeductions = totalDeductions;
+                        mappedRow.netSalary = mappedRow.baseAmount + totalOtherEarnings + totalAdditions - totalDeductions;
+
+                        validRows++;
+                    }
+
+                    mappedData.push(mappedRow);
+                });
+
+                // Update mapping summary
+                const componentCount = Object.keys(columnMapping).length;
+                const employeeCodeMapped = employeeCodeColumn ? 'Yes' : 'No';
+                const employeeNameMapped = employeeNameColumn ? 'Yes' : 'No';
+                const baseComponentMapped = baseColumn ? 'Yes' : 'No';
+
+                $("#mappingSummary").html(`
+                    <div class="row">
+                        <div class="col-md-2"><strong>Total Rows:</strong> ${uploadedData.length}</div>
+                        <div class="col-md-2"><strong>Valid Rows:</strong> ${validRows}</div>
+                        <div class="col-md-2"><strong>Components Mapped:</strong> ${componentCount}</div>
+                        <div class="col-md-2"><strong>Base Selected:</strong> ${baseComponentMapped}</div>
+                        <div class="col-md-2"><strong>Employee Code:</strong> ${employeeCodeMapped}</div>
+                        <div class="col-md-2"><strong>Employee Name:</strong> ${employeeNameMapped}</div>
+                    </div>
+                    ${baseColumn ? `<div class="mt-2 text-success"><strong>Base Component:</strong> ${columnMapping[baseColumn].componentName}</div>` : ''}
+                    ${errors.length > 0 ? `<div class="mt-2 text-danger"><strong>Errors found:</strong> ${errors.length} rows have issues</div>` : ''}
+                `);
+
+                if (errors.length > 0) {
+                    console.warn("Validation errors:", errors);
+                }
+
+                // Show preview
+                $("#mappingSection").hide();
+                $("#previewSection").show();
+
+                // Initialize preview table
+                initializePreviewTable();
+            }
+
+            // Initialize preview table
+            function initializePreviewTable() {
+                // Create simple HTML table for preview
+                let html = `
+                    <table class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>Row</th>
+                                <th>Emp Code</th>
+                                <th>Employee</th>
+                                <th>Base Amount</th>
+                                <th>Other Earnings</th>
+                                <th>Additions</th>
+                                <th>Deductions</th>
+                                <th>Net Salary</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+
+                mappedData.forEach(row => {
+                    const baseAmount = row.baseAmount || 0;
+                    const otherEarnings = row.totalOtherEarnings || 0;
+                    const additions = row.totalAdditions || 0;
+                    const deductions = row.totalDeductions || 0;
+                    const netSalary = row.netSalary || 0;
+
+                    html += `
+                        <tr>
+                            <td>${row.rowNumber}</td>
+                            <td>${row.employeeCode}</td>
+                            <td>${row.employeeName}</td>
+                            <td class="text-end fw-bold table-success">${formatCurrency(baseAmount)}</td>
+                            <td class="text-end">${formatCurrency(otherEarnings)}</td>
+                            <td class="text-end">${formatCurrency(additions)}</td>
+                            <td class="text-end">${formatCurrency(deductions)}</td>
+                            <td class="text-end fw-bold text-primary">${formatCurrency(netSalary)}</td>
+                        </tr>`;
+                });
+
+                html += `</tbody></table>`;
+                $("#dataPreviewTable").html(html);
+            }
+
+            // Process import
+        // Process import
+        $("#processImportBtn").click(function () {
+            if (mappedData.length === 0) {
+                toastr.error("No data to import");
+                return;
+            }
+
+            const effectiveDate = $("#importEffectiveDate").val();
+            const updateExisting = $("#updateExisting").is(":checked");
+
+            // Find which component is marked as base
+            let baseComponentColumn = null;
+            let baseComponentName = null;
+
+            Object.keys(columnMapping).forEach(column => {
+                if (column === selectedBaseColumn) {
+                    baseComponentColumn = columnMapping[column].columnName; // This should be like "earn1"
+                    baseComponentName = columnMapping[column].componentName;
+                }
+            });
+
+            // Prepare import data - IMPORTANT: Include baseComponentColumn
+            const importData = {
+                effectiveDate: effectiveDate,
+                updateExisting: updateExisting,
+                employees: mappedData.map(row => {
+                    // Find the base value from the components
+                    let baseAmount = 0;
+                    const baseComponent = row.components.find(comp => comp.columnName === baseComponentColumn);
+                    if (baseComponent) {
+                        baseAmount = baseComponent.value;
+                    }
+
+                    return {
+                        employeeId: row.employeeId,
+                        employeeCode: row.employeeCode,
+                        baseAmount: baseAmount, // The base value
+                        baseComponentColumn: baseComponentColumn, // The actual database column name (e.g., "earn1")
+                        components: row.components.map(comp => ({
+                            componentId: comp.componentId,
+                            columnName: comp.columnName, // This should match the database column
+                            value: comp.value
+                        }))
+                    };
+                })
+            };
+
+            // Show loading
+            $(this).prop("disabled", true).html('<span class="spinner-border spinner-border-sm" role="status"></span> Processing...');
+
+            // Send to server
+            $.ajax({
+                url: '@Url.Action("ProcessSalaryImport", "Salary")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(importData),
+                success: function (response) {
+                    if (response.success) {
+                        showImportResults(response);
+                    } else {
+                        toastr.error(response.message || "Import failed");
+                    }
+                    $("#processImportBtn").prop("disabled", false).html('<i class="bi bi-cloud-upload me-1"></i> Process Import');
+                },
+                error: function (xhr) {
+                    toastr.error(xhr.responseJSON?.message || "Error processing import");
+                    $("#processImportBtn").prop("disabled", false).html('<i class="bi bi-cloud-upload me-1"></i> Process Import');
+                }
+            });
+        });
+
+            // Show import results
+            function showImportResults(response) {
+                $("#previewSection").hide();
+                $("#resultsSection").show();
+
+                const alert = $("#resultsAlert");
+                alert.removeClass("alert-danger alert-warning").addClass("alert-success");
+
+                let html = `
+                    <h5><i class="bi bi-check-circle me-2"></i> Import Completed Successfully</h5>
+                    <p><strong>Total Processed:</strong> ${response.totalRecords || 0} records</p>
+                    <p><strong>Successfully Imported:</strong> ${response.successCount || 0} records</p>
+                    <p><strong>Failed:</strong> ${response.failedCount || 0} records</p>
+                    <p><strong>Updated:</strong> ${response.updatedCount || 0} existing records</p>
+                    <p><strong>Created:</strong> ${response.createdCount || 0} new records</p>
+                `;
+
+                alert.html(html);
+
+                // Show failed records if any
+                if (response.failedRecords && response.failedRecords.length > 0) {
+                    $("#failedRecordsSection").show();
+                    const tbody = $("#failedRecordsTable tbody");
+                    tbody.empty();
+
+                    response.failedRecords.forEach(failed => {
+                        tbody.append(`
+                            <tr>
+                                <td>${failed.rowNumber || 'N/A'}</td>
+                                <td>${failed.employeeCode || 'N/A'}</td>
+                                <td class="text-danger">${failed.error || 'Unknown error'}</td>
+                            </tr>
+                        `);
+                    });
+                }
+            }
+
+            // Reset file
+            $("#clearFile").click(function () {
+                $("#salaryFile").val('');
+                $("#fileInfo").hide();
+                $("#mappingSection").hide();
+                $("#previewSection").hide();
+                uploadedData = [];
+                fileColumns = [];
+                columnMapping = {};
+                mappedData = [];
+                selectedBaseColumn = null;
+            });
+
+            // Reset mapping
+            $("#resetMappingBtn").click(function () {
+                $(".mapping-select").each(function() {
+                    const columnType = $(this).data('columnType');
+                    if (columnType === 'employeeCode') {
+                        $(this).val('EmployeeCode');
+                    } else if (columnType === 'employeeName') {
+                        $(this).val('EmployeeName');
+                    } else {
+                        $(this).val('');
+                    }
+                    updateMappingDisplay($(this));
+                });
+
+                // Reset base radio buttons
+                $(".base-radio").prop('checked', false);
+                selectedBaseColumn = null;
+                $(".base-radio").closest('tr').removeClass('table-warning');
+            });
+
+            // Back to mapping
+            $("#backToMappingBtn").click(function () {
+                $("#previewSection").hide();
+                $("#mappingSection").show();
+            });
+
+            // New import
+            $("#newImportBtn").click(function () {
+                $("#resultsSection").hide();
+                $("#fileInfo").hide();
+                $("#mappingSection").hide();
+                $("#previewSection").hide();
+                $("#failedRecordsSection").hide();
+                $("#salaryFile").val('');
+                uploadedData = [];
+                fileColumns = [];
+                columnMapping = {};
+                mappedData = [];
+                selectedBaseColumn = null;
+            });
+
+            // Format currency helper
+            function formatCurrency(value) {
+                if (isNaN(value)) return '0.00';
+                return parseFloat(value).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+            }
+        });
+    </script>
+}

@@ -1,0 +1,356 @@
+﻿@{
+    ViewData["Title"] = "Resource Templates";
+}
+
+
+<div class="card mt-2 p-2">
+
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <!-- Left side: Back + Title -->
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;">
+                <a href='@Url.Action("generalsetting", "Administration")' class="text-decoration-none text-dark d-flex align-items-center">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span class="">Back</span>
+            </div>
+            <span class="">Resources Template</span>
+        </div>
+
+        <!-- Right side: Action button -->
+        <div>
+            <a href='@Url.Action("CreateResourcesTemplate", "Administration")' class="btn btn-outline-primary">
+                    <i class="hgi hgi-stroke hgi-add-01 me-1"></i>Create
+            </a>
+        </div>
+    </div>
+
+
+  @*   <!-- Page Header -->
+    <div class="mb-2 d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <div class="d-flex justify-content-start me-2">
+                <a href="@Url.Action("generalsetting", "Administration")" class="text-decoration-none d-flex align-items-center">
+                    <img class="me-2" alt="back" width="25px" height="25px" src="/User/img/ep_back.svg">
+                    <span style="font-weight: 600; font-size: 20px;">Home</span>
+                </a>
+            </div>
+            <span style="font-weight: 600; font-size: 20px;">Resource Templates</span>
+        </div>
+        <div>
+            <a href="@Url.Action("CreateResourcesTemplate", "Administration")" class="btn btn-success">
+                <i class="bi bi-plus-lg me-2"></i>Create New
+            </a>
+        </div>
+    </div> *@
+
+    <div class="row mt-2 my-5 d-flex align-items-center">
+        <!-- Search Input -->
+        <div class="col-4">
+            <div class="jobTem-text pb-2 ps-1">Search Resource Templates</div>
+            <div class="input-group input-group-merge">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input id="searchInput"
+                       type="text" class="form-control"
+                       placeholder="Search" aria-label="Search">
+            </div>
+        </div>
+    @*     <!-- Excel Upload Button (Optional, if needed) -->
+        <div class="col-6 d-flex justify-content-end">
+            <a href="@Url.Action("ExcelUploadResourceTemplate", "Administration")" class="btn btn-soft-danger">
+                Excel Upload
+            </a>
+        </div>
+    </div> *@
+
+    <!-- Resources Container -->
+    <div id="resources-container" class="row mt-2"></div>
+    <ul id="pagination" class="pagination-container pagination"></ul>
+    <div id="messageBox" class="text-center mt-3 text-muted"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const resourcesApp = {
+            container: null,
+            currentPage: 1,
+            pageSize: 4,
+            currentSearch: "",
+
+            init: function () {
+                this.container = document.getElementById('resources-container');
+                this.loadResources(); // Load templates on page load
+                // Add search event listener with debounce
+                let debounceTimeout;
+                document.getElementById('searchInput').addEventListener('input', () => {
+                    clearTimeout(debounceTimeout);
+                    debounceTimeout = setTimeout(() => {
+                        console.log('Search triggered with value:', document.getElementById('searchInput').value);
+                        this.currentSearch = document.getElementById('searchInput').value.trim();
+                        this.currentPage = 1;
+                        this.loadResources();
+                    }, 300);
+                });
+            },
+
+            loadResources: function () {
+                const searchquery = this.currentSearch;
+                const page = this.currentPage;
+                const size = this.pageSize;
+                console.log('Sending AJAX request with:', { searchquery, page, size, companyId: '@ViewBag.CompanyId' });
+
+                $.ajax({
+                    url: '@Url.Action("GetResourceTemplatesByDesignation", "Administration")',
+                    method: 'GET',
+                    data: {
+                        searchquery: searchquery,
+                        page: page,
+                        size: size,
+                        companyId: '@ViewBag.CompanyId'
+                    },
+                    success: (response) => {
+                        console.log('AJAX Success - Response:', response);
+                        const container = $("#resources-container");
+                        const messageBox = $("#messageBox");
+                        const pagination = $("#pagination");
+                        container.empty();
+                        messageBox.empty();
+                        pagination.empty();
+
+                        if (response.success && response.data && Array.isArray(response.data)) {
+                            if (response.data.length > 0) {
+                                this.renderResources(response.data);
+                                // Render pagination
+                                const pageCount = response.pageCount || 1;
+                                for (let i = 1; i <= pageCount; i++) {
+                                    const activeClass = i === page ? 'active' : '';
+                                    pagination.append(
+                                        `<li class="page-item ${activeClass}">
+                                            <a class="page-link" href="javascript:void(0)" onclick="resourcesApp.currentPage=${i};resourcesApp.loadResources()">${i}</a>
+                                        </li>`
+                                    );
+                                }
+                            } else {
+                                this.showNoTemplates(response.message || 'No Resource templates found for the given criteria.');
+                            }
+                        } else {
+                            console.warn('Invalid response format:', response);
+                            this.showNoTemplates(response.message || 'No Resource templates found.');
+                        }
+                    },
+                    error: (xhr, status, error) => {
+                        console.error('AJAX Error:', { status, error, responseText: xhr.responseText });
+                        this.showNoTemplates('An error occurred while fetching Resource templates: ' + (xhr.responseJSON?.message || error));
+                    }
+                });
+            },
+
+            renderResources: function (data) {
+                console.log('Rendering Data:', data);
+                let html = data.map(this.createDesignationCard.bind(this)).join('');
+                this.container.innerHTML = html;
+            },
+
+            createDesignationCard: function (designation) {
+                const resources = designation.resourceTemplates?.map(this.formatResourceData.bind(this)) || [];
+                console.log('Resource Templates for', designation.designationName, ':', resources);
+                const table = this.createResourcesTable(resources, designation.designationId);
+
+                return `
+                    <div class="col-md-6 mb-4">
+                        <div class="card resource-card">
+                            <div class="p-3 d-flex justify-content-between align-items-center rounded-top-10 fw-medium border-bottom border-light-subtle">
+                                  <h5 class="mb-0 title-text fs-5 fw-medium">${designation.designationName || 'Unknown Designation'}</h5>
+                                <div class="d-flex align-items-center">
+                                   <i class="hgi hgi-stroke hgi-edit-04 btn btn-outline-primary m-1 p-1" onclick="editResourceTemplate(event, '${designation.designationId}')"></i>
+                                        <i class="hgi hgi-stroke hgi-delete-02 btn btn-outline-danger m-1 p-1" onclick="deleteResourceTemplate(event, '${designation.designationId}', '${designation.designationName || 'Unknown Designation'}')"></i>
+                                </div>
+                            </div>
+                            <div class="card-body p-3">
+                                ${table}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            formatResourceData: function (resource) {
+                return {
+                    resourceName: resource.resourceName || 'N/A',
+                    description: resource.description || 'N/A',
+                    document: resource.documentFilePath || 'No File',
+                    onboardingTask: resource.onboardingTask || 'None'
+                };
+            },
+
+            createResourcesTable: function (resources, designationId) {
+                const tableContainerId = `table-${designationId}-${Math.random().toString(36).substring(7)}`;
+                setTimeout(() => {
+                    new Tabulator(`#${tableContainerId}`, {
+                        data: resources,
+                        layout: "fitColumns",
+                        height: "250px",
+                        maxHeight: "250px",
+                        autoResize: false,
+                        columns: [
+                            { title: "Resource Name", field: "resourceName", sorter: "string" },
+                            { title: "Description", field: "description", sorter: "string" },
+                            { title: "Onboarding Task", field: "onboardingTask", sorter: "string" },
+                            {
+                                title: "Document",
+                                formatter: function (cell) {
+                                    const attachDocument = cell.getRow().getData().document;
+                                    if (attachDocument && attachDocument !== 'No File') {
+                                        return `
+                                            <div class="d-flex align-items-center justify-content-center h-100">
+                                                <button class="btn-reset d-flex align-items-center justify-content-center" onclick="downloadFile('${attachDocument}')">
+                                                <i class="hgi hgi-stroke hgi-download-01"></i>
+                                                </button>
+                                            </div>
+                                        `;
+                                    } else {
+                                        return "N/A";
+                                    }
+                                },
+                                headerHozAlign: "center",
+                                hozAlign: "center",
+                                headerSort: false
+                            }
+                        ]
+                    });
+                }, 0);
+                return `<div id="${tableContainerId}" class="tabulator"></div>`;
+            },
+
+            showNoTemplates: function (message) {
+                console.log('Showing no templates message:', message);
+                this.container.innerHTML = `
+                    <div class="text-center p-4">
+                        <h5>${message}</h5>
+                    </div>
+                `;
+                $("#pagination").empty();
+            }
+        };
+
+        $(document).ready(() => {
+            resourcesApp.init();
+        });
+
+        function downloadFile(filePath) {
+            fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`, {
+                method: 'GET',
+                headers: {
+                    'Accept': '*/*'
+                }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const contentType = response.headers.get('content-type') || 'application/octet-stream';
+                    const contentDisposition = response.headers.get('content-disposition');
+                    let filename = filePath.split('/').pop();
+                    if (contentDisposition) {
+                        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                        if (filenameMatch && filenameMatch[1]) {
+                            filename = filenameMatch[1].replace(/['"]/g, '');
+                        }
+                    }
+                    return response.blob().then(blob => ({
+                        blob: new Blob([blob], { type: contentType }),
+                        filename: filename
+                    }));
+                })
+                .then(({ blob, filename }) => {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => {
+                        URL.revokeObjectURL(link.href);
+                    }, 100);
+                })
+                .catch(error => {
+                    console.error('Error downloading file:', error);
+                    Swal.fire({
+                        title: 'Error!',
+                        text: 'Error downloading the file. Please try again later.',
+                        icon: 'error',
+                        confirmButtonText: 'OK'
+                    });
+                });
+        }
+
+        function editResourceTemplate(event, designationId) {
+            event.stopPropagation();
+            const comid = '@ViewBag.CompanyId';
+            if (!comid) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Company ID is missing.',
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+            const url = `/Administration/EditResourcesTemplate?designationId=${designationId}&companyId=${comid}`;
+            window.location.href = url;
+        }
+
+            function deleteResourceTemplate(event, designationId, designationName) {
+                event.stopPropagation();
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: `You are about to delete the Resource Template for ${designationName}.`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, delete it!',
+                    cancelButtonText: 'No, keep it',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '@Url.Action("DeleteResourceTemplatesByDesignationId", "Administration")',
+                            type: 'GET',
+                            data: { designationId: designationId },
+                            headers: {
+                                'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                            },
+                            success: (response) => {
+                                console.log('Delete Response:', response);
+                                if (response.success === "1" || response.success) {
+                                    Swal.fire({
+                                        title: 'Deleted!',
+                                        text: 'Resource template has been deleted.',
+                                        icon: 'success',
+                                        confirmButtonText: 'OK'
+                                    });
+                                    resourcesApp.loadResources();
+                                } else {
+                                    Swal.fire({
+                                        title: 'Error!',
+                                        text: response.message || 'Failed to delete Resource template.',
+                                        icon: 'error',
+                                        confirmButtonText: 'OK'
+                                    });
+                                }
+                            },
+                            error: (xhr, status, error) => {
+                                console.error('Delete Error:', status, error, xhr.responseText);
+                                Swal.fire({
+                                    title: 'Error!',
+                                    text: 'An error occurred while trying to delete the Resource template.',
+                                    icon: 'error',
+                                    confirmButtonText: 'OK'
+                                });
+                            }
+                        });
+                    }
+                });
+            }
+    </script>
+}

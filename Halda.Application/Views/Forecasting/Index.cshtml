@@ -1,0 +1,484 @@
+﻿@{
+    ViewData["Title"] = "Forecasting";
+    //Layout = "_LayoutAdmin";
+}
+
+<style>
+    .flatpickr-input {
+        width: 100%;
+       /*  border: 1px solid #ced4da; */
+        border-radius: 0.375rem; /* Slightly more rounded corners */
+      /*   background-color: #fff; */
+        padding: 0.5rem 3rem 0.5rem 1rem; /* Adjust padding for height and icons */
+       /*  background-color: #F6F6F6; */
+        font-size: 16px !important;
+        font-weight: 500 !important;
+        /* color: #414042 !important; */
+    }
+
+    .flatpickr-wrapper {
+        position: relative;
+        width: 100%;
+        max-width: 350px; /* Slightly wider field */
+    }
+
+    .flatpickr-input::placeholder {
+        color: inherit !important;
+        opacity: 1;
+    }
+    .calendar-icon {
+        position: absolute;
+        right: 45px; /* Adjusted for icon placement */
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        z-index: 1;
+    }
+
+        .calendar-icon img {
+            width: 20px; /* Larger calendar icon */
+            height: 20px;
+        }
+
+    #clear-duration {
+        position: absolute;
+        right: 10px; /* Close button placement */
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+        padding: 0 8px;
+        font-size: 1rem; /* Larger close icon */
+        line-height: 1.5;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        color: #6c757d;
+        transition: color 0.2s ease-in-out;
+        border: none !important;
+    }
+
+      
+
+    #forecasting-table {
+        margin: 0;
+        padding: 0;
+        border: none;
+        width: 100%;
+    }
+
+    .tabulator {
+        padding: 26px 15px !important;
+        border: none !important;
+    }
+
+    .form-select {
+        /* background-color: #F6F6F6; */
+        font-size: 16px;
+        font-weight: 500;
+    }
+</style>
+<div class="card p-2">
+    <h3 class="f-head">Forecasting</h3>
+
+    <div class="d-flex align-items-center mb-3">
+        <div class="me-3" style="width: 200px;">
+            <!-- Adjusted width -->
+            <select id="timeframe-select" class="form-select form-select-lg">
+                <!-- Larger select -->
+                <option value="financial-year" disabled selected>Financial Year</option>
+                <option value="all">All</option>
+            </select>
+        </div>
+        <div class="me-2" style="position: relative; width: 350px;">
+            <!-- Adjusted width -->
+            <input type="text" class="form-control flatpickr-input" id="duration" placeholder="Filter by duration"> <!-- Larger input -->
+            <span class="calendar-icon" style="position: absolute; top: 50%; right: 40px; transform: translateY(-50%);">
+                <i class="hgi hgi-stroke hgi-calendar-04 pe-1"></i>
+            </span>
+            @* <button type="button" id="clear-duration" ></button> *@
+        </div>
+    </div>
+    <div id="forecasting-table"></div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const startyear = 2020;
+        const currentYear = new Date().getFullYear();
+        const endYear = currentYear + 10; // 10 years from current year
+        const dropdown = document.getElementById("timeframe-select");
+
+        // Populate fiscal years from current year to next 10 years
+        for (let year = startyear; year <= endYear; year++) {
+            const option = document.createElement("option");
+            option.value = year;
+            option.textContent = year + " - " + (year + 1); // Fiscal year display format
+            dropdown.appendChild(option);
+        }
+
+        var table = new Tabulator("#forecasting-table", {
+            ajaxURL: '@Url.Action("GetForecastingList", "Forecasting")',
+            ajaxConfig: "GET",
+            ajaxContentType: "json",
+            layout: "fitColumns",
+            pagination: true,
+            paginationSize: 10,
+            langs: {
+                "default": {
+                    pagination: {
+                        prev: "<i class='bx bx-chevron-left'></i>",   // Icon for "Prev" button
+                        prev_title: "Previous Page",
+                        next: "<i class='bx bx-chevron-right'></i>", // Icon for "Next" button
+                        next_title: "Next Page",
+
+                    },
+                },
+            },
+            columns: [
+                {
+                    title: "Forecast Name",
+                    field: "batchName",
+                    headerHozAlign: "center",
+                    hozAlign: "center"
+                },
+                {
+                    title: "Fiscal Year",
+                    field: "fiscalYear",
+                    headerHozAlign: "center",
+                    hozAlign: "center"
+                },
+                {
+                    title: "Duration",
+                    field: "duration",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    formatter: function (cell) {
+                        const data = cell.getRow().getData();
+                        if (data.startDate && data.endDate) {
+                            const startDate = new Date(data.startDate);
+                            const endDate = new Date(data.endDate);
+                            const startMonth = startDate.toLocaleString('en-US', { month: 'long' });
+                            const endMonth = endDate.toLocaleString('en-US', { month: 'long' });
+                            if (startMonth != endMonth) {
+                                return `${startMonth}-${endMonth}`;
+                            }
+                            else {
+                                return `${startMonth}`;
+                            }
+                        }
+                        return "N/A";
+                    }
+                },
+                {
+                    title: "Create Date",
+                    field: "createDate",
+                    headerHozAlign: "center",
+                    hozAlign: "center"
+                },
+                // {
+                //     title: "Forecast Count",
+                //     field: "forecastCount",
+                //     headerHozAlign: "center",
+                //     hozAlign: "center",
+                //     formatter: function (cell) {
+                //         return `<span class="badge bg-secondary">${cell.getValue()} forecasts</span>`;
+                //     }
+                // },
+                {
+                     title: "Status",
+                     field: "status",
+                     headerHozAlign: "center",
+                     hozAlign: "center",
+                     formatter: function(cell) {
+                         const status = cell.getValue();
+                         let actions = '';
+                         // For numeric enum values
+                         switch(status) {
+                             case 0: // NotStarted
+                                 actions = '<button class="btn btn-sm btn-primary start-btn">Start</button>';
+                                 break;
+                             case 1: // Started
+                                 actions = '<button class="btn btn-sm btn-success complete-btn">Complete</button>';
+                                 break;
+                             case 2: // Completed
+                                 actions = '<button class="btn btn-sm btn-warning request-btn">Request Approval</button>';
+                                 break;
+                             case 5: // Pending
+                                 actions = `
+                                     <button class="btn btn-sm btn-success approve-btn">Approve</button>
+                                     <button class="btn btn-sm btn-danger reject-btn">Reject</button>
+                                 `;
+                                 break;
+                             case 6: // Request
+                                 actions = `
+                                     <button class="btn btn-sm btn-success approve-btn">Approve</button>
+                                     <button class="btn btn-sm btn-danger reject-btn">Reject</button>
+                                 `;
+                                 break;
+                             case 3: // Rejected
+                                 actions = '<button class="btn btn-sm btn-primary revise-btn">Revise</button>';
+                                 break;
+                             case 4: // Approved
+                                 actions = '<span class="badge bg-success">Approved</span>';
+                                 break;
+                             case 7: // Opened
+                                 actions = '<button class="btn btn-sm btn-danger close-btn">Close</button>';
+                                 break;
+                             case 8: // Closed
+                                 actions = '<button class="btn btn-sm btn-primary reopen-btn">Reopen</button>';
+                                 break;
+                             default:
+                                 actions = '<span class="badge bg-secondary">No Action</span>';
+                         }
+                         return actions;
+                     }
+                },
+
+                {
+                    title: "Actions",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    formatter: function (cell) {
+                        const row = cell.getRow().getData();
+                        return `
+                        <button class="btn btn-tbu btn-sm view-forecast me-2" data-id="${row.batchId}">View</button>
+                                <button class="btn btn-tbu btn-sm delete-forecast" data-id="${row.batchId}">Delete</button>
+                    `;
+                    },
+                    cellClick: function (e, cell) {
+                        const row = cell.getRow().getData();
+                        const element = e.target.closest('button');
+
+                        if (element?.classList.contains('view-forecast')) {
+                            e.preventDefault();
+                            window.location.href = `/Forecasting/Simulation?batchId=${encodeURIComponent(row.batchId)}`;
+                        }
+
+                        if (element?.classList.contains('delete-forecast')) {
+                            e.preventDefault();
+
+                            // Use SweetAlert for delete confirmation
+                            Swal.fire({
+                                title: 'Are you sure?',
+                                text: 'This will delete all forecasts in this batch. This action cannot be undone.',
+                                icon: 'warning',
+                                showCancelButton: true,
+                                confirmButtonColor: '#d33',
+                                cancelButtonColor: '#3085d6',
+                                confirmButtonText: 'Yes, delete it!',
+                                cancelButtonText: 'Cancel',
+                            }).then((result) => {
+                                if (result.isConfirmed) {
+                                    $.ajax({
+                                        url: '/Forecasting/DeleteForecastBatch',
+                                        method: 'POST',
+                                        data: { batchId: row.batchId },
+                                        success: function (response) {
+                                            if (response.success) {
+                                                cell.getRow().delete();
+                                                Swal.fire(
+                                                    'Deleted!',
+                                                    'The forecasting batch has been deleted.',
+                                                    'success'
+                                                );
+                                            } else {
+                                                Swal.fire(
+                                                    'Error!',
+                                                    response.message || 'Failed to delete batch.',
+                                                    'error'
+                                                );
+                                            }
+                                        },
+                                        error: function () {
+                                            Swal.fire(
+                                                'Error!',
+                                                'Failed to delete batch. Please try again later.',
+                                                'error'
+                                            );
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    }
+                }
+            ],
+           ajaxResponse: function (url, params, response) {
+            // console.log("Response received:", response);
+            if (response && !response.error) {
+                // Transform the data to batch level
+                const batchMap = new Map();
+
+                // Status enum mapping
+                const statusNames = {
+                    0: "NotStarted",
+                    1: "Started",
+                    2: "Completed",
+                    3: "Rejected",
+                    4: "Approved", 
+                    5: "Pending",
+                    6: "Request",
+                    7: "Opened",
+                    8: "Closed"
+                };
+
+                response.data.forEach(forecast => {
+                    if (!batchMap.has(forecast.batchId)) {
+                        batchMap.set(forecast.batchId, {
+                            batchId: forecast.batchId,
+                            batchName: forecast.batchName,
+                            fiscalYear: forecast.fiscalYear,
+                            startDate: forecast.startDate,
+                            endDate: forecast.endDate,
+                            createDate: forecast.createDate,
+                            status: forecast.status, // Store numeric status
+                            statusName: statusNames[forecast.status] || "Unknown", // Add text representation
+                            forecastCount: 1
+                        });
+                    } else {
+                        const batch = batchMap.get(forecast.batchId);
+                        batch.forecastCount++;
+
+                        // Update status if needed based on priority
+                        // Pending status (5) takes precedence
+                        if (forecast.status === 5) {
+                            batch.status = 5;
+                            batch.statusName = "Pending";
+                        }
+                    }
+                });
+
+                return Array.from(batchMap.values());
+            } else {
+                console.error("Error in response:", response?.message || "Unknown error");
+                return [];
+            }
+        },
+            ajaxError: function (error) {
+                console.error("Ajax error:", error);
+                alert("Failed to load forecasting data. Please try again later.");
+            }
+        });
+        // Add dropdown change event listener
+        dropdown.addEventListener("change", function () {
+            const selectedYear = this.value;
+            if (selectedYear !== 'all') {
+                table.setFilter("fiscalYear", "like", selectedYear);
+            } else {
+                table.clearFilter();
+            }
+        });
+
+        // Initialize the clear button once
+        const clearButton = document.createElement('button');
+        clearButton.id = 'clear-duration';
+        clearButton.className = 'btn btn-sm btn-outline-secondary';
+        clearButton.style.position = 'absolute';
+        clearButton.style.right = '8px';// Adjusted for better positioning
+        clearButton.style.top = '50%';
+        clearButton.style.transform = 'translateY(-50%)';
+        clearButton.style.display = 'none';
+        clearButton.innerHTML = '✕';
+
+        // Add clear button to DOM
+        const inputWrapper = document.querySelector('#duration').parentElement;
+        inputWrapper.appendChild(clearButton);
+
+        // Initialize flatpickr
+        const picker = flatpickr("#duration", {
+            mode: "range",
+            dateFormat: "M Y",
+            plugins: [],
+            closeOnSelect: false,
+            conjunction: " to ",
+            static: true,
+            monthSelectorType: "static",
+
+            onOpen: function (selectedDates, dateStr, instance) {
+                if (selectedDates.length === 2) {
+                    instance.clear();
+                }
+            },
+
+            onChange: function (selectedDates, dateStr, instance) {
+                clearButton.style.display = selectedDates.length > 0 ? 'block' : 'none';
+
+                if (selectedDates.length === 2) {
+                    const formattedStart = selectedDates[0].toLocaleString('en-US', {
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                    const formattedEnd = selectedDates[1].toLocaleString('en-US', {
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                    instance.input.value = `${formattedStart} to ${formattedEnd}`;
+                    applyDurationFilter(formattedStart, formattedEnd);
+                    instance.close();
+                }
+            },
+
+            onReady: function (selectedDates, dateStr, instance) {
+                clearButton.style.display = 'none';
+            },
+
+            formatDate: function (date) {
+                return date.toLocaleString('en-US', {
+                    month: 'short',
+                    year: 'numeric'
+                });
+            }
+        });
+
+        // Add clear button event listener
+        clearButton.addEventListener('click', function (e) {
+            e.preventDefault();
+            picker.clear();
+            table.clearFilter();
+            document.getElementById('duration').value = '';
+            this.style.display = 'none';
+        });
+
+        function applyDurationFilter(formattedStart, formattedEnd) {
+            // Parse the formatted dates into Date objects
+            const startDate = new Date(formattedStart);
+            const endDate = new Date(formattedEnd);
+
+            // Custom filter function for the Tabulator table
+            table.setFilter(function (data) {
+                // Skip if no start or end date in row data
+                if (!data.startDate || !data.endDate) {
+                    return false;
+                }
+
+                // Convert row's dates to Date objects
+                const rowStartDate = new Date(data.startDate);
+                const rowEndDate = new Date(data.endDate);
+
+                // Extract month and year for comparison
+                const filterStartMonth = startDate.getMonth();
+                const filterStartYear = startDate.getFullYear();
+                const filterEndMonth = endDate.getMonth();
+                const filterEndYear = endDate.getFullYear();
+
+                const rowStartMonth = rowStartDate.getMonth();
+                const rowStartYear = rowStartDate.getFullYear();
+                const rowEndMonth = rowEndDate.getMonth();
+                const rowEndYear = rowEndDate.getFullYear();
+
+                // Create comparable numbers for date comparison (YYYYMM format)
+                const filterStart = filterStartYear * 12 + filterStartMonth;
+                const filterEnd = filterEndYear * 12 + filterEndMonth;
+                const rowStart = rowStartYear * 12 + rowStartMonth;
+                const rowEnd = rowEndYear * 12 + rowEndMonth;
+
+                // Check if the row's date range overlaps with the filter date range
+                // A row matches if:
+                // 1. The row's date range contains the filter range, OR
+                // 2. The filter range contains the row's date range, OR
+                // 3. The row's date range partially overlaps with the filter range
+                return !(rowEnd < filterStart || rowStart > filterEnd);
+            });
+        }
+    });
+</script>
+

@@ -1,0 +1,435 @@
+@using Halda.Core.DTO.Report
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@model ReportRequestDTO
+
+@{
+    ViewData["Title"] = "Performance General Information";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<div class="card p-2">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex align-items-end flex-wrap filter-row">
+
+                @* -----------------------------------------Appraisal Cycle Dropdown--------------------------------- *@
+
+                <div class="col-3">
+                    <label for="appraisalCycle" class="custom-label label-bg">Appraisal Cycle</label>
+                    <div class="d-flex">
+                        <select type="text" class="form-control" id="appraisalCycle" autocomplete="off">
+                        </select>
+                    </div>
+                </div>
+
+                @* -----------------------------------------Report Type Dropdown--------------------------------- *@
+                <div class="col-3">
+                    <label for="reportType" class="custom-label label-bg">Report Type</label>
+                    <div class="d-flex">
+                        <select type="text" class="form-control" id="reportType" autocomplete="off">
+                            <option value="">Select Report Type</option>
+                            <option value="department">Department</option>
+                            <option value="designation">Designation</option>
+                            <option value="section">Section</option>
+                            <option value="floor">Floor</option>
+                            <option value="line">Line</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* -----------------------------------------Load button, Print Options --------------------------------- *@
+    <div class="row mt-4">
+        <div class="col-12">
+
+            <div class="d-flex justify-content-start align-items-center mb-2">
+                <div class="col-6 d-flex justify-content-start align-items-stretch">
+                    <label for="reportname" class="d-flex align-items-center px-3 lh-base">Report Name:</label>
+                    <input type="text" id="reportname" value="Name of the Report" />
+                </div>
+                <div class="col-6 d-flex justify-content-end gap-2">
+                    <button id="loadBtn" type="button" class="btn btn-success"><i class="hgi hgi-stroke hgi-loading-03 me-1"></i>Load</button>
+                    @* -------------------------------------------------------------------------------- Column Filtering with Toggles ---------------------------------------------------------- *@
+
+                    <div title="Settings" class="dropdown1 custom-grid d-inline-block">
+                        <button class="btn btn-success" id="dropdownMenuButtonReport" data-bs-toggle="dropdown" aria-expanded="false">
+                            <img class="cursor-pointer" alt="Settings" src="/User/img/Custom.svg" width="23.5px">
+                        </button>
+                        <div class="dropdown-menu gear-dropdown-report" aria-labelledby="dropdownMenuButtonReport">
+                            <div class="row p-4 main-dropdown-size">
+                                <div class="col">
+                                    <span class="fw-bold ms-3">Columns</span>
+                                    <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                    <ul class="list-unstyled">
+                                        <li>
+                                            <div id="ReportColumnList" class="custom-grid"></div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="d-flex">
+                                <div class="p-4">
+                                    <button id="saveReportFilter" class="btn btn-success">Save Filter</button>
+                                </div>
+                                <div class="p-4">
+                                    <button id="deleteReportFilter" class="btn btn-danger">Remove Filter</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dropdown">
+                        <button type="button" class="btn border dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="hgi hgi-stroke hgi-printer fs-4"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item d-flex align-items-center" id="download-xlsx"><i class="hgi hgi-stroke hgi-google-sheet me-2"></i> Excel</a></li>
+                            <li><a class="dropdown-item d-flex align-items-center" id="download-csv"><i class="hgi hgi-stroke hgi-csv-02 me-2"></i> CSV</a></li>
+                            <li><a class="dropdown-item d-flex align-items-center" id="download-pdf"><i class="hgi hgi-stroke hgi-pdf-02 me-2"></i>PDF</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 text-center">
+            <img id="companylogo" class="d-none img-fluid" />
+            <h6 id="companyname" class="d-none">Company Name</h6>
+            <h6 id="companyaddress" class="d-none">Company Address</h6>
+        </div>
+    </div>
+
+    @* ---------------------------------------- Data Table --------------------------------- *@
+    <div id="rptTable" class="col-12 mt-4 mb-4 text-center card">
+        <div class="p-5">
+            <i class="bi bi-table"></i>
+            <h5 id="reportMessage" class="mt-3">Please Select Appraisal Cycle and Report Type, then Click Load</h5>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script>
+        let table;
+        var baseUrl = '@Url.Action("GetEmployeeGeneralInfoReport", "Performance")';
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var TableFields = [];
+        let sortableInstance = null;
+
+        select2Initializer("#appraisalCycle", `@Url.Action("SearchAppraisalCycle", "Performance")`, '', '', false, '', false);
+
+
+        document.addEventListener('DOMContentLoaded', function () {
+             updateReportName();
+        });
+
+        $("#appraisalCycle, #reportType").on("change", function () {
+            updateReportName();
+        });
+
+        function updateReportName() {
+            const reportNameInput = document.getElementById('reportname');
+            let appraisalCycle = $("#appraisalCycle").select2('data')[0]?.text;
+            let reportType = $("#reportType option:selected").text();
+
+            if (!appraisalCycle || !reportType || $("#reportType").val() === "") {
+                reportNameInput.value = 'Performance Report';
+            } else {
+                reportNameInput.value = `${reportType} Performance Report for ${appraisalCycle}`;
+            }
+        }
+
+        $("#loadBtn").on("click", function() {
+            loadData();
+        });
+
+        function loadData() {
+            const appraisal_cycle_id = $("#appraisalCycle").val() || "";
+            const reportType = $("#reportType").val() || "";
+
+            if (!appraisal_cycle_id) {
+                Swal.fire({
+                    icon: "warning",
+                    title: "Missing Appraisal Cycle",
+                    text: "Please select an Appraisal Cycle before loading the report.",
+                    confirmButtonColor: "#3085d6"
+                });
+                return;
+            }
+            if (!reportType) {
+                Swal.fire({
+                    icon: "warning",
+                    title: "Missing Report Type",
+                    text: "Please select a Report Type before loading the report.",
+                    confirmButtonColor: "#3085d6"
+                });
+                return;
+            }
+
+            const url = `${baseUrl}?appraisalCycleId=${encodeURIComponent(appraisal_cycle_id)}&reportType=${encodeURIComponent(reportType)}`;
+
+            if (table) {
+                table.destroy();
+            }
+            TableFields = [];
+
+            $("#rptTable").html('<div class="p-5"><i class="bi bi-arrow-repeat"></i><h5 class="mt-3">Loading data...</h5></div>');
+
+            $.ajax({
+                url: url,
+                type: 'GET',
+                success: function(response) {
+                    var result = Array.isArray(response.data) ? response.data : [];
+
+                    if (response.cycleName) {
+                        $("#companyname").text(response.cycleName).removeClass('d-none');
+                        $("#companyaddress").addClass('d-none');
+                        $("#companylogo").addClass('d-none');
+                    }
+                    
+                    if (result.length > 0) {
+                        // Manually generate TableFields from data
+                        TableFields = Object.keys(result[0]).map(key => ({
+                            field: key,
+                            title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                            visible: true,
+                            headerVertical: isNaN(Date.parse(key)) ? false : "flip",
+                            hozAlign: "left"
+                        }));
+                        loadPmsFilterAndCreateTable(result);
+                    } else {
+                        // No data, create an empty table
+                        loadPmsFilterAndCreateTable([]);
+                    }
+                },
+                error: function(error) {
+                    $("#rptTable").html('<div class="no-data-message p-5"><i class="bi bi-exclamation-triangle-fill"></i><h5 class="mt-3">Error loading data.</h5></div>');
+                }
+            });
+        }
+
+        function loadPmsFilterAndCreateTable(data) {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                data: { type: 'PmsPerformanceReport' },
+                success: function (response) {
+                    if (response.success == 1 && response.data.keyValue && TableFields.length > 0) {
+                        const savedColDefs = JSON.parse(response.data.keyValue).colDefs;
+                        const savedFields = new Map(savedColDefs.map(item => [item.field, item]));
+                        let reorderedTableFields = [];
+
+                        savedColDefs.forEach(savedCol => {
+                            const originalCol = TableFields.find(c => c.field === savedCol.field);
+                            if (originalCol) {
+                                originalCol.visible = savedCol.visible;
+                                reorderedTableFields.push(originalCol);
+                            }
+                        });
+
+                        TableFields.forEach(originalCol => {
+                            if (!savedFields.has(originalCol.field)) {
+                                reorderedTableFields.push(originalCol);
+                            }
+                        });
+                        TableFields = reorderedTableFields;
+                    }
+                    createTable(data);
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    createTable(data);
+                }
+            });
+        }
+
+        function createTable(data){
+             table = new Tabulator("#rptTable", {
+                data: data,
+                columns: TableFields,
+                layout: "fitData",
+                placeholder: '<div class="no-data-message p-5"><i class="bi bi-table"></i><h5 class="mt-3">No data found for the selected criteria.</h5></div>',
+                pagination: "local",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100, true],
+                printAsHtml: true,
+                printHeader: function () {
+                    var reportTitle = $("#reportname").val() || "Performance Report";
+                    var cycleName = $("#companyname").text();
+                    return `<h3 class="text-center">${reportTitle}</h3><h6 class="text-center">${cycleName}</h6><br>`;
+                },
+            });
+            
+            populateColumnToggles();
+            setupDownloadActions();
+        }
+
+
+        function setupDownloadActions() {
+            $("#download-csv").off("click").on("click", function () {
+                if(table) table.download("csv", "pms_report.csv");
+            });
+
+            $("#download-xlsx").off("click").on("click", function () {
+                 if(table) table.download("xlsx", "pms_report.xlsx", { sheetName: "PMS Report" });
+            });
+
+            $("#download-pdf").off("click").on("click", function () {
+                 if(table) table.download("pdf", "pms_report.pdf", {
+                    orientation: "landscape",
+                    title: $("#reportname").val(),
+                });
+            });
+        }
+
+
+        //--------------------------------------------------------------------- Start Custom Table Gear Setting -------------------------------------------------------------------------------------
+
+        function populateColumnToggles() {
+            const columnList = document.getElementById("ReportColumnList");
+            if (!columnList) {
+                console.error("ReportColumnList element not found");
+                return;
+            }
+
+            columnList.innerHTML = "";
+
+            if (!TableFields || TableFields.length === 0) {
+                console.warn("TableFields is empty; no columns to display");
+                columnList.innerHTML = "<li>No columns available</li>";
+                return;
+            }
+
+
+            const items = TableFields
+                .filter(col => !['id', 'emp_id', 'select'].includes(col.field) && isNaN(Date.parse(col.field)))
+                .map((col, index) => {
+                    const checkedAttr = col.visible !== false ? 'checked' : '';
+                    const id = `colToggle_${index}`;
+                    return `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${col.field}">
+                            <span class="d-flex align-items-center">
+                                <i class="bi bi-grip-vertical me-2 handle"></i> ${col.title}
+                            </span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input column-toggle" type="checkbox" role="switch"
+                                        id="${id}" value="${col.field}" ${checkedAttr}
+                                        onclick="showHideColumn('${col.field}')">
+                            </div>
+                        </li>
+                    `;
+                });
+
+            columnList.innerHTML = items.join('');
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            const container = document.getElementById('ReportColumnList');
+
+            if (sortableInstance) {
+                sortableInstance.destroy();
+                sortableInstance = null;
+            }
+
+            sortableInstance = new Sortable(container, {
+                animation: 200,
+                handle: '.handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: true,
+                fallbackTolerance: 5,
+                scroll: true,
+                scrollSensitivity: 30,
+                scrollSpeed: 10,
+                onEnd: function (evt) {
+                    updateColumnOrder();
+                }
+            });
+        }
+
+        function updateColumnOrder() {
+            let newOrderFields = Array.from(document.querySelectorAll('#ReportColumnList .draggable-item')).map(el => el.dataset.field);
+            
+            let reorderedTableFields = newOrderFields.map(field => TableFields.find(c => c.field === field)).filter(c => c);
+
+            let fixedFields = TableFields.filter(c => !newOrderFields.includes(c.field));
+
+            TableFields = [...reorderedTableFields, ...fixedFields];
+            table.setColumns(TableFields);
+        }
+
+        function showHideColumn(colName) {
+            const col = TableFields.find(c => c.field === colName);
+            if(col){
+                col.visible = !col.visible;
+                table.setColumns(TableFields);
+            }
+        }
+
+        $("#saveReportFilter").on("click", function () {
+            var colDefs = table.getColumnDefinitions();
+            
+            var filteredColDefs = colDefs.filter(colDef => !['id', 'emp_id', 'select'].includes(colDef.field) && isNaN(Date.parse(colDef.field)));
+            var finaldata = { colDefs: filteredColDefs };
+
+            var jsonData = JSON.stringify(finaldata);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'PmsPerformanceReport' }),
+                success: function (response) {
+                    toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                    $('#dropdownMenuButtonReport').dropdown('hide');
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+        
+        $("#deleteReportFilter").on("click", function () {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: 'PmsPerformanceReport' },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                        loadData();
+                    } else {
+                        toastr.error(response.msg, "", { "toastClass": "toast-red" });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error(xhr.responseText);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        });
+
+
+        document.addEventListener("click", function (event) {
+            let dropdown = document.querySelector(".gear-dropdown-report");
+            let button = document.getElementById("dropdownMenuButtonReport");
+
+            if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                dropdown.classList.remove("show");
+            }
+        });
+
+        document.querySelector(".gear-dropdown-report").addEventListener("click", function (event) {
+            event.stopPropagation();
+        });
+    </script>
+}

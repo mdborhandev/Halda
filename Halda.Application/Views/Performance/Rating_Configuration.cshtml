@@ -1,0 +1,337 @@
+﻿@{
+    ViewData["Title"] = "Rating Configuration";
+}
+
+<div class="card p-3 shadow-sm">
+    <div class="row align-items-center mb-3">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>Rating Labels & Icons</span>
+        </div>
+        <div class="col-6 text-end">
+            <button id="btnReset" class="btn btn-outline-danger me-2">
+                <i class="hgi hgi-stroke hgi-undo me-1"></i> Reset to Default
+            </button>
+            <button id="btnSaveAll" class="btn btn-outline-primary">
+                <i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save All Changes
+            </button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div id="RatingTable" class="border rounded"></div>
+        </div>
+
+        <div class="col-12 mt-4">
+            <div class=" rounded-3 p-4 border">
+                <label class="form-label fw-bold mb-3">
+                    <i class="hgi hgi-stroke hgi-eye me-2"></i>
+                    Live Preview – How it appears in feedback form
+                </label>
+                <div class="d-flex gap-3 justify-content-between flex-wrap" id="previewContainer">
+                    <!-- Filled by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <script>
+        const iconGallery = [
+
+                "hgi-crown",
+                "hgi-champion",
+                "hgi-honour-star",
+                "hgi-star-award-01",
+                "hgi-award-01",
+                "hgi-award-03",
+                "hgi-award-04",
+                "hgi-award-05",
+                "hgi-medal-01",
+                "hgi-medal-02",
+                "hgi-medal-03",
+                "hgi-medal-04",
+                "hgi-medal-05",
+
+                "hgi-star",
+                "hgi-star-face",
+                "hgi-honour-star",
+                "hgi-falling-star",
+                "hgi-favourite",
+                "hgi-certificate-01",
+                "hgi-certificate-02",
+
+                "hgi-target-01",
+                "hgi-target-02",
+                "hgi-target-03",
+                "hgi-flag-01",
+                "hgi-flag-02",
+                "hgi-flag-03",
+                "hgi-checkmark-circle-01",
+
+                "hgi-rocket",
+                "hgi-rocket-01",
+                "hgi-rocket-02",
+                "hgi-chart-increase",
+                "hgi-arrow-up-01",
+                "hgi-arrow-up-02",
+
+                "hgi-zap",
+                "hgi-fire",
+                "hgi-atomic-power",
+                "hgi-sparkles",
+                "hgi-flash",
+
+                "hgi-chart-average",
+                "hgi-chart-line-data-01",
+                "hgi-chart-line-data-02",
+                "hgi-analytics-01",
+                "hgi-analytics-02",
+
+                "hgi-tick-03",
+                "hgi-tick-01",
+                "hgi-tick-02",
+                "hgi-thumbs-up",
+                "hgi-thumbs-down",
+                "hgi-validation",
+
+                "hgi-happy",
+                "hgi-meh",
+                "hgi-sad-01",
+                "hgi-angry",
+                "hgi-star-face",
+                "hgi-smile",
+                "hgi-sad-02",
+
+                "hgi-developer",
+                "hgi-user",
+               
+                "hgi-user-group",
+                "hgi-profile",
+
+                "hgi-diamond",
+                "hgi-diamond-01",
+                "hgi-gem",
+                "hgi-gold-ingots",
+
+        ];
+
+        const defaultConfig = {
+            1: { label: "Developing",   icon: "hgi-developer" },
+            2: { label: "Successful",   icon: "hgi-tick-03" },
+            3: { label: "Strong",       icon: "hgi-atomic-power" },
+            4: { label: "Exceptional",  icon: "hgi-star-face" },
+            5: { label: "Role Model",   icon: "hgi-star" }
+        };
+
+        let table;
+        let currentData = [];
+
+        function loadRatings() {
+            $("#btnSaveAll, #btnReset").prop("disabled", true);
+            $("#btnSaveAll").html('<i class="spinner-border spinner-border-sm me-1"></i> Loading...');
+
+            $.get("@Url.Action("GetRatingConfigs", "Performance")")
+                .done(res => {
+                    if (res.success) {
+                        currentData = [1,2,3,4,5].map(val => {
+                            const found = res.data.find(x => x.value === val);
+                            return {
+                                Value: val,
+                                Label: found?.label || defaultConfig[val].label,
+                                Icon: found?.icon || defaultConfig[val].icon
+                            };
+                        });
+                        renderTable();
+                        renderPreview();
+                    } else {
+                        toastr.error(res.message || "Failed to load ratings");
+                    }
+                })
+                .fail(() => toastr.error("Server error"))
+                .always(() => {
+                    $("#btnSaveAll, #btnReset").prop("disabled", false);
+                    $("#btnSaveAll").html('<i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save All Changes');
+                });
+        }
+
+        function renderTable() {
+            const tableData = currentData.map(x => ({
+                value: x.Value,
+                label: x.Label,
+                icon: x.Icon
+            }));
+
+            if (table) {
+                table.setData(tableData);
+            } else {
+                table = new Tabulator("#RatingTable", {
+                    data: tableData,
+                    layout: "fitColumns",
+                   
+                    columns: [
+                        { title: "Rating", field: "value", hozAlign: "center", widthgrow: 1, headerSort: false },
+                        {
+                            title: "Icon", field: "icon", hozAlign: "center", widthgrow: 1, headerSort: false,
+                            formatter: cell => `<i class="hgi hgi-stroke ${cell.getValue()} fs-3"></i>`,
+                            cellClick: (e, cell) => openIconPicker(cell),
+                            cssClass: "cursor-pointer hover-bg-light"
+                        },
+                        {
+                            title: "Label", field: "label", widthgrow: 2,
+                            editor: "input",
+                            editorParams: { selectContents: true },
+                            cellEdited: cell => {
+                                const row = cell.getRow().getData();
+                                const item = currentData.find(x => x.Value === row.value);
+                                if (item) {
+                                    item.Label = cell.getValue().trim();
+                                    renderPreview();
+                                }
+                            }
+                        }
+                    ]
+                });
+            }
+        }
+
+        function openIconPicker(cell) {
+            const rowData = cell.getRow().getData();
+            const currentIcon = rowData.icon;
+
+            const modalHtml = `
+                <div class="modal fade" id="iconPickerModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Select Icon for Rating ${rowData.value}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row g-3">
+                                    ${iconGallery.map(icon => `
+                                        <div class="col-4 col-md-3 col-lg-2 text-center">
+                                            <label class="icon-option border rounded-3 p-3 d-block cursor-pointer hover-shadow
+                                                ${icon === currentIcon ? 'border-primary bg-primary-subtle' : 'border-light'}">
+                                                <input type="radio" name="selectedIcon" value="${icon}" style="display:none" ${icon === currentIcon ? 'checked' : ''}>
+                                                <i class="hgi hgi-stroke ${icon} fs-1 d-block mb-2"></i>
+                                                <small class="text-muted">${icon.replace('hgi-', '').replace(/-/g, ' ')}</small>
+                                            </label>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div class="modal-footer mt-2">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-outline-primary" id="confirmIconBtn"><i class="hgi hgi-stroke hgi-check-circle me-1"></i> Select Icon</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+
+            $("body").append(modalHtml);
+            const modal = new bootstrap.Modal("#iconPickerModal");
+            modal.show();
+
+            // Click to select
+            $("#iconPickerModal").on("click", ".icon-option", function () {
+                $("#iconPickerModal .icon-option").removeClass("border-primary bg-primary-subtle");
+                $(this).addClass("border-primary bg-primary-subtle");
+                $(this).find("input").prop("checked", true);
+            });
+
+            // Confirm selection
+            $("#confirmIconBtn").on("click", () => {
+                const selected = $("input[name='selectedIcon']:checked").val();
+                if (selected) {
+                    cell.setValue(selected);
+                    const item = currentData.find(x => x.Value === rowData.value);
+                    if (item) item.Icon = selected;
+                    renderPreview();
+                }
+                modal.hide();
+            });
+
+            // Cleanup
+            $("#iconPickerModal").on("hidden.bs.modal", () => $("#iconPickerModal").remove());
+        }
+
+        function renderPreview() {
+            const container = $("#previewContainer");
+            container.empty();
+            currentData.forEach(item => {
+                container.append(`
+                    <div class="text-center flex-fill">
+                        <label class="btn btn-outline-primary w-100 py-4 border-2 position-relative">
+                            <i class="hgi hgi-stroke ${item.Icon} fs-3 d-block me-2"></i>
+                            <div class="fw-bold fs-5">${item.Label}</div>
+                        </label>
+                    </div>
+                `);
+            });
+        }
+
+        // Save All
+        $("#btnSaveAll").on("click", function () {
+            const btn = $(this);
+            btn.prop("disabled", true).html('<i class="spinner-border spinner-border-sm me-1"></i> Saving...');
+
+            const payload = currentData.map(x => ({
+                Value: x.Value,
+                Label: x.Label.trim(),
+                Icon: x.Icon
+            }));
+
+            $.ajax({
+                url: "@Url.Action("SaveAllRatingConfigs", "Performance")",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(payload)
+            })
+            .done(res => {
+                if (!res.error) {
+                    toastr.success("All rating labels and icons saved successfully!");
+                    loadRatings();
+                } else {
+                    toastr.error(res.message || "Failed to save");
+                }
+            })
+            .fail(() => toastr.error("Connection failed"))
+            .always(() => {
+                btn.prop("disabled", false).html('<i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save All Changes');
+            });
+        });
+
+        // Reset to Default
+        $("#btnReset").on("click", function () {
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "Reset all labels and icons to default values?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#4AA147',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, reset it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    currentData = [1,2,3,4,5].map(val => ({
+                        Value: val,
+                        Label: defaultConfig[val].label,
+                        Icon: defaultConfig[val].icon
+                    }));
+                    renderTable();
+                    renderPreview();
+                    toastr.info("Reset complete. Click 'Save All Changes' to apply.");
+                }
+            });
+        });
+
+        $(document).ready(() => loadRatings());
+    </script>
+}

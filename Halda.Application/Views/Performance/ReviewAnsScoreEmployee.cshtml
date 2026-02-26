@@ -1,0 +1,2393 @@
+﻿@{
+    ViewData["Title"] = "Employee Appraisal Review";
+}
+<style>
+    .label-text {
+        color: #6c757d;
+        font-size: 15px;
+        font-weight: 500;
+        margin-right: 8px;
+    }
+
+        .label-text.verified {
+            color: #1d9bf0;
+        }
+
+    .nav-link{
+        font-size: 12px;
+        padding: 4px 4px !important;
+    }
+    .tab-content {
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+</style>
+
+<div class="">
+    <div class="row">
+        <div class="card shadow-sm">
+            <div class="card-body p-2">
+                <div class="d-flex align-items-center justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold" style="cursor: pointer;" onclick="window.history.back();"></i>
+                        <span class="fw-bold" style="cursor: pointer;" onclick="window.history.back();">Back</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <p id="CycleNameHeader" class="mb-0 fw-bold"></p>
+                        <p id="CycleCodeHeader" class="mb-0 fw-bold text-muted"></p>
+                    </div>
+                    <div id="messageArea" class="flex-grow-1 d-flex flex-wrap align-items-center gap-2 justify-content-end text-md-end">
+                    </div>
+                    <div class="d-flex align-items-center gap-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="vr"></div>
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="fw-medium small text-muted">Submission:</span>
+                                <p id="SubmissionDate" class="mb-0 fs-6 fw-bold"></p>
+                            </div>
+                            <div class="vr"></div>
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="fw-medium small text-muted">Overall Score:</span>
+                                <p id="OverallScore" class="mb-0 fs-6 fw-bold"></p>
+                            </div>
+                            <div class="vr"></div>
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="fw-medium small text-muted">Reviewer Score:</span>
+                                <p id="ReviewerScore" class="mb-0 fs-6 fw-bold"></p>
+                            </div>
+                            <div class="vr"></div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button id="saveAllScores" class="btn btn-outline-primary btn-sm"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save All Scores</button>
+                            <div class="dropdown d-inline-block">
+                                <button class="btn btn-outline-primary btn-sm" data-bs-toggle="dropdown" aria-expanded="false" id="documentsDropdownBtn">
+                                    <i class="hgi hgi-stroke hgi-clipboard me-1"></i>
+                                    Documents
+                                    <span id="documentsBadge" class="badge bg-primary ms-2" style="display:none;"></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width: 340px; max-height: 420px; overflow-y: auto;">
+                                    <li>
+                                        <div class="dropdown-header text-muted small">Attached Documents (Admin View)</div>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <div id="documentsListContainer">
+                                        <li class="px-3 py-3 text-center text-muted small">No documents attached...</li>
+                                    </div>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="submissionExpiredMessage" class="text-dark small d-none mt-2 px-3">
+        </div>
+    </div>
+    <div class="row">
+        <!-- Sidebar with Tabs -->
+        <div class="col-md-3 col-lg-2 d-flex flex-column border-end card mt-2" style="border-radius: 12px !important;">
+        <!-- Profile Section in Sidebar -->
+        <div class="p-3 border-bottom text-center">
+            <div style="width: 70px; height: 70px; margin: 0 auto; position: relative;">
+                <!-- Real profile picture -->
+                <img id="profilePicEmployee"
+                     src="#"
+                     alt="Employee Photo"
+                     class="rounded-circle object-fit-cover w-100 h-100 d-none"
+                     >
+
+                <!-- Fallback avatar (initials) -->
+                <div id="profilePicFallback"
+                     class="d-flex align-items-center justify-content-center text-white fw-bold fs-4 rounded-circle w-100 h-100"
+                     style="background-color: #6c757d;">
+                    <!-- Initials will be set via JS -->
+                </div>
+            </div>
+            <h6 id="EmpName" class="mt-2 mb-0" style="font-size: 12px"></h6>
+            <h6 id="EmpCode" class="mt-0 mb-0" style="font-size: 12px"></h6>
+        </div>
+            <!-- Tabs as Sidebar Nav -->
+            <ul class="nav nav-pills flex-column mt-0" id="moduleTabs" role="tablist">
+            </ul>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="col-md-9 col-lg-10 mt-2">
+            <div class="tab-content card" id="custom-pills-tabContent">
+                <!-- Tab panes go here -->
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Reviewer Feedback Modal -->
+<div class="modal fade" id="reviewerModal" tabindex="-1" aria-labelledby="reviewerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content card">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reviewerModalLabel">Reviewer Feedback and Scores</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Dynamic Questions + Employee Summary -->
+                <div id="modalQuestionContainer"></div>
+
+                <!-- Your Overall Feedback -->
+                <div class="feedback-section mt-4">
+                    <h6 class="fw-bold">Your Overall Feedback</h6>
+
+                    <label class="form-label fw-bold">
+                        Comments <span class="text-dark">*</span>
+                    </label>
+                    <textarea class="form-control" id="feedbackComments" rows="4"
+                              placeholder="Share your detailed feedback..." required></textarea>
+                    <div class="invalid-feedback">Feedback comments are required.</div>
+
+                    <label class="form-label fw-bold mt-3">
+                        Overall Rating <span class="text-dark">*</span>
+                    </label>
+
+                    <!-- DYNAMIC RATING BUTTONS - 5 buttons in one row -->
+                    <div class="d-flex gap-3 justify-content-between flex-nowrap overflow-auto pb-2"
+                         id="dynamicRatingContainer">
+                        <!-- 5 Rating buttons will be dynamically inserted here -->
+                    </div>
+
+                    <div class="text-dark small mt-2" id="ratingError" style="display: none;">
+                        Please select a rating.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-outline-primary" id="confirmSubmitBtn"><i class="hgi hgi-stroke hgi-checkmark-square-01 me-2"></i> Finalize Review</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        function truncateCharacters(text, limit) {
+            if (!text) return '';
+            if (text.length > limit) {
+                return text.substring(0, limit) + '...';
+            }
+            return text;
+        }
+
+        let appraisalData = null;
+        let moduleTables = {};
+
+        $(document).ready(function () {
+                loadRatingConfigs(function() {
+            console.log('Rating configs loaded:', ratingConfigs);
+            // Your existing initialization code here
+        });
+
+            // Get query params
+            const urlParams = new URLSearchParams(window.location.search);
+            const appraisalCycleId = urlParams.get("appraisalCycleId");
+            const employeeId = urlParams.get("employeeId");
+            loadAppraisalDocuments(appraisalCycleId);
+            if (!appraisalCycleId || !employeeId) {
+                showError("Missing appraisalCycleId or employeeId in the URL.");
+                $("#custom-pills-tabContent").html('<p class="text-dark">Missing required parameters (Appraisal Cycle ID or Employee ID) in the URL.</p>');
+                return;
+            }
+
+            const apiUrl = `/Performance/GetEmployeeAppraisalByCycle?appraisalCycleId=${appraisalCycleId}&employeeId=${employeeId}`;
+
+            // AJAX call to fetch appraisal data
+            $.ajax({
+                url: apiUrl,
+                type: 'GET',
+                dataType: 'json',
+                success: function (response) {
+                    if (response.success && response.data) {
+                        renderAppraisalData(response.data);
+                    } else {
+                        showError(response.message || "No data found for this employee.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    showError("Failed to load appraisal data: " + (xhr.responseJSON?.message || error));
+                }
+            });
+
+        const moduleColumns = {
+            KRA: [
+                {
+                    title: "Score",
+                    field: "reviewerScore",
+                    sorter: "number",
+                    editor: "number",
+                    editorParams: { min: 0, max: 10, step: 1 },
+                    formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "0 Out of 10",
+                    width: 120,
+                    cellEdited: function(cell) {
+                        let score = parseFloat(cell.getValue());
+                        if (score > 10) {
+                            score = 10;
+                            cell.setValue(10);
+                        } else if (score < 0) {
+                            score = 0;
+                            cell.setValue(0);
+                        }
+                        updateModuleAverage(cell.getRow().getData().moduleName);
+                    }
+                },
+                {
+                    title: "Reviewer Comments",
+                    field: "reviewerComments",
+                    sorter: "string",
+                    editor: "input",
+                    hozAlign: "left",
+                    formatter: cell => cell.getValue() || "",
+                    width: 200
+                },
+                {
+                    title: "Reviewer Rating",
+                    field: "reviewerRating",
+                    sorter: "number",
+                    editor: starRatingEditor,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                },
+                { title: "KRA Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                {
+                    title: "Weightage",
+                    field: "weightage",
+                    sorter: "number",
+                    formatter: cell => {
+                        const value = cell.getValue();
+                        return value != null ? value.toFixed(2) + " %" : "N/A";
+                    },
+                    width: 150
+                },
+                { title: "Expectation", field: "adminExpectation", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150, hozAlign: "left" },
+                { title: "Outcome", field: "employeeOutcome", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150, hozAlign: "left" },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 150 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                {
+                    title: "Employee Rating",
+                    field: "empscore",
+                    sorter: "number",
+                    editor: false,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                }
+            ],
+            KPI: [
+                {
+                    title: "Score",
+                    field: "reviewerScore",
+                    sorter: "number",
+                    editor: "number",
+                    editorParams: { min: 0, max: 10, step: 1 },
+                    formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "0 Out of 10",
+                    width: 120,
+                    cellEdited: function(cell) {
+                        let score = parseFloat(cell.getValue());
+                        if (score > 10) {
+                            score = 10;
+                            cell.setValue(10);
+                        } else if (score < 0) {
+                            score = 0;
+                            cell.setValue(0);
+                        }
+                        updateModuleAverage(cell.getRow().getData().moduleName);
+                    }
+                },
+                {
+                    title: "Reviewer Comments",
+                    field: "reviewerComments",
+                    sorter: "string",
+                    hozAlign: "left",
+                    editor: "input",
+                    formatter: cell => cell.getValue() || "",
+                    width: 200
+                },
+                {
+                    title: "Reviewer Rating",
+                    field: "reviewerRating",
+                    sorter: "number",
+                    editor: starRatingEditor,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                },
+                { title: "KPI Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                {
+                    title: "Weightage",
+                    field: "weightage",
+                    sorter: "number",
+                    formatter: cell => {
+                        const value = cell.getValue();
+                        return value != null ? value.toFixed(2) + " %" : "N/A";
+                    },
+                    width: 150
+                },
+                { title: "Unit", field: "unit", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Target ", field: "targetValue", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 100 },
+                { title: "Achieved", field: "actualValue", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 100 },
+                { title: "Achievement %", field: "achievementPercentage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 100 },
+                { title: "Admin Comments", field: "adminComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150, hozAlign: "left" },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 150 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                {
+                    title: "Employee Rating",
+                    field: "empscore",
+                    sorter: "number",
+                    editor: false,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                }
+            ],
+            Skill: [
+                {
+                    title: "Score",
+                    field: "reviewerScore",
+                    sorter: "number",
+                    editor: "number",
+                    editorParams: { min: 0, max: 10, step: 1 },
+                    formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "0 Out of 10",
+                    width: 120,
+                    cellEdited: function(cell) {
+                        let score = parseFloat(cell.getValue());
+                        if (score > 10) {
+                            score = 10;
+                            cell.setValue(10);
+                        } else if (score < 0) {
+                            score = 0;
+                            cell.setValue(0);
+                        }
+                        updateModuleAverage(cell.getRow().getData().moduleName);
+                    }
+                },
+                {
+                    title: "Reviewer Comments",
+                    field: "reviewerComments",
+                    sorter: "string",
+                    editor: "input",
+                    formatter: cell => cell.getValue() || "",
+                    width: 200
+                },
+                {
+                    title: "Reviewer Rating",
+                    field: "reviewerRating",
+                    sorter: "number",
+                    editor: starRatingEditor,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                },
+                { title: "Skill Name", hozAlign: "left", field: "itemName", sorter: "string", width: 200 },
+                {
+                    title: "Weightage",
+                    field: "weightage",
+                    sorter: "number",
+                    formatter: cell => {
+                        const value = cell.getValue();
+                        return value != null ? value.toFixed(2) + " %" : "N/A";
+                    },
+                    hozAlign: "left",
+                    width: 150
+                },
+                { title: "Applicable", field: "applicable", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 100 },
+                { title: "Expectation", field: "adminExpectation", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Outcome", field: "employeeOutcome", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Admin Comments", field: "adminComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 150 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200 },
+                {
+                    title: "Employee Rating",
+                    field: "empscore",
+                    sorter: "number",
+                    editor: false,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                }
+            ],
+            Goal: [
+                {
+                    title: "Score",
+                    field: "reviewerScore",
+                    sorter: "number",
+                    editor: "number",
+                    editorParams: { min: 0, max: 10, step: 1 },
+                    formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "0 Out of 10",
+                    width: 120,
+                    cellEdited: function(cell) {
+                        let score = parseFloat(cell.getValue());
+                        if (score > 10) {
+                            score = 10;
+                            cell.setValue(10);
+                        } else if (score < 0) {
+                            score = 0;
+                            cell.setValue(0);
+                        }
+                        updateModuleAverage(cell.getRow().getData().moduleName);
+                    }
+                },
+                {
+                    title: "Reviewer Comments",
+                    field: "reviewerComments",
+                    sorter: "string",
+                    editor: "input",
+                    formatter: cell => cell.getValue() || "",
+                    width: 200
+                },
+                {
+                    title: "Reviewer Rating",
+                    field: "reviewerRating",
+                    sorter: "number",
+                    editor: starRatingEditor,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                },
+                { title: "Goal Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                {
+                    title: "Weightage",
+                    field: "weightage",
+                    sorter: "number",
+                    formatter: cell => {
+                        const value = cell.getValue();
+                        return value != null ? value.toFixed(2) + " %" : "N/A";
+                    },
+                    width: 150
+                },
+                { title: "Expectation", field: "adminExpectation", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150, hozAlign: "left" },
+                { title: "Outcome", field: "employeeOutcome", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150, hozAlign: "left" },
+                { title: "Gap Analysis", field: "gapAnalysis", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Start Date", field: "startDate", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "End Date", field: "endDate", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Progress", field: "progress", sorter: "number", formatter: cell => cell.getValue() != null ? `${cell.getValue()}%` : "N/A", width: 100 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 150 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200 },
+                {
+                    title: "Employee Rating",
+                    field: "empscore",
+                    sorter: "number",
+                    editor: false,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                }
+            ],
+            Project: [
+                {
+                    title: "Score",
+                    field: "reviewerScore",
+                    sorter: "number",
+                    editor: "number",
+                    editorParams: { min: 0, max: 10, step: 1 },
+                    formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "0 Out of 10",
+                    width: 120,
+                    cellEdited: function(cell) {
+                        let score = parseFloat(cell.getValue());
+                        if (score > 10) {
+                            score = 10;
+                            cell.setValue(10);
+                        } else if (score < 0) {
+                            score = 0;
+                            cell.setValue(0);
+                        }
+                        updateModuleAverage(cell.getRow().getData().moduleName);
+                    }
+                },
+                {
+                    title: "Reviewer Comments",
+                    field: "reviewerComments",
+                    sorter: "string",
+                    editor: "input",
+                    formatter: cell => cell.getValue() || "",
+                    width: 200
+                },
+                {
+                    title: "Reviewer Rating",
+                    field: "reviewerRating",
+                    sorter: "number",
+                    editor: starRatingEditor,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                },
+                { title: "Project Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                { title: "Role", field: "role", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 100 },
+                {
+                    title: "Efforts",
+                    field: "effortPercentage",
+                    sorter: "number",
+                    formatter: cell => {
+                        const value = cell.getValue();
+                        return value != null ? value.toFixed(2) + " %" : "N/A";
+                    },
+                    width: 150
+                },
+                { title: "Hours Worked", field: "hoursWorked", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 100 },
+                { title: "Deliverables", field: "deliverables", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150, hozAlign: "left" },
+                { title: "Tasks Completed", field: "tasksCompleted", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150, hozAlign: "left" },
+                { title: "Skills Applied", field: "skillsApplied", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150, hozAlign: "left" },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 150 },
+                {
+                    title: "Contributor Documents",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200 }
+            ],
+            Attendance: [
+                {
+                    title: "Score",
+                    field: "reviewerScore",
+                    sorter: "number",
+                    editor: "number",
+                    editorParams: { min: 0, max: 10, step: 1 },
+                    formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "0 Out of 10",
+                    width: 120,
+                    cellEdited: function(cell) {
+                        let score = parseFloat(cell.getValue());
+                        if (score > 10) {
+                            score = 10;
+                            cell.setValue(10);
+                        } else if (score < 0) {
+                            score = 0;
+                            cell.setValue(0);
+                        }
+                        updateModuleAverage(cell.getRow().getData().moduleName);
+                    }
+                },
+                {
+                    title: "Reviewer Comments",
+                    field: "reviewerComments",
+                    sorter: "string",
+                    editor: "input",
+                    formatter: cell => cell.getValue() || "",
+                    width: 200
+                },
+                {
+                    title: "Reviewer Rating",
+                    field: "reviewerRating",
+                    sorter: "number",
+                    editor: starRatingEditor,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                },
+                { title: "Attendance Record", hozAlign: "left", field: "itemName", sorter: "string", width: 200 },
+                { title: "Present Days", field: "presentDays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 150 },
+                { title: "Absent Days", field: "absentDays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 150 },
+                { title: "Late Days", field: "lateDays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 150 },
+                { title: "Holidays", field: "holidays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 150 },
+                { title: "Leave Days", field: "leaveDays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 150 },
+                { title: "Total Working Days", field: "totalWorkingDays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 150 },
+                { title: "Total Late Duration (min)", field: "totalLateDuration", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 150 },
+                { title: "Total Overtime (min)", field: "totalOvertimeDuration", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 150 },
+                { title: "Fetched from Attendance", field: "isFetchFromAttendance", sorter: "boolean", formatter: cell => cell.getValue() ? "Yes" : "No", width: 150 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 150 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200 }
+            ],
+            Competency: [
+                {
+                    title: "Score",
+                    field: "reviewerScore",
+                    sorter: "number",
+                    editor: "number",
+                    editorParams: { min: 0, max: 10, step: 1 },
+                    formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "0 Out of 10",
+                    width: 120,
+                    cellEdited: function(cell) {
+                        let score = parseFloat(cell.getValue());
+                        if (score > 10) {
+                            score = 10;
+                            cell.setValue(10);
+                        } else if (score < 0) {
+                            score = 0;
+                            cell.setValue(0);
+                        }
+                        updateModuleAverage(cell.getRow().getData().moduleName);
+                    }
+                },
+                {
+                    title: "Reviewer Comments",
+                    field: "reviewerComments",
+                    sorter: "string",
+                    editor: "input",
+                    formatter: cell => cell.getValue() || "",
+                    width: 200
+                },
+                {
+                    title: "Reviewer Rating",
+                    field: "reviewerRating",
+                    sorter: "number",
+                    editor: starRatingEditor,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                },
+                { title: "Competency Name", hozAlign: "left", field: "itemName", sorter: "string", width: 200 },
+                {
+                    title: "Weightage",
+                    field: "weightage",
+                    sorter: "number",
+                    formatter: cell => {
+                        const value = cell.getValue();
+                        return value != null ? value.toFixed(2) + " %" : "N/A";
+                    },
+                    width: 150
+                },
+                { title: "Expected", field: "expectedLevel", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Achieved", field: "actualLevel", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Achievement %", field: "achievementPercentage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 100 },
+                { title: "Gap Analysis", field: "gapAnalysis", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Admin Remarks", field: "adminRemarks", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "User Remarks", field: "userRemarks", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 150 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200 },
+                {
+                    title: "Employee Rating",
+                    field: "empscore",
+                    sorter: "number",
+                    editor: false,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                }
+            ],
+            Documentation: [
+                {
+                    title: "Score",
+                    field: "reviewerScore",
+                    sorter: "number",
+                    editor: "number",
+                    editorParams: { min: 0, max: 10, step: 1 },
+                    formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "0 Out of 10",
+                    width: 120,
+                    cellEdited: function(cell) {
+                        let score = parseFloat(cell.getValue());
+                        if (score > 10) {
+                            score = 10;
+                            cell.setValue(10);
+                        } else if (score < 0) {
+                            score = 0;
+                            cell.setValue(0);
+                        }
+                        updateModuleAverage(cell.getRow().getData().moduleName);
+                    }
+                },
+                {
+                    title: "Reviewer Comments",
+                    field: "reviewerComments",
+                    sorter: "string",
+                    editor: "input",
+                    formatter: cell => cell.getValue() || "",
+                    width: 200
+                },
+                {
+                    title: "Reviewer Rating",
+                    field: "reviewerRating",
+                    sorter: "number",
+                    editor: starRatingEditor,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                },
+                { title: "Documentation Name", hozAlign: "left", field: "itemName", sorter: "string", width: 200 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 150 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200 },
+                {
+                    title: "Employee Rating",
+                    field: "empscore",
+                    sorter: "number",
+                    editor: false,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                }
+            ],
+            Discipline: [
+                {
+                    title: "Score",
+                    field: "reviewerScore",
+                    sorter: "number",
+                    editor: "number",
+                    editorParams: { min: 0, max: 10, step: 1 },
+                    formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "0 Out of 10",
+                    width: 120,
+                    cellEdited: function(cell) {
+                        let score = parseFloat(cell.getValue());
+                        if (score > 10) {
+                            score = 10;
+                            cell.setValue(10);
+                        } else if (score < 0) {
+                            score = 0;
+                            cell.setValue(0);
+                        }
+                        updateModuleAverage(cell.getRow().getData().moduleName);
+                    }
+                },
+                {
+                    title: "Reviewer Comments",
+                    field: "reviewerComments",
+                    sorter: "string",
+                    editor: "input",
+                    formatter: cell => cell.getValue() || "",
+                    width: 200
+                },
+                {
+                    title: "Reviewer Rating",
+                    field: "reviewerRating",
+                    sorter: "number",
+                    editor: starRatingEditor,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                },
+                { title: "Discipline Name", hozAlign: "left", field: "itemName", sorter: "string", width: 200 },
+                {
+                    title: "Weightage",
+                    field: "weightage",
+                    sorter: "number",
+                    formatter: cell => {
+                        const value = cell.getValue();
+                        return value != null ? value.toFixed(2) + " %" : "N/A";
+                    },
+                    width: 150
+                },
+                { title: "Admin Expectation", field: "adminExpectation", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Employee Response", field: "employeeResponse", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 150 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200 },
+                {
+                    title: "Employee Rating",
+                    field: "empscore",
+                    sorter: "number",
+                    editor: false,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                }
+            ],
+            Production: [
+                {
+                    title: "Score",
+                    field: "reviewerScore",
+                    sorter: "number",
+                    editor: "number",
+                    editorParams: { min: 0, max: 10, step: 1 },
+                    formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "0 Out of 10",
+                    width: 120,
+                    cellEdited: function(cell) {
+                        let score = parseFloat(cell.getValue());
+                        if (score > 10) {
+                            score = 10;
+                            cell.setValue(10);
+                        } else if (score < 0) {
+                            score = 0;
+                            cell.setValue(0);
+                        }
+                        updateModuleAverage(cell.getRow().getData().moduleName);
+                    }
+                },
+                {
+                    title: "Reviewer Comments",
+                    field: "reviewerComments",
+                    sorter: "string",
+                    editor: "input",
+                    formatter: cell => cell.getValue() || "",
+                    width: 200
+                },
+                {
+                    title: "Reviewer Rating",
+                    field: "reviewerRating",
+                    sorter: "number",
+                    editor: starRatingEditor,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                },
+                { title: "Production Name", hozAlign: "left", field: "itemName", sorter: "string", width: 200 },
+                {
+                    title: "Weightage",
+                    field: "weightage",
+                    sorter: "number",
+                    formatter: cell => {
+                        const value = cell.getValue();
+                        return value != null ? value.toFixed(2) + " %" : "N/A";
+                    },
+                    width: 150
+                },
+                { title: "Unit Type", field: "unit", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 80 },
+                { title: "Target Units", field: "targetValue", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 150 },
+                { title: "Units Produced", field: "actualValue", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 150 },
+                { title: "Achievement %", field: "achievementPercentage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 150 },
+                { title: "Target Efficiency", field: "targetEfficiency", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 150 },
+                { title: "Efficiency Rate", field: "efficiencyRate", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 150 },
+                { title: "Admin Remarks", field: "adminRemarks", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Remarks", field: "remarks", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 150 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="previewFile('${attachDocument}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200 },
+                {
+                    title: "Employee Rating",
+                    field: "empscore",
+                    sorter: "number",
+                    editor: false,
+                    formatter: cell => starRatingFormatter(cell, 5),
+                    hozAlign: "center",
+                    width: 220,
+                    headerHozAlign: "center",
+                    cellEdited: cell => {
+                        let r = Math.round(parseFloat(cell.getValue()) || 0);
+                        r = r > 5 ? 5 : r < 0 ? 0 : r;
+                        cell.setValue(r);
+                    }
+                }
+            ]
+        };
+
+            function renderAppraisalData(data) {
+                appraisalData = data;
+
+                // Sidebar Profile
+                $("#EmpName").text(data.employeeName || "N/A");
+                $("#EmpCode").text(data.employeeCode || "N/A");
+
+                // Top Header
+                const cycleName = truncateCharacters(data.cycleName || "", 30);
+                const cycleCode = truncateCharacters(data.cycleCode || "", 15);
+                $("#CycleNameHeader").text(cycleName);
+                $("#CycleCodeHeader").text(cycleCode ? `(${cycleCode})` : "");
+
+                // Info in Top Bar
+                $("#SubmissionDate").text(data.submissionDate ? new Date(data.submissionDate).toLocaleDateString() : "N/A");
+                $("#OverallScore").text(data.overallAverageScore != null ? data.overallAverageScore.toFixed(2) + " / 10" : "N/A");
+                $("#ReviewerScore").text(data.reviewerOverallScore != null ? data.reviewerOverallScore.toFixed(2) + " / 10" : "N/A");
+
+                      // Profile Picture + Fallback Logic
+        const employeeName = data.employeeName || "N/A";
+        const firstLetter = employeeName.charAt(0).toUpperCase();
+        const lastLetter = employeeName.split(' ').length > 1
+            ? employeeName.split(' ')[1].charAt(0).toUpperCase()
+            : '';
+        const initials = (firstLetter + lastLetter) || '?';
+
+        // Nice color based on name
+        const colorPalette = [
+            '#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7',
+            '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'
+        ];
+        const nameHash = employeeName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        const colorIndex = nameHash % colorPalette.length;
+        const selectedColor = colorPalette[colorIndex];
+
+        // Set fallback (always prepare it)
+                const fallbackElement = $('#profilePicFallback');
+                const imageElement = $('#profilePicEmployee');
+
+                fallbackElement.text(initials).css('background-color', selectedColor);
+
+                // Reset classes
+                imageElement.removeClass('d-block').addClass('d-none');
+                fallbackElement.removeClass('d-flex').addClass('d-none');
+
+                if (data.photoPath && data.photoPath.trim() !== "" && data.photoPath.toLowerCase() !== "null") {
+                    const photoUrl = `@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(data.photoPath)}`;
+                    
+                    imageElement.off('load error'); // Remove previous handlers
+
+                    imageElement.on('load', function() {
+                        // On successful load: show image (d-block), hide fallback (d-none)
+                        $(this).removeClass('d-none').addClass('d-block');
+                        fallbackElement.addClass('d-none').removeClass('d-flex');
+                    }).on('error', function() {
+                        // On failure: hide image (d-none), show fallback (d-flex)
+                        $(this).addClass('d-none').removeClass('d-block');
+                        fallbackElement.removeClass('d-none').addClass('d-flex');
+                    }).attr('src', photoUrl);
+
+                    // Handle cached images: check if load event already fired
+                    if (imageElement[0] && imageElement[0].complete) {
+                        imageElement.trigger('load'); // Manually trigger load handler if already complete
+                    }
+
+                } else {
+                    // No photo path: ensure image is hidden (d-none), show fallback (d-flex)
+                    imageElement.addClass('d-none').removeClass('d-block');
+                    fallbackElement.removeClass('d-none').addClass('d-flex');
+                }
+
+                // Define module order based on enum
+                const moduleOrder = {
+                    'KRA': 0, 'KPI': 1, 'Skill': 2, 'Goal': 3, 'Project': 4,
+                    'Attendance': 5, 'Competency': 6, 'Documentation': 7, 'Discipline': 8, 'Production': 9
+                };
+
+                data.modules.sort((a, b) => moduleOrder[a.moduleName] - moduleOrder[b.moduleName]);
+
+                const modulesContainer = $("#custom-pills-tabContent");
+                const moduleTabs = $("#moduleTabs");
+                modulesContainer.empty();
+                moduleTabs.empty();
+
+                data.modules.forEach((module, index) => {
+                    const moduleId = module.moduleName.replace(/\s+/g, '-');
+                    const isScorable = module.isScorable;
+                    const isActive = index === 0;
+
+                    const tabLink = $(`
+                        <li class="nav-item mb-2" role="presentation">
+                            <button class="nav-link text-start w-100 ${isActive ? 'active' : ''}" id="module-tab-${moduleId}" data-bs-toggle="tab" href="#module-content-${moduleId}" role="tab">
+                                ${module.moduleName} ${module.averageScore != null ? `(${module.averageScore.toFixed(2)})` : ''}
+                            </button>
+                        </li>`);
+                    moduleTabs.append(tabLink);
+
+                    const modulePane = $(`
+                        <div class="tab-pane fade ${isActive ? 'show active' : ''}" id="module-content-${moduleId}" role="tabpanel">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0"><span class="fw-bold">${module.moduleName}</span> ${isScorable ? `(Avg Score: <span id="avg-score-${moduleId}">${module.averageScore != null ? module.averageScore.toFixed(2) + " / 10" : "N/A"}</span>, Total Weightage: ${module.totalWeightage != null ? module.totalWeightage.toFixed(2) : "N/A"})` : '(Non-Scorable, View Only)'}</h5>
+                                ${isScorable ? `
+                                    <div>
+                                        <label class="form-label me-2" style="font-size: 14px;">Set Module Score:</label>
+                                        <input type="number" class="form-control module-score d-inline-block" style="width: 100px; height: 32px; font-size: 14px;" data-module="${module.moduleName}" min="0" max="10" step="1" value="${module.averageScore != null ? module.averageScore.toFixed(2) : ''}" />
+                                        <span style="font-size: 14px;"> / 10</span>
+                                    </div>` : ''}
+                            </div>
+                            <div class="mt-3">
+                                <div id="table-${moduleId}" class="tabulator-table"></div>
+                            </div>
+                        </div>`);
+                    modulesContainer.append(modulePane);
+
+                    const columns = moduleColumns[module.moduleName] || [];
+                    if (!isScorable) {
+                        const scoreCol = columns.find(c => c.field === "reviewerScore");
+                        if (scoreCol) scoreCol.editor = false;
+                        const commentsCol = columns.find(c => c.field === "reviewerComments");
+                        if (commentsCol) commentsCol.editor = false;
+                    }
+
+                    const tableData = module.items.map(item => ({
+                        ...item,
+                        reviewerScore: item.score,
+                        reviewerComments: item.comments,
+                        moduleName: module.moduleName,
+                        isScorable: module.isScorable
+                    }));
+
+                    const table = new Tabulator(`#table-${moduleId}`, {
+                        data: tableData,
+                        layout: "fitData",
+                        columns: columns,
+                        initialSort: [{ column: "itemName", dir: "asc" }],
+                        pagination: false,
+                        headerSort: true,
+                        resizableColumns: false,
+                        movableColumns: false,
+                        rowHeight: 40,
+                        headerVertical: false,
+                        groupBy: "status",
+                        groupHeader: (value, count, data, group) => formatStatus(value) + " - " + count + " items"
+                    });
+                    moduleTables[module.moduleName] = table;
+
+                    if (!isScorable) {
+                        $(`#table-${moduleId}`).prepend(`<div class="alert alert-dark text-center" style="margin-bottom: 10px;">Non-Scorable: View Only</div>`);
+                    }
+                });
+
+                const hasScorable = data.modules.some(module => module.isScorable);
+                $('#saveAllScores').toggle(hasScorable);
+         // ---------------------------------------------------------------
+        //  MODULE-WIDE SCORE → WEIGHTED ROW SCORES (EXACT CONTRIBUTION)
+        // ---------------------------------------------------------------
+        $(document).on('input', '.module-score', function () {
+            const $input = $(this);
+            const moduleName = $input.data('module');
+            let target = parseFloat($input.val());
+
+            // ---- validation ----
+            if (isNaN(target)) { $input.val(''); return; }
+            if (target > 10) { target = 10; $input.val(10); }
+            if (target < 0) { target = 0; $input.val(0); }
+
+            const table = moduleTables[moduleName];
+            if (!table) return;
+
+            // ---- collect scorable rows ----
+            const scorable = table.getRows()
+                .map(r => ({ row: r, data: r.getData() }))
+                .filter(o => o.data.isScorable);
+            if (scorable.length === 0) return;
+
+            // -----------------------------------------------------------------
+            //  NEW UNIFIED LOGIC
+            //  • Project / Documentation / Attendance now also use weightage
+            //  • Every item receives the *same* reviewerScore (target)
+            // -----------------------------------------------------------------
+            const finalScore = Number(target.toFixed(2));
+
+            scorable.forEach(o => {
+                o.row.update({ reviewerScore: finalScore });
+            });
+        });
+        }
+        function updateModuleAverage(moduleName) {
+            const table = moduleTables[moduleName];
+            if (!table) return;
+
+            const scorableRows = table.getRows().filter(row => row.getData().isScorable);
+            const moduleId = moduleName.replace(/\s+/g, '-');
+            const avgScoreEl = $(`#avg-score-${moduleId}`);
+            const moduleScoreInput = $(`.module-score[data-module="${moduleName}"]`);
+
+            if (scorableRows.length === 0) {
+                avgScoreEl.text('N/A');
+                moduleScoreInput.val('');
+                return;
+            }
+
+            const nonWeightedModules = ['Project', 'Documentation', 'Attendance'];
+
+            let moduleScore = 0;
+            let totalExplicitWeight = 0;
+            const explicitlyWeightedRows = [];
+            const implicitlyWeightedRows = [];
+
+            scorableRows.forEach(row => {
+                const itemData = row.getData();
+                const weight = parseFloat(itemData.weightage);
+                if (!isNaN(weight) && weight > 0) {
+                    explicitlyWeightedRows.push(row);
+                    totalExplicitWeight += weight;
+                } else {
+                    implicitlyWeightedRows.push(row);
+                }
+            });
+
+            // Handle non-weighted modules (simple average)
+            if (nonWeightedModules.includes(moduleName)) {
+                let sumScores = 0;
+                scorableRows.forEach(row => {
+                    sumScores += parseFloat(row.getData().reviewerScore) || 0;
+                });
+                moduleScore = sumScores / scorableRows.length;
+            } else {
+                // Weighted modules (KRA, KPI, Skill, Goal, Competency, Discipline, Production)
+                let remainingWeight = Math.max(0, 100 - totalExplicitWeight); // Cannot be negative
+                let implicitWeightPerItem = 0;
+
+                if (implicitlyWeightedRows.length > 0) {
+                    implicitWeightPerItem = remainingWeight / implicitlyWeightedRows.length;
+                }
+
+                // Calculate contribution from explicitly weighted rows
+                explicitlyWeightedRows.forEach(row => {
+                    const itemData = row.getData();
+                    const itemScore = parseFloat(itemData.reviewerScore) || 0;
+                    const weight = parseFloat(itemData.weightage) || 0; // Already know weight > 0
+                    moduleScore += itemScore * (weight / 100);
+                });
+
+                // Calculate contribution from implicitly weighted rows
+                implicitlyWeightedRows.forEach(row => {
+                    const itemData = row.getData();
+                    const itemScore = parseFloat(itemData.reviewerScore) || 0;
+                    moduleScore += itemScore * (implicitWeightPerItem / 100);
+                });
+
+                // If no items have any form of weight (explicit or implicit), fallback to simple average
+                if (totalExplicitWeight === 0 && implicitlyWeightedRows.length === scorableRows.length && scorableRows.length > 0) {
+                     let sumScores = 0;
+                     scorableRows.forEach(row => {
+                         sumScores += parseFloat(row.getData().reviewerScore) || 0;
+                     });
+                     moduleScore = sumScores / scorableRows.length;
+                }
+            }
+
+            // Cap at 10
+            moduleScore = Math.min(10, moduleScore);
+            const avg = moduleScore.toFixed(2);
+
+            // Update UI elements
+            avgScoreEl.text(avg + '/10');
+            moduleScoreInput.val(avg);
+            
+            // IMPORTANT: No longer automatically updating reviewerScore for unweighted rows
+            // as per user's clarification "their score can be different"
+        }
+
+
+        // Save all scores (including reviewerRating) - UPDATED & FIXED
+        $("#saveAllScores").click(function () {
+            const appraisalCycleId = urlParams.get("appraisalCycleId");
+            const employeeId = urlParams.get("employeeId");
+
+            const scoreData = {
+                appraisalCycleId: appraisalCycleId,
+                empId: employeeId,
+                items: [],
+                moduleSummaries: []
+            };
+
+            // Process each module
+            Object.keys(moduleTables).forEach(moduleName => {
+                const table = moduleTables[moduleName];
+                const rows = table.getData();
+
+                rows.forEach(row => {
+                    if (row.isScorable) {
+                        const score = parseFloat(row.reviewerScore);
+                        const rating = row.reviewerRating != null ? parseInt(row.reviewerRating, 10) : null;
+
+                        if (!isNaN(score) && score >= 0 && score <= 10) {
+                            scoreData.items.push({
+                                moduleName: moduleName,
+                                itemId: row.itemId,
+                                weightage: parseFloat(row.weightage) || null,
+                                score: score,
+                                reviewerRating: rating,
+                                comments: row.reviewerComments || null,
+                                dateGiven: new Date().toISOString()
+                            });
+                        }
+                    }
+                });
+
+                // === Module Summary Calculation ===
+                const scorableRows = rows.filter(r => r.isScorable);
+                if (scorableRows.length > 0) {
+                    let totalWeightedScore = 0;
+                    let totalWeight = 0;
+
+                    scorableRows.forEach(row => {
+                        const score = parseFloat(row.reviewerScore) || 0;
+                        const weight = parseFloat(row.weightage) || 0;
+                        totalWeightedScore += score * weight;
+                        totalWeight += weight;
+                    });
+
+                    // Fallback: if no weightage, use simple average
+                    if (totalWeight === 0) {
+                        totalWeightedScore = scorableRows.reduce((sum, r) => sum + (parseFloat(r.reviewerScore) || 0), 0);
+                        totalWeight = scorableRows.length;
+                    }
+
+                    const averageScore = totalWeight > 0 ? totalWeightedScore / totalWeight : 0;
+
+                    scoreData.moduleSummaries.push({
+                        moduleName: moduleName,
+                        averageScore: parseFloat(averageScore.toFixed(2)),
+                        totalWeightage: parseFloat(totalWeight.toFixed(2))
+                    });
+                }
+            });
+
+            // Validation: At least one score must be saved
+            const hasScorableItems = Object.values(moduleTables).some(table =>
+                table.getData().some(row => row.isScorable)
+            );
+
+            if (scoreData.items.length === 0 && hasScorableItems) {
+                showError("Please enter at least one valid score (0–10) for scorable items.");
+                return;
+            }
+
+            // === AJAX Save ===
+            $.ajax({
+                url: '/Performance/SaveAllReviewerScores',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(scoreData),
+                success: function (response) {
+                    if (response.success || !response.error) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Saved Successfully',
+                            text: response.message || 'All scores and ratings have been saved.',
+                            showCancelButton: true,
+                            confirmButtonText: 'Give Feedback & Finalize',
+                            cancelButtonText: 'Back to Dashboard',
+                            reverseButtons: true
+                        }).then(result => {
+                            if (result.isConfirmed) {
+                                fetchViewerQuestions(questions => renderReviewerQuestions(questions));
+                            } else {
+                                window.location.href = '/Performance/ReviewEmployeePerformance';
+                            }
+                        });
+                    } else {
+                        Swal.fire('Error', response.message || 'Failed to save.', 'error');
+                    }
+                },
+                error: function (xhr) {
+                    const msg = xhr.responseJSON?.message || 'Server error occurred.';
+                    Swal.fire('Save Failed', msg, 'error');
+                }
+            });
+        });
+
+
+
+             /* -------------------------------------------------------------
+           GLOBAL: Store rating configurations
+           ------------------------------------------------------------- */
+        let ratingConfigs = [];
+
+        /* -------------------------------------------------------------
+           1. LOAD RATING CONFIGURATIONS
+           ------------------------------------------------------------- */
+        function loadRatingConfigs(callback) {
+            $.ajax({
+                url: '/Performance/GetRatingConfigs',
+                type: 'GET',
+                success: function (response) {
+                    if (response.success && response.data) {
+                        ratingConfigs = response.data;
+                        if (callback) callback();
+                    } else {
+                        // Fallback to default if API fails
+                        ratingConfigs = [
+                            { value: 1, label: "Developing", icon: "hgi-developer" },
+                            { value: 2, label: "Successful", icon: "hgi-tick-03" },
+                            { value: 3, label: "Strong", icon: "hgi-atomic-power" },
+                            { value: 4, label: "Exceptional", icon: "hgi-star-face" },
+                            { value: 5, label: "Role Model", icon: "hgi-star" }
+                        ];
+                        console.warn('Using default rating configs');
+                        if (callback) callback();
+                    }
+                },
+                error: function () {
+                    // Fallback to default on error
+                    ratingConfigs = [
+                        { value: 1, label: "Developing", icon: "hgi-developer" },
+                        { value: 2, label: "Successful", icon: "hgi-tick-03" },
+                        { value: 3, label: "Strong", icon: "hgi-atomic-power" },
+                        { value: 4, label: "Exceptional", icon: "hgi-star-face" },
+                        { value: 5, label: "Role Model", icon: "hgi-star" }
+                    ];
+                    console.error('Failed to load rating configs, using defaults');
+                    if (callback) callback();
+                }
+            });
+        }
+
+        /* -------------------------------------------------------------
+           2. FETCH QUESTIONS + EMPLOYEE SUMMARY (unchanged)
+           ------------------------------------------------------------- */
+        function fetchViewerQuestions(callback) {
+            const appraisalCycleId = urlParams.get("appraisalCycleId");
+            const employeeId = urlParams.get("employeeId");
+            $.ajax({
+                url: `/Performance/GetViewerTemplateQuestions?appraisalCycleId=${appraisalCycleId}&employeeId=${employeeId}`,
+                type: 'GET',
+                success: function (response) {
+                    if (response.success) callback(response.data);
+                    else Swal.fire({ icon: 'error', title: 'Error', text: response.message || 'Failed to load data.' });
+                },
+                error: () => Swal.fire({ icon: 'error', title: 'Error', text: 'Network error.' })
+            });
+        }
+
+        /* -------------------------------------------------------------
+           3. RENDER REVIEWER QUESTIONS + COLLAPSIBLE EMPLOYEE SECTION
+           ------------------------------------------------------------- */
+        function renderReviewerQuestions(data) {
+            const { questions, employeeSummaries = [], employeeOverall } = data;
+            const $container = $('#modalQuestionContainer').empty();
+
+            // Reviewer Questions
+            const $reviewerDiv = $('<div class="reviewer-section"></div>');
+            questions.sort((a, b) => a.displayOrder - b.displayOrder);
+            questions.forEach((q, i) => {
+                $reviewerDiv.append(`
+                    <div class="question-item mb-4" data-question-id="${q.questionId}">
+                        <label class="form-label fw-bold">
+                            ${i + 1}. ${escapeHtml(q.questionText)}
+                            ${q.isMandatory ? '<span class="text-dark">*</span>' : ''}
+                        </label>
+                        <textarea class="form-control response-text"
+                                  data-question-id="${q.questionId}"
+                                  placeholder="Enter your response"
+                                  ${q.isMandatory ? 'required' : ''}></textarea>
+                        <div class="invalid-feedback">This question is mandatory.</div>
+                    </div>
+                `);
+            });
+
+            // Employee Section
+            const employeeHtml = buildEmployeeSection(employeeSummaries, employeeOverall);
+            const $employeeCard = $(employeeHtml);
+
+            // Toggle Button
+            const $toggleBtn = $(`
+                <button type="button" class="btn btn-outline-primary btn-sm mt-3"
+                        data-bs-toggle="collapse" data-bs-target="#employeeAnswersPanel">
+                    Show Employee Answers
+                </button>
+            `);
+
+            $container.append($reviewerDiv, $toggleBtn, $employeeCard);
+
+            // Auto-update toggle button text
+            const observer = new MutationObserver(() => {
+                const isOpen = $employeeCard.hasClass('show');
+                $toggleBtn.text(isOpen ? 'Hide Employee Answers' : 'Show Employee Answers');
+            });
+            observer.observe($employeeCard[0], { attributes: true, attributeFilter: ['class'] });
+
+            // RENDER DYNAMIC RATING BUTTONS
+            renderDynamicRatingButtons();
+
+            // Reset rating & comments
+            $('#feedbackComments').val('');
+            $('input[name="feedbackRating"]').prop('checked', false);
+            $('.rating-label').removeClass('border-danger');
+            $('#ratingError').hide();
+
+            $('#reviewerModal').modal('show');
+        }
+
+        /* -------------------------------------------------------------
+           4. RENDER DYNAMIC RATING BUTTONS BASED ON CONFIG
+           ------------------------------------------------------------- */
+        function renderDynamicRatingButtons() {
+            const $ratingContainer = $('#dynamicRatingContainer');
+            $ratingContainer.empty();
+
+            // Use only the first 5 ratings
+            const configsToUse = ratingConfigs.slice(0, 5);
+
+            configsToUse.forEach(config => {
+                // Truncate long labels (max 12 chars) with ellipsis, full text on hover
+                const maxLength = 12;
+                const shortLabel = config.label.length > maxLength
+                    ? config.label.substring(0, maxLength - 1) + '...'
+                    : config.label;
+
+                const ratingHtml = `
+                    <div class="text-center flex-fill" style="min-width: 110px;">
+                        <input type="radio" class="btn-check" name="feedbackRating"
+                               id="rate${config.value}" value="${config.value}" required>
+                        <label class="btn btn-outline-primary w-100 py-3 d-block"
+                               for="rate${config.value}"
+                               title="${escapeHtml(config.label)}"> <!-- Full label on hover -->
+                            <i class="hgi hgi-stroke ${config.icon} fs-4 d-block mb-2"></i>
+                            <div class="fw-bold small text-truncate">${escapeHtml(shortLabel)}</div>
+                        </label>
+                    </div>
+                `;
+                $ratingContainer.append(ratingHtml);
+            });
+        }
+
+        /* -------------------------------------------------------------
+           5. BUILD EMPLOYEE SECTION – Show Rating as DYNAMIC LABEL
+           ------------------------------------------------------------- */
+        function buildEmployeeSection(summaries, overall) {
+            let html = `
+                <div id="employeeAnswersPanel" class="collapse mt-3">
+                    <div class="card border-light shadow-sm">
+                        <div class="card-body small">
+            `;
+
+            if (summaries.length) {
+                html += '<h6 class="card-title fw-bold mb-3">Employee Summary Details</h6><ol class="list-unstyled mb-0">';
+                summaries.forEach((s, i) => {
+                    html += `
+                        <li class="mb-3">
+                            <strong>${i + 1}. ${escapeHtml(s.questionText)}</strong>
+                            <div class="p-2 rounded mt-1 bg-light">
+                              Answer: ${escapeHtml(s.responseText || '(no answer)')}
+                            </div>
+                        </li>`;
+                });
+                html += '</ol>';
+            } else {
+                html += '<p class="text-muted mb-0">No employee answers available.</p>';
+            }
+
+            if (overall && overall.rating) {
+                const ratingConfig = ratingConfigs.find(r => r.value === overall.rating);
+                const ratingLabel = ratingConfig ? ratingConfig.label : "Unknown";
+                const ratingIcon = ratingConfig ? ratingConfig.icon : "hgi-star";
+
+                html += `
+                    <div class="mt-4 pt-3 border-top">
+                        <strong>Overall Rating:</strong>
+                        <span class="badge bg-success fs-6">
+                            <i class="hgi hgi-stroke ${ratingIcon} me-1"></i>
+                            ${escapeHtml(ratingLabel)}
+                        </span><br>
+                        <strong class="mt-2 d-block">Feedback For This Appraisal Cycle:</strong>
+                        <div class="text-muted mt-1">${escapeHtml(overall.comment || '(none)')}</div>
+                    </div>`;
+            }
+
+            html += `
+                        </div>
+                    </div>
+                </div>`;
+            return html;
+        }
+
+        /* -------------------------------------------------------------
+           6. XSS-SAFE ESCAPE
+           ------------------------------------------------------------- */
+        function escapeHtml(txt) {
+            const div = document.createElement('div');
+            div.textContent = txt;
+            return div.innerHTML;
+        }
+
+        /* -------------------------------------------------------------
+           7. SUBMIT – RATING NOW CORRECTLY CAPTURED FROM RADIO BUTTONS
+           ------------------------------------------------------------- */
+        $(document).on('click', '#confirmSubmitBtn', function () {
+            let isValid = true;
+            const responses = [];
+
+            // Reset validation styles
+            $('.response-text, #feedbackComments').removeClass('is-invalid');
+            $('.rating-label').removeClass('border-danger');
+            $('#ratingError').hide();
+
+            // Validate questions
+            $('#modalQuestionContainer .question-item').each(function () {
+                const $textarea = $(this).find('.response-text');
+                const responseText = $textarea.val().trim();
+                const isMandatory = $textarea.prop('required');
+
+                if (isMandatory && !responseText) {
+                    $textarea.addClass('is-invalid');
+                    isValid = false;
+                }
+
+                const questionText = $(this).find('.form-label').clone().children().remove().end().text()
+                                      .trim().replace(/^\d+\.\s*/, '');
+
+                responses.push({
+                    questionId: $textarea.data('question-id'),
+                    questionText: questionText,
+                    responseText: responseText
+                });
+            });
+
+            // Validate comments
+            const feedbackComments = $('#feedbackComments').val().trim();
+            if (!feedbackComments) {
+                $('#feedbackComments').addClass('is-invalid');
+                isValid = false;
+            }
+
+            // CORRECT RATING CAPTURE FROM RADIO BUTTONS
+            const selectedRating = $('input[name="feedbackRating"]:checked');
+            let feedbackRating = null;
+
+            if (selectedRating.length === 0) {
+                $('.rating-label').addClass('border-danger');
+                $('#ratingError').show();
+                isValid = false;
+            } else {
+                feedbackRating = parseInt(selectedRating.val(), 10);
+            }
+
+            if (!isValid) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Incomplete',
+                    text: 'Please fill all required fields and select your rating.'
+                });
+                return;
+            }
+
+            const scoreData = {
+                appraisalCycleId: urlParams.get("appraisalCycleId"),
+                empId: urlParams.get("employeeId"),
+                responses,
+                feedback: {
+                    comments: feedbackComments,
+                    rating: feedbackRating,
+                    isEmpFeedback: false,
+                    isReviewerFeedback: true,
+                    isPublicFeedback: false,
+                    isAnonymousFeedback: false
+                }
+            };
+
+            Swal.fire({
+                title: 'Submitting...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            $.ajax({
+                url: '/Performance/FinalizeReviewerScores',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(scoreData),
+                success: function (response) {
+                    Swal.close();
+                    if (response.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Finalized',
+                            text: response.message || 'Review submitted successfully!',
+                            confirmButtonText: 'Return to Dashboard'
+                        }).then(() => {
+                            window.location.href = '/Performance/ReviewEmployeePerformance';
+                        });
+                    } else {
+                        Swal.fire('Error', response.message || 'Failed to submit.', 'error');
+                    }
+                },
+                error: function () {
+                    Swal.close();
+                    Swal.fire('Error', 'Server error. Please try again.', 'error');
+                }
+            });
+        });
+
+            // File download function
+            function downloadFile(filePath) {
+                fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': '*/*'
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const contentType = response.headers.get('content-type') || 'application/octet-stream';
+                    const contentDisposition = response.headers.get('content-disposition');
+                    let filename = filePath.split('/').pop();
+                    if (contentDisposition) {
+                        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                        if (filenameMatch && filenameMatch[1]) {
+                            filename = filenameMatch[1].replace(/['"]/g, '');
+                        }
+                    }
+                    return response.blob().then(blob => ({
+                        blob: new Blob([blob], { type: contentType }),
+                        filename: filename
+                    }));
+                })
+                .then(({ blob, filename }) => {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => {
+                        URL.revokeObjectURL(link.href);
+                    }, 100);
+                })
+                .catch(error => {
+                    console.error('Error downloading file:', error);
+                    alert('No Attachment File To Download');
+                });
+            }
+
+            // File preview function
+            function previewFile(filePath) {
+                const url = `@Url.Action("PreviewPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`;
+                window.open(url, '_blank');
+            }
+
+            // Make functions globally accessible
+            window.downloadFile = downloadFile;
+            window.previewFile = previewFile;
+
+        function formatStatus(status) {
+            switch (status) {
+                case 0:
+                    return `<span class="status-badge bg-warning me-2">Not Started</span>`;
+                case 1:
+                    return `<span class="status-badge bg-info me-2">In Progress</span>`;
+                case 4:
+                    return `<span class="status-badge bg-success me-2">Completed</span>`;
+                default:
+                    return `<span class="status-badge bg-light me-2">Unknown</span>`;
+            }
+        }
+
+                      
+            function formatStatus2nd(status) {
+                switch (status) {
+                    case 0: return "Not Started";
+                    case 1: return "In Progress";
+                    case 4: return "Completed";
+                    default: return "Unknown";
+                }
+            }
+
+
+            // Helper function to show error messages
+            function showError(message) {
+                const modulesContainer = $("#modulesContainer");
+                modulesContainer.prepend(`
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `);
+            }
+
+            // Helper function to show success messages
+            function showSuccess(message) {
+                const modulesContainer = $("#modulesContainer");
+                modulesContainer.prepend(`
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `);
+            }
+        });
+
+                // Reusable Star Rating Formatter
+        const starRatingFormatter = (cell, maxStars = 5) => {
+            const value = parseFloat(cell.getValue()) || 0;
+            const stars = Math.min(Math.max(Math.round(value), 0), maxStars);
+
+            const container = document.createElement('div');
+            container.style.cssText = `
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                justify-content: center;
+            `;
+
+            for (let i = 1; i <= maxStars; i++) {
+                const star = document.createElement('span');
+                star.innerHTML = '★';
+
+                star.style.cssText = `
+                    color: ${i <= stars ? '#4AA147' : '#E5E7EB'};
+                    font-size: 22px;
+                    transition: all 0.2s ease;
+                    text-shadow: ${i <= stars ? '0 1px 2px rgba(74, 161, 71, 0.3)' : 'none'};
+                `;
+
+                container.appendChild(star);
+            }
+
+            return container;
+        };
+                // Custom Star Rating Editor
+        const starRatingEditor = function(cell, onRendered, success, cancel) {
+            const maxStars = 5;
+            const currentValue = Math.round(parseFloat(cell.getValue()) || 0);
+
+            const container = document.createElement('div');
+            container.style.cssText = `
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 0px 16px;
+                background: #ffffff;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                border: 1px solid #E5E7EB;
+            `;
+
+            let selectedRating = currentValue;
+            let hoveredRating = 0;
+
+            // Create stars
+            const stars = [];
+            for (let i = 1; i <= maxStars; i++) {
+                const star = document.createElement('span');
+                star.innerHTML = '★';
+                star.style.cssText = `
+                    color: ${i <= selectedRating ? '#4AA147' : '#E5E7EB'};
+                    font-size: 28px;
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                    text-shadow: ${i <= selectedRating ? '0 2px 4px rgba(74, 161, 71, 0.4)' : 'none'};
+                    filter: ${i <= selectedRating ? 'drop-shadow(0 0 2px rgba(74, 161, 71, 0.5))' : 'none'};
+                `;
+
+                star.addEventListener('mouseenter', () => {
+                    hoveredRating = i;
+                    updateStars(i, true);
+                });
+
+                star.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedRating = i;
+                    success(i);
+                });
+
+                stars.push(star);
+                container.appendChild(star);
+            }
+
+            const updateStars = (rating, isHover = false) => {
+                stars.forEach((star, index) => {
+                    const starNumber = index + 1;
+
+                    if (isHover) {
+                        // Hover preview with lighter green
+                        const isActive = starNumber <= rating;
+                        star.style.color = isActive ? '#5BC152' : '#E5E7EB';
+                        star.style.transform = isActive ? 'scale(1.15)' : 'scale(1)';
+                        star.style.textShadow = isActive ? '0 2px 4px rgba(91, 193, 82, 0.5)' : 'none';
+                        star.style.filter = isActive ? 'drop-shadow(0 0 4px rgba(91, 193, 82, 0.6))' : 'none';
+                    } else {
+                        // Actual selection with solid green
+                        const isActive = starNumber <= rating;
+                        star.style.color = isActive ? '#4AA147' : '#E5E7EB';
+                        star.style.transform = 'scale(1)';
+                        star.style.textShadow = isActive ? '0 2px 4px rgba(74, 161, 71, 0.4)' : 'none';
+                        star.style.filter = isActive ? 'drop-shadow(0 0 2px rgba(74, 161, 71, 0.5))' : 'none';
+                    }
+                });
+            };
+
+            container.addEventListener('mouseleave', () => {
+                hoveredRating = 0;
+                updateStars(selectedRating, false);
+            });
+
+            // Add a subtle animation on render
+            onRendered(() => {
+                container.style.animation = 'fadeIn 0.2s ease-in';
+                updateStars(selectedRating, false);
+            });
+
+            // Initialize stars with current value
+            updateStars(selectedRating, false);
+
+            return container;
+        };
+
+
+                                function loadAppraisalDocuments(appraisalCycleId) {
+                            $.ajax({
+                                url: '@Url.Action("GetAppraisalCycleDocuments", "Performance")',
+                                type: 'GET',
+                                data: {
+                                            appraisalCycleId: appraisalCycleId,
+                                    type: 'reviewer'
+                                },
+                                success: function (response) {
+                                    if (response.success) {
+                                        updateDocumentsUI(response.data);
+                                    } else {
+                                        updateDocumentsUI([], false, response.message || "Failed to load documents.");
+                                    }
+                                },
+                                error: function (xhr) {
+                                    console.error("Error loading documents:", xhr);
+                                    updateDocumentsUI([], false, "Failed to load documents. Please try again.");
+                                }
+                            });
+                        }
+
+                        function updateDocumentsUI(documents, isLoadingError = false, customMessage = null) {
+                            const container = $('#documentsListContainer');
+                            const badge = $('#documentsBadge');
+                            const buttonText = $('#documentsCountText');
+
+                            if (documents.length === 0) {
+                                let message = "No documents available.";
+                                if (isLoadingError) {
+                                    message = customMessage || "Error loading documents.";
+                                } else if (!appraisalCycleId) {
+                                    message = "No appraisal cycle selected.";
+                                }
+
+                                container.html(`
+                                    <li class="px-3 py-2 text-center text-muted small">${message}</li>
+                                `);
+                                badge.hide();
+                                buttonText.text("Documents");
+                                return;
+                            }
+
+                            // Build document items
+                            let html = '';
+                            documents.forEach(doc => {
+                                const fileName = doc.documentName || doc.documentPath.split('/').pop() || 'Unknown File';
+
+                                html += `
+                                    <li>
+                                        <div class="dropdown-item d-flex justify-content-between align-items-center py-2 px-3">
+                                            <div class="d-flex align-items-center flex-grow-1 me-3">
+                                                <i class="hgi hgi-stroke hgi-file-02 text-primary me-3" style="font-size: 1.4rem; flex-shrink: 0;"></i>
+                                                <span class="fw-medium text-truncate" style="max-width: 200px;" title="${fileName}">
+                                                    ${fileName}
+                                                </span>
+                                            </div>
+                                            <button class="btn btn-sm btn-light flex-shrink-0"
+                                                    onclick="downloadFile('${doc.documentPath}')">
+                                                <i class="hgi hgi-stroke hgi-download-01 fs-f"></i>
+                                            </button>
+                                        </div>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                `;
+                            });
+
+                            container.html(html);
+
+                            // Update button badge and text
+                            badge.text(documents.length).show();
+                            buttonText.text("Documents");
+                        }
+
+    </script>
+}

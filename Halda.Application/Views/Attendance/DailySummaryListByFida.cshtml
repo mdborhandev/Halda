@@ -1,0 +1,170 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config;
+
+@{
+    ViewData["Title"] = "Daily Summary List";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    .container-custom {
+        background-color: #FFFFFF;
+        border-radius: 8px;
+        box-shadow: 0px 0px 10px 0px #0000000D;
+        padding: 15px;
+    }
+</style>
+
+<div class="container-fluid rounded-4 border border-muted p-3 mt-2 border-1">
+    <div class="row mx-0 mb-2 container-custom">
+        <h5 class="mt-3 pb-2 fw-bold">Daily Attendance List</h5>
+
+        <!-- Search and Actions -->
+        <div class="row mb-2">
+            <div class="col-md-8 d-flex justify-content-end align-items-center">
+                <div class="dropdown">
+                    <button class="btn dropdown-toggle" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown">
+                        <i class="bi bi-printer fs-4"></i>
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#"><i class="ri-printer-line me-2"></i> Print</a></li>
+                        <li><a class="dropdown-item" href="#"><i class="ri-download-2-line me-2"></i> Download</a></li>
+                        <li><a class="dropdown-item" href="#"><i class="ri-file-copy-line me-2"></i> Copy</a></li>
+                        <li><a class="dropdown-item" href="#"><i class="ri-refresh-line me-2"></i> Refresh</a></li>
+                    </ul>
+                </div>
+                <button class="ms-2 btn border">Custom View</button>
+                <!-- Added Preview Selected Button -->
+                <button class="ms-2 btn btn-info" id="previewSelectedBtn">Preview Selected</button>
+            </div>
+        </div>
+
+        <!-- Tabulator Table -->
+        <div id="dailyAttendanceTable"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var AttendanceTable;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            AttendanceTable = new Tabulator("#dailyAttendanceTable", {
+                layout: "fitColumns",
+                pagination: "remote",
+                paginationSize: 10,
+                ajaxURL: '@Url.Action("GetDailyAttendanceByFida", "Attendance")',
+                ajaxConfig: "GET",
+                selectable: true, // Enables row selection
+                selectableCheck: function (row) { return true }, // Allow all rows selectable
+                ajaxResponse: function (url, params, response) {
+                    if (Array.isArray(response)) {
+                        // If response is an array, use it directly
+                        let fixedData = response.map(item => ({
+                            employeeCode: item.employeeCode || "N/A",
+                            employee_Name: item.employee_Name || "N/A",
+                            designation: item.designation || "N/A",
+                            status: item.status || "N/A",
+                            in_Time: item.in_Time || "N/A",
+                            out_Time: item.out_Time || "N/A",
+                            over_Time: item.over_Time || "00:00",
+                            shift_Id: item.shift_Id || "N/A",
+                            section: item.section || "N/A",
+                            line: item.line || "N/A",
+                            floor: item.floor || "N/A",
+                            remark: item.remark || "N/A",
+                            emp_Id: item.emp_Id || ""
+                        }));
+                        return fixedData;
+                    } else {
+                        console.error("Invalid response format: ", response);
+                        return []; // Return an empty array if the format is not as expected
+                    }
+                },
+
+                ajaxError: function (xhr, textStatus, errorThrown) {
+                    alert("Failed to load attendance data. Please try again.");
+                },
+
+                columns: [
+                    {
+                        title: "<input type='checkbox' id='selectAllCheckbox' />",
+                        headerHozAlign: "center",
+                        hozAlign: "center",
+                        formatter: "rowSelection", // Use built-in rowSelection formatter
+                        titleFormatter: "rowSelection", // For header checkbox
+                        headerSort: false,
+                        width: 50
+                    },
+                    { title: "Employee Code", field: "employeeCode", hozAlign: "center", width: 120 },
+                    { title: "Employee Name", field: "employee_Name", hozAlign: "center", widthGrow: 2 },
+                    { title: "Designation", field: "designation", hozAlign: "center", widthGrow: 1 },
+                    { title: "Status", field: "status", formatter: "textarea", hozAlign: "center", widthGrow: 1 },
+                    { title: "In Time", field: "in_Time", hozAlign: "center", widthGrow: 1 },
+                    { title: "Out Time", field: "out_Time", hozAlign: "center", widthGrow: 1 },
+                    { title: "Over Time", field: "over_Time", hozAlign: "center", widthGrow: 1 },
+                    { title: "Shift", field: "shift_Id", hozAlign: "center", widthGrow: 1 },
+                    { title: "Section", field: "section", hozAlign: "center", widthGrow: 1 },
+                    { title: "Line", field: "line", hozAlign: "center", widthGrow: 1 },
+                    { title: "Floor", field: "floor", hozAlign: "center", widthGrow: 1 },
+                    { title: "Remark", field: "remark", hozAlign: "center", widthGrow: 2 },
+                    {
+                        title: "Actions",
+                        field: "actions",
+                        hozAlign: "center",
+                        formatter: function (cell) {
+                            let rowData = cell.getRow().getData();
+                            return `<button class="btn btn-primary btn-sm preview-btn" data-id="${rowData.emp_Id}">Preview</button>`;
+                        },
+                        width: 100
+                    }
+                ],
+
+                rowSelected: function (row) {
+                    let selectedData = row.getData();
+                    console.log("Selected Row Data:", selectedData);
+                },
+
+                rowDeselected: function (row) {
+                    console.log("Row Deselected:", row.getData());
+                }
+            });
+
+            // Handle Select All Checkbox Click
+            document.getElementById('selectAllCheckbox').addEventListener('change', function (e) {
+                if (e.target.checked) {
+                    AttendanceTable.selectAll(); // Select all rows
+                } else {
+                    AttendanceTable.deselectAll(); // Deselect all rows
+                }
+            });
+
+            // Handle Preview button click
+            document.addEventListener("click", function (event) {
+                if (event.target.classList.contains("preview-btn")) {
+                    let empId = event.target.getAttribute("data-id");
+                    window.location.href = '@Url.Action("GetDailyAttendanceReportByFida", "Attendance")' + "?id=" + empId;
+                }
+
+                // Handle Preview Selected button click
+                if (event.target.id === "previewSelectedBtn") {
+                    let selectedRows = AttendanceTable.getSelectedRows(); // Get selected rows
+                    if (selectedRows.length === 0) {
+                        alert("Please select a row to preview.");
+                    } else {
+                        let selectedEmpIds = selectedRows.map(function (row) {
+                            return row.getData().emp_Id; // Get emp_Id of selected rows
+                        });
+
+                        // Open each selected employee's report in a new tab
+                        selectedEmpIds.forEach(function (empId) {
+                            let previewUrl = '@Url.Action("GetDailyAttendanceReportByFida", "Attendance")' + "?id=" + selectedEmpIds.join(',');
+                            window.open(previewUrl, '_blank'); // Open in a new tab
+                        });
+                    }
+                }
+
+            });
+        });
+    </script>
+}

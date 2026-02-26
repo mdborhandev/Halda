@@ -1,0 +1,376 @@
+﻿@{
+    ViewData["Title"] = "Halda Ai";
+    // Layout = "_LayoutAdminHalda";
+}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Insight - Upload and QA</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Avatar button to toggle chat -->
+<button id="plannerAvatarButton" class="fixed bottom-6 right-6 w-16 h-16 bg-green-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-green-600 transition-all duration-300 z-50">
+    <svg viewBox="0 0 24 24" class="w-8 h-8 fill-white">
+        <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" />
+    </svg>
+</button>
+
+<!-- Chat container -->
+<div id="plannerChatContainer" class="fixed bottom-6 right-6 w-full max-w-md h-[600px] bg-white rounded-2xl shadow-2xl flex flex-col opacity-0 translate-y-4 scale-95 transition-all duration-300 ease-in-out z-40 hidden">
+    <div class="bg-green-500 text-white p-4 rounded-t-2xl flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 fill-white">
+                <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" />
+            </svg>
+            <span class="text-lg font-semibold">Goal & Routine Planner</span>
+        </div>
+        <button id="plannerCloseChat" class="text-white text-xl font-bold bg-transparent border-none cursor-pointer hover:text-gray-200 transition-colors">✕</button>
+    </div>
+
+    <div id="plannerChatMessages" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3 bg-gray-50">
+        <div class="max-w-[80%] self-start bg-gray-200 text-gray-800 p-3 rounded-2xl rounded-bl-md">
+            Hello! Enter your goal or routine prompt to get started.
+        </div>
+    </div>
+
+    <div id="plannerTypingIndicator" class="self-start bg-gray-200 text-gray-600 p-3 rounded-2xl rounded-bl-md mx-4 mb-3 hidden">
+        <div class="flex items-center gap-1">
+            <div class="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 0s;"></div>
+            <div class="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 0.2s;"></div>
+            <div class="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 0.4s;"></div>
+        </div>
+    </div>
+
+    <div class="p-4 border-t border-gray-200 bg-white">
+        <div class="flex items-center gap-3">
+            <input id="plannerMessageInput" type="text" placeholder="Enter your goal or routine prompt..." class="flex-1 p-3 border border-gray-300 rounded-full outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all text-sm" />
+            <button id="plannerSendMessage" onclick="submitPrompt()" class="w-12 h-12 bg-green-500 text-white rounded-full flex items-center justify-center disabled:bg-green-300 disabled:cursor-not-allowed transition-colors">
+                <svg viewBox="0 0 24 24" class="w-5 h-5 fill-white">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                </svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="container mx-auto bg-white rounded-2xl shadow-lg">
+    <header class="bg-gradient-to-r from-green-600 to-green-800 text-white p-6 rounded-t-2xl text-center">
+        <h1 class="text-3xl font-bold flex items-center justify-center gap-3 text-white">
+            <i class="fas fa-file-pdf"></i> PDF Insight
+        </h1>
+        <p class="text-lg font-light mt-2">Upload PDFs and get answers to your questions</p>
+    </header>
+
+    <div class="p-6 space-y-8">
+        <!-- Upload PDF Section -->
+        <div class="bg-green-50 p-6 rounded-xl border border-green-100">
+            <h2 class="text-xl font-semibold text-green-800 flex items-center gap-2 mb-4">
+                <i class="fas fa-upload"></i> Upload PDF
+            </h2>
+            <div class="space-y-4">
+                <label for="pdfUpload" class="block text-sm font-medium text-gray-700">Select a PDF file</label>
+                <input type="file" id="pdfUpload" accept=".pdf"
+                       class="w-full p-3 border-2 border-dashed border-green-300 rounded-xl bg-green-50 hover:bg-green-100 transition">
+                <div id="fileName" class="text-sm text-gray-600 flex items-center gap-2"></div>
+                <button onclick="uploadPDF()" id="uploadBtn"
+                        class="w-full bg-green-500 text-white py-3 rounded-xl hover:bg-green-600 transition flex items-center justify-center gap-2">
+                    <i class="fas fa-cloud-upload-alt"></i> Upload PDF
+                    <div class="loader hidden w-5 h-5 border-2 border-green-200 border-t-green-500 rounded-full animate-spin" id="uploadLoader"></div>
+                </button>
+                <div id="uploadMessage" class="message"></div>
+            </div>
+        </div>
+
+        <!-- File List Section -->
+        <div class="bg-green-50 p-6 rounded-xl border border-green-100">
+            <h2 class="text-xl font-semibold text-green-800 flex items-center gap-2 mb-4">
+                <i class="fas fa-folder-open"></i> Uploaded Files
+            </h2>
+            <div class="space-y-4">
+                <label for="fileList" class="block text-sm font-medium text-gray-700">Select a file to query</label>
+                <select id="fileList" size="5"
+                        class="w-full p-3 border border-green-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-green-300"></select>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="refreshFileList()"
+                            class="w-full bg-green-100 text-green-800 py-3 rounded-xl hover:bg-green-200 transition flex items-center justify-center gap-2">
+                        <i class="fas fa-sync-alt"></i> Refresh List
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question Section -->
+        <div class="bg-green-50 p-6 rounded-xl border border-green-100">
+            <h2 class="text-xl font-semibold text-green-800 flex items-center gap-2 mb-4">
+                <i class="fas fa-question"></i> Ask a Question
+            </h2>
+            <div class="space-y-4">
+                <label for="question" class="block text-sm font-medium text-gray-700">
+                    Enter your question about the selected PDF
+                </label>
+                <textarea id="question"
+                          placeholder="e.g., What is the main idea of this document?"
+                          class="w-full p-3 border border-green-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-300 min-h-[120px]"></textarea>
+
+                <!-- Ask Button moved here -->
+                <button onclick="askQuestion()" id="askBtn"
+                        class="w-full bg-green-500 text-white py-3 rounded-xl hover:bg-green-600 transition flex items-center justify-center gap-2">
+                    <i class="fas fa-question-circle"></i> Ask Question
+                    <div class="loader hidden w-5 h-5 border-2 border-green-200 border-t-green-500 rounded-full animate-spin" id="askLoader"></div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Response Section -->
+        <div class="bg-green-50 p-6 rounded-xl border border-green-100">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-green-800 flex items-center gap-2">
+                    <i class="fas fa-comment-alt"></i> Response
+                </h2>
+                <button onclick="copyResponse()"
+                        class="copy-btn bg-green-100 text-green-800 py-2 px-4 rounded-xl hover:bg-green-200 transition flex items-center gap-2">
+                    <i class="fas fa-copy"></i> Copy
+                </button>
+            </div>
+            <textarea id="response"
+                      readonly
+                      placeholder="The answer to your question will appear here..."
+                      class="w-full p-3 border border-green-200 rounded-xl focus:outline-none bg-gray-50 min-h-[240px]"></textarea>
+        </div>
+    </div>
+
+</div>
+
+
+<script>
+    const API_BASE_URL = 'https://103.174.50.236:9000';
+
+    // Debounce utility function
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        refreshFileList();
+
+        // Show selected file name
+        document.getElementById('pdfUpload').addEventListener('change', function (e) {
+            const fileName = e.target.files[0]?.name || '';
+            document.getElementById('fileName').textContent = fileName ? `Selected: ${fileName}` : '';
+            document.getElementById('fileName').className = 'text-sm text-gray-600 flex items-center gap-2' + (fileName ? ' has-file' : '');
+        });
+
+        // Enable/disable send button for chat with debounce
+        document.getElementById('plannerMessageInput').addEventListener('input', debounce(function () {
+            const sendButton = document.getElementById('plannerSendMessage');
+            sendButton.disabled = !this.value.trim();
+        }, 300));
+    });
+
+    // Function to display messages
+    function showMessage(elementId, message, type) {
+        const messageDiv = document.getElementById(elementId);
+        messageDiv.textContent = message;
+        messageDiv.className = `message p-3 rounded-xl ${type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`;
+        setTimeout(() => {
+            messageDiv.textContent = '';
+            messageDiv.className = 'message';
+        }, 5000);
+    }
+
+    // Upload PDF
+    async function uploadPDF() {
+        const fileInput = document.getElementById('pdfUpload');
+        const file = fileInput.files[0];
+        const uploadBtn = document.getElementById('uploadBtn');
+        const uploadLoader = document.getElementById('uploadLoader');
+
+        if (!file) {
+            showMessage('uploadMessage', 'Please select a PDF file', 'error');
+            return;
+        }
+
+        // Show loading state
+        uploadLoader.classList.remove('hidden');
+        uploadBtn.disabled = true;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/upload_pdf`, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            if (result.status === 'success') {
+                showMessage('uploadMessage', result.message, 'success');
+                fileInput.value = ''; // Clear file input
+                document.getElementById('fileName').textContent = '';
+                refreshFileList(); // Refresh file list
+            } else {
+                showMessage('uploadMessage', result.message, 'error');
+            }
+        } catch (error) {
+            showMessage('uploadMessage', `Error uploading file: ${error.message}`, 'error');
+        } finally {
+            uploadLoader.classList.add('hidden');
+            uploadBtn.disabled = false;
+        }
+    }
+
+    // Refresh file list
+    async function refreshFileList() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/file_list`);
+            const result = await response.json();
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = '';
+
+            if (result.status === 'success' && result.files.length > 0) {
+                result.files.forEach(file => {
+                    const option = document.createElement('option');
+                    option.value = file;
+                    option.textContent = file;
+                    option.className = 'p-3 hover:bg-green-100';
+                    fileList.appendChild(option);
+                });
+            } else {
+                const option = document.createElement('option');
+                option.textContent = 'No PDF files available';
+                option.disabled = true;
+                option.className = 'p-3';
+                fileList.appendChild(option);
+            }
+        } catch (error) {
+            showMessage('uploadMessage', `Error fetching file list: ${error.message}`, 'error');
+        }
+    }
+
+    // Ask question on selected file
+    async function askQuestion() {
+        const fileList = document.getElementById('fileList');
+        const selectedFile = fileList.value;
+        const question = document.getElementById('question').value.trim();
+        const responseArea = document.getElementById('response');
+        const askBtn = document.getElementById('askBtn');
+        const askLoader = document.getElementById('askLoader');
+
+        if (!selectedFile || selectedFile === 'No PDF files available') {
+            showMessage('uploadMessage', 'Please select a file', 'error');
+            return;
+        }
+        if (!question) {
+            showMessage('uploadMessage', 'Please enter a question', 'error');
+            return;
+        }
+
+        // Show loading state
+        askLoader.classList.remove('hidden');
+        askBtn.disabled = true;
+        responseArea.value = "Processing your question...";
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/ask_onfile?filename=${encodeURIComponent(selectedFile)}&question=${encodeURIComponent(question)}`);
+            const result = await response.json();
+            if (result.status === 'success') {
+                responseArea.value = result.answer;
+            } else {
+                responseArea.value = '';
+                showMessage('uploadMessage', result.message, 'error');
+            }
+        } catch (error) {
+            responseArea.value = '';
+            showMessage('uploadMessage', `Error processing question: ${error.message}`, 'error');
+        } finally {
+            askLoader.classList.add('hidden');
+            askBtn.disabled = false;
+        }
+    }
+
+    // Copy response to clipboard
+    function copyResponse() {
+        const responseText = document.getElementById('response');
+        responseText.select();
+        document.execCommand('copy');
+
+        // Show temporary notification
+        const copyBtn = document.querySelector('.copy-btn');
+        copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+        copyBtn.className = 'copy-btn bg-green-100 text-green-800 py-2 px-4 rounded-xl flex items-center gap-2';
+
+        setTimeout(() => {
+            copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+            copyBtn.className = 'copy-btn bg-green-100 text-green-800 py-2 px-4 rounded-xl hover:bg-green-200 transition flex items-center gap-2';
+        }, 2000);
+    }
+
+    // Chat submit function
+    async function submitPrompt() {
+        const prompt = document.getElementById('plannerMessageInput').value;
+        if (!prompt) {
+            alert('Please enter a prompt');
+            return;
+        }
+
+        // Show typing indicator
+        document.getElementById('plannerTypingIndicator').classList.remove('hidden');
+
+        try {
+            // Call the FastAPI endpoint
+            //const apiUrl = `http://localhost:8000/random_task`;
+            const apiUrl = `https://103.174.50.236:9000/plan?prompt=${encodeURIComponent(prompt)}`;
+            const response = await fetch(apiUrl);
+            const data = await response.json();
+
+            // Hide typing indicator
+            document.getElementById('plannerTypingIndicator').classList.add('hidden');
+
+            if (data.status === 'error') {
+                alert(`Error: ${data.message}`);
+                return;
+            }
+
+            // Store API response in sessionStorage to use in Goal or Routine page
+            sessionStorage.setItem('apiResponse', JSON.stringify(data));
+
+            // Redirect to Razor pages based on task type
+            if (data.task === 'create_goal') {
+                window.location.href = '@Url.Action("Goal", "Ai")';
+            } else if (data.task === 'plan_routine') {
+                window.location.href = '@Url.Action("Routine", "Ai")';
+            } else {
+                alert('Unknown task type');
+            }
+        } catch (error) {
+            // Hide typing indicator on error
+            document.getElementById('plannerTypingIndicator').classList.add('hidden');
+            alert(`Failed to connect to API: ${error.message}`);
+        }
+    }
+
+    // Toggle chat visibility with avatar button
+    document.getElementById('plannerAvatarButton').addEventListener('click', function () {
+        const chatContainer = document.getElementById('plannerChatContainer');
+        const avatarButton = document.getElementById('plannerAvatarButton');
+        chatContainer.classList.remove('hidden', 'opacity-0', 'translate-y-4', 'scale-95');
+        avatarButton.classList.add('hidden'); // Hide avatar button when chat opens
+    });
+
+    // Close chat functionality and show avatar button
+    document.getElementById('plannerCloseChat').addEventListener('click', function () {
+        const chatContainer = document.getElementById('plannerChatContainer');
+        const avatarButton = document.getElementById('plannerAvatarButton');
+        chatContainer.classList.add('hidden');
+        avatarButton.classList.remove('hidden'); // Show avatar button when chat closes
+    });
+</script>

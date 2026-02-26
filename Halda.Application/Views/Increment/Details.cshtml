@@ -1,0 +1,2907 @@
+﻿
+@{
+    ViewData["Title"] = "Increment & Promotion";
+}
+
+
+<div class="card">
+    <div class="form-container">
+        <!-- Header -->
+        <div class="d-flex align-items-center mb-4">
+            <i class="bi bi-arrow-left me-2" onclick="history.back()"></i>
+            Increment & Promotion Details:
+        </div>
+
+        <div class="container">
+            <!-- First Row -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <label class="form-label">Type:</label>
+                    <select class="form-select" id="typeSelect">
+                        <option value="all">All</option>
+                        <option value="individual">Individual</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Effective Date: <i class="bi bi-info-circle text-muted" data-bs-toggle="tooltip" title="Select the date when changes will take effect"></i></label>
+                    <input type="text" class="form-control" id="effectiveDatePicker">
+                </div>
+            </div>
+
+            <!-- Second Row -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <label class="form-label">Date Range: <i class="bi bi-info-circle text-muted" data-bs-toggle="tooltip" title="Select date to check for employee joining anniversaries in this period"></i></label>
+                    <input type="text" class="form-control" id="datePicker">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-outline-primary w-100" id="load">Load</button>
+                </div>
+            </div>
+
+            <!-- Third Row -->
+            <div class="row mb-4">
+                @* <div class="col-md-3"> *@
+                @*     <label class="form-label">Effect On:</label> *@
+                @*     <select class="form-select" id="effect"> *@
+
+                @*     </select> *@
+                @* </div> *@
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center mt-4">
+                        <label class="me-2">Percentage</label>
+                        <div class="form-check form-switch me-2">
+                            <input class="form-check-input" type="checkbox" id="percentageSwitch" checked>
+                            <label class="form-check-label" for="percentageSwitch"></label>
+                        </div>
+                        <input type="number" class="form-control" id="perinput" placeholder="07" style="width: 100px">
+                        <span class="me-2" id="check">%</span>
+                        <button class="btn btn-outline-primary ms-2" id="calculateBtn">Calculate</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fourth Row -->
+
+        </div>
+
+        <!-- Table Controls -->
+        <div class="d-flex align-items-center mb-3 flex-wrap gap-3">
+            <!-- Select All Checkbox -->
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="selectAll">
+                <label class="form-check-label" for="selectAll">Select All</label>
+            </div>
+
+            <!-- Filter Container -->
+            <div id="employee-table-filter" class="filter-container flex-grow-1"></div>
+
+            <!-- Optional Reset Button (Uncomment if needed) -->
+            <!-- <div>
+                <button class="btn btn-secondary" id="resetSearch">Reset</button>
+            </div> -->
+            <!-- Export Dropdown -->
+            <div class="dropdown">
+                <button type="button" class="btn border dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="hgi hgi-stroke hgi-printer"></i>
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" id="download-xlsx"><img src="/User/img/dowload-009.svg" width="20px" class="me-2" alt="Excel"> Excel</a></li>
+                    <li><a class="dropdown-item" id="download-csv"><img src="/User/img/csv.svg" width="20px" class="me-2" alt="CSV"> CSV</a></li>
+                    <li><a class="dropdown-item" id="print-data"><img src="/User/img/printer.svg" width="20px" class="me-2" alt="Print"> Print/Pdf</a></li>
+                </ul>
+            </div>
+
+            <!-- Customize Table Dropdown -->
+            <div class="dropdown">
+                <button type="button" class="btn btn-outline-primary border dropdown-toggle" id="customizeTable" data-bs-toggle="dropdown" aria-expanded="false">
+                    <img src="/User/img/Custom.svg" width="20px" alt="Customize">
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" id="customizeOptions">
+                    <!-- Options will be added dynamically -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- Tabulator Table -->
+        <div id="employee-table"></div>
+        <div class="mt-2 d-flex align-items-center justify-content-center">
+            <span class="bg-success bg-opacity-25 px-2 py-1 rounded me-2 d-inline-block" style="width: 35px;"></span>
+            <strong class="text"> Base salary component</strong>
+        </div>
+        <!-- Footer Buttons -->
+        <div class="d-flex justify-content-end mt-4">
+            <button class="btn btn-outline-light me-2" id="cancelbulk">Cancel</button>
+            <button class="btn btn-outline-primary" id="savebulk">Save</button>
+        </div>
+    </div>
+
+    <!-- OFFCANVAS -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="promotionOffcanvas" style="width: 700px;">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title">Individual Increment & Promotion</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body">
+            <form id="promotionForm">
+                <!-- Increment Date -->
+                <div class="mb-3">
+                    <label class="form-label">Increment Date:</label>
+                    <input type="text" class="form-control" id="incrementDate">
+                </div>
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Employee Name:</label>
+                        <select class="form-select" id="employeeSelect">
+                            <option>Select Employee</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Increment Type:</label>
+                        <select class="form-select" id="incrementTypeSelect" disabled>
+                            <option disabled selected>Select Employee First</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- Designation Row -->
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Designation:</label>
+                        <input type="text" class="form-control" id="designation" readonly>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">New Designation:</label>
+                        <select class="form-select" id="newDesignation">
+                            <option>Select Type</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Section Row -->
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Section:</label>
+                        <input type="text" class="form-control" id="section" readonly>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">New Section:</label>
+                        <select class="form-select" id="newSection">
+                            <option>Select Type</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Employee Type Row -->
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Employee Type:</label>
+                        <input type="text" class="form-control" id="type" readonly>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">New Employee Type:</label>
+                        <select class="form-select" id="newEmployeeType">
+                            <option>Select Type</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Previous Salary Amount -->
+                <div class="mb-3">
+                    <label class="form-label">Previous Salary Amount:</label>
+                    <div id="previousSalaryTable" class="bg-light rounded"></div>
+                </div>
+
+                <!-- Increment -->
+                <div class="mb-3">
+                    <label class="form-label" id="L1">Increment:</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control" id="incrementAmount" placeholder="Amount">
+                        </div>
+                        <div class="col-6">
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="incrementPercentage" placeholder="Percentage">
+                                <span class="input-group-text" id="per">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- New Salary -->
+                <div class="mb-3">
+                    <label class="form-label" id="L2">New Salary:</label>
+                    <div id="newSalaryTable" class="bg-light rounded"></div>
+                </div>
+            </form>
+        </div>
+        <div class="offcanvas-footer p-3 border-top">
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="button" class="btn btn-outline-primary" id="savePromotion">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts
+{
+    <script src="~/js/filter.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script>
+        $(document).ready(function() {
+                // resetIncrementTypeDropdown();
+            let currentEmployeeHasSalary = false;
+            var TemplateId= '';
+            let isPercentageMode = true; // Track the toggle state
+            let table = null;
+            let salaryComponentsData;
+            let baseComponentsData;
+            fetchSalaryComponents().then(initTable);   
+
+            // Fetch salary components function
+            async function fetchSalaryComponents() {
+                try {
+                    const response = await $.ajax({
+                        url: '@Url.Action("GetSalaryComponents", "Increment")',
+                        type: 'GET',
+                        dataType: 'json'
+                    });
+
+                   if (response.success) {
+                    salaryComponentsData = response.data;
+                    baseComponentsData = response.baseComponents;
+                        //console.log("salaryComponentsData",salaryComponentsData);
+                // Populate effect dropdown with base components
+                // const effectDropdown = $('#effect');
+                // effectDropdown.empty();
+                // effectDropdown.append('<option value="" disabled selected>Select Base Component</option>');
+                
+                //    const uniqueBaseComponents = Array.from(new Set(
+                //         baseComponentsData.map(comp => JSON.stringify({
+                //             columnName: comp.columnName,
+                //             componentName: comp.componentName
+                //         }))
+                //     )).map(str => JSON.parse(str));
+
+                //     Add all unique base components to dropdown
+                //     uniqueBaseComponents.forEach(component => {
+                //         effectDropdown.append(`
+                //             <option value="${component.columnName.toLowerCase()}">
+                //                 ${component.componentName}
+                //             </option>
+                //         `);
+                //     });
+
+                    return response.data;
+                } else {
+                    console.error('Error fetching salary components:', response.message);
+                    return [];
+                }
+            } catch (error) {
+                console.error('Error fetching salary components:', error);
+                return [];
+            }
+        }
+
+            // Initialize Tabulator employee
+            async function initTable(salaryComponents) {
+        // Base columns remain the same
+        const baseColumns = [
+            { formatter: "rowSelection", titleFormatter: "rowSelection", headerSort: false, width: 40, frozen: true },
+            { title: "Emp Code", field: "empCode" },
+            { title: "Emp Name", field: "empName", frozen: true },
+            { title: "Dt Join", field: "dtJoin" },
+            { title: "DesignName", field: "designName" },
+            { title: "DeptName", field: "deptName" },
+            { title: "SecName", field: "secName" },
+            { title: "EmpType", field: "empType" },
+            { title: "Floor", field: "floor" },
+            { title: "Line", field: "line" }
+        ];
+
+        // Helper function to check if a component is a base component for specific template
+        function isBaseComponentForTemplate(columnName, templateId) {
+            return baseComponentsData.some(baseComp =>
+                baseComp.templateId === templateId &&
+                baseComp.columnName.toLowerCase() === columnName.toLowerCase()
+            );
+        }
+
+        // Generate dynamic columns with employee-specific base component highlighting
+        const dynamicColumns = salaryComponents.flatMap(component => [
+            {
+                title: component.salaryComponentName,
+                field: `salaryComponents.${component.columnName.toLowerCase()}`,
+                formatter: function(cell) {
+                    const row = cell.getRow();
+                    const rowData = row.getData();
+                    const templateId = rowData.templateId;
+                    const value = cell.getValue();
+
+                    const formattedValue = typeof value === 'number' ?
+                        value.toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        }) : value;
+
+                    if (isBaseComponentForTemplate(component.columnName, templateId)) {
+                        return `<span class="bg-success bg-opacity-25 px-2 py-1 rounded">${formattedValue}</span>`;
+                    }
+                    return formattedValue;
+                }
+            },
+            {
+                title: `New ${component.salaryComponentName}`,
+                field: `new_${component.columnName.toLowerCase()}`,
+                formatter: function(cell) {
+                    const row = cell.getRow();
+                    const rowData = row.getData();
+                    const templateId = rowData.templateId;
+                    const value = cell.getValue();
+
+                    const formattedValue = typeof value === 'number' ?
+                        value.toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        }) : value;
+
+                    if (isBaseComponentForTemplate(component.columnName, templateId)) {
+                        return `<span class="bg-success bg-opacity-25 px-2 py-1 rounded">${formattedValue}</span>`;
+                    }
+                    return formattedValue;
+                }
+            }
+        ]);
+
+        // Initialize Tabulator with the rest of your existing configuration
+         table = new Tabulator("#employee-table", {
+            layout: "fitDataFill",
+            selectable: true,
+            pagination: true,
+            paginationSize: 5,
+            paginationSizeSelector: [5, 10, 20, 50],
+            paginationCounter: "rows",
+            ajaxURL: '@Url.Action("GetEligibleEmployees", "Increment")',
+            ajaxConfig: "GET",
+            columns: [...baseColumns, ...dynamicColumns],
+            ajaxResponse: function(url, params, response) {
+                if (response.success) {
+                    //console.log('response of empdetails', response.data);
+                    originalData = response.data.map(emp => JSON.parse(JSON.stringify(emp)));
+                    if (response.data.length > 0) {
+                        TemplateId = response.data[0].templateId;
+                    }
+
+                    // Return the mapped data
+                    return response.data.map(employee => {
+                        const mappedEmployee = {
+                            ...employee,
+                            templateId: employee.templateId,
+                            salaryComponents: {},
+                            componentDetails: {}
+                        };
+
+                        if (Array.isArray(employee.salaryComponents)) {
+                            employee.salaryComponents.forEach(component => {
+                                const columnNameLower = component.columnName.toLowerCase();
+                                mappedEmployee.salaryComponents[columnNameLower] = component.value;
+                                mappedEmployee[`new_${columnNameLower}`] = component.value;
+
+                                mappedEmployee.componentDetails[columnNameLower] = {
+                                    componentId: component.componentId,
+                                    formula: component.formula,
+                                    columnFormula: component.columnFormula,
+                                    isFixed: component.isFixed
+                                };
+                            });
+                        }
+
+                        salaryComponents.forEach(component => {
+                            const columnName = component.columnName.toLowerCase();
+                            if (!mappedEmployee.salaryComponents[columnName]) {
+                                mappedEmployee.salaryComponents[columnName] = 'N/A';
+                            }
+                            if (!mappedEmployee[`new_${columnName}`]) {
+                                mappedEmployee[`new_${columnName}`] = 'N/A';
+                            }
+                            if (!mappedEmployee.componentDetails[columnName]) {
+                                mappedEmployee.componentDetails[columnName] = {
+                                    componentId: component.componentId,
+                                    formula: component.formula,
+                                    columnFormula: component.columnFormula,
+                                    isFixed: component.isFixed
+                                };
+                            }
+                        });
+
+                        return mappedEmployee;
+                    });
+                } else {
+                    Swal.fire({
+                        icon: "error",
+                        title: "Error Loading Data",
+                        text: response.message || "An error occurred while loading the data."
+                    });
+                    return [];
+                }
+            },
+            ajaxError: function(xhr, textStatus, errorThrown) {
+                console.error("AJAX Error:", textStatus, errorThrown);
+                alert("Error loading data");
+            }
+        });
+
+        // Add dataLoaded event handler to initialize filter
+        table.on("dataLoaded", function(data) {
+            // Only initialize column manager and filter once using a data attribute flag
+            if (!table.element.hasAttribute('data-column-manager-initialized')) {
+                table.element.setAttribute('data-column-manager-initialized', 'true');
+
+                // Initialize the column manager
+                setTimeout(() => {
+                    initializeColumnManager(table);
+                    initializeEmployeeTableFilter(table, data);
+                }, 100); // Short delay to ensure table is fully rendered
+            }
+        });
+
+        // Function to initialize the employee table filter
+        function initializeEmployeeTableFilter(table, tableData) {
+            // Create the filter container if it doesn't exist
+            if ($('#employee-table-filter').length === 0) {
+                $('.d-flex.align-items-center.mb-3').append(
+                    '<div id="employee-table-filter" class="filter-container ms-3"></div>'
+                );
+            }
+
+            // Define field mappings for base components only
+            const fieldMappings = {
+                'empCode': 'Emp Code',
+                'empName': 'Emp Name',
+                'dtJoin': 'Dt Join',
+                'designName': 'DesignName',
+                'deptName': 'DeptName',
+                'secName': 'SecName',
+                'empType': 'EmpType',
+                'floor': 'Floor',
+                'line': 'Line'
+            };
+
+            // Extract unique values from the table data for base components
+            const uniqueValues = {};
+            if (tableData && tableData.length > 0) {
+                tableData.forEach(row => {
+                    Object.keys(fieldMappings).forEach(key => {
+                        if (row[key] !== null && row[key] !== undefined && typeof row[key] !== 'function') {
+                            if (!uniqueValues[key]) {
+                                uniqueValues[key] = new Set();
+                            }
+                            if (typeof row[key] !== 'object' || row[key] === null) {
+                                uniqueValues[key].add(row[key].toString());
+                            }
+                        }
+                    });
+                });
+
+                // Convert all sets to arrays
+                Object.keys(uniqueValues).forEach(key => {
+                    uniqueValues[key] = Array.from(uniqueValues[key]);
+                });
+            }
+
+            //console.log("Extracted unique values for employee table:", uniqueValues);
+
+            // Save the original tag filter instance
+            const originalTagFilterInstance = window.tagFilterInstance;
+
+            // Create a new instance of TabulatorTagFilter
+            const filter = new TabulatorTagFilter(table, {
+                containerSelector: '#employee-table-filter',
+                excludeColumns: ['button', 'actions'],
+                useRemoteFiltering: false
+            });
+
+            // Restore the original instance
+            window.tagFilterInstance = originalTagFilterInstance;
+
+            // Override the getFieldSuggestions method to use our custom field mappings
+            filter.getFieldSuggestions = function(input) {
+                if (!input) {
+                    return Object.entries(fieldMappings).map(([key, display]) => {
+                        return {
+                            text: key,
+                            display: display
+                        };
+                    });
+                }
+
+                input = input.toLowerCase();
+                return Object.entries(fieldMappings)
+                    .filter(([key, display]) =>
+                        key.toLowerCase().includes(input) ||
+                        display.toLowerCase().includes(input)
+                    )
+                    .map(([key, display]) => {
+                        return {
+                            text: key,
+                            display: display
+                        };
+                    });
+            };
+
+            // Save the fieldMappings in the filter object
+            filter.fieldMappings = {};
+            Object.entries(fieldMappings).forEach(([key, display]) => {
+                filter.fieldMappings[key + ':'] = {
+                    display: display,
+                    field: key
+                };
+            });
+
+            // Override the getUniqueValuesForField method to use our extracted values
+            const originalGetUniqueValues = filter.getUniqueValuesForField;
+            filter.getUniqueValuesForField = async function(field, prefix) {
+                if (uniqueValues[field]) {
+                    let values = uniqueValues[field];
+                    if (prefix) {
+                        values = values.filter(value =>
+                            value.toString().toLowerCase().includes(prefix.toLowerCase())
+                        );
+                    }
+                    return values.map(value => ({ text: value, display: value }));
+                }
+
+                const fieldLower = field.toLowerCase();
+                const matchingKey = Object.keys(uniqueValues).find(k =>
+                    k.toLowerCase() === fieldLower ||
+                    k.toLowerCase().replace(/[_-]/g, '') === fieldLower.replace(/[_-]/g, '')
+                );
+
+                if (matchingKey) {
+                    let values = uniqueValues[matchingKey];
+                    if (prefix) {
+                        values = values.filter(value =>
+                            value.toString().toLowerCase().includes(prefix.toLowerCase())
+                        );
+                    }
+                    return values.map(value => ({ text: value, display: value }));
+                }
+
+                return await originalGetUniqueValues.call(this, field, prefix);
+            };
+
+            return filter;
+        }
+
+
+         $('#download-xlsx').off('click').on('click', function() {
+            // Check if XLSX is available and define a download type
+            if (typeof XLSX === 'undefined') {
+                console.error("XLSX library not found. Please include the SheetJS library.");
+                alert("Excel export is not available. Missing XLSX library.");
+                return;
+            }
+
+            // Use XLSX with Tabulator's download method
+            table.download("xlsx", `increment_potential.xlsx`, {
+                sheetName: "Salary Sheet",
+                documentProcessing: function(workbook) {
+                    // You can customize the Excel file here if needed
+                    return workbook;
+                }
+            });
+        });
+
+            // Add export functionality for CSV
+            $('#download-csv').off('click').on('click', function() {
+                table.download("csv", `increment_potential.csv`);
+            });
+
+            // Print functionality
+            $("#print-data").off("click").on("click", function () {
+                table.print(false, true);
+            });
+
+            // Add export functionality for PDF
+            $('#download-pdf').off('click').on('click', function() {
+                table.download("pdf", `increment_potential.pdf`, {
+                    orientation: "landscape",
+                    title: `increment_potential`,
+                    autoTable: {
+                        styles: {
+                            fontSize: 8,
+                            cellPadding: 2
+                        },
+                        headerStyles: {
+                            fillColor: [40, 167, 69],
+                            textColor: [255, 255, 255],
+                            fontStyle: 'bold'
+                        }
+                    }
+                });
+            });
+
+
+
+            // Handle toggle switch
+            $('.toggle-switch input').on('change', function() {
+                isPercentageMode = $(this).is(':checked');
+                // Update placeholder based on mode
+                $('input[type="number"]').attr('placeholder', isPercentageMode ? '07' : '1000');
+                if (!isPercentageMode)
+                {
+                    $('#check').hide();
+                }
+                else{
+                    $('#check').show();
+                }
+            });
+
+            // Handle Load button click
+                    $('#load').on('click', function() {
+            const dateRange = $('#datePicker').val();
+            if (!dateRange) {
+                Swal.fire({
+                    icon: "warning",
+                    title: "Date Range Required",
+                    text: "Please select a date range before loading data."
+                });
+                return;
+            }
+
+            const [startDate, endDate] = dateRange.split(' to ');
+
+            // Fetch new data from the server
+            table.setData('@Url.Action("GetEligibleEmployees", "Increment")', {
+                startDate: startDate,
+                endDate: endDate
+            }).then(() => {
+                //console.log("Data loaded successfully");
+            });
+        });
+
+        // Cancel Button Click - Reset Table to Original Data
+                $('#cancelbulk').on('click', function() {
+            // Get all rows from the table
+            table.getRows().forEach(row => {
+                const rowData = row.getData();
+
+                // Reset only the "new_" prefixed columns
+                Object.keys(rowData).forEach(key => {
+                    if (key.startsWith('new_')) {
+                        row.update({ [key]: rowData.salaryComponents[key.replace('new_', '')] || 0 });
+                    }
+                });
+            });
+
+            //console.log("New salary columns reset successfully");
+        });
+
+
+
+            // Handle calculate button
+        // $('#calculateBtn').on('click', function() {
+        //     const value = parseFloat($('#perinput').val()) || 0;
+        //     const selectedRows = table.getSelectedRows();
+
+        //     if (!selectedRows.length) {
+        //         Swal.fire({
+        //             icon: "warning",
+        //             title: "No Rows Selected",
+        //             text: "Please select at least one employee to calculate salary."
+        //         });
+        //         return;
+        //     }
+
+        //     Reset all rows first
+        //     table.getRows().forEach(row => {
+        //         const rowData = row.getData();
+        //         Object.keys(rowData).forEach(key => {
+        //             if (key.startsWith('new_')) {
+        //                 row.update({ [key]: rowData.salaryComponents[key.replace('new_', '')] || 0 });
+        //             }
+        //         });
+        //     });
+
+        //     selectedRows.forEach(row => {
+        //         const data = row.getData();
+        //         const templateId = data.templateId;
+
+        //         Get all valid base components for this template
+        //         const validBaseComponents = baseComponentsData.filter(comp =>
+        //             comp.templateId === templateId
+        //         );
+
+        //         if (data.salaryComponents) {
+        //             const updates = {};
+
+        //             First, update all base components
+        //             validBaseComponents.forEach(baseComp => {
+        //                 const columnName = baseComp.columnName.toLowerCase();
+        //                 const baseValue = parseFloat(data.salaryComponents[columnName]);
+
+        //                 if (isNaN(baseValue)) return;
+
+        //                 let newValue;
+        //                 if (isPercentageMode) {
+        //                     newValue = baseValue * (1 + value / 100);
+        //                 } else {
+        //                     newValue = baseValue + value;
+        //                 }
+
+        //                 updates[`new_${columnName}`] = newValue;
+        //             });
+
+        //             Now calculate all dependent components
+        //             Object.entries(data.componentDetails).forEach(([columnName, componentInfo]) => {
+        //                 Skip if it's a base component (already calculated above)
+        //                 const isBaseComponent = validBaseComponents.some(baseComp =>
+        //                     baseComp.columnName.toLowerCase() === columnName.toLowerCase()
+        //                 );
+
+        //                 if (!isBaseComponent && componentInfo.columnFormula) {
+        //                     const newDepValue = calculateDependentValue(
+        //                         componentInfo.columnFormula,
+        //                         data,
+        //                         updates
+        //                     );
+        //                     updates[`new_${columnName}`] = newDepValue;
+        //                 }
+        //             });
+
+        //             Apply all updates at once
+        //             row.update(updates);
+        //         }
+        //     });
+
+        //     Swal.fire({
+        //         icon: "success",
+        //         title: "Calculation Complete",
+        //         text: "Salary calculations have been completed successfully!"
+        //     });
+        // });
+
+        // Updated calculateDependentValue function
+
+
+        $('#calculateBtn').on('click', function() {
+            const value = parseFloat($('#perinput').val()) || 0;
+            const selectedRows = table.getSelectedRows();
+
+            if (!selectedRows.length) {
+                Swal.fire({
+                    icon: "warning",
+                    title: "No Rows Selected",
+                    text: "Please select at least one employee to calculate salary."
+                });
+                return;
+            }
+
+            // Reset all rows first
+            table.getRows().forEach(row => {
+                const rowData = row.getData();
+                Object.keys(rowData).forEach(key => {
+                    if (key.startsWith('new_')) {
+                        row.update({ [key]: rowData.salaryComponents[key.replace('new_', '')] || 0 });
+                    }
+                });
+            });
+
+            // Declare processedCount in the correct scope
+            let processedCount = 0;
+            const totalRows = selectedRows.length;
+
+            // Process selected rows
+            selectedRows.forEach((row, index) => {
+                const data = row.getData();
+                const templateId = data.templateId;
+
+                // Get all valid base components for this template
+                const validBaseComponents = baseComponentsData.filter(comp =>
+                    comp.templateId === templateId
+                );
+
+                if (data.salaryComponents && validBaseComponents.length > 0) {
+                    // Calculate new base values
+                    const newBaseValues = {};
+                    validBaseComponents.forEach(baseComp => {
+                        const columnName = baseComp.columnName.toLowerCase();
+                        const baseValue = parseFloat(data.salaryComponents[columnName]);
+
+                        if (!isNaN(baseValue)) {
+                            let newValue;
+                            if (isPercentageMode) {
+                                newValue = baseValue * (1 + value / 100);
+                            } else {
+                                newValue = baseValue + value;
+                            }
+                            newBaseValues[columnName] = newValue;
+                        }
+                    });
+
+                    // Use the first base component for the main calculation
+                    const primaryBaseComponent = validBaseComponents[0];
+                    const primaryColumnName = primaryBaseComponent.columnName.toLowerCase();
+                    const newBaseValue = newBaseValues[primaryColumnName];
+
+                    if (newBaseValue !== undefined) {
+                        // Pass the counter functions to maintain scope
+                        calculateSalaryOnServer(
+                            data,
+                            newBaseValue,
+                            row,
+                            index === totalRows - 1,
+                            () => { processedCount++; }, // increment function
+                            () => processedCount // get count function
+                        );
+                    }
+                }
+            });
+        });
+
+        // Updated server-side calculation function
+        function calculateSalaryOnServer(employeeData, newBaseValue, row, isLastRow, incrementCounter, getCounter) {
+            const requestData = {
+                employeeId: employeeData.id,
+                baseValue: newBaseValue,
+                components: [],
+                fixedComponents: []
+            };
+
+            // Prepare components and fixed components
+            Object.entries(employeeData.componentDetails).forEach(([columnName, componentInfo]) => {
+                const currentValue = employeeData.salaryComponents[columnName];
+
+                // Skip invalid components
+                if (currentValue === 'N/A') return;
+
+                if (componentInfo.isFixed) {
+                    // For base components, use the new base value
+                    const isBaseComponent = baseComponentsData.some(baseComp =>
+                        baseComp.templateId === employeeData.templateId &&
+                        baseComp.columnName.toLowerCase() === columnName.toLowerCase()
+                    );
+
+                    requestData.fixedComponents.push({
+                        column: columnName,
+                        value: isBaseComponent ? newBaseValue : parseFloat(currentValue) || 0,
+                        componentId: componentInfo.componentId
+                    });
+                } else {
+                    requestData.components.push({
+                        column: columnName,
+                        formula: componentInfo.formula,
+                        columnFormula: componentInfo.columnFormula
+                    });
+                }
+            });
+
+            // Show loading state
+            row.getElement().style.opacity = '0.5';
+
+            // Make server call
+            $.ajax({
+                url: '@Url.Action("CalculateEmployeeSalary", "Payroll")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(response) {
+                    if (response) {
+                        // Update all calculated values
+                        const updates = {};
+                        Object.entries(response).forEach(([columnName, value]) => {
+                            updates[`new_${columnName.toLowerCase()}`] = value;
+                        });
+
+                        row.update(updates);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error calculating salary:", error);
+
+                    // Fallback to original values on error
+                    const fallbackUpdates = {};
+                    Object.keys(employeeData.salaryComponents).forEach(key => {
+                        fallbackUpdates[`new_${key}`] = employeeData.salaryComponents[key];
+                    });
+                    row.update(fallbackUpdates);
+
+                    Swal.fire({
+                        icon: "error",
+                        title: "Calculation Error",
+                        text: "Failed to calculate salary for some employees. Please try again."
+                    });
+                },
+                complete: function() {
+                    row.getElement().style.opacity = '1';
+
+                    // Increment the counter
+                    incrementCounter();
+
+                    if (isLastRow) {
+                        Swal.fire({
+                            icon: "success",
+                            title: "Calculation Complete",
+                            text: "Salary calculations have been completed successfully!"
+                        });
+                    }
+                }
+            });
+        }
+
+
+                function calculateDependentValue(formula, originalData, newUpdates) {
+            try {
+                const values = {};
+
+                // First, create a mapping from the actual salary components data
+                salaryComponentsData.forEach(component => {
+                    const columnName = component.columnName.toLowerCase();
+                    const componentName = component.salaryComponentName;
+
+                    // Get the current value for this component
+                    let currentValue = 0;
+
+                    // Check if we have an updated value
+                    const newKey = `new_${columnName}`;
+                    if (newUpdates[newKey] !== undefined) {
+                        currentValue = parseFloat(newUpdates[newKey]) || 0;
+                    } else if (originalData.salaryComponents[columnName] !== undefined) {
+                        currentValue = parseFloat(originalData.salaryComponents[columnName]) || 0;
+                    }
+
+                    // Store all variations of both column name and component name
+                    const columnVariations = generateKeyVariations(columnName);
+                    const componentVariations = generateKeyVariations(componentName);
+
+                    [...columnVariations, ...componentVariations].forEach(variation => {
+                        values[variation] = currentValue;
+                    });
+                });
+
+                console.log('Available values for formula calculation:', values);
+                console.log('Original formula:', formula);
+
+                // Create a working copy of the formula
+                let calculatedFormula = formula;
+
+                // Sort keys by length (longest first) to avoid partial replacements
+                const sortedKeys = Object.keys(values).sort((a, b) => b.length - a.length);
+
+                // Replace each component name in the formula with its value
+                sortedKeys.forEach(key => {
+                    const value = values[key];
+
+                    // Create a regex pattern that matches the key as a whole word/phrase
+                    const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    const pattern = new RegExp(`\\b${escapedKey}\\b`, 'gi');
+
+                    // Only replace if the pattern actually exists in the formula
+                    if (pattern.test(calculatedFormula)) {
+                        calculatedFormula = calculatedFormula.replace(pattern, value.toString());
+                    }
+                });
+
+                console.log('Formula after replacements:', calculatedFormula);
+
+                // Final cleanup - replace any remaining alphabetic sequences with 0
+                calculatedFormula = calculatedFormula.replace(/[a-zA-Z][a-zA-Z0-9\s_-]*/g, '0');
+
+                console.log('Final formula for evaluation:', calculatedFormula);
+
+                // Safely evaluate the formula
+                const result = Function('"use strict"; return (' + calculatedFormula + ')')();
+
+                console.log('Calculation result:', result);
+
+                return isNaN(result) ? 0 : result;
+
+            } catch (error) {
+                console.error('Error calculating dependent value:', error);
+                console.error('Formula was:', formula);
+                return 0;
+            }
+        }
+
+
+                function generateKeyVariations(originalKey) {
+            const variations = new Set();
+
+            // Original key
+            variations.add(originalKey);
+
+            // Lowercase
+            variations.add(originalKey.toLowerCase());
+
+            // Remove spaces
+            variations.add(originalKey.toLowerCase().replace(/\s+/g, ''));
+
+            // Remove underscores and hyphens
+            variations.add(originalKey.toLowerCase().replace(/[_-]/g, ''));
+
+            // Remove spaces, underscores, and hyphens
+            variations.add(originalKey.toLowerCase().replace(/[\s_-]/g, ''));
+
+            // Replace spaces with underscores
+            variations.add(originalKey.toLowerCase().replace(/\s+/g, '_'));
+
+            // Replace spaces with hyphens
+            variations.add(originalKey.toLowerCase().replace(/\s+/g, '-'));
+
+            // Camel case version (remove spaces and capitalize first letter of each word except first)
+            const camelCase = originalKey.toLowerCase().replace(/\s+(.)/g, (match, letter) => letter.toUpperCase());
+            variations.add(camelCase);
+
+            // Pascal case version (capitalize first letter of each word, remove spaces)
+            const pascalCase = originalKey.toLowerCase().replace(/(?:^|\s+)(.)/g, (match, letter) => letter.toUpperCase()).replace(/\s+/g, '');
+            variations.add(pascalCase);
+
+            return Array.from(variations);
+        }
+
+
+                 function updateDependentComponents(row, baseComponent, newBaseValue) {
+            const data = row.getData();
+            //console.log('Processing data for employee:', data);
+
+            const requestData = {
+                employeeId: data.id,
+                baseValue: newBaseValue,
+                components: [],
+                fixedComponents: []
+            };
+
+            // First handle all components including base
+            Object.entries(data.componentDetails).forEach(([columnName, componentInfo]) => {
+                const componentValue = data.salaryComponents[columnName];
+
+                // Skip invalid components
+                if (componentValue === 'N/A') return;
+
+                // Special handling for base component
+                if (columnName.toLowerCase() === baseComponent.toLowerCase()) {
+                    if (componentInfo.isFixed) {
+                        requestData.fixedComponents.push({
+                            column: columnName,
+                            value: newBaseValue,
+                            componentId: componentInfo.componentId
+                        });
+                    } else {
+                        requestData.components.push({
+                            column: columnName,
+                            formula: componentInfo.formula,
+                            columnFormula: componentInfo.columnFormula,
+                            componentId: componentInfo.componentId
+                        });
+                    }
+                    return;
+                }
+
+                // Handle other components
+                if (componentInfo.isFixed) {
+                    requestData.fixedComponents.push({
+                        column: columnName,
+                        value: componentValue,
+                        componentId: componentInfo.componentId
+                    });
+                } else {
+                    requestData.components.push({
+                        column: columnName,
+                        formula: componentInfo.formula,
+                        columnFormula: componentInfo.columnFormula,
+                        componentId: componentInfo.componentId
+                    });
+                }
+            });
+
+            //console.log('Request data for calculation:', requestData);
+
+            $.ajax({
+                url: '@Url.Action("CalculateEmployeeSalary", "Payroll")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                beforeSend: function() {
+                    row.getElement().style.opacity = '0.5';
+                },
+                success: function(response) {
+                    //console.log('Response from CalculateEmployeeSalary:', response);
+
+                    // Update the base component first
+                    row.update({
+                        [`new_${baseComponent.toLowerCase()}`]: newBaseValue
+                    });
+
+                    // Then update other components from response
+                    Object.entries(response).forEach(([key, value]) => {
+                        if (key.toLowerCase() !== baseComponent.toLowerCase()) {
+                            row.update({
+                                [`new_${key.toLowerCase()}`]: value
+                            });
+                        }
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error calculating new salary:", error);
+                    console.error("Request data was:", requestData);
+                    Swal.fire({
+                        icon: "error",
+                        title: "Error Calculating Salary",
+                        text: "An error occurred while calculating the new salary."
+                    });
+                },
+                complete: function() {
+                    row.getElement().style.opacity = '1';
+                }
+            });
+        }
+            // Handle Select All checkbox
+
+
+            $("#selectAll").change(function() {
+                if (this.checked) {
+                    table.selectRow();
+                } else {
+                    table.deselectRow();
+                }
+            });
+
+            // Handle search
+            $("#searchInput").on("input", function() {
+                let searchValue = $(this).val().trim();
+                table.setFilter("empName", "like", searchValue);
+            });
+
+            // Handle search clear
+            $("#searchInput").on("search", function() {
+                table.setFilter("empName", "like", "");
+            });
+
+            return table;
+        }
+           
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+
+            flatpickr("#datePicker", {
+                dateFormat: "Y-m-d",
+                allowInput: true,
+                disableMobile: false,
+                mode: "range",
+                defaultDate: [firstDay, lastDay],
+                inline: false
+            });
+
+            flatpickr("#effectiveDatePicker", {
+            dateFormat: "Y-m-d",
+            allowInput: true,
+            disableMobile: false,
+            defaultDate: new Date(new Date().getFullYear(), new Date().getMonth(), 1), // Default to today's date
+            inline: false
+        });
+
+             // Initialize Column Customization for Employee Table
+            function initializeColumnManager(table) {
+                    // Flag to track if initialization is complete
+                let isInitialized = false;
+
+                // Populate the column options dropdown
+                function populateCustomView() {
+                    const columnList = document.createElement('div');
+                    columnList.id = "employeeTableColumnList";
+                    columnList.className = "p-4";
+
+                    // Create header and instructions
+                    const header = document.createElement('div');
+                    header.className = "fw-bold mb-2";
+                    header.textContent = "Column Visibility";
+
+                    const instructions = document.createElement('div');
+                    instructions.className = "text-muted small mb-3";
+                    instructions.textContent = "Toggle switches to show/hide columns. Drag icons to reorder them.";
+
+                    // Add header and instructions
+                    columnList.appendChild(header);
+                    columnList.appendChild(instructions);
+
+                    // Create a horizontal rule
+                    const hr = document.createElement('hr');
+                    hr.className = "m-0 mb-3";
+                    columnList.appendChild(hr);
+
+                    // Get columns from the table
+                    const columns = table.getColumns();
+
+                    // Create sections for employee info and components
+                    const employeeInfoSection = document.createElement('div');
+                    employeeInfoSection.className = 'mb-3';
+
+                    const employeeInfoTitle = document.createElement('div');
+                    employeeInfoTitle.className = 'fw-bold mb-2';
+                    employeeInfoTitle.textContent = 'Employee Information';
+                    employeeInfoSection.appendChild(employeeInfoTitle);
+
+                    // Create grid container for employee information columns
+                    const empInfoGrid = document.createElement('div');
+                    empInfoGrid.className = 'column-grid-container';
+                    empInfoGrid.id = 'employee-info-grid';
+                    empInfoGrid.setAttribute('data-section', 'employee-info');
+
+                    // Create section for salary components
+                    const componentsSection = document.createElement('div');
+                    componentsSection.className = 'mb-3';
+
+                    const componentsTitle = document.createElement('div');
+                    componentsTitle.className = 'fw-bold mb-2';
+                    componentsTitle.textContent = 'Salary Components';
+                    componentsSection.appendChild(componentsTitle);
+
+                    // Create grid container for salary components columns
+                    const componentsGrid = document.createElement('div');
+                    componentsGrid.className = 'column-grid-container';
+                    componentsGrid.id = 'salary-components-grid';
+                    componentsGrid.setAttribute('data-section', 'salary-components');
+
+                    // Process all columns
+                    columns.forEach(col => {
+                        const def = col.getDefinition();
+                        if (!def.field) return; // Skip columns without fields
+                        if (def.formatter === "rowSelection") return; // Skip selection column
+
+                        // Create grid item for this column
+                        const gridItem = document.createElement('div');
+                        gridItem.className = 'column-grid-item draggable-item';
+                        gridItem.dataset.field = def.field;
+
+                        // Create item inner content
+                        const item = document.createElement('div');
+                        item.className = 'd-flex justify-content-between align-items-center column-item';
+
+                        // Add grid/drag handle icon and title
+                        const titleContainer = document.createElement('div');
+                        titleContainer.className = 'd-flex align-items-center';
+
+                        const handle = document.createElement('i');
+                        handle.className = 'bi bi-grip-vertical me-2 handle';
+                        handle.title = 'Drag to reorder column';
+
+                        const titleSpan = document.createElement('span');
+                        titleSpan.className = 'column-title';
+                        titleSpan.textContent = def.title || def.field;
+
+                        titleContainer.appendChild(handle);
+                        titleContainer.appendChild(titleSpan);
+
+                        // Toggle switch
+                        const switchDiv = document.createElement('div');
+                        switchDiv.className = 'form-check form-switch';
+
+                        const checkbox = document.createElement('input');
+                        checkbox.className = 'form-check-input toggle-column';
+                        checkbox.type = 'checkbox';
+                        checkbox.checked = col.isVisible();
+                        checkbox.dataset.field = def.field;
+
+                        switchDiv.appendChild(checkbox);
+
+                        // Add elements to item
+                        item.appendChild(titleContainer);
+                        item.appendChild(switchDiv);
+
+                        // Add item to grid
+                        gridItem.appendChild(item);
+
+                        // Determine if it's a component column or base column
+                        if (def.field.includes('salaryComponents.') || def.field.startsWith('new_')) {
+                            componentsGrid.appendChild(gridItem);
+                        } else {
+                            empInfoGrid.appendChild(gridItem);
+                        }
+                    });
+
+                    // Add grids to their respective sections
+                    employeeInfoSection.appendChild(empInfoGrid);
+                    componentsSection.appendChild(componentsGrid);
+
+                    // Add sections to main container
+                    columnList.appendChild(employeeInfoSection);
+                    columnList.appendChild(componentsSection);
+
+                    // Add save and reset buttons
+                    const buttonContainer = document.createElement('div');
+                    buttonContainer.className = 'd-flex p-3 mt-3';
+
+                    const saveButton = document.createElement('button');
+                    saveButton.id = 'saveColumns';
+                        saveButton.className = 'btn btn-outline-primary';
+                    saveButton.textContent = 'Save View';
+
+                    const resetButton = document.createElement('button');
+                    resetButton.id = 'resetColumns';
+                    resetButton.className = 'btn btn-outline-danger ms-2';
+                    resetButton.textContent = 'Reset';
+
+                    buttonContainer.appendChild(saveButton);
+                    buttonContainer.appendChild(resetButton);
+
+                    columnList.appendChild(buttonContainer);
+
+                    // Clear and append the customization dropdown
+                    const customizeOptions = document.getElementById('customizeOptions');
+                    customizeOptions.innerHTML = '';
+                    customizeOptions.classList.add("dropdown-menu-end"); // Align dropdown to right
+                    customizeOptions.style.minWidth = "650px"; // Wider to fit 4 columns
+                    customizeOptions.style.maxHeight = "80vh";
+                    customizeOptions.style.overflowY = "auto";
+                    customizeOptions.appendChild(columnList);
+
+                    // Add event listeners to toggle checkboxes
+                    document.querySelectorAll('.toggle-column').forEach(checkbox => {
+                        checkbox.addEventListener('change', function() {
+                            const field = this.getAttribute('data-field');
+                            table.getColumn(field).toggle();
+                        });
+                    });
+
+                    // Enable drag and drop functionality for the grids
+                    enableDragAndDrop('employee-info-grid');
+                    enableDragAndDrop('salary-components-grid');
+                }
+
+                // Function to enable drag and drop for column grids
+                function enableDragAndDrop(containerId) {
+                    const container = document.getElementById(containerId);
+                    if (!container) return;
+
+                    new Sortable(container, {
+                        animation: 200,
+                        handle: '.handle', // Dragging by the handle icon only
+                        ghostClass: 'sortable-ghost', // Faded style while dragging
+                        chosenClass: 'sortable-chosen', // Style when item is picked up
+                        dragClass: 'sortable-drag', // Style when item is moving
+                        forceFallback: true, // Ensures proper drag behavior
+                        fallbackTolerance: 5, // Reduces lag when picking up the item
+                        scroll: true, // Allows smooth scrolling when dragging near edges
+                        scrollSensitivity: 30, // When to start scrolling
+                        scrollSpeed: 10, // Speed of scrolling
+                        onEnd: function(evt) {
+                            updateColumnOrder(container);
+                        }
+                    });
+                }
+
+                // Function to update column order in the table based on drag and drop
+                function updateColumnOrder(container) {
+                    const section = container.getAttribute('data-section');
+                    //console.log(`Updating column order for section: ${section}`);
+
+                    // Get all fields in the new order
+                    let newOrderedFields = [];
+                    container.querySelectorAll('.draggable-item').forEach(item => {
+                        const field = item.getAttribute('data-field');
+                        newOrderedFields.push(field);
+                    });
+
+                    //console.log('New column order:', newOrderedFields);
+
+                    // Get all current columns in the table
+                    let allColumns = table.getColumns();
+
+                    // Create a map of field to column definition
+                    let columnDefMap = {};
+                    allColumns.forEach(col => {
+                        const def = col.getDefinition();
+                        if (def.field) {
+                            columnDefMap[def.field] = def;
+                        }
+                    });
+
+                    // Create the new column array
+                    let newColumns = [];
+
+                    // First, add all columns that are NOT part of the section being reordered
+                    allColumns.forEach(col => {
+                        const def = col.getDefinition();
+                        if (!def.field) {
+                            newColumns.push(def);
+                            return;
+                        }
+
+                        const isInSection = (section === 'employee-info') ?
+                            (!def.field.includes('salaryComponents.') && !def.field.startsWith('new_')) :
+                            (def.field.includes('salaryComponents.') || def.field.startsWith('new_'));
+
+                        if (!isInSection) {
+                            newColumns.push(def);
+                        }
+                    });
+
+                    // Then add columns in the new order for the section being reordered
+                    newOrderedFields.forEach(field => {
+                        if (columnDefMap[field]) {
+                            newColumns.push(columnDefMap[field]);
+                        }
+                    });
+
+                    // Set the new column order in the table
+                    table.setColumns(newColumns);
+
+                    // Redraw the table
+                    table.redraw(true);
+                }
+
+                // Save column settings to the server
+                function saveColumnSettings() {
+                    // Get all columns with their visibility settings
+                    const allColumns = table.getColumns();
+                    const colDefs = [];
+
+                    // Build definitions
+                    allColumns.forEach(col => {
+                        const def = col.getDefinition();
+                        if (!def.field || def.formatter === "rowSelection") return; // Skip columns without fields and rowSelection
+
+                        // Only save essential properties
+                        const simpleDef = {
+                            field: def.field,
+                            title: def.title || def.field,
+                            visible: col.isVisible(),
+                            width: def.width || null
+                        };
+
+                        colDefs.push(simpleDef);
+                    });
+
+                    // Create the final data structure
+                    const finalData = {
+                        colDefs: colDefs
+                    };
+
+                    // Send data via AJAX
+                    $.ajax({
+                        url: '/EmployeeAdmin/ColumnFilterCreation',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({
+                            keyValue: JSON.stringify(finalData),
+                            type: 'IncrementEligibleList'
+                        }),
+                        success: function(response) {
+                            toastr.success(response.ex, "", {
+                                "toastClass": "toast-green",
+                            });
+                        },
+                        error: function(error) {
+                            console.error("Error saving settings:", error);
+                            toastr.error("Failed to save column settings", "", {
+                                "toastClass": "toast-red",
+                            });
+                        }
+                    });
+                }
+
+                // Load column settings from server
+                function loadColumnSettings() {
+                    // Prevent multiple initializations
+                    if (isInitialized) return;
+
+                    $.ajax({
+                        url: '/EmployeeAdmin/GetFilteredColumn',
+                        type: 'GET',
+                        contentType: 'json',
+                        data: { type: 'IncrementEligibleList' },
+                        success: function(response) {
+                            if (response.success == 1 && response.data && response.data.keyValue) {
+                                try {
+                                    const savedSettings = JSON.parse(response.data.keyValue);
+
+                                    // Apply saved visibility settings
+                                    if (savedSettings.colDefs && savedSettings.colDefs.length > 0) {
+                                        savedSettings.colDefs.forEach(savedDef => {
+                                            if (!savedDef.field) return;
+
+                                            const column = table.getColumn(savedDef.field);
+                                            if (column) {
+                                                // Update visibility
+                                                if (savedDef.visible === false) {
+                                                    column.hide();
+                                                } else {
+                                                    column.show();
+                                                }
+
+                                                // Update width if specified
+                                                if (savedDef.width) {
+                                                    column.setWidth(savedDef.width);
+                                                }
+                                            }
+                                        });
+
+                                        // Redraw the table with updated settings
+                                        table.redraw(true);
+                                    }
+
+                                } catch (e) {
+                                    console.error("Error parsing saved settings:", e);
+                                }
+                            }
+
+                            // Mark as initialized after settings are applied
+                            isInitialized = true;
+                        },
+                        error: function(error) {
+                            console.error("Error fetching column settings:", error);
+                            isInitialized = true; // Still mark as initialized even on error
+                        }
+                    });
+                }
+
+                // Reset columns to their original state
+                function resetColumns() {
+                    // Get all columns
+                    const allColumns = table.getColumns();
+
+                    // Show all columns (except rowSelection which should be kept as is)
+                    allColumns.forEach(col => {
+                        const def = col.getDefinition();
+                        if (def.field && def.formatter !== "rowSelection") {
+                            col.show(); // Make all columns visible
+                        }
+                    });
+
+                    // Redraw table
+                    table.redraw(true);
+
+                    // Update the dropdown if it's open
+                    if (document.getElementById("employeeTableColumnList")) {
+                        populateCustomView();
+                    }
+
+                    // Also save this state to the server
+                    saveColumnSettings();
+
+                    toastr.success("Table view has been reset", "", {
+                        "toastClass": "toast-green"
+                    });
+                }
+
+                // Setup event listener for customize button
+                document.getElementById('customizeTable').addEventListener('click', function() {
+                    populateCustomView();
+                });
+
+                // Setup event listeners for save and reset buttons - use delegate pattern to avoid duplicates
+                $(document).off('click', '#saveColumns, #resetColumns').on('click', '#saveColumns, #resetColumns', function(e) {
+                    if (e.target.id === 'saveColumns') {
+                        saveColumnSettings();
+                    } else if (e.target.id === 'resetColumns') {
+                        resetColumns();
+                    }
+                });
+
+                // Load saved settings
+                loadColumnSettings();
+            }
+
+            $('#savebulk').click(function() {
+            const selectedRows = table.getSelectedRows();
+            if (!selectedRows.length) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'No Rows Selected',
+                    text: 'Please select at least one employee to save increments.'
+                });
+                return;
+            }
+
+            const dateRange = $('#datePicker').val();
+            if (!dateRange) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Date Required',
+                    text: 'Please select a date range before saving.'
+                });
+                return;
+            }
+
+            const effectiveDate = $('#effectiveDatePicker').val();
+            if (!effectiveDate) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Effective Date Required',
+                    text: 'Please select an effective date before saving.'
+                });
+                return;
+            }
+
+            const value = parseFloat($('#perinput').val()) || 0;
+            const isPercentage = $('.toggle-switch input').is(':checked');
+
+            let successCount = 0;
+            const totalRows = selectedRows.length;
+
+            selectedRows.forEach((row, index) => {
+                const data = row.getData();
+                if (data.salaryComponents) {
+                    processBulkEmployee(data, effectiveDate, value, isPercentage, index, totalRows);
+                }
+            });
+
+            function processBulkEmployee(data, effectiveDate, value, isPercentage, index, totalRows) {
+                // Get base components for this employee's template
+                const employeeBaseComponents = baseComponentsData.filter(comp =>
+                    comp.templateId === data.templateId
+                );
+
+                if (!employeeBaseComponents.length) {
+                    console.warn(`No base components found for employee ${data.id}`);
+                    if (index === totalRows - 1) showFinalResult();
+                    return;
+                }
+
+                // Calculate total old and new base values
+                let totalOldBase = 0;
+                let totalNewBase = 0;
+                let totalIncrementAmount = 0;
+
+                employeeBaseComponents.forEach(comp => {
+                    const columnName = comp.columnName.toLowerCase();
+                    const oldValue = data.salaryComponents[columnName] || 0;
+                    const newValue = data[`new_${columnName}`] || 0;
+
+                    totalOldBase += oldValue;
+                    totalNewBase += newValue;
+                    totalIncrementAmount += (newValue - oldValue);
+                });
+
+                // Prepare salary data for final calculation
+                const salaryData = prepareBulkSalaryData(data, effectiveDate);
+
+                // Create consolidated increment record
+                const incrementRecord = {
+                    employeeId: data.id,
+                    effectiveDate: effectiveDate,  // Changed from incrementDate to effectiveDate
+                    type: 1, // IncrementType.Increment
+                    isAmount: !isPercentage,
+                    isPercentage: isPercentage,
+                    isBulk: true,
+                    amount: totalIncrementAmount,
+                    percentage: isPercentage ? value : null,
+                    oldBase: totalOldBase,
+                    newBase: totalNewBase,
+                    finalSalary: salaryData.final
+                    // Note: No promotion fields needed for bulk increments
+                };
+
+                // Save the consolidated increment record
+                saveBulkEmployeeData(incrementRecord, salaryData, index === totalRows - 1);
+            }
+
+            function prepareBulkSalaryData(rowData, effectiveDate) {
+                const salaryComponents = [];
+                let maxEarning = 0;
+                let totalAddition = 0;
+                let totalDeduction = 0;
+
+                // Helper function to determine component type from column name and formula
+                function determineComponentType(columnName, componentInfo) {
+                    columnName = columnName.toLowerCase();
+                    const formula = (componentInfo.columnFormula || '').toLowerCase();
+
+                    // Check for earnings (usually prefixed with 'earn' or contains earning calculation)
+                    if (columnName.startsWith('earn')) {
+                        return 'earning';
+                    }
+
+                    // Check for deductions (usually prefixed with 'deduct' or 'ded')
+                    if (columnName.startsWith('ded')) {
+                        return 'deduction';
+                    }
+
+                    // Check if it's an addition (usually has basic salary or other earnings in formula)
+                    if (columnName.startsWith('add')) {
+                        return 'addition';
+                    }
+
+                    // Default to addition if we can't determine
+                    return 'addition';
+                }
+
+                // Process each component in componentDetails
+                Object.entries(rowData.componentDetails).forEach(([columnName, componentInfo]) => {
+                    const newValue = rowData[`new_${columnName}`];
+
+                    // Only process if there's a valid new value and component ID
+                    if (newValue !== undefined && newValue !== 'N/A' && componentInfo.componentId) {
+                        const value = parseFloat(newValue) || 0;
+
+                        salaryComponents.push({
+                            Column: columnName,
+                            Value: value,
+                            Id: componentInfo.componentId
+                        });
+
+                        // Determine component type and calculate accordingly
+                        const componentType = determineComponentType(columnName, componentInfo);
+
+                        switch(componentType) {
+                            case 'earning':
+                                // Update maxEarning if this earning is higher
+                                maxEarning = Math.max(maxEarning, value);
+                                break;
+                            case 'addition':
+                                totalAddition += value;
+                                break;
+                            case 'deduction':
+                                totalDeduction += value;
+                                break;
+                        }
+                    }
+                });
+
+                // Calculate total base from valid base components
+                const totalBase = baseComponentsData
+                    .filter(comp => comp.templateId === rowData.templateId)
+                    .reduce((sum, baseComp) => {
+                        const newValue = rowData[`new_${baseComp.columnName.toLowerCase()}`];
+                        return sum + (parseFloat(newValue) || 0);
+                    }, 0);
+
+                // Calculate final value according to the rules:
+                // Maximum of earnings + Total additions - Total deductions
+                const finalValue = maxEarning + totalAddition - totalDeduction;
+
+                return {
+                    employeeId: rowData.id,
+                    templateId: rowData.templateId,
+                    base: totalBase,
+                    components: salaryComponents,
+                    final: finalValue,
+                    effectiveDate: effectiveDate
+                };
+            }
+
+            // Updated saveBulkEmployeeData function for consolidated structure
+            function saveBulkEmployeeData(incrementRecord, salaryData, isLastRow) {
+                // Save the consolidated increment record first
+                $.ajax({
+                    url: '/Increment/SaveIncrement', // Using the updated SaveIncrement method
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(incrementRecord),
+                    success: function(incrementResponse) {
+                        if (incrementResponse.success) {
+                            // Now save the salary data
+                            saveBulkSalaryData(salaryData, isLastRow);
+                        } else {
+                            handleError(`Failed to save increment for employee ${incrementRecord.employeeId}: ${incrementResponse.message}`);
+                            if (isLastRow) showFinalResult();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        handleError(`Error saving increment for employee ${incrementRecord.employeeId}: ${error}`);
+                        if (isLastRow) showFinalResult();
+                    }
+                });
+            }
+
+            function saveBulkSalaryData(salaryData, isLastRow) {
+                // First update the salary components
+                const componentUpdateRequest = {
+                    employeeId: salaryData.employeeId,
+                    effectiveDate: salaryData.effectiveDate,
+                    components: salaryData.components.map(comp => ({
+                        salaryComponentId: comp.Id,
+                        amount: comp.Value
+                    }))
+                };
+
+                $.ajax({
+                    url: '/Increment/UpdateEmployeeSalaryComponents',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(componentUpdateRequest),
+                    success: function(componentResponse) {
+                        if (componentResponse.success) {
+                            // Now save the employee salary
+                            $.ajax({
+                                url: '/Payroll/SaveEmployeeSalary',
+                                method: 'POST',
+                                contentType: 'application/json',
+                                data: JSON.stringify(salaryData),
+                                success: function(salaryResponse) {
+                                    successCount++;
+                                    if (isLastRow) {
+                                        showFinalResult();
+                                    }
+                                },
+                                error: function(xhr, status, error) {
+                                    handleError(`Failed to save salary for employee ${salaryData.employeeId}: ${error}`);
+                                    if (isLastRow) showFinalResult();
+                                }
+                            });
+                        } else {
+                            handleError(`Failed to update salary components for employee ${salaryData.employeeId}: ${componentResponse.message}`);
+                            if (isLastRow) showFinalResult();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        handleError(`Error updating salary components for employee ${salaryData.employeeId}: ${error}`);
+                        if (isLastRow) showFinalResult();
+                    }
+                });
+            }
+
+            function showFinalResult() {
+                if (successCount === totalRows) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success',
+                        text: `Successfully processed ${successCount} employee(s)`
+                    }).then(() => {
+                        location.reload();
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Partial Success',
+                        text: `Successfully processed ${successCount} out of ${totalRows} employee(s)`
+                    });
+                }
+            }
+
+            function handleError(message) {
+                console.error(message);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: message
+                });
+            }
+        });
+
+            var promotionOffcanvas = new bootstrap.Offcanvas($('#promotionOffcanvas'));
+             // Show offcanvas when promotion types are selected
+            $('#typeSelect').change(function() {
+                    var selectedValue = $(this).val();
+                    if (selectedValue === 'individual') {
+                        promotionOffcanvas.show();
+                    }
+                });
+
+            // Get current date
+            const currentDate = new Date();
+            // Create a date object for the first day of the current month
+            const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+
+            const datePickerInstance = flatpickr("#incrementDate", {
+                dateFormat: "Y-m-d",
+                 defaultDate: firstDayOfMonth,
+                onChange: function(selectedDates, dateStr) {
+                }
+            });
+
+            $('#incrementDate').val(flatpickr.formatDate(firstDayOfMonth, "Y-m-d"));
+
+        $('#promotionOffcanvas').on('hidden.bs.offcanvas', function () {
+            // Reset the typeSelect dropdown to 'all' when offcanvas is closed
+            $('#typeSelect').val('all');
+
+            // Destroy Select2 instances
+            if ($('#employeeSelect').hasClass('select2-hidden-accessible')) {
+                $('#employeeSelect').select2('destroy');
+            }
+            if ($('#newDesignation').hasClass('select2-hidden-accessible')) {
+                $('#newDesignation').select2('destroy');
+            }
+            if ($('#newSection').hasClass('select2-hidden-accessible')) {
+                $('#newSection').select2('destroy');
+            }
+            if ($('#newEmployeeType').hasClass('select2-hidden-accessible')) {
+                $('#newEmployeeType').select2('destroy');
+            }
+        });
+
+                function fetchDropdown() {
+            // Get current values to exclude
+            var currentDesignationId = $('#designation').data('id');
+            var currentSectionId = $('#section').data('id');
+
+            // Destroy existing Select2 instances if they exist
+            if ($('#newDesignation').hasClass('select2-hidden-accessible')) {
+                $('#newDesignation').select2('destroy');
+            }
+            if ($('#newSection').hasClass('select2-hidden-accessible')) {
+                $('#newSection').select2('destroy');
+            }
+
+            $.ajax({
+                url: `@Url.Action("FetchAllDropdown", "Increment")`,
+                type: 'GET',
+                dataType: 'json',
+                success: function(response) {
+                    if (response.success) {
+                        // Clear existing options
+                        $('#newDesignation').empty();
+                        $('#newDesignation').append('<option value="">Select Designation</option>');
+                        $('#newSection').empty();
+                        $('#newSection').append('<option value="">Select Section</option>');
+
+                        // Populate the dropdowns with fetched data, excluding current values
+                        $.each(response.designation, function(index, item) {
+                            if (item.value != currentDesignationId) {
+                                $('#newDesignation').append('<option value="' + item.value + '">' + item.text + '</option>');
+                            }
+                        });
+
+                        $.each(response.section, function(index, item) {
+                            if (item.value != currentSectionId) {
+                                $('#newSection').append('<option value="' + item.value + '">' + item.text + '</option>');
+                            }
+                        });
+
+                        // Initialize Select2 but keep them disabled initially
+                        initializeNewDesignationSelect2();
+                        initializeNewSectionSelect2();
+
+                        // Ensure they remain disabled initially
+                        $('#newDesignation').prop('disabled', true);
+                        $('#newSection').prop('disabled', true);
+                    } else {
+                        console.error('Error fetching dropdown data:', response.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error fetching dropdown data:', error);
+                }
+            });
+        }
+
+        // Modified fetchEmptype function - keep dropdown disabled initially
+        function fetchEmptype() {
+            var currentEmpType = $('#type').val();
+
+            // Destroy existing Select2 instance if it exists
+            if ($('#newEmployeeType').hasClass('select2-hidden-accessible')) {
+                $('#newEmployeeType').select2('destroy');
+            }
+
+            $.ajax({
+                url: '@Url.Action("SearchVariableByCom", "Variable")',
+                type: 'GET',
+                dataType: 'json',
+                data: {
+                    type: 'Employee Type',
+                    searchTerm: ''
+                },
+                success: function(response) {
+                    $('#newEmployeeType').empty();
+                    $('#newEmployeeType').append('<option value="">Select Employee Type</option>');
+
+                    $.each(response, function(index, item) {
+                        if (item.text != currentEmpType) {
+                            $('#newEmployeeType').append('<option value="' + item.value + '">' + item.text + '</option>');
+                        }
+                    });
+
+                    // Initialize Select2 but keep it disabled initially
+                    initializeNewEmployeeTypeSelect2();
+
+                    // Ensure it remains disabled initially
+                    $('#newEmployeeType').prop('disabled', true);
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error fetching employee types:', error);
+                    alert('Failed to load employee types. Please try again.');
+                }
+            });
+        }
+
+        // Modified increment type change handler with proper enable/disable logic
+        $('#incrementTypeSelect').change(function() {
+            var selectedValue = $(this).val();
+
+            // If dropdown is disabled, don't process the change
+            if ($(this).prop('disabled')) {
+                return;
+            }
+
+            // Reset all fields first and DISABLE all dropdowns
+            $('#newDesignation').prop('disabled', true);
+            $('#newSection').prop('disabled', true);
+            $('#newEmployeeType').prop('disabled', true);
+            $('#incrementAmount').hide();
+            $('#per').hide();
+            $('#incrementPercentage').hide();
+            $('#L1').hide();
+            $('#L2').hide();
+            $('#newSalaryTable').empty();
+
+            // Clear Select2 selections
+            if ($('#newDesignation').hasClass('select2-hidden-accessible')) {
+                $('#newDesignation').val(null).trigger('change');
+            }
+            if ($('#newSection').hasClass('select2-hidden-accessible')) {
+                $('#newSection').val(null).trigger('change');
+            }
+            if ($('#newEmployeeType').hasClass('select2-hidden-accessible')) {
+                $('#newEmployeeType').val(null).trigger('change');
+            }
+
+            switch(selectedValue) {
+                case 'Increment':
+                    // Only increment fields enabled - dropdowns remain DISABLED
+                    $('#incrementAmount').show();
+                    $('#per').show();
+                    $('#incrementPercentage').show();
+                    $('#newSalaryTable').find('input, select, textarea').show();
+                    $('#L1').show();
+                    $('#L2').show();
+                    break;
+
+                case 'Increment With Promotion':
+                    // Both increment and promotion fields enabled
+                    $('#newDesignation').prop('disabled', false);
+                    $('#newSection').prop('disabled', false);
+                    $('#newEmployeeType').prop('disabled', false);
+                    $('#incrementAmount').show();
+                    $('#per').show();
+                    $('#incrementPercentage').show();
+                    $('#newSalaryTable').find('input, select, textarea').show();
+                    $('#L1').show();
+                    $('#L2').show();
+                    break;
+
+                case 'Promotion':
+                    // Only promotion fields enabled
+                    $('#newDesignation').prop('disabled', false);
+                    $('#newSection').prop('disabled', false);
+                    $('#newEmployeeType').prop('disabled', false);
+                    break;
+
+                case 'Confirmation':
+                    // All fields disabled - only confirmation
+                    // Dropdowns remain disabled
+                    break;
+
+                case 'Increment And Confirmation':
+                    // Only increment fields enabled - dropdowns remain DISABLED
+                    $('#incrementAmount').show();
+                    $('#per').show();
+                    $('#incrementPercentage').show();
+                    $('#newSalaryTable').find('input, select, textarea').show();
+                    $('#L1').show();
+                    $('#L2').show();
+                    break;
+            }
+        });
+
+        function initializeEmployeeSelect2() {
+            $('#employeeSelect').select2({
+                placeholder: 'Search for an employee',
+                width: '100%',
+                dropdownParent: $('#promotionOffcanvas')
+            });
+        }
+
+        function fetchEmployees() {
+            $.ajax({
+                url: `@Url.Action("GetFilteredEmployees", "EmployeeAdmin")`,
+                type: 'GET',
+                dataType: 'json',
+                data: {
+                    searchTerm: '',
+                    empId: '',
+                    pageNo: 1,
+                    pageSize: 10000
+                },
+                success: function(data) {
+                    $('#employeeSelect').empty();
+                    $('#employeeSelect').append('<option disabled selected>Select Employee</option>');
+
+                    if (data && data.employees) {
+                        $.each(data.employees, function(index, employee) {
+                            let displayText = employee.name.split("\n")[0] + " - " + employee.department;
+                            $('#employeeSelect').append('<option value="' + employee.id + '">' + displayText + '</option>');
+                        });
+                    }
+
+                    initializeEmployeeSelect2();
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error fetching employees:', error);
+                }
+            });
+        }
+
+        $('#promotionOffcanvas').on('shown.bs.offcanvas', function() {
+            if ($('#employeeSelect').hasClass('select2-hidden-accessible')) {
+                $('#employeeSelect').select2('destroy');
+            }
+            fetchEmployees();
+
+            // Ensure all new dropdowns are disabled initially
+            $('#newDesignation').prop('disabled', true);
+            $('#newSection').prop('disabled', true);
+            $('#newEmployeeType').prop('disabled', true);
+
+            // Keep increment type dropdown disabled until employee is selected
+            resetIncrementTypeDropdown(false);
+        });
+
+
+
+        $('#employeeSelect').change(function() {
+            var employeeId = $(this).val();
+
+            if (employeeId) {
+                fetchEmployeeDetails(employeeId);
+                fetchSalaryofemployee(employeeId);
+                setTimeout(function() {
+                    fetchDropdown();
+                    fetchEmptype();
+                    // updateIncrementTypeDropdown will be called from fetchEmployeeDetails
+                }, 300);
+            } else {
+                clearFields();
+                resetIncrementTypeDropdown(false); // Keep disabled when no employee selected
+            }
+        });
+
+        function fetchEmployeeDetails(employeeId) {
+            $.ajax({
+                url: `@Url.Action("GetEmployeeDetails", "Increment")`,
+                type: 'GET',
+                data: { empId: employeeId },
+                dataType: 'json',
+                success: function(response) {
+                    if (response.success && response.data.length > 0) {
+                        const employeeData = response.data[0];
+
+                        $('#designation')
+                            .val(employeeData.designation)
+                            .data('id', employeeData.designationId)
+                            .attr('data-id', employeeData.designationId);
+
+                        $('#section')
+                            .val(employeeData.section)
+                            .data('id', employeeData.sectionId)
+                            .attr('data-id', employeeData.sectionId);
+
+                        $('#type').val(employeeData.empType);
+
+                        // Update increment type dropdown based on confirmation status
+                        // This will enable the dropdown and set "Increment" as default
+                        updateIncrementTypeDropdown(employeeData.isConfirmed);
+
+                        // Force set to "Increment" when changing employee
+                        $('#incrementTypeSelect').val('Increment').trigger('change');
+                    } else {
+                        console.warn('No details found for this employee.');
+                        clearFields();
+                        resetIncrementTypeDropdown(false);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error fetching employee details:', error);
+                    clearFields();
+                    resetIncrementTypeDropdown(false);
+                }
+            });
+        }
+
+
+        function fetchSalaryofemployee(employeeId) {
+            currentEmployeeHasSalary = false;
+            window.salaryComponents = null;
+
+            if (Tabulator.findTable("#previousSalaryTable")[0]) {
+                Tabulator.findTable("#previousSalaryTable")[0].destroy();
+            }
+            if (Tabulator.findTable("#newSalaryTable")[0]) {
+                Tabulator.findTable("#newSalaryTable")[0].destroy();
+            }
+
+            $('#incrementAmount, #incrementPercentage').val('');
+            $('#previousSalaryTable, #newSalaryTable').empty();
+
+            $('#previousSalaryTable').html('<div class="text-center p-3"><div class="spinner-border text-primary" role="status"></div><div class="mt-2">Loading salary details...</div></div>');
+
+            $.ajax({
+                url: `@Url.Action("GetEmployeeSalaryComponents", "Increment")`,
+                data: { empId: employeeId },
+                method: 'GET',
+                success: function(response) {
+                    if (response.success && response.data?.length > 0) {
+                        window.salaryComponents = JSON.parse(JSON.stringify(response.data));
+                        currentEmployeeHasSalary = true;
+
+                        const table = initializeSalaryTable(response.data);
+                        TemplateId = response.data[0].templateId;
+                    } else {
+                        clearSalaryTable();
+                        $('#previousSalaryTable').html('<div class="alert alert-warning">No salary details available for this employee.</div>');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    currentEmployeeHasSalary = false;
+                    window.salaryComponents = null;
+                    console.error("Error fetching salary components:", error);
+                    Swal.fire({
+                        icon: "error",
+                        title: "Error Fetching Salary",
+                        text: "An error occurred while fetching salary details. Please try again later."
+                    });
+                    clearSalaryTable();
+                }
+            });
+        }
+
+        function updateIncrementTypeDropdown(isConfirmed) {
+            const $incrementTypeSelect = $('#incrementTypeSelect');
+            const currentValue = $incrementTypeSelect.val();
+
+            // Clear existing options
+            $incrementTypeSelect.empty();
+
+            // Add Increment option as default selected
+            $incrementTypeSelect.append('<option value="Increment" selected>Increment</option>');
+
+            // Add Promotion option
+            $incrementTypeSelect.append('<option value="Promotion">Promotion</option>');
+
+            // Add Increment With Promotion option
+            $incrementTypeSelect.append('<option value="Increment With Promotion">Increment With Promotion</option>');
+
+            // Only add Confirmation and Increment And Confirmation if employee is NOT confirmed
+            if (!isConfirmed) {
+                $incrementTypeSelect.append('<option value="Confirmation">Confirmation</option>');
+                $incrementTypeSelect.append('<option value="Increment And Confirmation">Increment And Confirmation</option>');
+            }
+
+            // Enable the dropdown since an employee is selected
+            $incrementTypeSelect.prop('disabled', false);
+
+            // If the previously selected value is still available and not empty, restore it
+            if (currentValue && currentValue !== '' && $incrementTypeSelect.find(`option[value="${currentValue}"]`).length > 0) {
+                $incrementTypeSelect.val(currentValue);
+            } else {
+                // Default to "Increment" if no valid previous selection
+                $incrementTypeSelect.val('Increment');
+            }
+
+            // Trigger change event to apply the appropriate logic
+            $incrementTypeSelect.trigger('change');
+        }
+
+
+        // Function to reset increment type dropdown to show all options
+        function resetIncrementTypeDropdown(shouldEnable = false) {
+            const $incrementTypeSelect = $('#incrementTypeSelect');
+
+            // Clear existing options
+            $incrementTypeSelect.empty();
+
+            if (shouldEnable) {
+                // Add all options with "Increment" as default selected when enabled
+                $incrementTypeSelect.append('<option value="Increment" selected>Increment</option>');
+                $incrementTypeSelect.append('<option value="Promotion">Promotion</option>');
+                $incrementTypeSelect.append('<option value="Increment With Promotion">Increment With Promotion</option>');
+                $incrementTypeSelect.append('<option value="Confirmation">Confirmation</option>');
+                $incrementTypeSelect.append('<option value="Increment And Confirmation">Increment And Confirmation</option>');
+
+                // Enable the dropdown
+                $incrementTypeSelect.prop('disabled', false);
+
+                // Trigger change event to apply increment-specific logic
+                $incrementTypeSelect.trigger('change');
+            } else {
+                // Add disabled placeholder option when disabled
+                $incrementTypeSelect.append('<option disabled selected>Select Employee First</option>');
+
+                // Disable the dropdown
+                $incrementTypeSelect.prop('disabled', true);
+            }
+        }
+
+        function clearFields() {
+            $('#designation')
+                .val('')
+                .removeData('id')
+                .removeAttr('data-id');
+
+            $('#section')
+                .val('')
+                .removeData('id')
+                .removeAttr('data-id');
+
+            $('#type').val('');
+            clearSalaryTable();
+            currentEmployeeHasSalary = false;
+
+            // Clear Select2 instances
+            if ($('#newDesignation').hasClass('select2-hidden-accessible')) {
+                $('#newDesignation').select2('destroy');
+            }
+            if ($('#newSection').hasClass('select2-hidden-accessible')) {
+                $('#newSection').select2('destroy');
+            }
+            if ($('#newEmployeeType').hasClass('select2-hidden-accessible')) {
+                $('#newEmployeeType').select2('destroy');
+            }
+
+            // Reset dropdowns to default state and DISABLE them
+            $('#newDesignation').empty().append('<option value="">Select Designation</option>').prop('disabled', true);
+            $('#newSection').empty().append('<option value="">Select Section</option>').prop('disabled', true);
+            $('#newEmployeeType').empty().append('<option value="">Select Employee Type</option>').prop('disabled', true);
+
+            // Reset increment type dropdown and keep it disabled
+            resetIncrementTypeDropdown(false);
+        }
+
+
+
+        function clearSalaryTable() {
+            window.salaryComponents = null;
+
+            if (Tabulator.findTable("#previousSalaryTable")[0]) {
+                Tabulator.findTable("#previousSalaryTable")[0].destroy();
+            }
+            if (Tabulator.findTable("#newSalaryTable")[0]) {
+                Tabulator.findTable("#newSalaryTable")[0].destroy();
+            }
+
+            $('#previousSalaryTable, #newSalaryTable').empty();
+            $('#incrementAmount, #incrementPercentage').val('');
+        }
+
+        $('#incrementAmount, #incrementPercentage').on('blur', function() {
+            if (!currentEmployeeHasSalary) {
+                $('#newSalaryTable').html('<div class="alert alert-warning">Please select an employee with valid salary details.</div>');
+                return;
+            }
+
+            const amountValue = parseFloat($('#incrementAmount').val()) || 0;
+            const percentageValue = parseFloat($('#incrementPercentage').val()) || 0;
+
+            clearNewSalaryTable();
+
+            if (this.id === 'incrementAmount' && amountValue !== 0) {
+                $('#incrementPercentage').val('');
+                updateNewSalary(amountValue, 'amount');
+            } else if (this.id === 'incrementPercentage' && percentageValue !== 0) {
+                $('#incrementAmount').val('');
+                updateNewSalary(percentageValue, 'percentage');
+            }
+
+            if (amountValue === 0 && percentageValue === 0) {
+                $('#newSalaryTable').empty();
+            }
+        });
+
+        function clearNewSalaryTable() {
+            if (Tabulator.findTable("#newSalaryTable")[0]) {
+                Tabulator.findTable("#newSalaryTable")[0].destroy();
+            }
+            $('#newSalaryTable').empty();
+        }
+
+        function updateNewSalary(value, type) {
+            const previousSalaryTable = Tabulator.findTable("#previousSalaryTable")[0];
+            if (!previousSalaryTable) {
+                console.warn('Previous salary table not initialized');
+                return;
+            }
+
+            const currentData = previousSalaryTable.getData()[0];
+            if (!currentData) {
+                console.warn('No current salary data available');
+                return;
+            }
+
+            if (!window.salaryComponents) {
+                console.warn('No salary components available');
+                return;
+            }
+
+            const currentEmployeeId = $('#employeeSelect').val();
+            if (!currentEmployeeId) {
+                console.warn('No employee selected');
+                return;
+            }
+
+            const baseComponent = window.salaryComponents?.find(comp => comp.isBase === true);
+
+            if (!baseComponent) {
+                console.error('Base component not found');
+                return;
+            }
+
+            const baseValue = currentData[baseComponent.componentName] || 0;
+            let newBaseValue;
+
+            if (type === 'amount') {
+                newBaseValue = baseValue + value;
+            } else if (type === 'percentage') {
+                newBaseValue = baseValue + (baseValue * (value / 100));
+            }
+
+            const requestData = {
+                employeeId: currentEmployeeId,
+                baseValue: newBaseValue,
+                components: [],
+                fixedComponents: []
+            };
+
+            window.salaryComponents?.forEach(component => {
+                const currentValue = currentData[component.componentName];
+
+                if (component.componentName === baseComponent.componentName) {
+                    if (component.isFixed) {
+                        requestData.fixedComponents.push({
+                            column: component.columnName,
+                            value: newBaseValue,
+                            componentId: component.componentId
+                        });
+                    } else {
+                        requestData.components.push({
+                            column: component.columnName,
+                            formula: component.formula,
+                            columnFormula: component.columnFormula
+                        });
+                    }
+                } else {
+                    if (component.isFixed) {
+                        requestData.fixedComponents.push({
+                            column: component.columnName,
+                            value: currentValue,
+                            componentId: component.componentId
+                        });
+                    } else {
+                        requestData.components.push({
+                            column: component.columnName,
+                            formula: component.formula,
+                            columnFormula: component.columnFormula
+                        });
+                    }
+                }
+            });
+
+            $.ajax({
+                url: `@Url.Action("CalculateEmployeeSalary", "Payroll")`,
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                beforeSend: function() {
+                    $('#newSalaryTable').html(
+                        '<div class="text-center p-3"><div class="spinner-border text-primary" role="status"></div><div class="mt-2">Calculating new salary...</div></div>'
+                    );
+                },
+                success: function(response) {
+                    if (response) {
+                        $('#newSalaryTable').empty();
+
+                        const columns = window.salaryComponents?.map(component => ({
+                            title: component.componentName,
+                            field: component.columnName,
+                            formatter: component.componentType === 1 ? null : "money",
+                            formatterParams: component.componentType === 1 ? {} : {
+                                decimal: ".",
+                                thousand: ",",
+                                precision: 2
+                            },
+                            headerSort: false
+                        }));
+
+                        const tableData = {
+                            ...response,
+                            [baseComponent.columnName]: newBaseValue
+                        };
+
+                        const newSalaryTable = new Tabulator("#newSalaryTable", {
+                            data: [tableData],
+                            columns: columns,
+                            layout: "fitColumns",
+                            height: "auto",
+                            headerSort: false
+                        });
+                    } else {
+                        $('#newSalaryTable').html('<div class="alert alert-warning">No salary calculation data received.</div>');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error calculating new salary:", error);
+                    $('#newSalaryTable').html('<div class="alert alert-danger">Failed to calculate new salary.</div>');
+                    Swal.fire({
+                        icon: "error",
+                        title: "Error Calculating Salary",
+                        text: "An error occurred while calculating the new salary. Please try again later."
+                    });
+                }
+            });
+        }
+
+        function initializeSalaryTable(data) {
+            window.salaryComponents = data;
+
+            const tableData = [{}];
+            const columns = [];
+
+            data.forEach(item => {
+                const column = {
+                    title: item.componentName,
+                    field: item.componentName,
+                    formatter: item.componentType === 1 ? null : "money",
+                    formatterParams: item.componentType === 1 ? {} : {
+                        decimal: ".",
+                        thousand: ",",
+                        precision: 2
+                    },
+                    headerSort: false
+                };
+                columns.push(column);
+                tableData[0][item.componentName] = item.value;
+            });
+
+            return new Tabulator("#previousSalaryTable", {
+                data: tableData,
+                columns: columns,
+                layout: "fitColumns",
+                height: "auto",
+                headerSort: false
+            });
+        }
+
+        
+        $('#savePromotion').click(function() {
+            if (!validateIncrementForm()) {
+                return;
+            }
+
+            // Updated increment type mapping to include new types
+            const incrementTypeMap = {
+                'Increment': 1,
+                'Promotion': 2,
+                'Increment With Promotion': 3,
+                'Confirmation': 4,
+                'Increment And Confirmation': 5
+            };
+
+            const selectedIncrementType = $('#incrementTypeSelect').val();
+            const storedIds = getStoredIds();
+
+            // Initialize the consolidated increment record
+            let incrementRecord = {
+                employeeId: $('#employeeSelect').val(),
+                effectiveDate: $('#incrementDate').val(),
+                type: incrementTypeMap[selectedIncrementType],
+                isBulk: false
+            };
+
+            // Handle salary-related fields for increment types
+            if (selectedIncrementType === 'Increment' || selectedIncrementType === 'Increment With Promotion' || selectedIncrementType === 'Increment And Confirmation') {
+                const baseComponent = window.salaryComponents?.find(comp => comp.isBase === true);
+
+                if (!baseComponent) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Configuration Error',
+                        text: 'Base salary component not found'
+                    });
+                    return;
+                }
+
+                const previousSalaryTable = Tabulator.findTable("#previousSalaryTable")[0];
+                const newSalaryTable = Tabulator.findTable("#newSalaryTable")[0];
+
+                if (!previousSalaryTable || !newSalaryTable) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Validation Error',
+                        text: 'Please calculate new salary first'
+                    });
+                    return;
+                }
+
+                const currentData = previousSalaryTable.getData()[0];
+                const newSalaryData = newSalaryTable.getData()[0];
+
+                const directAmount = parseFloat($('#incrementAmount').val()) || 0;
+                const percentageValue = parseFloat($('#incrementPercentage').val()) || 0;
+                const currentBaseValue = currentData[baseComponent.componentName];
+                const newBaseValue = newSalaryData[baseComponent.columnName];
+                const incrementAmount = directAmount || (currentBaseValue * (percentageValue / 100));
+
+                // Add salary-related fields to increment record
+                incrementRecord.isAmount = $('#incrementAmount').val() !== '';
+                incrementRecord.isPercentage = $('#incrementPercentage').val() !== '';
+                incrementRecord.amount = incrementAmount;
+                incrementRecord.percentage = percentageValue || null;
+                incrementRecord.oldBase = currentBaseValue;
+                incrementRecord.newBase = newBaseValue;
+
+                // Calculate final salary
+                const salaryData = prepareSalaryData(newSalaryData, baseComponent);
+                incrementRecord.finalSalary = salaryData.final;
+            }
+
+            // Handle promotion-related fields
+            if (selectedIncrementType === 'Promotion' || selectedIncrementType === 'Increment With Promotion') {
+                incrementRecord.oldDesignationId = storedIds.designationId;
+                incrementRecord.newDesignationId = $('#newDesignation').val();
+                incrementRecord.oldSectionId = storedIds.sectionId;
+                incrementRecord.newSectionId = $('#newSection').val();
+                    // Employee type handling - both as TEXT
+                incrementRecord.oldEmployeeType = $('#type').val(); // Current employee type as text
+                incrementRecord.newEmployeeType = $('#newEmployeeType').find('option:selected').text(); // New employee type as text
+        
+            }
+
+            // Save the consolidated increment record
+            saveConsolidatedIncrement(incrementRecord, selectedIncrementType);
+        });
+
+        function saveConsolidatedIncrement(incrementRecord, selectedIncrementType) {
+            $.ajax({
+                url: `@Url.Action("SaveIncrement", "Increment")`, // Using the updated SaveIncrement method
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(incrementRecord),
+                success: function(response) {
+                    if (response.success) {
+                        // If there's salary data to save (for increment types)
+                        if (selectedIncrementType !== 'Promotion' && selectedIncrementType !== 'Confirmation' ) {
+                            // Save salary components and employee salary
+                            saveSalaryComponents(incrementRecord);
+                        } else {
+                            showSuccessAndClose();
+                        }
+                            $('#promotionOffcanvas').offcanvas('hide');
+                    } else {
+                        handleError(response.message || 'Failed to save increment/promotion record');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    handleError('Error saving increment/promotion record');
+                }
+            });
+        }
+
+        function saveSalaryComponents(incrementRecord) {
+            // Get salary data for component update
+            const newSalaryTable = Tabulator.findTable("#newSalaryTable")[0];
+            const newSalaryData = newSalaryTable.getData()[0];
+            const baseComponent = window.salaryComponents?.find(comp => comp.isBase === true);
+
+            const componentUpdateRequest = {
+                employeeId: incrementRecord.employeeId,
+                effectiveDate: incrementRecord.effectiveDate,
+                components: []
+            };
+
+            // Build components array
+            window.salaryComponents?.forEach(component => {
+                const value = newSalaryData[component.columnName];
+                if (value !== undefined) {
+                    componentUpdateRequest.components.push({
+                        salaryComponentId: component.componentId,
+                        amount: value
+                    });
+                }
+            });
+
+            $.ajax({
+                url: `@Url.Action("UpdateEmployeeSalaryComponents", "Increment")`,
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(componentUpdateRequest),
+                success: function(componentResponse) {
+                    if (componentResponse.success) {
+                        // Prepare salary data
+                        const salaryData = prepareSalaryData(newSalaryData, baseComponent);
+
+                        // Save employee salary
+                        $.ajax({
+                            url: `@Url.Action("SaveEmployeeSalary", "Payroll")`,
+                            method: 'POST',
+                            contentType: 'application/json',
+                            data: JSON.stringify(salaryData),
+                            success: function(salaryResponse) {
+                                showSuccessAndClose();
+                            },
+                            error: function(xhr, status, error) {
+                                handleError('Failed to update salary after component update');
+                            }
+                        });
+                    } else {
+                        handleError('Failed to update salary components');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    handleError('Error updating salary components');
+                }
+            });
+        }
+
+        function prepareSalaryData(newSalaryData, baseComponent) {
+            const salaryComponents = [];
+            let maxEarningValue = 0;
+            let totalAdditions = 0;
+            let totalDeductions = 0;
+
+            // First pass: Find maximum earning value
+            window.salaryComponents?.forEach(component => {
+                const value = newSalaryData[component.columnName];
+                if (value !== undefined) {
+                    if (component.componentType === 2) { // Earning
+                        maxEarningValue = Math.max(maxEarningValue, value);
+                    }
+                }
+            });
+
+            // Second pass: Calculate additions and deductions, build components array
+            window.salaryComponents?.forEach(component => {
+                const value = newSalaryData[component.columnName];
+                if (value !== undefined) {
+                    salaryComponents.push({
+                        id: component.componentId,
+                        column: component.columnName,
+                        value: value
+                    });
+
+                    if (component.componentType === 0) { // Addition
+                        totalAdditions += value;
+                    } else if (component.componentType === 1) { // Deduction
+                        totalDeductions += value;
+                    }
+                }
+            });
+
+            // Calculate final value: Maximum earning + additions - deductions
+            const finalValue = maxEarningValue + totalAdditions - totalDeductions;
+
+            return {
+                employeeId: $('#employeeSelect').val(),
+                templateId: baseComponent.templateId,
+                base: newSalaryData[baseComponent.columnName],
+                components: salaryComponents,
+                final: finalValue
+            };
+        }
+
+                function validateIncrementForm() {
+            $('.is-invalid').removeClass('is-invalid');
+
+            let isValid = true;
+            const requiredFields = {
+                'incrementDate': 'Effective Date',
+                'employeeSelect': 'Employee',
+                'incrementTypeSelect': 'Increment Type'
+            };
+
+            // Check required fields
+            for (const [fieldId, fieldName] of Object.entries(requiredFields)) {
+                const field = $(`#${fieldId}`);
+                if (!field.val()) {
+                    field.addClass('is-invalid');
+                    if (isValid) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Validation Error',
+                            text: `${fieldName} is required`
+                        });
+                    }
+                    isValid = false;
+                }
+            }
+
+            const selectedType = $('#incrementTypeSelect').val();
+
+            // Validate increment fields for increment types
+            if (selectedType === 'Increment' || selectedType === 'Increment With Promotion' || selectedType === 'Increment And Confirmation') {
+                if (!$('#incrementAmount').val() && !$('#incrementPercentage').val()) {
+                    $('#incrementAmount').addClass('is-invalid');
+                    $('#incrementPercentage').addClass('is-invalid');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Validation Error',
+                        text: 'Please enter either an amount or percentage for increment'
+                    });
+                    isValid = false;
+                }
+
+                // Check if new salary is calculated
+                if (!Tabulator.findTable("#newSalaryTable")[0]) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Validation Error',
+                        text: 'Please calculate new salary before saving'
+                    });
+                    isValid = false;
+                }
+            }
+
+            // Validate promotion fields
+            if (selectedType === 'Promotion' || selectedType === 'Increment With Promotion') {
+                const newDesignation = $('#newDesignation').val();
+                const newSection = $('#newSection').val();
+                const newEmployeeType = $('#newEmployeeType').val();
+
+                // Check if at least one promotion field is selected
+                if (!newDesignation && !newSection && !newEmployeeType) {
+                    $('#newDesignation').addClass('is-invalid');
+                    $('#newSection').addClass('is-invalid');
+                    $('#newEmployeeType').addClass('is-invalid');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Validation Error',
+                        text: 'For promotion, at least one field (Designation, Section, or Employee Type) must be selected'
+                    });
+                    isValid = false;
+                }
+            }
+
+            // For confirmation types, no additional validation needed since all fields are disabled
+            if (selectedType === 'Confirmation') {
+                // Only effective date and employee are required (already checked above)
+            }
+
+            return isValid;
+        }
+
+        function showSuccessAndClose() {
+            Swal.fire({
+                icon: 'success',
+                title: 'Success',
+                text: 'All changes saved successfully!'
+            }).then(() => {
+                $('#promotionOffcanvas').offcanvas('hide');
+                location.reload();
+            });
+        }
+
+        function handleError(message) {
+            console.error('Error:', message);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: message
+            });
+        }
+
+        function getStoredIds() {
+            return {
+                designationId: $('#designation').data('id'),
+                sectionId: $('#section').data('id')
+            };
+        }
+
+                function initializeNewDesignationSelect2() {
+            $('#newDesignation').select2({
+                placeholder: 'Search for a designation',
+                width: '100%',
+                dropdownParent: $('#promotionOffcanvas'),
+                allowClear: true
+            });
+        }
+
+        function initializeNewSectionSelect2() {
+            $('#newSection').select2({
+                placeholder: 'Search for a section',
+                width: '100%',
+                dropdownParent: $('#promotionOffcanvas'),
+                allowClear: true
+            });
+        }
+
+        function initializeNewEmployeeTypeSelect2() {
+            $('#newEmployeeType').select2({
+                placeholder: 'Search for employee type',
+                width: '100%',
+                dropdownParent: $('#promotionOffcanvas'),
+                allowClear: true
+            });
+        }
+
+    });
+    </script>
+}

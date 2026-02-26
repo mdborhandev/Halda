@@ -1,0 +1,2016 @@
+﻿@{
+    ViewData["Title"] = "Employee Appraisal Review ";
+}
+
+<style>
+    .label-text {
+        font-weight: 600;
+        color: #555;
+        font-size: 0.85rem;
+    }
+
+    .tab-content {
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+
+    .nav-pills .nav-link.active, .nav-pills .nav-link.active:hover, .nav-pills .nav-link.active:focus {
+        background-color: #4AA147;
+        color: #fff;
+    }
+
+    .nav-link {
+        font-size: 12px;
+        padding: 4px 4px !important;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.35em 0.65em;
+        font-size: .75em;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+        text-align: center;
+        white-space: nowrap;
+        vertical-align: baseline;
+        border-radius: 0.25rem;
+    }
+</style>
+
+
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body p-2">
+        <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom">
+                            <div class="d-flex align-items-center gap-2" style="cursor:pointer;" onclick="window.history.back();">
+                                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4"></i>
+                                <span class="fw-semibold me-2">Back</span>
+                                <span class="mb-0 fw-bold">Employee Appraisal Report</span>
+                            </div>
+                            <div class="flex-grow-1 text-center"></div>            <div class="d-flex align-items-center gap-2">
+                <button id="downloadPdf" class="btn btn-light btn-sm">
+                    <i class="hgi hgi-stroke hgi-zip-file me-1"></i>Download Report
+                </button>
+                <button id="showSummaryFeedback" class="btn btn-light btn-sm">
+                    <i class="hgi hgi-stroke hgi-annotation-check me-1"></i>View Summary
+                </button>
+            </div>
+        </div>
+        <div class="row align-items-center g-0 text-center text-md-start">
+            <!-- First col-1: Image/Avatar -->
+            <div class="col-md-1 border-end">
+                <div class="d-flex flex-column align-items-center justify-content-center py-2">
+                    <div class="profile-pic-background rounded-circle overflow-hidden border mb-2" style="width: 70px; height: 70px;">
+                        <img id="profilePicEmployee" src="#" class="w-100 h-100 rounded-circle object-fit-cover" style="display: none;" onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div id="profilePicFallback" class="employee-avatar w-100 h-100 rounded-circle d-flex align-items-center justify-content-center" style="display: none;"></div>
+                    </div>
+                    <span id="Emp-type-profile" class="badge rounded-pill py-1 px-2 small"></span>
+                </div>
+            </div>
+
+            <!-- Second col-4: Employee Info with labels -->
+            <div class="col-md-4 border-end">
+                <div class="small px-3 py-2">
+                    <h6 class="small fw-bold mb-2 text-muted">Employee Information</h6>
+                    <p class="mb-1">
+                        <span class="text-muted">Name:</span> <strong id="EmpName"></strong>
+                    </p>
+                    <p class="mb-1">
+                        <span class="text-muted">Code:</span> <span id="EmpCode"></span>
+                    </p>
+                    <p class="mb-1">
+                        <span class="text-muted">Department:</span> <span id="Department"></span>
+                    </p>
+                    <p class="mb-0">
+                        <span class="text-muted">Designation:</span> <span id="Designation"></span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Third col-4: Appraisal Info with labels -->
+            <div class="col-md-4 border-end">
+                <div class="small px-3 py-2">
+                    <h6 class="small fw-bold mb-2 text-muted">Appraisal Information</h6>
+                    <p class="mb-1">
+                        <span class="text-muted">Appraisal Cycle:</span> <strong id="CycleName"></strong>
+                    </p>
+                    <p class="mb-1">
+                        <span class="text-muted">Submission Date:</span> <span id="SubmissionDate"></span>
+                    </p>
+                    <p class="mb-1">
+                        <span class="text-muted">Status:</span> <span id="Status"></span>
+                    </p>
+                    <p class="mb-0">
+                        <span class="text-muted">Overall Score:</span> <strong id="OverallScore"></strong>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Fourth col-3: Reviewer Score -->
+            <div class="col-md-3">
+                <div class="small px-3 py-2">
+                    <h6 class="small fw-bold mb-1 text-muted">Reviewer Scores</h6>
+                    <div id="reviewerScores" class="lh-sm"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="row g-3">
+    <!-- SIDEBAR -->
+    <div class="col-md-3 col-lg-2">
+        <div class="card d-flex flex-column h-100" style="border-radius: 12px !important;">
+            <!-- Tabs as Sidebar Nav -->
+            <div class="flex-grow-1 overflow-auto">
+                <h6 class="fw-bold small p-3 mb-0 border-bottom text-center">Modules</h6>
+                <ul class="nav nav-pills flex-column p-2" id="moduleTabs" role="tablist">
+                    <!-- Tabs will be dynamically inserted here -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="col-md-9 col-lg-10">
+        <div class="tab-content card p-3" id="modulesContainer">
+            <!-- Tab panes will be dynamically inserted here -->
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas for Summary & Feedback -->
+<div class="offcanvas offcanvas-top" tabindex="-1" id="summaryFeedbackOffcanvas"
+     aria-labelledby="summaryFeedbackOffcanvasLabel" style="height: 100vh;">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title" id="summaryFeedbackOffcanvasLabel">
+            <i class="fas fa-file-alt me-2"></i> Performance Summary & Feedback
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body p-0 px-3 overflow-y-auto" id="offcanvasSummaryFeedbackContent">
+        <div class="text-center text-muted p-3">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3">Loading summary and feedback...</p>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script>
+        let appraisalData = null;
+        let summaryFeedbackData = null;
+        $(document).ready(function () {
+            const urlParams = new URLSearchParams(window.location.search);
+            const appraisalCycleId = urlParams.get("appraisalCycleId");
+            const employeeId = urlParams.get("employeeId");
+
+            if (!appraisalCycleId || !employeeId) {
+                showError("Missing appraisalCycleId or employeeId in the URL.");
+                return;
+            }
+
+            const apiUrl = `/Performance/GetEmployeeOwnAppraisalByCycle?appraisalCycleId=${appraisalCycleId}&employeeId=${employeeId}`;
+
+            $.ajax({
+                url: apiUrl,
+                type: 'GET',
+                dataType: 'json',
+                success: function (response) {
+                    if (response.success) {
+                        // Main appraisal data (modules, scores, employee info)
+                        appraisalData = response.data;
+
+                        // Summary & Feedback data (with typo fix fallback)
+                        summaryFeedbackData = response.summrayData || response.summaryData;
+
+                        // Render main appraisal content (KRA, KPI, modules, etc.)
+                        renderAppraisalData(appraisalData);
+
+                        // Pre-load Summary & Feedback data (so Offcanvas opens instantly)
+                        if (summaryFeedbackData) {
+                            renderSummaryAndFeedbackInOffcanvas(summaryFeedbackData);
+                        }
+
+                        // Show success (optional subtle toast)
+                        console.log("Appraisal data loaded successfully.");
+
+                    } else {
+                        showError(response.message || "No appraisal data found.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    const msg = xhr.responseJSON?.message || error || "Unknown error";
+                    showError("Failed to load appraisal data: " + msg);
+                    console.error("AJAX Error:", xhr.responseText);
+                }
+            });
+
+            $('#downloadPdf').click(function () {
+                if (!appraisalData) {
+                    alert('Appraisal data not loaded yet.');
+                    return;
+                }
+                generateZip();
+            });
+        });
+
+
+        function renderSummaryAndFeedbackInOffcanvas(data) {
+            const $container = $("#offcanvasSummaryFeedbackContent");
+
+            if (!data || (!data.summaries?.length && !data.feedbacks?.length)) {
+                $container.html(`
+                    <div class="text-center py-5">
+                        <p class="text-muted mb-0">No summary or feedback available for this appraisal cycle.</p>
+                    </div>
+                `);
+                return;
+            }
+
+            let html = '';
+
+            // === 1. Performance Summaries ===
+            const groupedSummaries = {};
+            (data.summaries || []).forEach(s => {
+                const key = `${s.givenById || 'unknown'}__${s.givenByType || 'unknown'}`;
+                if (!groupedSummaries[key]) {
+                    groupedSummaries[key] = {
+                        name: s.givenByName || 'Unknown',
+                        code: s.givenByCode || 'N/A',
+                        type: s.givenByType,
+                        items: []
+                    };
+                }
+                groupedSummaries[key].items.push(s);
+            });
+
+            if (Object.keys(groupedSummaries).length > 0) {
+                html += `
+                    <div class="px-3 py-2 border-bottom">
+                        <strong>Performance Summaries</strong>
+                    </div>
+                `;
+
+                let personIndex = 0;
+                Object.values(groupedSummaries).forEach(person => {
+                    const roleText = person.type === "Employee" ? "Employee Self-Summary" : "Reviewer Summary";
+                    const sectionId = `summary-section-${personIndex++}`;
+
+                    html += `
+                        <div class="border-bottom">
+                            <div class="p-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-semibold">
+                                            ${escapeHtml(person.name)}
+                                            <span class="ms-2 fs-sm px-2 py-1 badge rounded">
+                                                ${roleText}
+                                            </span>
+                                        </div>
+                                        <div class="text-muted small mt-1">${escapeHtml(person.code)}</div>
+                                    </div>
+                                    <button class="btn btn-success btn-sm text-decoration-none toggle-section" data-target="${sectionId}">
+                                        <i class="fas fa-chevron-down"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="${sectionId}" class="collapse px-3 pb-3 pt-2">
+                                ${person.items.map((s, i) => `
+                                    <div class="${i > 0 ? 'border-top pt-1 mt-1' : ''}">
+                                        <h6 class="text-muted small fw-semibold mb-1">
+                                            Question ${i + 1}: ${escapeHtml(s.questionText || "N/A")}
+                                        </h6>
+                                        <p class="mb-0 text-break">
+                                          Ans:  ${escapeHtml(s.responseText || "No response provided.").replace(/\n/g, '<br>')}
+                                        </p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // === 2. Overall Feedback ===
+            if (data.feedbacks && data.feedbacks.length > 0) {
+                html += `
+                    <div class="px-3 py-2 border-bottom">
+                        <strong class="fs-5">Overall Feedback</strong>
+                    </div>
+                `;
+
+                data.feedbacks.forEach((f, idx) => {
+                    const roleText = f.givenByType === "Employee" ? "Employee" : "Reviewer";
+                    const feedbackId = `feedback-section-${idx}`;
+
+                    let ratingHtml = `<div class="text-muted small"><em>No rating</em></div>`;
+                    if (f.rating) {
+                        const config = ratingConfigs.find(c => c.value === Math.round(f.rating));
+                        if (config) {
+                            ratingHtml = `
+                                <div class="text-end">
+                                    <div class="d-flex align-items-center justify-content-end gap-2">
+                                        <i class="hgi hgi-stroke ${config.icon} fs-3"></i>
+                                        <span class="fw-bold fs-5">${escapeHtml(config.label)}</span>
+                                    </div>
+                                    <div class="text-muted small mt-1">${formatDate(f.dateGiven)}</div>
+                                </div>
+                            `;
+                        } else {
+                            ratingHtml = `
+                                <div class="text-end fw-bold">
+                                    Rating ${f.rating}/5
+                                    <div class="text-muted small mt-1">${formatDate(f.dateGiven)}</div>
+                                </div>
+                            `;
+                        }
+                    } else if (f.dateGiven) {
+                        ratingHtml += `<div class="text-muted small mt-1">${formatDate(f.dateGiven)}</div>`;
+                    }
+
+                    html += `
+                        <div class="border-bottom">
+                            <div class="p-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-semibold">
+                                            ${escapeHtml(f.givenByName)}
+                                            <span class="ms-2 fs-sm px-2 py-1 badge rounded">
+                                                ${roleText}
+                                            </span>
+                                        </div>
+                                        <div class="text-muted small mt-1">${escapeHtml(f.givenByCode || 'N/A')}</div>
+                                    </div>
+                                    <button class="btn btn-success btn-sm text-decoration-none toggle-section" data-target="${feedbackId}">
+                                        <i class="fas fa-chevron-down"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="${feedbackId}" class="collapse px-3 pb-3 pt-2 ">
+                                <div class="row g-4">
+                                    <!-- Comments (left - wider) -->
+                                    <div class="col-lg-8">
+                                        <div class="fw-semibold mb-2">Comments</div>
+                                        <div class="p-3 border rounded">
+                                            <p class="mb-0 text-break">
+                                                ${escapeHtml(f.comments || "No comments provided.").replace(/\n/g, '<br>')}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <!-- Rating (right - narrower) -->
+                                    <div class="col-lg-4">
+                                        <div class="fw-semibold mb-2">Rating</div>
+                                        ${ratingHtml}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            $container.html(html);
+
+            // Toggle collapse sections with Bootstrap + icon flip
+            $('.toggle-section').off('click').on('click', function () {
+                const targetId = $(this).data('target');
+                const $target = $('#' + targetId);
+                const $icon = $(this).find('i');
+
+                $target.collapse('toggle');
+
+                $target.on('shown.bs.collapse hidden.bs.collapse', function () {
+                    $icon.toggleClass('fa-chevron-down fa-chevron-up');
+                });
+            });
+        }
+
+        // Button click to open Offcanvas
+        $(document).on('click', '#showSummaryFeedback', function () {
+            if (!summaryFeedbackData) {
+                alert("Summary & Feedback data not loaded yet.");
+                return;
+            }
+            renderSummaryAndFeedbackInOffcanvas(summaryFeedbackData);
+            const offcanvas = new bootstrap.Offcanvas(document.getElementById('summaryFeedbackOffcanvas'));
+            offcanvas.show();
+        });
+
+        // Helper functions
+        function escapeHtml(text) {
+            if (!text) return "";
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return "N/A";
+            return new Date(dateString).toLocaleDateString('en-GB', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+        const moduleColumns = {
+            KRA: [
+                { title: "Score", field: "score", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "N/A", width: 120 },
+                { title: "KRA Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                { title: "Expectation", field: "adminExpectation", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Outcome", field: "employeeOutcome", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Weightage", field: "weightage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " %" : "N/A", width: 120 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 120 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+        {
+            title: "Employee Rating",
+            field: "empscore",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+                {
+            title: "Reviewer Average Rating",
+            field: "reviewerAverageRating",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+
+            ],
+            KPI: [
+                { title: "Score", field: "score", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "N/A", width: 120 },
+                { title: "KPI Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                 { title: "Target", field: "targetValue", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 150 },
+                { title: "Achieved", field: "actualValue", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 150 },
+                 { title: "Achievement %", field: "achievementPercentage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " %" : "N/A", width: 120 },
+                { title: "Weightage", field: "weightage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " %" : "N/A", width: 100 },
+                { title: "Unit", field: "unit", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 80 },
+
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 120 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Admin Comments", field: "adminComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                        {
+            title: "Employee Rating",
+            field: "empscore",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+                {
+            title: "Reviewer Average Rating",
+            field: "reviewerAverageRating",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+            ],
+            Skill: [
+                { title: "Score", field: "score", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "N/A", width: 120 },
+                { title: "Skill Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                { title: "Expectation", field: "adminExpectation", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Outcome", field: "employeeOutcome", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Weightage", field: "weightage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " %" : "N/A", width: 100 },
+                { title: "Applicable", field: "applicable", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 100 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 120 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+
+                { title: "Admin Comments", field: "adminComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                        {
+            title: "Employee Rating",
+            field: "empscore",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+                {
+            title: "Reviewer Average Rating",
+            field: "reviewerAverageRating",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+            ],
+            Goal: [
+                { title: "Score", field: "score", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "N/A", width: 120 },
+                { title: "Goal Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                { title: "Expectation", field: "adminExpectation", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Outcome", field: "employeeOutcome", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Weightage", field: "weightage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " %" : "N/A", width: 100 },
+                { title: "Progress", field: "progress", sorter: "number", formatter: cell => cell.getValue() != null ? `${cell.getValue()}%` : "N/A", width: 100 },
+                { title: "Gap Analysis", field: "gapAnalysis", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                 { title: "Start Date", field: "startDate", sorter: "string", width: 150, hozAlign: "left" },
+                 { title: "End Date", field: "endDate", sorter: "string", width: 150, hozAlign: "left" },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 120 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                        {
+            title: "Employee Rating",
+            field: "empscore",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+                {
+            title: "Reviewer Average Rating",
+            field: "reviewerAverageRating",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+            ],
+            Project: [
+                { title: "Score", field: "score", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "N/A", width: 120 },
+                { title: "Project Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                { title: "Effort Percentage", field: "effortPercentage", sorter: "number", formatter: cell => cell.getValue() != null ? `${cell.getValue().toFixed(2)}%` : "N/A", width: 120 },
+                { title: "Role", field: "role", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 100 },
+                { title: "Hours Worked", field: "hoursWorked", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 100 },
+                { title: "Deliverables", field: "deliverables", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Tasks Completed", field: "tasksCompleted", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Skills Applied", field: "skillsApplied", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                 { title: "Start Date", field: "startDate", sorter: "string", width: 150, hozAlign: "left" },
+                 { title: "End Date", field: "endDate", sorter: "string", width: 150, hozAlign: "left" },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 120 },
+                {
+                    title: "Contributor Documents",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+
+                {
+            title: "Reviewer Average Rating",
+            field: "reviewerAverageRating",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+            ],
+            Attendance: [
+                { title: "Score", field: "score", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "N/A", width: 120 },
+                { title: "Attendance Record", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                { title: "Present Days", field: "presentDays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 100 },
+                { title: "Absent Days", field: "absentDays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 100 },
+                { title: "Weekends", field: "weekends", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 100 },
+                { title: "Late Days", field: "lateDays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 100 },
+                { title: "Holidays", field: "holidays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 100 },
+                { title: "Leave Days", field: "leaveDays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 100 },
+                { title: "Total Working Days", field: "totalWorkingDays", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 120 },
+                { title: "Total Late Duration", field: "totalLateDuration", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 120 },
+                { title: "Total Overtime Duration", field: "totalOvertimeDuration", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue() : "N/A", width: 120 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 120 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+
+                {
+            title: "Reviewer Average Rating",
+            field: "reviewerAverageRating",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+            ],
+            Competency: [
+                { title: "Score", field: "score", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "N/A", width: 120 },
+                { title: "Competency Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                { title: "Expected", field: "expectedLevel", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Achieved", field: "actualLevel", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 150 },
+                { title: "Weightage", field: "weightage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " %" : "N/A", width: 100 },
+                { title: "Achievement %", field: "achievementPercentage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " %" : "N/A", width: 100 },
+                { title: "Gap Analysis", field: "gapAnalysis", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 120 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Admin Remarks", field: "adminRemarks", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "User Remarks", field: "userRemarks", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                        {
+            title: "Employee Rating",
+            field: "empscore",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+                {
+            title: "Reviewer Average Rating",
+            field: "reviewerAverageRating",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+            ],
+            Documentation: [
+                { title: "Score", field: "score", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "N/A", width: 120 },
+                { title: "Documentation Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 120 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                        {
+            title: "Employee Rating",
+            field: "empscore",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+                {
+            title: "Reviewer Average Rating",
+            field: "reviewerAverageRating",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+            ],
+            Discipline: [
+                { title: "Score", field: "score", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "N/A", width: 120 },
+                { title: "Discipline Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                { title: "Expectation", field: "adminExpectation", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Employee Response", field: "employeeResponse", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Weightage", field: "weightage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " %" : "N/A", width: 100 },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 120 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+
+                        {
+            title: "Employee Rating",
+            field: "empscore",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+                {
+            title: "Reviewer Average Rating",
+            field: "reviewerAverageRating",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+            ],
+            Production: [
+                { title: "Score", field: "score", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " Out of 10" : "N/A", width: 120 },
+                { title: "Production Name", field: "itemName", sorter: "string", width: 200, hozAlign: "left" },
+                { title: "Weightage", field: "weightage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " %" : "N/A", width: 100 },
+                { title: "Unit Type", field: "unit", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 80 },
+                { title: "Target Units", field: "targetValue", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 150 },
+                { title: "Units Produced", field: "actualValue", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 150 },
+                { title: "Achievement %", field: "achievementPercentage", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) + " %" : "N/A", width: 100 },
+                { title: "Target Efficiency", field: "targetEfficiency", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 100 },
+                { title: "Efficiency Rate", field: "efficiencyRate", sorter: "number", formatter: cell => cell.getValue() != null ? cell.getValue().toFixed(2) : "N/A", width: 100 },
+                { title: "Remarks", field: "remarks", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Status", field: "status", sorter: "number", formatter: cell => formatStatus(cell.getValue()), width: 120 },
+                {
+                    title: "User Document",
+                    field: "userDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                {
+                    title: "Admin Document",
+                    field: "adminDocument",
+                    headerHozAlign: "center",
+                    hozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function(cell) {
+                        const attachDocument = cell.getValue();
+                        if (attachDocument) {
+                            const escapedPath = attachDocument.replace(/'/g, "\\'");
+                            return `
+                                <div style="display: flex; gap: 10px; align-items: center; justify-content: center; height: 100%;">
+                                    <button onclick="downloadFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-cloud-download fs-4"></i>
+                                    </button>
+                                    <button onclick="previewFile('${escapedPath}')">
+                                        <i class="hgi hgi-stroke hgi-view fs-4"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            return "N/A";
+                        }
+                    },
+                    headerSort: false,
+                    width: 150
+                },
+                { title: "Employee Comments", field: "employeeComments", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                { title: "Admin Remarks", field: "adminRemarks", sorter: "string", formatter: cell => cell.getValue() || "N/A", width: 200, hozAlign: "left" },
+                        {
+            title: "Employee Rating",
+            field: "empscore",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+                {
+            title: "Reviewer Average Rating",
+            field: "reviewerAverageRating",
+            sorter: "number",
+            editor: false,
+            formatter: cell => starRatingFormatter(cell, 5),
+            hozAlign: "center",
+            width: 220,
+            headerHozAlign: "center"
+        },
+            ]
+        };
+
+            // File download function
+            function downloadFile(filePath) {
+                fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': '*/*'
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const contentType = response.headers.get('content-type') || 'application/octet-stream';
+                    const contentDisposition = response.headers.get('content-disposition');
+                    let filename = filePath.split('/').pop();
+                    if (contentDisposition) {
+                        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                        if (filenameMatch && filenameMatch[1]) {
+                            filename = filenameMatch[1].replace(/['"]/g, '');
+                        }
+                    }
+                    return response.blob().then(blob => ({
+                        blob: new Blob([blob], { type: contentType }),
+                        filename: filename
+                    }));
+                })
+                .then(({ blob, filename }) => {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => {
+                        URL.revokeObjectURL(link.href);
+                    }, 100);
+                })
+                .catch(error => {
+                    console.error('Error downloading file:', error);
+                    alert('No Attachment File To Download');
+                });
+            }
+
+            // File preview function
+            function previewFile(filePath) {
+                const url = `@Url.Action("PreviewPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`;
+                window.open(url, '_blank');
+            }
+
+            function formatStatus(status) {
+                switch (status) {
+                    case 0:
+                        return `<span class="status-badge bg-warning me-2">Not Started</span>`;
+                    case 1:
+                        return `<span class="status-badge bg-info me-2">In Progress</span>`;
+                    case 4:
+                        return `<span class="status-badge bg-success me-2">Completed</span>`;
+                    case 7:
+                        return `<span class="status-badge bg-success me-2">Finalized</span>`;
+                    default:
+                        return `<span class="status-badge bg-light me-2">Not Started</span>`;
+                }
+            }
+
+            function renderAppraisalData(data) {
+                appraisalData = data;
+
+                // Profile Section
+                $("#EmpName").text(data.employeeName || "N/A");
+                $("#EmpCode").text(data.employeeCode || "N/A");
+                $("#Department").text(data.department || "N/A");
+                $("#Designation").text(data.designation || "N/A");
+                $("#Emp-type-profile").text(data.employeeType || "N/A");
+                $("#CycleName").text(`${data.cycleName || "N/A"} (${data.cycleCode || "N/A"})`);
+                $("#Status").html(formatStatus(data.status));
+                $("#SubmissionDate").text(data.submissionDate || "N/A");
+                $("#OverallScore").html(data.overallAverageScore != null ? `<strong class="fw-bold">${data.overallAverageScore.toFixed(2)}</strong> Out of 10` : "N/A");
+                $("#reviewerScores").html(data.reviewerScores && data.reviewerScores.length > 0
+                    ? data.reviewerScores.map((rs, index) => `
+                        <div class="py-1 ${index < data.reviewerScores.length - 1 ? 'border-bottom mb-1' : ''}">
+                            ${index + 1}. ${rs.reviewerName}: <strong class="fw-bold">${rs.overallAverageScore != null ? rs.overallAverageScore.toFixed(2) : "N/A"}</strong> Out of 10
+                        </div>
+                    `).join('')
+                    : "N/A");
+
+                const firstLetter = data.employeeName ? data.employeeName.charAt(0).toUpperCase() : '';
+                const lastLetter = data.employeeName.split(' ').length > 1 ? data.employeeName.split(' ')[1].charAt(0).toUpperCase() : '';
+                const initials = (firstLetter + lastLetter) || 'N/A';
+                const colorPalette = ['#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7', '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'];
+                const nameHash = (data.employeeName === 'N/A') ? 0 : data.employeeName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                const colorIndex = nameHash % colorPalette.length;
+                const selectedColor = colorPalette[colorIndex];
+
+                const fallbackElement = $('#profilePicFallback');
+                fallbackElement.text(initials).css('background-color', selectedColor);
+
+                if (data.photoPath && data.photoPath.trim() !== "" && data.photoPath.toLowerCase() !== "null") {
+                    const photoUrl = `@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(data.photoPath)}`;
+                    $('#profilePicEmployee')
+                        .attr('src', photoUrl)
+                        .css('display', 'block')
+                        .off('error')
+                        .on('error', function () {
+                            $(this).css('display', 'none');
+                            fallbackElement.css('display', 'flex');
+                        });
+                    fallbackElement.css('display', 'none');
+                    appraisalData.photoUrl = photoUrl;
+                } else {
+                    $('#profilePicEmployee').css('display', 'none');
+                    fallbackElement.css('display', 'flex');
+                    appraisalData.photoUrl = null;
+                }
+
+                // Module rendering with tabs
+                const moduleOrder = {
+                    'KRA': 0, 'KPI': 1, 'Skill': 2, 'Goal': 3, 'Project': 4, 'Attendance': 5, 'Competency': 6, 'Documentation': 7, 'Discipline': 8, 'Production': 9
+                };
+                data.modules.sort((a, b) => moduleOrder[a.moduleName] - moduleOrder[b.moduleName]);
+
+                const modulesContainer = $("#modulesContainer");
+                const moduleTabs = $("#moduleTabs");
+                modulesContainer.empty();
+                moduleTabs.empty();
+
+                data.modules.forEach((module, index) => {
+                    const moduleId = module.moduleName.replace(/\s+/g, '-');
+
+                    let moduleAverageScoreHtml = "";
+                    if (module.isScorable) {
+                        const scoreValue = module.averageScore != null ? `<strong class="fw-bold">${module.averageScore.toFixed(2)}</strong>` : "N/A";
+                        moduleAverageScoreHtml = `-- Average Score: <span id="avg-score-${moduleId}">${scoreValue} Out of 10</span>`;
+                    }
+                    const tabLink = $(`
+                        <li class="nav-item mb-2" role="presentation">
+                            <button class="nav-link text-start w-100 ${index === 0 ? 'active' : ''}" id="tab-link-${moduleId}" data-bs-toggle="tab" data-bs-target="#tab-${moduleId}" type="button" role="tab" aria-controls="tab-${moduleId}" aria-selected="${index === 0}">
+                                ${module.moduleName}
+                            </button>
+                        </li>
+                    `);
+                    moduleTabs.append(tabLink);
+
+                    const modulePane = $(`
+                        <div class="tab-pane fade ${index === 0 ? 'show active' : ''}" id="tab-${moduleId}" role="tabpanel" aria-labelledby="tab-link-${moduleId}">
+                            <h6 class="mb-3">${module.moduleName} ${moduleAverageScoreHtml}</h6>
+                            <div id="table-${moduleId}" class="tabulator-table"></div>
+                        </div>
+                    `);
+                    modulesContainer.append(modulePane);
+
+                    if (!module.isScorable) {
+                        $(`#table-${moduleId}`).before(`
+                            <div class="alert alert-info text-center" style="margin-bottom: 10px;">
+                                Non-Scorable: View Only
+                            </div>
+                        `);
+                    }
+
+                    const columns = moduleColumns[module.moduleName] || [];
+                    new Tabulator(`#table-${moduleId}`, {
+                        data: module.items,
+                        layout: "fitData",
+                        columns: columns,
+                        initialSort: [{ column: "itemName", dir: "asc" }],
+                        pagination: false,
+                        headerSort: true,
+                        resizableColumns: false,
+                        movableColumns: false,
+                        rowHeight: 40,
+                        groupBy: "status",
+                        groupHeader: function (value, count, data, group) {
+                            return formatStatus(value) + ` (${count} items)`;
+                        }
+                    });
+                });
+            }
+
+        function getExtension(filename) {
+            const i = filename.lastIndexOf('.');
+            return i < 0 ? '' : filename.slice(i);
+        }
+
+        function fetchFile(filePath) {
+            return fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Failed to fetch ${filePath}`);
+                    }
+                    return response.blob();
+                });
+        }
+
+        function generateZip() {
+
+            // Local status formatter (inside the function as requested)
+            function formatStatus(status) {
+                switch (status) {
+                    case 1: return "Pending";
+                    case 2: return "Submitted";
+                    case 3: return "Reviewed";
+                    case 4: return "Completed";
+                    case 5: return "Rejected";
+                    default: return "Not Started";
+                }
+            }
+
+            const baseUrl = window.location.origin;
+
+            let html = `
+                <style>
+                    * {
+                        font-family: 'Arial', sans-serif !important;
+                        box-sizing: border-box !important;
+                    }
+                    body {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        background: #fff !important;
+                        font-size: 8pt !important;
+                        color: #000 !important;
+                        line-height: 1.35 !important;
+                    }
+
+                    .pdf-wrapper {
+                        width: 100% !important;
+                        max-width: 280mm !important;
+                        margin: 0 auto !important;
+                        padding: 10mm !important;
+                    }
+
+                    /* Header */
+                    .header-bar {
+                        text-align: center !important;
+                        margin-bottom: 6mm !important;
+                    }
+                    .header-bar h1 {
+                        font-size: 16pt !important;
+                        font-weight: 700 !important;
+                        margin: 0 !important;
+                    }
+                    .header-bar p {
+                        font-size: 9pt !important;
+                        margin: 2mm 0 0 !important;
+                        color: #000 !important;
+                    }
+
+                    /* Profile Image */
+                    .profile-image {
+                        width: 28mm !important;
+                        height: 28mm !important;
+                        border-radius: 50% !important;
+                        object-fit: cover !important;
+                        border: 1px solid #444 !important;
+                        display: block !important;
+                        margin: 5mm auto 6mm !important;
+                    }
+
+                    /* Initials placeholder */
+                    .profile-placeholder {
+                        width: 28mm !important;
+                        height: 28mm !important;
+                        border-radius: 50% !important;
+                        border: 1px solid #444 !important;
+                        display: flex !important;
+                        align-items: center !important;
+                        justify-content: center !important;
+                        margin: 5mm auto 6mm !important;
+                        font-size: 12pt !important;
+                        font-weight: 600 !important;
+                        background: #fff !important;
+                        color: #000 !important;
+                    }
+
+                    /* Info Section */
+                    .info-section {
+                        display: flex !important;
+                        justify-content: space-between !important;
+                        gap: 6mm !important;
+                        margin-bottom: 8mm !important;
+                        page-break-inside: avoid !important;
+                    }
+                    .info-column {
+                        width: 49% !important;
+                        padding: 5mm !important;
+                        border: 1px solid #ddd !important;
+                        border-radius: 2px !important;
+                    }
+                    .info-column h2 {
+                        font-size: 11pt !important;
+                        font-weight: 600 !important;
+                        margin: 0 0 3mm !important;
+                        padding-bottom: 2mm !important;
+                        border-bottom: 1px solid #ccc !important;
+                    }
+
+                    /* Table */
+                    table {
+                        width: 100% !important;
+                        border-collapse: collapse !important;
+                        font-size: 7.5pt !important;
+                        margin-bottom: 4mm !important;
+                    }
+                    th, td {
+                        border: 1px solid #aaa !important;
+                        padding: 2mm !important;
+                        text-align: left !important;
+                        vertical-align: top !important;
+                    }
+                    th {
+                        background: #f5f5f5 !important;
+                        font-weight: 600 !important;
+                    }
+                    .label {
+                        width: 40% !important;
+                        font-weight: 600 !important;
+                        color: #000 !important;
+                    }
+                    .value {
+                        color: #000 !important;
+                        font-weight: 400 !important;
+                    }
+
+                    /* Module */
+                    .module-block {
+                        margin-top: 10mm !important;
+                        page-break-inside: avoid !important;
+                    }
+                    h2.module-title {
+                        font-size: 12pt !important;
+                        font-weight: 700 !important;
+                        margin: 0 0 3mm !important;
+                        border-bottom: 1px solid #000 !important;
+                        padding-bottom: 2mm !important;
+                    }
+                    h3.status-header {
+                        font-size: 10pt !important;
+                        font-weight: 500 !important;
+                        margin: 3mm 0 2mm !important;
+                    }
+
+                    /* Summary & Feedback Section */
+                    .summary-feedback-section {
+                        margin-top: 10mm !important;
+                        page-break-before: always !important;
+                    }
+                    .summary-feedback-section h2 {
+                        font-size: 12pt !important;
+                        font-weight: 700 !important;
+                        margin: 0 0 4mm !important;
+                        border-bottom: 2px solid #000 !important;
+                        padding-bottom: 2mm !important;
+                    }
+                    .person-block {
+                        margin-bottom: 8mm !important;
+                        page-break-inside: avoid !important;
+                    }
+                    .person-header {
+                        background: #f5f5f5 !important;
+                        padding: 3mm !important;
+                        margin-bottom: 3mm !important;
+                        border-left: 3px solid #000 !important;
+                    }
+                    .person-header h3 {
+                        font-size: 10pt !important;
+                        font-weight: 600 !important;
+                        margin: 0 !important;
+                    }
+                    .question-block {
+                        margin-bottom: 5mm !important;
+                        padding: 3mm !important;
+                        border: 1px solid #ddd !important;
+                        background: #fafafa !important;
+                    }
+                    .question-label {
+                        font-size: 8pt !important;
+                        font-weight: 600 !important;
+                        color: #000 !important;
+                        margin-bottom: 2mm !important;
+                    }
+                    .question-text {
+                        font-size: 8pt !important;
+                        font-weight: 500 !important;
+                        margin-bottom: 2mm !important;
+                    }
+                    .response-text {
+                        font-size: 8pt !important;
+                        padding: 3mm !important;
+                        background: #fff !important;
+                        border: 1px solid #ddd !important;
+                        line-height: 1.5 !important;
+                    }
+                    .feedback-block {
+                        margin-bottom: 5mm !important;
+                        padding: 4mm !important;
+                        border: 1px solid #ddd !important;
+                        background: #fafafa !important;
+                    }
+                    .feedback-header {
+                        display: flex !important;
+                        justify-content: space-between !important;
+                        margin-bottom: 3mm !important;
+                    }
+                    .feedback-rating {
+                        font-size: 10pt !important;
+                        color: #000 !important;
+                    }
+
+                    p {
+                        font-size: 8pt !important;
+                        margin: 2mm 0 !important;
+                    }
+                </style>
+
+                <div class="pdf-wrapper">
+                    <div class="header-bar">
+                        <h1>Employee Appraisal Report</h1>
+                        <p>${new Date().toLocaleDateString()}</p>
+                    </div>
+
+                    ${
+                        appraisalData.photoUrl
+                        ? `<img src="${appraisalData.photoUrl}" class="profile-image">`
+                        : `<div class="profile-placeholder">${
+                            (appraisalData.employeeName || "N/A")
+                                .split(" ")
+                                .map(x => x[0]?.toUpperCase())
+                                .join("")
+                        }</div>`
+                    }
+
+                    <div class="info-section">
+                        <div class="info-column">
+                            <h2>Employee Information</h2>
+                            <table>
+                                <tr><td class="label">Name</td><td class="value">${appraisalData.employeeName || "N/A"}</td></tr>
+                                <tr><td class="label">Code</td><td class="value">${appraisalData.employeeCode || "N/A"}</td></tr>
+                                <tr><td class="label">Department</td><td class="value">${appraisalData.department || "N/A"}</td></tr>
+                                <tr><td class="label">Designation</td><td class="value">${appraisalData.designation || "N/A"}</td></tr>
+                                <tr><td class="label">Employee Type</td><td class="value">${appraisalData.employeeType || "N/A"}</td></tr>
+                            </table>
+                        </div>
+
+                        <div class="info-column">
+                            <h2>Appraisal Information</h2>
+                            <table>
+                                <tr><td class="label">Appraisal Cycle</td><td class="value">${appraisalData.cycleName || "N/A"}</td></tr>
+                                <tr><td class="label">Cycle Code</td><td class="value">${appraisalData.cycleCode || "N/A"}</td></tr>
+                                <tr><td class="label">Status</td><td class="value">${formatStatus(appraisalData.status)}</td></tr>
+                                <tr><td class="label">Submission Date</td><td class="value">${appraisalData.submissionDate}</td></tr>
+                                <tr><td class="label">Overall Score</td><td class="value">${appraisalData.overallAverageScore != null ? appraisalData.overallAverageScore.toFixed(2) + " / 10" : "N/A"}</td></tr>
+                                <tr><td class="label">Reviewer Scores</td>
+                                    <td class="value">
+                                        ${
+                                            appraisalData.reviewerScores?.length
+                                                ? appraisalData.reviewerScores
+                                                    .map(rs => `${rs.reviewerName}: ${rs.overallAverageScore?.toFixed(2) ?? "N/A"} / 10`)
+                                                    .join('<br>')
+                                                : "N/A"
+                                        }
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+            `;
+
+            /* MODULE ORDER */
+            const moduleOrder = {
+                'KRA': 0, 'KPI': 1, 'Skill': 2, 'Goal': 3, 'Project': 4,
+                'Attendance': 5, 'Competency': 6, 'Documentation': 7,
+                'Discipline': 8, 'Production': 9
+            };
+
+            appraisalData.modules.sort((a, b) => moduleOrder[a.moduleName] - moduleOrder[b.moduleName]);
+
+            /* MODULE RENDERING */
+            appraisalData.modules.forEach(module => {
+                html += `
+                    <div class="module-block">
+                        <h2 class="module-title">${module.moduleName}</h2>
+                `;
+
+                if (module.isScorable) {
+                    html += `<p><b>Avg Score:</b> ${module.averageScore?.toFixed(2) ?? "N/A"} / 10
+                             <b>Total Weightage:</b> ${module.totalWeightage?.toFixed(2) ?? "N/A"}%</p>`;
+                } else {
+                    html += `<p><i>Non-Scorable Module</i></p>`;
+                }
+
+                const statusGroups = {};
+                module.items.forEach(item => {
+                    const st = item.status || 0;
+                    if (!statusGroups[st]) statusGroups[st] = [];
+                    statusGroups[st].push(item);
+                });
+
+                Object.keys(statusGroups).sort((a, b) => a - b).forEach(status => {
+                    html += `<h3 class="status-header">${formatStatus(parseInt(status))} (${statusGroups[status].length})</h3>`;
+
+                    const columns = (moduleColumns[module.moduleName] || []).filter(col =>
+                        col.field !== "userDocument" &&
+                        col.field !== "adminDocument"
+                    );
+
+                    html += `<table><thead><tr>`;
+                    columns.forEach(col => html += `<th>${col.title}</th>`);
+                    html += `</tr></thead><tbody>`;
+
+                    statusGroups[status].forEach(item => {
+                        html += `<tr>`;
+                        columns.forEach(col => {
+                            let value = item[col.field];
+
+                            if (value === undefined || value === null) value = "N/A";
+                            else if (col.field === "score") value = value.toFixed(2) + " / 10";
+                            else if (["weightage", "achievementPercentage", "progress", "effortPercentage"].includes(col.field))
+                                value = value.toFixed(2) + "%";
+                            else if (col.field === "status")
+                                value = formatStatus(value);
+                            else if (["startDate", "endDate"].includes(col.field))
+                                value = value ? new Date(value).toLocaleDateString() : "N/A";
+                            else if (col.field === "isFetchFromAttendance")
+                                value = value ? "Yes" : "No";
+                            else if (col.field === "reviewerScores")
+                                value = value?.length
+                                    ? value.map(s => `${s.score?.toFixed(2) ?? "N/A"} (${s.dateGiven ? new Date(s.dateGiven).toLocaleDateString() : "N/A"})`).join(", ")
+                                    : "N/A";
+                            else value = value.toString();
+
+                            html += `<td>${value}</td>`;
+                        });
+                        html += `</tr>`;
+                    });
+
+                    html += `</tbody></table>`;
+                });
+
+                html += `</div>`;
+            });
+
+            /* SUMMARY & FEEDBACK SECTION */
+            if (summaryFeedbackData && (summaryFeedbackData.summaries?.length || summaryFeedbackData.feedbacks?.length)) {
+                html += `<div class="summary-feedback-section">`;
+
+                // Performance Summaries
+                if (summaryFeedbackData.summaries?.length) {
+                    html += `<h2>Performance Summaries</h2>`;
+
+                    const groupedSummaries = {};
+                    summaryFeedbackData.summaries.forEach(s => {
+                        const key = s.givenById || 'unknown';
+                        if (!groupedSummaries[key]) {
+                            groupedSummaries[key] = {
+                                name: s.givenByName || 'Unknown',
+                                code: s.givenByCode || 'N/A',
+                                type: s.givenByType,
+                                items: []
+                            };
+                        }
+                        groupedSummaries[key].items.push(s);
+                    });
+
+                    Object.values(groupedSummaries).forEach(person => {
+                        html += `
+                            <div class="person-block">
+                                <div class="person-header">
+                                    <h3>${person.name} (${person.code}) - ${person.type}</h3>
+                                </div>
+                        `;
+
+                        person.items.forEach((s, i) => {
+                            html += `
+                                <div class="question-block">
+                                    <div class="question-label">Question ${i + 1}</div>
+                                    <div class="question-text">${s.questionText || "N/A"}</div>
+                                    <div class="response-text">${(s.responseText || "No response provided.").replace(/\n/g, '<br>')}</div>
+                                    <p style="margin-top: 2mm; font-size: 7pt; color: #000;">${new Date(s.dateAdded).toLocaleDateString('en-GB', {
+                                        day: '2-digit',
+                                        month: 'short',
+                                        year: 'numeric'
+                                    })}</p>
+                                </div>
+                            `;
+                        });
+
+                        html += `</div>`;
+                    });
+                }
+
+                // Overall Feedback
+                if (summaryFeedbackData.feedbacks?.length) {
+                    html += `<h2 style="margin-top: 10mm;">Overall Feedback</h2>`;
+
+                    summaryFeedbackData.feedbacks.forEach(f => {
+                        const stars = f.rating
+                            ? '★'.repeat(f.rating) + '☆'.repeat(5 - f.rating)
+                            : 'No rating';
+
+                        html += `
+                            <div class="feedback-block">
+                                <div class="feedback-header">
+                                    <div>
+                                        <strong>${f.givenByName}</strong> (${f.givenByCode || 'N/A'}) - ${f.givenByType}
+                                    </div>
+                                    <div class="feedback-rating">${stars}</div>
+                                </div>
+                                <div class="response-text">${(f.comments || "No comments provided.").replace(/\n/g, '<br>')}</div>
+                            </div>
+                        `;
+                    });
+                }
+
+                html += `</div>`;
+            }
+
+            html += `</div>`;
+
+            /* PDF OPTIONS */
+            const opt = {
+                margin: [10, 10, 10, 10],
+                filename: `${appraisalData.cycleName}_${appraisalData.employeeName}_${appraisalData.employeeCode}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+
+            /* PDF + ZIP GENERATION */
+            html2pdf()
+                .from(html)
+                .set(opt)
+                .output('blob')
+                .then(pdfBlob => {
+                    const zip = new JSZip();
+
+                    const reportFileName = `${appraisalData.cycleName}_${appraisalData.employeeName}_${appraisalData.employeeCode}.pdf`;
+                    zip.file(reportFileName, pdfBlob);
+
+                    const attachments = [];
+
+                    appraisalData.modules.forEach(module => {
+                        module.items.forEach(item => {
+                            if (item.userDocument) {
+                                attachments.push({
+                                    path: item.userDocument,
+                                    module: module.moduleName,
+                                    name: `${item.itemName}_${appraisalData.cycleName}_${appraisalData.employeeName}_${appraisalData.employeeCode}_${module.moduleName}_User${getExtension(item.userDocument)}`
+                                });
+                            }
+                            if (item.adminDocument) {
+                                attachments.push({
+                                    path: item.adminDocument,
+                                    module: module.moduleName,
+                                    name: `${item.itemName}_${appraisalData.cycleName}_${appraisalData.employeeName}_${appraisalData.employeeCode}_${module.moduleName}_Admin${getExtension(item.adminDocument)}`
+                                });
+                            }
+                        });
+                    });
+
+                    Promise.all(
+                        attachments.map(att =>
+                            fetchFile(att.path)
+                                .then(blob => ({ blob, name: att.name, module: att.module }))
+                                .catch(() => null)
+                        )
+                    )
+                        .then(files => {
+                            files.filter(f => f !== null).forEach(f => {
+                                const moduleFolder = zip.folder(f.module);
+                                moduleFolder.file(f.name, f.blob);
+                            });
+
+                            zip.generateAsync({ type: 'blob' }).then(zipBlob => {
+                                saveAs(zipBlob, `${appraisalData.cycleName}_${appraisalData.employeeName}_${appraisalData.employeeCode}.zip`);
+                            });
+                        })
+                        .catch(error => {
+                            console.error('Error generating ZIP:', error);
+                            alert('Failed to generate ZIP file.');
+                        });
+                })
+                .catch(error => {
+                    console.error('Error generating PDF:', error);
+                    alert('Failed to generate PDF for ZIP.');
+                });
+        }
+
+            function showError(message) {
+                $("#modulesContainer").prepend(`
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `);
+            }
+
+
+        let ratingConfigs = [];
+
+        // 1. Load rating configuration from server (with smart fallback)
+        function loadRatingConfigs(callback) {
+            $.ajax({
+                url: '/Performance/GetRatingConfigs',
+                type: 'GET',
+                cache: true,
+                timeout: 10000,
+                success: function (response) {
+                    if (response.success && response.data && Array.isArray(response.data) && response.data.length > 0) {
+                        ratingConfigs = response.data.map(c => ({
+                            value: parseInt(c.value, 10),
+                            label: c.label || "Unknown",
+                            icon: c.icon || "hgi-star"
+                        }));
+                        console.log("Rating configs loaded from server:", ratingConfigs);
+                    } else {
+                        applyDefaultRatingConfig();
+                    }
+                    if (callback) callback();
+                },
+                error: function () {
+                    console.warn("Failed to load rating configs from server → using defaults");
+                    applyDefaultRatingConfig();
+                    if (callback) callback();
+                }
+            });
+        }
+
+        // 2. Default fallback (never break the UI)
+        function applyDefaultRatingConfig() {
+            ratingConfigs = [
+                { value: 1, label: "Developing", icon: "hgi-developer" },
+                { value: 2, label: "Successful", icon: "hgi-tick-03" },
+                { value: 3, label: "Strong", icon: "hgi-atomic-power" },
+                { value: 4, label: "Exceptional", icon: "hgi-star-face" },
+                { value: 5, label: "Role Model", icon: "hgi-star" }
+            ];
+        }
+
+        // // 3. Dynamic formatter – shows real icon + label instead of stars
+        // function starRatingFormatter(cell) {
+        //     const rawValue = cell.getValue();
+        //     if (rawValue === null || rawValue === undefined || rawValue === "") {
+        //         return `<span class="text-muted small">N/A</span>`;
+        //     }
+
+        //     const value = Math.round(parseFloat(rawValue));
+        //     const config = ratingConfigs.find(c => c.value === value);
+
+        //     if (!config) {
+        //         return `<span class="text-muted small">Rating ${value}</span>`;
+        //     }
+
+        //     return `
+        //         <div style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:12px; white-space:nowrap;">
+        //             <i class="hgi hgi-stroke ${config.icon} " style="font-size:12px;"></i>
+        //             <span class=" ">${config.label}</span>
+        //         </div>
+        //     `;
+        // }
+
+                // Reusable Star Rating Formatter
+        const starRatingFormatter = (cell, maxStars = 5) => {
+            const value = parseFloat(cell.getValue()) || 0;
+            const stars = Math.min(Math.max(Math.round(value), 0), maxStars);
+
+            const container = document.createElement('div');
+            container.style.cssText = `
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                justify-content: center;
+                padding: 4px;
+            `;
+
+            for (let i = 1; i <= maxStars; i++) {
+                const star = document.createElement('span');
+                star.innerHTML = '★';
+
+                star.style.cssText = `
+                    color: ${i <= stars ? '#4AA147' : '#E5E7EB'};
+                    transition: all 0.2s ease;
+                    text-shadow: ${i <= stars ? '0 1px 2px rgba(74, 161, 71, 0.3)' : 'none'};
+                `;
+                container.appendChild(star);
+            }
+
+            return container;
+        };
+
+        // 4. Helper: Get rating config by value (for use outside tables, e.g. badges)
+        function getRatingConfig(value) {
+            if (!value) return null;
+            const num = Math.round(parseFloat(value));
+            return ratingConfigs.find(c => c.value === num) || null;
+        }
+        loadRatingConfigs();
+    </script>
+}

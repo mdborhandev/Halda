@@ -1,0 +1,237 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    // Layout = "_LayoutAdmin";
+}
+
+<style>
+
+</style>
+
+
+
+    <div class=" card p-2">
+        <div class="row">
+            <div class="col-12 d-flex align-items-center">
+            <div class="d-flex align-items-center gap-1 me-3" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span class="">Back</span>
+            </div>
+            </div>
+
+@* 
+                <div class="d-flex justify-content-start">
+                    <a href="@Url.Action("generalsetting", "Administration")" class="text-decoration-none text-dark d-flex align-items-center">
+                        <img class="me-2" alt="edit" width="25px" height="25px" src="/User/img/ep_back.svg">
+                        <span style="font-weight: 600; font-size: 20px;">Verification</span>
+                    </a>
+                </div> *@
+            </div>
+
+            @*  <div class="col-6 mt-2">
+                <div class="input-group " style="border-radius: 8px; border: 1px solid #D0D5DD; background: #FFF; box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05); padding: 3px 5px; width: 250px;">
+                    <input id="Searchinput" type="text" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search" style="background: transparent; ">
+                    <span class="input-group-text bg-transparent border-0" style="display: flex; align-items: center;">
+                        <img alt="search" src="/User/img/search.png" width="20" style="height: auto;">
+                    </span>
+                </div>
+            </div>
+            <div class="col-6 mt-2  d-flex justify-content-end">
+                <div style="margin-right: 8px; border: 0.52px solid #E5E3E3; border-radius: 7px ; padding: 5px 10px;">
+                    <img id="PDF" class="cursor-pointer" alt="calendar" src="/User/img/pdf 5.svg" width="24px" height="28px">
+                </div>
+                <div style="margin-right: 8px; border: 0.52px solid #E5E3E3; border-radius: 7px ; padding: 5px 10px;">
+                    <img id="EXEL" class="cursor-pointer" alt="calendar" src="/User/img/exel logo.svg" width="24px" height="28px">
+                </div>
+                <div style=" border: 0.52px solid #E5E3E3; border-radius: 7px ; padding: 5px 10px;">
+                    <img id="PRINT" class="cursor-pointer" alt="calendar" src="/User/img/printer.svg" width="24px" height="28px">
+                </div>
+            </div> *@
+            <div class="col-12 mt-2">
+                <div id="table-container"></div>
+                <div id="control-buttons" class="mt-2 d-flex justify-content-end">
+                <button id="add-row" class="btn btn-primary me-2">
+                        <i class="hgi hgi-stroke hgi-add-01 me-1"></i> Add Row
+                    </button>
+                    <button id="save-table" class="btn btn-primary">
+                        <i class="hgi hgi-stroke hgi-bookmark-01 me-1"></i> Save
+                    </button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+@section Scripts {
+
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        $(document).ready(function () {
+            // Initialize Tabulator
+            var table = new Tabulator("#table-container", {
+                minHeight: "300px",
+                layout: "fitColumns",
+                columns: [
+                    { title: "Type", field: "type", editor: "input", validator: "required", headerHozAlign: "center", widthGrow: 1.5, vertAlign: "middle", hozAlign: "center" },
+                    { title: "IsRequired", field: "isRequired", editor: "tickCross", formatter: "tickCross", headerHozAlign: "center", widthGrow: 1.5, vertAlign: "middle", hozAlign: "center" },
+                    {
+                        title: "Remove", headerHozAlign: "center", formatter: function (cell, formatterParams, onRendered) {
+                            return `<button class='delete-btn btn btn-outline-danger m-1 p-1 ' data-id="${cell.getRow().getData().id}">
+                                                  <i class="hgi hgi-stroke hgi-delete-02 halda-delete-icon"></i>
+                                                  </button>`;
+                        },
+                        hozAlign: "center",
+                        widthGrow: 1
+                    }
+                ],
+                data: [{}] // Start with one default row
+            });
+
+            // Function to add a new row
+            function addRow() {
+                var newRow = { Type: "", IsRequired: false };
+                table.addRow(newRow);
+            }
+
+            // Attach delete event to delete buttons
+            $("#table-container").on("click", ".delete-btn", function () {
+                // Get the row that contains the clicked delete button
+                var row = table.getRow(this.closest(".tabulator-row"));
+                var verificationid = row.getData().id;
+
+                if (verificationid) {
+                    // Confirm deletion using SweetAlert2
+                    Swal.fire({
+                        title: 'Are you sure?',
+                        text: "You won't be able to revert this!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#4AA147', // Customize confirm button color
+                        cancelButtonColor: '#d33', // Customize cancel button color
+                        confirmButtonText: 'Yes, delete it!',
+                        cancelButtonText: 'Cancel'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            // If user confirms, send an AJAX request to delete the holiday
+                            $.ajax({
+                                url: '/Administration/DeleteVerification',
+                                type: 'GET',
+                                data: { verificationid: verificationid },
+                                success: function (response) {
+                                    if (response.success === "1") {
+                                        // Show SweetAlert2 for success message
+                                        Swal.fire({
+                                            icon: 'success',
+                                            title: 'Deleted!',
+                                            text: response.msg,
+                                        });
+
+                                        // Display toastr notification for success
+                                        toastr.success(response.msg);
+
+                                        row.delete(); // Remove the row from the table
+
+                                        // Reload the data from server after successful deletion
+                                        reloadTableData();
+                                    } else {
+                                        // Show SweetAlert2 for error message
+                                        Swal.fire({
+                                            icon: 'error',
+                                            title: 'Error!',
+                                            text: "Error: " + response.msg,
+                                        });
+
+                                        // Display toastr notification for error
+                                        toastr.error("Error: " + response.msg);
+                                    }
+                                },
+                                error: function (xhr, status, error) {
+                                    console.error('Error:', error);
+
+                                    // Show SweetAlert2 for general error
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'Error!',
+                                        text: "An error occurred while deleting the Verification.",
+                                    });
+
+                                    // Display toastr notification for error
+                                    toastr.error("An error occurred while deleting the Verification.");
+                                }
+                            });
+                        }
+                    });
+                } else {
+                    // Display toastr notification if no Verification found
+                    toastr.warning("No Verification found to delete.");
+                }
+            });
+
+            // Function to validate and save data
+            function saveData() {
+                var data = table.getData();
+                console.log("Table Data:", data);
+
+                // Filter out blank rows
+                var filteredData = data.filter(function (item) {
+                    return item.type.trim() !== ""; // Only include rows where type is not blank
+                });
+
+                // Prepare the data to be sent
+                var payload = filteredData.map(function (item) {
+                    return {
+                        Id: item.id || null, // Use null for new entries
+                        CompanyId: comid,
+                        UserId: userid,
+                        Type: item.type,
+                        IsRequired: item.isRequired
+                    };
+                });
+
+                // Send the data to the server
+                $.ajax({
+                    type: "POST",
+                    url: "/Administration/SaveVerification",
+                    contentType: "application/json",
+                    data: JSON.stringify(payload),
+                    success: function (response) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success!',
+                            text: "Data saved successfully!",
+                        });
+
+                        // Reload the data from server after successful save
+                        reloadTableData();
+                    },
+                    error: function (error) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error!',
+                            text: "An error occurred while saving data: " + error,
+                        });
+                    }
+                });
+            }
+
+            // Event listeners
+            $("#add-row").click(addRow);
+            $("#save-table").click(saveData);
+
+            // Load data from action method into Tabulator
+            $.get('/Administration/GetVerifications?companyId=' + comid, function (data) {
+                table.setData(data);
+            });
+
+            // Function to reload table data
+            function reloadTableData() {
+                $.get('/Administration/GetVerifications?companyId=' + comid, function (data) {
+                    table.setData(data);
+                });
+            }
+        });
+    </script>
+
+}

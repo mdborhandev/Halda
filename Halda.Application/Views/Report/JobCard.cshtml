@@ -1,0 +1,3532 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    // Layout = "_LayoutAdmin";
+}
+
+<style>
+
+    .day {
+        border: 1px solid #D0D5DD;
+        border-radius: 10px;
+    }
+    /* Circle styling for legend */
+    .legend-circle {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    /* Status-specific colors */
+    .normal-day {
+        background-color: #D3F6D2;
+    }
+
+    .remote-day {
+        background-color: #D9D9D9;
+    }
+
+    .closed-day {
+        background-color: #FFA08B;
+    }
+
+    .half-day {
+        background-color: #F4F4F4;
+    }
+
+
+
+    .status-rejected {
+        background-color: #FFA08B;
+        padding: 7.875px 11.812px;
+        border-radius: 3px;
+    }
+
+    .status-approved {
+        background-color: #D3F6D2;
+        padding: 7.875px 11.812px;
+        border-radius: 3px;
+    }
+
+    .status-unknown {
+        background-color: #C0C0C0; /* Default color for unknown status */
+        padding: 7.875px 11.812px;
+        border-radius: 3px;
+    }
+
+</style>
+<div class="container-fluid" style="background-color: #FFFFFF; border-radius: 8px; padding: 4px; box-shadow: 0px 0px 10px 0px #0000000D;">
+    <div class="row p-2">
+        <div class="col-8">
+            <div class="row">
+                <div class="col-8" id="custom-report-hide-search">
+                </div>
+                <div class="col-4" id="custom-report-hide-emp-status">
+                </div>
+
+                <div class="col-4 mt-2" id="custom-report-hide-date-range">
+                    <div id="dateRangeWrapper" class="position-relative d-none">
+                        <label for="dateRange" class="form-label">Date Range By Joining Date</label>
+                        <input type="text" id="dateRange" class="form-control" placeholder="Select Date Range" />
+                        <button type="button" class="btn-close position-absolute top-0 end-0 mt-4 me-2" aria-label="Close" onclick="resetToDropdown()"></button>
+                    </div>
+
+                    <div id="customFilterWrapper">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="d-flex gap-2 mb-2">
+                <button id="saveCustomReport" class="btn btn-secondary">Save Custom Report</button>
+                <button id="runreport" class="btn btn-light">Run Report</button>
+                <div class="dropdown">
+                    <button type="button" class="btn btn-light border dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <img src="/User/img/printer.svg" width="20px">
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item d-flex align-items-center" id="download-xlsx"><i class="hgi hgi-stroke hgi-google-sheet me-2"></i> Excel</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center" id="download-csv"><i class="hgi hgi-stroke hgi-csv-02 me-2"></i> CSV</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center" id="download-pdf" data-bs-toggle="modal" data-bs-target="#printModal"><i class="hgi hgi-stroke hgi-pdf-02 me-2"></i>PDF</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center" id="download-json"><i class="hgi hgi-stroke hgi-jsx-03 me-2"></i> JSON</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center" id="download-xml"><i class="hgi hgi-stroke hgi-xml-02 me-2"></i> XML</a></li>
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+            <div class="d-flex gap-2">
+                <div class="dropdown1 custom-grid">
+                    <div class="dropdown-menu grouping-dropdown" aria-labelledby="dropdownMenuButtonGrouping">
+                        <div class="p-2">
+                            <div class="tag-container mt-3" id="groupingTags">
+                                <!-- Selected tags will appear here -->
+                            </div>
+                            <div class="d-flex justify-content-end mt-3">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="dropdown1 custom-grid">
+                    <div class="dropdown-menu w-60 gear-dropdown-report" aria-labelledby="dropdownMenuButtonReport">
+                        <div class="row p-4 main-dropdown-size" style="overflow:hidden;">
+                            <div class="col">
+                                <span class="fw-bold ms-3">Columns</span>
+                                <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                <ul class="list-unstyled">
+                                    <li>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="d-flex">
+                            <div class="p-4">
+                            </div>
+                            <div class="p-4">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="printModal" tabindex="-1" aria-labelledby="printModalLabel" aria-hidden="true" style="z-index: 9999;">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content" style="border-radius:9px;">
+                <div class="d-flex mt-4 mb-3">
+                    <h4 class="ms-3 fw-bold">Print, email, or save as PDF</h4>
+                    <div class="ms-auto"><button type="button" class="btn-close me-2 mt-2" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                </div>
+                <div class="modal-body">
+                    To print, right-click the preview and select <span class="fw-bold">Print</span>. Or, click the <span class="fw-bold">Print</span> icon if you see one below.
+                    <div class="row report-print-setting-style">
+                        <div class="col-lg-1 mt-2">
+                            Orientation
+                        </div>
+                        <div class="col-lg-2">
+                            <select class="form-select" id="orientation">
+                                <option value="portrait" selected>Portrait</option>
+                                <option value="landscape">Landscape</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-9">
+                            <iframe id="pdf-iframe" name="pdf-iframe"></iframe>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+<div class="row mx-0" style="background-color: #FFFFFF; border-radius: 5px; box-shadow: 0px 0px 10px 0px #0000000D;">
+
+    <div class="col-12 mt-3">
+         <div class="row mx-0 mb-2" style="background-color: #FFFFFF; border-radius: 8px;  box-shadow: 0px 0px 10px 0px #0000000D; ">
+
+        <div class="row mb-2">
+            <div class="col-md-10 pt-1 d-flex align-items-center gap-2 me-auto">
+                <img alt="calander" src="~/User/img/calender.png" width="40px">
+                <h5 class="mt-3 pb-2" style="white-space:nowrap;    font-weight: 700; font-size: 20px; padding-top: 10px;">
+                    Daily  Attendance List
+                </h5>
+                <div class="input-group" style="border-radius: 8px; border: 1px solid #D0D5DD; background: #FFF; box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05); padding: 3px 5px;">
+                    <input type="text" id="searchInput" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search" style="background: transparent;">
+                    <span class="input-group-text bg-transparent border-0" style="display: flex; align-items: center;">
+                        <img alt="search" src="~/User/img/search.png" width="20" style="height: auto;">
+                    </span>
+                </div>
+                <label for="fromDate" style="font-size: 14px;" class="custom-label pt-2 me-2">From Date:</label>
+                <input type="date" class="form-control me-2" id="fromDate" style="width: auto;">
+
+                <label for="toDate" style="font-size: 14px;" class="custom-label pt-2 me-2">To Date: </label>
+                <input type="date" class="form-control me-2" id="toDate" style="width: auto;">
+
+                <button type="button" id="loadBtn" class="btn" style="background-color: #4AA147; border-color: #4AA147; color: #FFFFFF; padding: 8px; font-size: 16px;"> Load</button>
+                <button type="button" id="preview" class="btn btn-light border">
+                    <i class="bi bi-eye fs-4"></i>
+                </button>
+            </div>
+
+
+
+            <!-- Dropdown container placed at the end -->
+            <div class="col-md-2 d-flex justify-content-end align-items-center">
+
+
+                <button class="ms-2 btn border">
+                    Custom View
+                </button>
+
+                <div class="dropdown">
+                    <button class="btn dropdown-toggle py-1" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="hgi hgi-stroke hgi-printer"></i> <!-- Printer icon as default selection -->
+                        <i class="bi bi-chevron-down approval-option-change ms-2"></i>
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                        <li><a class="dropdown-item" href="#" onclick="printDailyAttendanceTable()"><i class="hgi hgi-stroke hgi-printer"></i> Print</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="downloadDailyAttendanceTable()"><i class="hgi hgi-stroke hgi-download-02"></i> Download</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="copyDailyAttendanceTableContent()"><i class="ri-file-copy-line fs-4 me-2"></i> Copy</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="initializeAttendanceTable()"><i class="ri-refresh-line fs-4 me-2"></i> Refresh</a></li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="dailyattendencelist"></div>
+    </div>
+
+    </div>
+
+</div>
+</div>
+
+
+@section Scripts {
+    <!-- Include Select2 styles and script if not already included -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+          // Get the current time zone
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+        var SummaryTable = null;
+        var AttedanceTable = null;
+        var today = new Date().toISOString().split('T')[0];
+
+        // Initialize date field with today's date
+        $(document).ready(function() {
+            $('#theDate').val(today);
+            $('#fromDate').val(today);
+            $('#toDate').val(today);
+
+
+            // Load button handler
+            $("#loadSummaryBtn").on("click", function () {
+                fetchTableData($('#theDate').val(), $("#searchSummaryInput").val());
+            });
+
+            // Summary search input handler
+            $("#searchSummaryInput").on("input", function () {
+                fetchTableData($('#theDate').val(), $("#searchSummaryInput").val());
+            });
+
+            // Attach preview button handler immediately if the element exists
+            attachPreviewButtonHandler();
+        });
+
+        // Main DOMContentLoaded event - everything should be inside this single listener
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log("Document loaded at:", new Date().toISOString());
+            fetchTableData();
+            initializeAttendanceTable();
+
+            // Ensure preview button is attached after DOM is fully loaded
+            attachPreviewButtonHandler();
+        });
+
+              function attachPreviewButtonHandler() {
+            console.log("Attaching preview button handler...");
+            const previewButton = document.getElementById("preview");
+
+            if (!previewButton) {
+                console.error("Preview button not found in DOM");
+                return;
+            }
+
+            // Remove any existing event listeners to avoid duplicates
+            previewButton.removeEventListener("click", handlePreviewButtonClick);
+
+            // Add the event listener
+            previewButton.addEventListener("click", handlePreviewButtonClick);
+            console.log("Preview button handler attached successfully");
+        }
+
+        function handlePreviewButtonClick(e) {
+            e.preventDefault();
+            console.log("Preview button clicked at:", new Date().toISOString());
+
+            if (!AttedanceTable) {
+                console.error("AttedanceTable is not initialized");
+                return;
+            }
+
+            const selectedRows = AttedanceTable.getSelectedRows();
+            console.log("Selected rows:", selectedRows.length);
+
+            if (selectedRows.length === 0) {
+                toastr.warning("Please select at least one employee.");
+                return;
+            }
+
+            const selectedIds = selectedRows
+                .map(row => row.getData().employeeId)
+                .filter(Boolean);
+
+            console.log("Selected employee IDs:", selectedIds);
+
+            if (selectedIds.length > 0) {
+                const baseUrl = '@Url.Action("EmployeeProfile", "Attendance")';
+                const id = selectedIds.join(',');
+
+                // Construct the URL with the selected IDs, start date and end date
+                var navigationUrl = `${baseUrl}?id=${encodeURIComponent(id)}&startDate=${encodeURIComponent($('#fromDate').val())}&endDate=${encodeURIComponent($('#toDate').val())}`;
+
+                // Navigate to the EmployeeProfile action with the selected IDs
+                // window.location.href = `${baseUrl}?id=${encodeURIComponent(id)}`;
+                window.location.href = navigationUrl;
+
+                // console.log("Navigation URL:", `${baseUrl}?id=${encodeURIComponent(id)}`);
+                console.log("Navigation URL:", navigationUrl);
+            }
+        }
+
+        // Function to fetch data from the API for summary table
+        function fetchTableData(theDate = today, searchQuery = "") {
+            $.ajax({
+                url: `@Url.Action("GetEmployeeStats", "Attendance")?searchquery=${searchQuery}`,
+                method: "GET",
+                data: {theDate: theDate, timeZoneName: timeZone},
+                dataType: "json",
+                success: function (response) {
+                    console.log(response);
+                    initializeTabulator(response);
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching data:", error);
+                    toastr.error("Failed to fetch data. Please try again later.");
+                },
+            });
+        }
+
+        // Get columns for summary table
+        function getColumns() {
+            return [
+                {
+                    title: "Department",
+                    field: "departmentName",
+                    hozAlign: "left",
+                },
+                {
+                    title: "Employee",
+                    field: "totalEmployees",
+                },
+                {
+                    title: "Male",
+                    field: "maleCount",
+                },
+                {
+                    title: "Female",
+                    field: "femaleCount",
+                },
+                {
+                    title: "Present",
+                    field: "presentCount",
+                },
+                {
+                    title: "Present%",
+                    field: "presentPercentage",
+                },
+                {
+                    title: "Late",
+                    field: "lateCount",
+                },
+                {
+                    title: "Late%",
+                    field: "latePercentage",
+                },
+                {
+                    title: "Absent",
+                    field: "absentCount",
+                },
+                {
+                    title: "Absent%",
+                    field: "absentPercentage",
+                },
+                {
+                    title: "Leave",
+                    field: "leaveCount",
+                },
+                {
+                    title: "Leave%",
+                    field: "leavePercentage",
+                },
+                {
+                    title: "Offday",
+                    field: "offDayCount",
+                },
+                {
+                    title: "Offday%",
+                    field: "offDayPercentage",
+
+                },
+            ];
+        }
+
+        // Initialize the summary table
+        function initializeTabulator(data) {
+            SummaryTable = new Tabulator("#dailysummarytable", {
+                data: data,
+                columnDefaults: {
+                    resizable: true,
+                },
+                columns: getColumns(),
+                autoResize: true,
+                virtualDomHoz: true,
+                virtualDomBuffer: 300,
+                movableColumns: true,
+                layoutColumnsOnNewData: true,
+                rowFormatter: function (row) {
+                    const rowData = row.getData();
+                    if (rowData.departmentId === "Total") {
+                        row.getElement().style.fontWeight = "bold";
+                        row.getElement().style.backgroundColor = "#e6f7ff";
+                    }
+                },
+                clipboard: true,
+            });
+        }
+
+        function printDailySummaryTable(){
+            SummaryTable.print();
+        }
+
+        // function downloadDailySummaryTable(){
+        //     Let the user download the table data as an Excel file
+        //     SummaryTable.download("xlsx", "DailySummaryList.xlsx", {sheetName: "Daily Summary"});
+        // }
+
+        // function copyDailySummaryTableContent(){
+        //     Copy the table content to clipboard
+        //     SummaryTable.copyToClipboard(true, true, true, true);
+        // }
+
+        // Initialize the attendance table
+        function initializeAttendanceTable() {
+            let currentSearchTerm = "";
+            let debounceTimeout;
+
+            AttedanceTable = new Tabulator("#dailyattendencelist", {
+                selectable: true,
+                selectableRollingSelection: false,
+                selectableCheck: true,
+                columns: [
+                    {
+                        title: '<input type="checkbox" name="select_all" value="1" id="select-all-checkbox">',
+                        field: "select",
+                        formatter: "rowSelection",
+                        titleFormatter: "rowSelection",
+                        hozAlign: "center",
+                        headerSort: false,
+                        maxWidth: 60,
+                        headerHozAlign: "center",
+                        cellClick: function(e, cell) {
+                            e.stopPropagation();
+                        },
+                        print: false,
+                        download: false,
+                        clipboard: false,
+                    },
+                    {
+                        title: "Punch Date",
+                        field: "punchDate",
+                        width: 135,
+                        headerHozAlign: "center",
+                        formatter: function (cell) {
+                            if (cell.getValue()) {
+                                return new Date(cell.getValue()).toLocaleDateString('en-US');
+                            }
+                            return "";
+                        }
+                    },
+                    { title: "Emp Code", field: "empCode", sorter: "number", maxWidth: 70, headerHozAlign: "center" },
+                    {
+                        title: "Employee",
+                        field: "employeeName",
+                        widthGrow: 3,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        formatter: function (cell) {
+                            var data = cell.getRow().getData();
+                            var empName = data.employeeName || 'N/A';
+                            var designation = data.designationName || 'N/A';
+                            // var PhotoPath = data.photoPath || '';
+
+                            // var imageElement = PhotoPath ?
+                            //     `<img src="path${PhotoPath}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="this.onerror=null; this.innerHTML='<i class=&quot;bi bi-person-circle&quot;></i>';">` :
+                            //     `<i class="bi bi-person-circle" style="font-size: 40px; color: #414042;"></i>`;
+
+                            return `
+                            <div class="employee-info">
+                                <div class="employee-name-designation">
+                                </div>
+                                <div class="employee-details">
+                                    <span class="employee-name">${empName}</span>
+                                    <span class="employee-designation">${designation}</span>
+                                </div>
+                            </div>
+                            `;
+                        },
+                        cellClick: function (e, cell) {
+                            if (e.target.closest('.tabulator-cell[tabulator-field="select"]')) {
+                                return;
+                            }
+
+                            var data = cell.getRow().getData();
+                            const employeeId = data.employeeId;
+                            // Pass the punchdate value of the current cell as the startDate and the endDate in the URL
+                            const associatedPunchDate = new Date(data.punchDate).toISOString().split('T')[0];
+                            const detailsUrl = `@Url.Action("EmployeeProfile", "Attendance")?id=${encodeURIComponent(employeeId)}&startDate=${encodeURIComponent(associatedPunchDate)}&endDate=${encodeURIComponent(associatedPunchDate)}`;
+                            window.location.href = detailsUrl;
+                        }
+                    },
+                    { title: "Status", field: "status", formatter: "textarea", headerHozAlign: "center" },
+                    { title: "Check In", field: "timeIn", headerHozAlign: "center" },
+                    { title: "Check Out", field: "timeOut", width: 135, headerHozAlign: "center" },
+                    { title: "Shift", field: "shiftName", headerHozAlign: "center" },
+                    { title: "Worked", field: "workTime", headerHozAlign: "center" },
+                    { title: "Remarks", field: "remarks", headerHozAlign: "center" },
+                ],
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100],
+                ajaxURL: "@Url.Action("GetDailyAttendance", "Attendance")",
+                ajaxConfig: "POST",
+                ajaxParams: function () {
+                    const currentPageSize = this.getPageSize();
+                    const effectivePageSize = currentPageSize === true ? (this.totalRecords || 10) : currentPageSize;
+
+                    const data = {
+                        from: $("#fromDate").val() || null,
+                        to: $("#toDate").val(),
+                        searchTerm: currentSearchTerm,
+                        pageSize: effectivePageSize,
+                        pageNumber: this.getPage(),
+                        timeZone: timeZone
+                    };
+
+                    console.log("Sending request data:", data);
+                    return data;
+                },
+                ajaxResponse: function(url, params, response) {
+                    console.log("Raw response:", response);
+                    return {
+                        data: response.items.map(item => ({
+                            ...item,
+                            employeeId: item.employeeId.toString(),
+                            select: false
+                        })),
+                        last_page: response.lastPage
+                    };
+                },
+                rowSelected: function(row) {
+                    console.log("Row Selected:", row.getData());
+                    row.getElement().style.backgroundColor = "#f0f9ff";
+                    updateSelectAllHeader();
+                },
+                rowDeselected: function(row) {
+                    console.log("Row Deselected:", row.getData());
+                    row.getElement().style.backgroundColor = "";
+                    updateSelectAllHeader();
+                },
+                dataLoaded: function(data) {
+                    console.log("Table data loaded at:", new Date().toISOString());
+                    console.log("Loaded rows count:", data.length);
+                    if (data.length > 0) {
+                        console.log("Sample row structure:", data[0]);
+                    }
+                },
+                tableBuilt: function() {
+                    console.log("Table built at:", new Date().toISOString());
+                    // Don't call initializePreviewButton here anymore, use attachPreviewButtonHandler
+                    attachPreviewButtonHandler();
+                    setupSelectAllCheckbox();
+                },
+                clipboard: true,
+            });
+
+            AttedanceTable.on("rowSelectionChanged", function(data, rows) {
+                console.log("Selection changed at:", new Date().toISOString());
+                console.log("Selected rows count:", rows.length);
+                console.log("Selected data:", data.map(row => ({
+                    employeeId: row.employeeId,
+                    employeeName: row.employeeName
+                })));
+            });
+
+            // Search input handler
+            document.getElementById("searchInput").addEventListener("input", function (event) {
+                clearTimeout(debounceTimeout);
+                const searchTerm = event.target.value.trim();
+
+                debounceTimeout = setTimeout(function () {
+                    currentSearchTerm = searchTerm;
+                    const url = `@Url.Action("GetDailyAttendance", "Attendance")?searchTerm=${currentSearchTerm}&startDate=${encodeURIComponent($('#fromDate').val())}&endDate=${encodeURIComponent($('#toDate').val())}`;
+                    AttedanceTable.setPage(1);
+                    AttedanceTable.setData(url);
+                }, 300);
+            });
+
+            // Load button handler
+            $("#loadBtn").on("click", function () {
+                AttedanceTable.setPage(1);
+                AttedanceTable.setData();
+            });
+
+            // Setup the select-all checkbox functionality
+            function setupSelectAllCheckbox() {
+                const headerCheckbox = document.getElementById("select-all-checkbox");
+                if (headerCheckbox) {
+                    headerCheckbox.addEventListener("change", function() {
+                        if (this.checked) {
+                            AttedanceTable.selectRow();
+                        } else {
+                            AttedanceTable.deselectRow();
+                        }
+                    });
+                }
+            }
+        }
+
+        function printDailyAttendanceTable(){
+            AttedanceTable.print();
+        }
+
+        function downloadDailyAttendanceTable(){
+            // Let the user download the table data as an Excel file
+            AttedanceTable.download("xlsx", "DailyAttendanceList.xlsx", {sheetName: "Daily Attendance"});
+        }
+
+        function copyDailyAttendanceTableContent(){
+            // Copy the table content to clipboard
+            AttedanceTable.copyToClipboard(true, true, true, true);
+        }
+
+        // Update select all header checkbox state - globally accessible
+        function updateSelectAllHeader() {
+            const headerCheckbox = document.querySelector("#select-all-checkbox");
+            if (headerCheckbox) {
+                const totalRows = AttedanceTable.getDataCount();
+                const selectedRows = AttedanceTable.getSelectedRows().length;
+                headerCheckbox.checked = selectedRows === totalRows && totalRows > 0;
+                headerCheckbox.indeterminate = selectedRows > 0 && selectedRows < totalRows;
+            }
+        }
+        //done by me
+
+         var Datalisturl = '@Url.Action("GetEmployeeReport", "Report")';
+         const employeeId = "@ViewBag.EmployeeId";
+         var year = new Date().getFullYear();
+        // var year = 2023;
+         var comid = '@ViewBag.CompanyId';
+         var userid = '@ViewBag.UserId';
+
+        $(document).ready(function () {
+            // Initialize the table and then bind the event listener
+            // initializeTable();
+            loadEmployeeData();
+            initializeLeaveEntryTable();
+            DataList();
+            fetchHolidays();
+            initializeWeekdayUI();
+            // Call the function initially in case there are pre-filled values for the date range
+            updateReportDateRange();
+        });
+
+         function generatePDF() {
+            $("#loader").removeClass("d-none");
+
+            const companyName = $("#companyname").text() || "Company Name";
+            const companyAddress = $("#companyaddress").text() || "Company Address";
+            const reportTitle = $("#reportname").val() || "Employee Report";
+            const orientation = $("#orientation").val();
+            const companyLogoPath = $("#companylogo").attr("src");
+
+            // Get visible columns
+            const allHeaders = TableFields.filter(col => col.visible).map(col => col.title || col.field || 'Unnamed Column');
+
+            // Get grouped fields - FIXED FOR TABULATOR 6.3
+            let groupFields = [];
+            try {
+                // In Tabulator 6.3, we need to directly get the groupBy property
+                if (Table.options && Table.options.groupBy) {
+                    // Handle both string and array formats
+                    groupFields = Array.isArray(Table.options.groupBy) ?
+                        Table.options.groupBy :
+                        [Table.options.groupBy];
+                }
+
+                // Alternative approach: get from UI tags if available
+                const tagElements = document.querySelectorAll('#groupingTags .tag');
+                if (tagElements.length > 0 && groupFields.length === 0) {
+                    groupFields = Array.from(tagElements).map(tag => tag.dataset.field);
+                }
+
+                console.log("Group fields detected:", groupFields);
+            } catch (e) {
+                console.error("Error getting group fields:", e);
+                groupFields = [];
+            }
+
+            // Page dimensions and constraints
+            const pageWidth = orientation === 'landscape' ? 842 : 595;
+            const marginLeft = 40;
+            const marginRight = 40;
+            const availableWidth = pageWidth - marginLeft - marginRight;
+            const minColumnWidth = 60;
+            const maxColumnWidth = 80;
+            const firstColumnWidth = 80;
+
+            // Calculate column widths
+            const widths = [firstColumnWidth];
+            let maxColumns = 1;
+            let currentWidth = firstColumnWidth;
+            for (let i = 0; i < allHeaders.length - 1; i++) {
+                const nextColumnWidth = Math.min(maxColumnWidth, availableWidth - currentWidth);
+                if (currentWidth + nextColumnWidth <= availableWidth && nextColumnWidth >= minColumnWidth) {
+                    widths.push(nextColumnWidth);
+                    currentWidth += nextColumnWidth;
+                    maxColumns++;
+                } else {
+                    break;
+                }
+            }
+
+            // Limit headers to those that fit
+            const headers = allHeaders.slice(0, maxColumns);
+
+            // Function to process grouped data
+            function processGroupData(data, groupFields) {
+                if (!groupFields || groupFields.length === 0) {
+                    return flattenData(data);
+                }
+
+                let result = [];
+
+                // Process each group field recursively
+                function processGroup(items, level = 0, path = []) {
+                    if (level >= groupFields.length || !items || items.length === 0) {
+                        return;
+                    }
+
+                    // Group items by the current level's field
+                    const groupField = groupFields[level];
+                    const groups = {};
+
+                    items.forEach(item => {
+                        const groupValue = item[groupField] || 'Unknown';
+                        if (!groups[groupValue]) {
+                            groups[groupValue] = [];
+                        }
+                        groups[groupValue].push(item);
+                    });
+
+                    // Process each group
+                    Object.keys(groups).forEach(groupValue => {
+                        const groupItems = groups[groupValue];
+
+                        // Add group header row
+                        result.push([{
+                            text: `${TableFields.find(f => f.field === groupField)?.title || groupField}: ${groupValue}`,
+                            colSpan: maxColumns,
+                            bold: true,
+                            fillColor: '#FFF',
+                            alignment: 'left',
+                            margin: [level * 10, 2, 0, 2]
+                        }, ...Array(maxColumns - 1).fill({})]);
+
+                        if (level < groupFields.length - 1) {
+                            // Process next level groups
+                            processGroup(groupItems, level + 1, [...path, groupValue]);
+                        } else {
+                            // Add leaf items
+                            groupItems.forEach(item => {
+                                result.push(formatRow(item));
+                            });
+                        }
+                    });
+                }
+
+                processGroup(data, 0);
+                return result;
+            }
+
+            // Format a single data row
+            function formatRow(item) {
+                let rowData = [item.firstName || 'N/A'];
+                TableFields.filter(col => col.visible && col.field !== "firstName").slice(0, maxColumns - 1).forEach(col => {
+                    rowData.push(item[col.field] || 'N/A');
+                });
+                return rowData.map((cell, index) => ({
+                    text: cell,
+                    alignment: index === 0 ? 'left' : 'center',
+                    noWrap: false
+                }));
+            }
+
+            // Process flat data
+            function flattenData(data) {
+                return data.map(row => formatRow(row));
+            }
+
+            // Get data and process it
+            let tableData = [];
+            try {
+                const data = Table.getData('visible');
+                console.log("Raw table data:", data);
+
+                if (groupFields.length > 0) {
+                    console.log("Processing grouped data with fields:", groupFields);
+                    tableData = processGroupData(data, groupFields);
+                } else {
+                    console.log("Processing flat data");
+                    tableData = flattenData(data);
+                }
+            } catch (e) {
+                console.error("Error processing table data:", e);
+                // Fallback to simple data extraction if there's an error
+                tableData = Table.getData('visible').map(row => formatRow(row));
+            }
+
+            // Notify user if columns were excluded
+            if (allHeaders.length > maxColumns) {
+                toastr.warning(`${allHeaders.length - maxColumns} columns were excluded to fit the page.`, "", { "toastClass": "toast-yellow" });
+            }
+
+            // PDFMake document definition
+            const documentDefinition = {
+                pageSize: 'A4',
+                pageOrientation: orientation,
+                pageMargins: [marginLeft, 70, marginRight, 40],
+                header: function (currentPage, pageCount, pageSize) {
+                    return {
+                        columns: [
+                            companyLogoPath ? {
+                                image: 'companyLogo',
+                                width: 40,
+                                margin: [marginLeft, 10, 0, 0]
+                            } : null,
+                            {
+                                stack: [
+                                    {
+                                        text: companyName,
+                                        fontSize: 12,
+                                        margin: [0, 10, 0, 1]
+                                    },
+                                    {
+                                        text: companyAddress,
+                                        fontSize: 10,
+                                        margin: [0, 0, 0, 1]
+                                    },
+                                    {
+                                        text: reportTitle,
+                                        fontSize: 12,
+                                        bold: true,
+                                        margin: [0, 0, 0, 5]
+                                    }
+                                ],
+                                alignment: 'center',
+                                width: '*'
+                            }
+                        ].filter(Boolean),
+                        margin: [0, 0, 0, 10]
+                    };
+                },
+                footer: function (currentPage, pageCount) {
+                    return {
+                        text: `Page ${currentPage}`,
+                        alignment: 'right',
+                        margin: [0, 0, marginRight, 10],
+                        fontSize: 8,
+                        color: '#646464'
+                    };
+                },
+                content: [
+                    {
+                        table: {
+                            headerRows: 1,
+                            widths: widths,
+                            body: [
+                                headers.map(h => ({
+                                    text: h,
+                                    bold: true,
+                                    alignment: 'center',
+                                    fillColor: '#FBFBFB'
+                                })),
+                                ...tableData
+                            ]
+                        },
+                        layout: {
+                            hLineWidth: () => 0.2,
+                            vLineWidth: () => 0.2,
+                            hLineColor: () => '#D4D4D4',
+                            vLineColor: () => '#D4D4D4',
+                            paddingLeft: () => 2,
+                            paddingRight: () => 2,
+                            paddingTop: () => 2,
+                            paddingBottom: () => 2
+                        }
+                    }
+                ],
+                styles: {
+                    header: {
+                        fontSize: 14,
+                        bold: true
+                    },
+                    subheader: {
+                        fontSize: 12
+                    },
+                    title: {
+                        fontSize: 14,
+                        bold: true
+                    }
+                },
+                defaultStyle: {
+                    fontSize: 6,
+                    color: '#0a0a0a'
+                },
+                images: companyLogoPath ? {
+                    companyLogo: companyLogoPath
+                } : {}
+            };
+
+            // Generate PDF and display in iframe
+            const pdfDoc = pdfMake.createPdf(documentDefinition);
+            pdfDoc.getDataUrl((dataUrl) => {
+                $("#pdf-iframe").attr("src", dataUrl);
+                $("#loader").addClass("d-none");
+            });
+        }
+
+         function updateReportDateRange() {
+             const fromDate = $('#from-date').val(); // Get the value from the "From" input
+             const toDate = $('#to-date').val(); // Get the value from the "To" input
+
+             // If both dates are selected, format and display them
+             if (fromDate && toDate) {
+                 const formattedFromDate = new Date(fromDate).toLocaleDateString('en-GB', {
+                     day: '2-digit',
+                     month: 'long',
+                     year: 'numeric'
+                 });
+                 const formattedToDate = new Date(toDate).toLocaleDateString('en-GB', {
+                     day: '2-digit',
+                     month: 'long',
+                     year: 'numeric'
+                 });
+                 $('#report-date-range').text(`Job Card Report II Date Range: ${formattedFromDate} to ${formattedToDate}`);
+             } else {
+                 // Default message if no dates are selected
+                 $('#report-date-range').text('Job Card Report II Date Range: N/A');
+             }
+         }
+
+         // Event listeners for date change
+         $('#from-date, #to-date').on('change', function () {
+             updateReportDateRange();
+         });
+
+
+         var jobcardtable = new Tabulator("#viewTimeCard", {
+
+             layout: "fitColumns",
+             columns: [
+                 {
+                     title: "Date",
+                     headerHozAlign: "center",
+                     hozAlign: "center",
+                     field: "punchdate",  // matched to API response case
+                     sorter: "date",
+                     widthGrow: 1,
+                     formatter: function (cell) {
+                         const value = cell.getValue();
+                         if (!value) return "";
+                         const date = new Date(value);
+                         return date.toLocaleDateString("en-GB", {
+                             year: "numeric",
+                             month: "2-digit",
+                             day: "2-digit"
+                         }); // Format as DD-MM-YYYY
+                     }
+                 },
+                 {
+                     title: "Status",
+                     headerHozAlign: "center",
+                     hozAlign: "center",
+                     field: "status",
+                     widthGrow: 1
+                 },
+                 {
+                     title: "Check In",
+                     headerHozAlign: "center",
+                     hozAlign: "center",
+                     field: "inpunchtime",  // matched to API response case
+                     sorter: "date",
+                     widthGrow: 1,
+                     formatter: function (cell) {
+                         const value = cell.getValue();
+                         if (!value) return "";
+                         const date = new Date(value);
+                         return date.toLocaleTimeString("en-US", {
+                             hour: "2-digit",
+                             minute: "2-digit",
+                             hour12: true
+                         });
+                     }
+                 },
+                 {
+                     title: "Check Out",
+                     headerHozAlign: "center",
+                     hozAlign: "center",
+                     field: "outpunchtime",  // matched to API response case
+                     sorter: "date",
+                     widthGrow: 1,
+                     formatter: function (cell) {
+                         const value = cell.getValue();
+                         if (!value) return "";
+                         const date = new Date(value);
+                         return date.toLocaleTimeString("en-US", {
+                             hour: "2-digit",
+                             minute: "2-digit",
+                             hour12: true
+                         });
+                     }
+                  },
+
+                  {
+                      title: "Late",
+                      headerHozAlign: "center",
+                      hozAlign: "center",
+                      field: "lateduration",
+                      widthGrow: 1
+                  },
+
+                 {
+                     title: "Worked Hours",
+                     headerHozAlign: "center",
+                     hozAlign: "center",
+                     field: "workedtime",
+                     widthGrow: 1
+                 },
+                 {
+                     title: "Overtime ",
+                     field: "overtime",
+                     headerHozAlign: "center",
+                     hozAlign: "center",
+                     widthGrow: 1
+                 },
+
+                 {
+                     title: "Remarks",
+                     headerHozAlign: "center",
+                     hozAlign: "center",
+                     field: "remarks",
+                     widthGrow: 1
+                 }
+             ]
+         });
+
+         // Helper: Format date for API request (YYYY-MM-DD format)
+         function formatDateWithoutTimeZone(date) {
+             const year = date.getFullYear();
+             const month = String(date.getMonth() + 1).padStart(2, '0');
+             const day = String(date.getDate()).padStart(2, '0');
+             return `${year}-${month}-${day}`;
+         }
+
+         // Load data for the table
+         function loadData() {
+             const employeeId = "@ViewBag.EmployeeId"; // Retrieve dynamically
+             const companyId = "@ViewBag.CompanyId"; // Retrieve dynamically
+
+             // Set default date range: Start of current month to end of current month
+             const currentDate = new Date();
+             const startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+             const endDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+
+             // Populate date inputs with formatted dates
+             document.getElementById("from-date").value = formatDateWithoutTimeZone(startDate);
+             document.getElementById("to-date").value = formatDateWithoutTimeZone(endDate);
+
+             // Initial fetch of data with default date range
+             fetchJobCardData(employeeId, companyId, startDate, endDate);
+
+            // Orientation change for PDF
+            $("#orientation").off("change").on("change", function () {
+                generatePDF();
+            });
+
+             // Event listener for "from-date" input change
+             document.getElementById("from-date").addEventListener("change", function () {
+                 const updatedStartDate = new Date(this.value);
+                 const updatedEndDate = new Date(document.getElementById("to-date").value);
+
+                 if (updatedStartDate > updatedEndDate) {
+                     alert("Start date cannot be later than end date.");
+                     return;
+                 }
+
+                 fetchJobCardData(employeeId, companyId, updatedStartDate, updatedEndDate);
+             });
+
+             // Event listener for "to-date" input change
+             document.getElementById("to-date").addEventListener("change", function () {
+                 const updatedStartDate = new Date(document.getElementById("from-date").value);
+                 const updatedEndDate = new Date(this.value);
+
+                 if (updatedStartDate > updatedEndDate) {
+                     alert("End date cannot be earlier than start date.");
+                     return;
+                 }
+
+                 fetchJobCardData(employeeId, companyId, updatedStartDate, updatedEndDate);
+             });
+         }
+
+         // Fetch job card data
+         function fetchJobCardData(employeeId, companyId, startDate, endDate) {
+             const startDateString = formatDateWithoutTimeZone(startDate);
+             const endDateString = formatDateWithoutTimeZone(endDate);
+
+             const url = `@Url.Action("GetJobCardData", "Attendance")?employeeId=${encodeURIComponent(employeeId)}` +
+                 `&companyId=${encodeURIComponent(companyId)}` +
+                 `&startDate=${encodeURIComponent(startDateString)}` +
+                 `&endDate=${encodeURIComponent(endDateString)}`;
+
+             console.log("Fetching data from URL:", url);
+
+             $.ajax({
+                 url: url,
+                 type: "GET",
+                 success: function (response) {
+                     console.log("Data fetched successfully:", response);
+                     if (jobcardtable && typeof jobcardtable.setData === "function") {
+                         jobcardtable.setData(response.jobCardData); // Update Tabulator table with fetched data
+                          // console.log(response);
+                           if (response.analytics) {
+                               // Populate the HTML with the data, defaulting to 'N/A' if data is null or undefined
+                                $('#Present').text(`${response.analytics.present || response.analytics.present == 0? response.analytics.present : 'N/A'} Days`);
+                                $('#Absent').text(`${response.analytics.absent || response.analytics.absent == 0? response.analytics.absent : 'N/A'} Days`);
+                                $('#Weekday').text(`${response.analytics.weekends || response.analytics.weekends == 0? response.analytics.weekends : 'N/A'} Days`);
+                                 $('#Holiday').text(`${response.analytics.holidays || response.analytics.holidays == 0? response.analytics.holidays : 'N/A'} Days`);
+                                  $('#TotalWorkedTime').text(`${response.analytics.totalWorkedTime || response.analytics.totalWorkedTime == 0? response.analytics.totalWorkedTime.toFixed(2) : 'N/A'} Hours`);
+                                 $('#OvertimeDuration').text(`${response.analytics.totalOvertime || response.analytics.totalOvertime == 0? response.analytics.totalOvertime.toFixed(2) : 'N/A'} Hours`);
+                               $('#LateDuration').text(
+                                     `${response.analytics.totalLateDuration || response.analytics.totalLateDuration == 0? response.analytics.totalLateDuration.toFixed(2) : 'N/A'} Hours
+                                      (${response.analytics.totalLateDuration || response.analytics.totalLateDuration == 0? (response.analytics.totalLateDuration * 60).toFixed(2) : 'N/A'} Minutes)`
+                               );
+                                $('#LateDays').text(`${response.analytics.lateDays || response.analytics.lateDays == 0? response.analytics.lateDays : 'N/A'} Days`);
+                                $('#LeaveDays').text(`${response.analytics.leaveDays || response.analytics.leaveDays == 0? response.analytics.leaveDays : 'N/A'} Days`);
+                               //  $('#Section').text(response.analytics.section || 'N/A');
+                               //  $('#Grade').text(response.analytics.grade || 'N/A');
+                               //   $('#Floor').text(response.analytics.floor || 'N/A');
+                               //   $('#Line').text(response.analytics.line || 'N/A');Grade
+                               // $('#Nationality').text(response.analytics.nationality || 'N/A');
+                               // $('#OfficeLocation').text(response.analytics.officeLocation || 'N/A');
+                               // $('#JoinDate').text(formatDateJobCard(response.analytics.joiningDate));
+                               // $('#ReleaseDate').text(formatDateJobCard(response.analytics.releaseDate));
+                           } else {
+                               alert("No data found for the given employee.");
+                           }
+                     } else {
+                         console.error("jobcardtable is not defined or not a Tabulator instance.");
+                     }
+                 },
+                 error: function (xhr, status, error) {
+                     console.error("Error fetching data:", error);
+
+                 }
+             });
+         }
+
+
+         // Initial load
+         loadData();
+
+
+          // Function to fetch and display employee job card info
+          function fetchEmployeeJobCardInfo(employeeId, comid) {
+              if (employeeId && comid) {
+                  $.ajax({
+                   url: '@Url.Action("GetEmpJobCardInfo", "Attendance")', // Replace with your controller and action name
+                      type: 'GET',
+                      data: {
+                          employeeId: employeeId,
+                          companyId: comid
+                      },
+                      success: function (data) {
+                          if (data) {
+                              // Populate the HTML with the data, defaulting to 'N/A' if data is null or undefined
+                              $('#EmployeeId').text(data.employeeCode || 'N/A');
+                              $('#EmployeeType').text(data.employeeType || 'N/A');
+                              $('#EmployeeName').text(`${data.firstName || 'N/A'} ${data.lastName || 'N/A'}`);
+                              $('#Designation').text(data.designation || 'N/A');
+                               $('#Department').text(data.department || 'N/A');
+                               $('#Section').text(data.section || 'N/A');
+                               $('#Grade').text(data.grade || 'N/A');
+                                $('#Floor').text(data.floor || 'N/A');
+                                $('#Line').text(data.line || 'N/A');Grade
+                              $('#Nationality').text(data.nationality || 'N/A');
+                              $('#OfficeLocation').text(data.officeLocation || 'N/A');
+                              $('#JoinDate').text(formatDateJobCard(data.joiningDate));
+                              $('#ReleaseDate').text(formatDateJobCard(data.releaseDate));
+                          } else {
+                              alert("No data found for the given employee.");
+                          }
+                      },
+                      error: function (error) {
+                          console.error('Error:', error);
+                          alert("An error occurred while fetching employee data.");
+                      }
+                  });
+              } else {
+                  alert("Employee ID or Company ID is missing.");
+              }
+          }
+
+          // Helper function to format date (you can customize the format as needed)
+          function formatDateJobCard(dateString) {
+              if (!dateString) return 'N/A'; // Return 'N/A' if no date is available
+              const date = new Date(dateString);
+              return date.toLocaleDateString('en-US', {
+                  day: '2-digit',
+                  month: 'long',
+                  year: 'numeric'
+              }) || 'N/A'; // Return 'N/A' if the date is invalid or empty
+          }
+
+
+          fetchEmployeeJobCardInfo(employeeId, comid);
+
+        $('#download-jobcard-btn').on('click', function() {
+            const element = document.getElementById('user-jobcard');
+
+            // Initialize jsPDF
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            // Use html2canvas to render the div
+            html2canvas(element, {
+                scale: 2, // Higher resolution
+                useCORS: true // Handle cross-origin images
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/jpeg', 0.98);
+                const imgWidth = 190; // A4 width minus margins (210mm - 10mm each side)
+                const pageHeight = 297; // A4 height
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 10;
+
+                // Add image to PDF
+                doc.addImage(imgData, 'JPEG', 10, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight - 20; // Account for margins
+
+                // Handle multi-page content
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight + 10;
+                    doc.addPage();
+                    doc.addImage(imgData, 'JPEG', 10, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight - 20;
+                }
+
+                // Save the PDF
+                doc.save('jobcard.pdf');
+            }).catch(err => {
+                console.error('PDF generation failed:', err);
+                alert('Failed to generate PDF. Please try again.');
+            });
+        });
+
+        $('#print-jobcard-btn').on('click', function() {
+            const element = document.getElementById('user-jobcard');
+
+            // Initialize jsPDF
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            // Render with html2canvas
+            html2canvas(element, {
+                scale: 2,
+                useCORS: true
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/jpeg', 0.98);
+                const imgWidth = 190;
+                const pageHeight = 297;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 10;
+
+                // Add image to PDF
+                doc.addImage(imgData, 'JPEG', 10, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight - 20;
+
+                // Handle multi-page content
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight + 10;
+                    doc.addPage();
+                    doc.addImage(imgData, 'JPEG', 10, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight - 20;
+                }
+
+                // Open PDF and print
+                const pdfUrl = URL.createObjectURL(doc.output('blob'));
+                const printWindow = window.open(pdfUrl, '_blank');
+                printWindow.addEventListener('load', () => {
+                    printWindow.print();
+                    printWindow.addEventListener('afterprint', () => {
+                        printWindow.close();
+                    });
+                });
+            }).catch(err => {
+                console.error('PDF print failed:', err);
+                alert('Failed to print PDF. Please try again.');
+            });
+        });
+
+
+          // Work & Holiday function start
+
+         function fetchHolidays() {
+
+
+             $.ajax({
+              url: '@Url.Action("GetPublicHolidays", "Attendance")',
+                 type: 'GET',
+                 data: {
+                     companyId: comid
+                 },
+                 success: function(response) {
+                     if (response.error) {
+                         toastr.error(response.message);
+                         return;
+                     }
+
+                     renderHolidays(response);
+                 },
+                 error: function() {
+                     toastr.error('Error fetching data.');
+                 }
+             });
+         }
+
+         function formatDateToYMD(date) {
+             if (!date) return '';
+             const d = new Date(date);
+             let month = '' + (d.getMonth() + 1);
+             let day = '' + d.getDate();
+             let year = d.getFullYear();
+
+             if (month.length < 2) month = '0' + month;
+             if (day.length < 2) day = '0' + day;
+
+             return [year, month, day].join('-');
+         }
+
+         function renderHolidays(holidays) {
+             // var holidaysHTML = '<div class="container">';
+
+             // $.each(holidays, function (index, holiday) {
+             //     var fromDate = new Date(holiday.fromDate).toLocaleDateString('en-US', { day: 'numeric', month: 'long' });
+             //     var toDate = new Date(holiday.toDate).toLocaleDateString('en-US', { day: 'numeric', month: 'long' });
+
+             //     holidaysHTML += '<div class="row d-flex flex-wrap align-items-center mb-2">' +
+             //         '<div class="col-12 col-md-6 d-flex justify-content-start">' +
+             //         '<span>' + (index + 1) + '. ' + holiday.holidaysName + '</span>' +
+             //         '</div>' +
+             //         '<div class="col-12 col-md-4 d-flex justify-content-start">' +
+             //         '<p class="mb-0">' + fromDate + ' - ' + toDate + '</p>' +
+             //         '</div>' +
+             //         '<div class="col-12 col-md-2 d-flex justify-content-start">' +
+             //         '<span>' + holiday.day + ' Day' + (holiday.day > 1 ? 's' : '') + '</span>' +
+             //         '</div>' +
+             //         '</div>';
+             // });
+
+             // holidaysHTML += '</div>';
+              // $('#holidaysContainer').html(holidaysHTML);
+
+              console.log(holidays);
+              holidays.forEach(holiday => {
+                  holiday.fromDate = formatDateToYMD(holiday.fromDate);
+                  holiday.toDate = formatDateToYMD(holiday.toDate);
+                  holiday.id = holiday.id || null;
+                  holiday.isNew = false;
+              });
+              console.log(holidays);
+
+              var table = new Tabulator("#holidaysContainer", {
+                  layout: "fitColumns",
+                  placeholder: "No holidays added yet",
+                  columns: [
+                      { title: "Holiday Name", field: "holidaysName", /* editor: "input", */ headerHozAlign: "center" },
+                      // Upon edit in the following 2 columns compute the number of days from the date difference and update the "No. of Days" column with the value
+                      {
+                          title: "From Date",
+                          field: "fromDate",
+                          // editor: "input",
+                          editorParams: {
+                              elementAttributes: {
+                                  type: "date"
+                              }
+                          },
+                          headerHozAlign: "center",
+                          formatter: function (cell) {
+                              var dateValue = cell.getValue();
+                              if (dateValue) {
+                                  var dateObj = new Date(dateValue);
+                                  var options = { day: '2-digit', month: 'short', year: 'numeric' };
+                                  return dateObj.toLocaleDateString('en-GB', options);
+                              }
+                              return "";
+                          },
+                          cellEdited: function(cell) {
+                              updateDayCount(cell.getRow());
+                          }
+                      },
+                      {
+                          title: "To Date",
+                          field: "toDate",
+                          // editor: "input",
+                          editorParams: {
+                              elementAttributes: {
+                                  type: "date"
+                              }
+                          },
+                          headerHozAlign: "center",
+                          formatter: function (cell) {
+                              var dateValue = cell.getValue();
+                              if (dateValue) {
+                                  var dateObj = new Date(dateValue);
+                                  var options = { day: '2-digit', month: 'short', year: 'numeric' };
+                                  return dateObj.toLocaleDateString('en-GB', options);
+                              }
+                              return "";
+                          },
+                          cellEdited: function(cell) {
+                              updateDayCount(cell.getRow());
+
+                          }
+                      },
+                      // Turn the following column non-editable
+                      {
+                          title: "No. of Days",
+                          field: "day",
+                          // editor: "input",
+                          editorParams: {
+                              elementAttributes: {
+                                  type: "number",
+                                  min: 1,
+                                  step: 1
+                              }
+                          },
+                          headerHozAlign: "center"
+                      },
+
+                      { title: "Remarks", field: "remarks", @*editor: "input",*@ headerHozAlign: "center"},
+                      // {
+                      //     title: " ",
+                      //     field: "delete",
+                      //     headerHozAlign: "center", vertAlign: "middle", hozAlign: "center",
+                      //     formatter: function () {
+                      //         return "<button class='delete-btn btn'>" +
+                      //             "<img alt='delete' width='20px' height='20px' src='/User/img/delete.svg' />" +
+                      //             "</button>";
+                      //     },
+                      //     width: 50,
+                      //     headerSort: false,
+                      // }
+                  ],
+                  data: holidays,
+                  movableColumns: true,
+              });
+
+             // table.setData(holidays);
+
+             var totalNumberOfHolidays = holidays.length;
+             $('.TotalNumberOfHolidays').text(totalNumberOfHolidays);
+
+             // Get the total number of days in holidays
+             // var totalNumberOfDaysInHolidays = holidays.reduce((total, holiday) => {
+             //     console.log(total, holiday);
+             //     var fromDate = new Date(holiday.fromDate);
+             //     var toDate = new Date(holiday.toDate);
+             //     return total + Math.ceil((toDate - fromDate) / (1000 * 60 * 60 * 24)) + 1; +1 to include the end date
+             // }, 0);
+             // Get the total number of days in holidays by summing the "day" field
+             var totalNumberOfDaysInHolidays = holidays.reduce((total, holiday) => {
+                 return total + parseInt(holiday.day);
+             }, 0);
+             $('.TotalNumberOfDaysInHolidays').text(totalNumberOfDaysInHolidays);
+         }
+
+
+         var TableFields = [
+             {
+                 title: "Leave Type",
+                 field: "leaveName",
+                 headerHozAlign: "center",
+                 hozAlign: "center",
+                 vertAlign: "middle",
+                 width: 150,
+                 minWidth: 120
+             },
+             {
+                 title: "Input Date",
+                 field: "inputDate",
+                 headerHozAlign: "center",
+                 hozAlign: "center",
+                 vertAlign: "middle",
+                 width: 120,
+                 minWidth: 100,
+                 formatter: formatDate
+             },
+             {
+                 title: "Total Days",
+                 field: "totalDays",
+                 headerHozAlign: "center",
+                 hozAlign: "center",
+                 vertAlign: "middle",
+                 width: 100,
+                 minWidth: 80
+             },
+             {
+                 title: "From Date",
+                 field: "fromDate",
+                 headerHozAlign: "center",
+                 hozAlign: "center",
+                 vertAlign: "middle",
+                 width: 120,
+                 minWidth: 100,
+                 formatter: formatDate
+             },
+             {
+                 title: "To Date",
+                 field: "toDate",
+                 headerHozAlign: "center",
+                 hozAlign: "center",
+                 vertAlign: "middle",
+                 width: 120,
+                 minWidth: 100,
+                 formatter: formatDate
+             },
+             {
+                 title: "Remarks",
+                 field: "remarks",
+                 headerHozAlign: "center",
+                 hozAlign: "center",
+                 vertAlign: "middle",
+                 width: 200,
+                 minWidth: 150
+             },
+             {
+                 title: "Option",
+                 field: "option",
+                 headerHozAlign: "center",
+                 hozAlign: "center",
+                 vertAlign: "middle",
+                 width: 100,
+                 minWidth: 80
+             },
+             {
+                 title: "Leave Status",
+                 field: "leaveStatus",
+                 headerHozAlign: "center",
+                 hozAlign: "center",
+                 vertAlign: "middle",
+                 width: 120,
+                 minWidth: 100,
+                 formatter: formatStatus
+             },
+             {
+                 title: "Document",
+                 formatter: function (cell, formatterParams, onRendered) {
+                     const attachDocument = cell.getRow().getData().attachDocument;
+                     if (attachDocument) {
+                         return `
+                             <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
+                                 <button style="background: none; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;"
+                                     onclick="downloadFile('${attachDocument}')">
+                                     <img alt="Download" src="/User/img/dowload-009.svg" width="24" style="height: auto;">
+                                 </button>
+                             </div>
+                         `;
+                     } else {
+                         return "N/A";
+                     }
+                 },
+                 headerHozAlign: "center",
+                 hozAlign: "center",
+                 headerSort: false,
+                 width: 100,
+                 minWidth: 80
+             },
+             {
+                 title: "Approved By",
+                 field: "approvedBy",
+                 headerHozAlign: "center",
+                 hozAlign: "center",
+                 vertAlign: "middle",
+                 width: 150,
+                 minWidth: 120,
+                 formatter: function (cell) {
+                     return cell.getValue() ? cell.getValue() : "N/A";
+                 }
+             }
+
+         ];
+
+
+         function formatDate(cell) {
+             const date = new Date(cell.getValue());
+             return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+         }
+
+         function formatStatus(cell) {
+             const status = cell.getValue();
+             let customClass = '';
+
+             switch (status) {
+                 case 3:
+                     customClass = 'status-rejected'; // Custom class for Rejected
+                     break;
+                 case 4:
+                     customClass = 'status-approved'; // Custom class for Approved
+                     break;
+                 case 6:
+                     customClass = 'status-pending'; // Custom class for Approved
+                     break;
+                 default:
+                     customClass = 'status-unknown'; // Custom class for Unknown
+             }
+
+             return `<span class="${customClass}">${statusText(customClass)}</span>`;
+         }
+
+         // Helper function to determine the text based on the custom class
+         function statusText(customClass) {
+             switch (customClass) {
+                 case 'status-rejected':
+                     return 'Rejected';
+                 case 'status-approved':
+                     return 'Approved';
+                 case 'status-pending':
+                     return 'Pending';
+                 default:
+                     return 'Unknown';
+             }
+         }
+
+         function downloadFile(filePath) {
+             // Trigger AJAX request to fetch the file
+             fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`, {
+                 method: 'GET',
+                 headers: {
+                     'Accept': '*'  // Accept any content type
+                 }
+             })
+                 .then(response => {
+                     // Check if the response is ok
+                     if (!response.ok) {
+                         throw new Error(`HTTP error! status: ${response.status}`);
+                     }
+
+                     // Get the content type from the response headers
+                     const contentType = response.headers.get('content-type') || 'application/octet-stream';
+
+                     // Get the filename from the Content-Disposition header if available
+                     const contentDisposition = response.headers.get('content-disposition');
+                     let filename = filePath.split('/').pop(); // Default to the path's filename
+
+                     if (contentDisposition) {
+                         const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                         if (filenameMatch && filenameMatch[1]) {
+                             filename = filenameMatch[1].replace(/['"]/g, '');
+                         }
+                     }
+
+                     // Convert the response to a blob
+                     return response.blob().then(blob => ({
+                         blob: new Blob([blob], { type: contentType }),
+                         filename: filename
+                     }));
+                 })
+                 .then(({ blob, filename }) => {
+                     // Create a link element to trigger file download
+                     const link = document.createElement('a');
+                     link.href = URL.createObjectURL(blob);
+                     link.download = filename;
+
+                     // Append to document, click, and cleanup
+                     document.body.appendChild(link);
+                     link.click();
+                     document.body.removeChild(link);
+
+                     // Clean up the URL object after download starts
+                     setTimeout(() => {
+                         URL.revokeObjectURL(link.href);
+                     }, 100);
+                 })
+                 .catch(error => {
+                     console.error('Error downloading file:', error);
+                     alert('Error downloading the file. Please try again later.');
+                 });
+         }
+
+         function DataList() {
+             var Datalisturl = '@Url.Action("GetEmployeeLeaveAvailList", "Attendance")'; // Adjust the URL to your ShiftAdmin controller
+             Table = new Tabulator("#LeaveHistory", {
+                 layout: "fitColumns",
+                 resizableColumnFit: true,
+                 pagination: true,
+                 paginationMode: "remote",
+                 paginationSize: 10,
+                 paginationInitialPage: 1,
+                 paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                 paginationCounter: "rows",
+                 ajaxURL: Datalisturl,
+                 ajaxConfig: "get",
+                 ajaxContentType: "json",
+                 ajaxParams: { employeeId: employeeId }, // Pass employeeId as a parameter to the server
+                 ajaxResponse: function (url, params, response) {
+                     console.log("Data from server:", response.data);  // Log the data to the console
+                     Table.setMaxPage(response.pageCount);  // Set max page count from server response
+                     return { data: response.data, last_page: response.pageCount };
+                 },
+                 columns: TableFields
+             });
+         }
+
+         $("#Searchinput").on("input", function () {
+             var input = $(this).val();
+             var url = '@Url.Action("GetUnitList", "Administration")?searchquery=' + encodeURIComponent(input);
+             Table.setData(url);
+         });
+
+
+            // Function to fetch leave balance data
+         function fetchLeaveData(employeeId, year) {
+             return $.ajax({
+                 url: `@Url.Action("getEmployeeLeaveData", "Attendance")?empId=${employeeId}&year=${year}`,
+                 method: 'GET'
+             });
+         }
+
+         function renderBarChart(data) {
+             const width = '80%'; // Make chart width responsive
+             const height = 400;
+             const barHeight = 30;
+             const margin = { top: 40, right: 20, bottom: 80, left: 100 }; // Added margin for the title and legend
+             const availableBarWidth = 100; // Fixed width for the Available bar
+
+             const svgContainer = d3.select('#orgChart')
+                 .append('div')
+                 .style('display', 'flex')  // Flexbox container for chart and legend
+                 .style('align-items', 'center')  // Align items vertically in the center
+                 .style('flex-direction', 'row')  // Arrange items horizontally
+                 .style('justify-content', 'center')  // Center both items horizontally
+                 .style('height', `${height}px`)  // Fixed height for the chart
+                 .style('overflow-y', 'auto'); // Make content scrollable if too many items
+
+             const svg = svgContainer.append('svg')
+                 .attr('width', width)
+                 .attr('height', height)
+                 .append('g')
+                 .attr('transform', `translate(${margin.left}, ${margin.top})`);
+
+             const xScale = d3.scaleLinear()
+                 .domain([0, d3.max(data, d => d.used + d.balance + d.available)])  // Max total of used + balance + available
+                 .range([0, window.innerWidth - margin.left - margin.right]);  // Use window width for responsiveness
+
+             const yScale = d3.scaleBand()
+                 .domain(data.map(d => d.leaveName))
+                 .range([0, height - margin.top - margin.bottom])
+                 .padding(0.1);
+
+             // Common bar styling function
+             function renderBar(className, data, xPos, widthFunc, fillColor, hoverColor, labelText) {
+                 svg.selectAll(`.${className}`)
+                     .data(data)
+                     .enter().append('rect')
+                     .attr('class', className)
+                     .attr('x', xPos)
+                     .attr('y', d => yScale(d.leaveName))
+                     .attr('width', widthFunc)
+                     .attr('height', barHeight)
+                     .attr('fill', fillColor)
+                     .attr('rx', 20)  // Increased Border radius for more roundness
+                     .attr('ry', 20)  // Increased Border radius for more roundness
+                     .on('mouseover', function(event, d) {
+                         d3.select(this).attr('fill', hoverColor);  // Hover color
+                         showTooltip(event, d);
+                     })
+                     .on('mouseout', function() {
+                         d3.select(this).attr('fill', fillColor);  // Reset hover color
+                         hideTooltip();
+                     })
+                     .on('click', function(event, d) {
+                         toastr.info(` ${d.leaveName} - ${labelText}: ${d[labelText.toLowerCase()]}`);
+                     });
+             }
+
+             // Render the Used bar
+               renderBar('used-bar', data, 0, d => xScale(d.used), '#18CABF', '#18CABF', 'Used');
+
+             // Render the Balance bar
+               renderBar('balance-bar', data, d => xScale(d.used), d => xScale(d.balance), '#1097FA', '#1097FA', 'Balance');
+
+             // Render the Available bar with fixed width
+               renderBar('available-bar', data, d => xScale(d.used + d.balance) + 0, availableBarWidth, '#EDF1F4', '#EDF1F4', 'Available');
+
+         // Add text for Used values INSIDE the Used bar (with a colon)
+         svg.selectAll('.used-text')
+             .data(data)
+             .enter().append('text')
+             .attr('class', 'used-text')
+             .attr('x', d => xScale(d.used) / 2) // Position inside the bar
+             .attr('y', d => yScale(d.leaveName) + barHeight / 2)
+             .attr('dy', '.35em')
+             .attr('fill', '#ffffff')
+             .attr('font-size', '12px')
+             .style('text-anchor', 'middle')  // Center text
+             .text(d => d.used > 0 ? `Used: ${d.used}` : '');
+
+         // Add text for Balance values INSIDE the Balance bar (with a colon)
+         svg.selectAll('.balance-text')
+             .data(data)
+             .enter().append('text')
+             .attr('class', 'balance-text')
+             .attr('x', d => xScale(d.used + d.balance) - xScale(d.balance) / 2) // Position inside the bar
+             .attr('y', d => yScale(d.leaveName) + barHeight / 2)
+             .attr('dy', '.35em')
+             .attr('fill', '#414042')
+             .attr('font-size', '12px')
+             .style('text-anchor', 'middle')  // Center text
+             .text(d => d.balance > 0 ? `Balance: ${d.balance}` : '');
+
+         // Add text for Available values INSIDE the Available bar (with a colon)
+         svg.selectAll('.available-text')
+             .data(data)
+             .enter().append('text')
+             .attr('class', 'available-text')
+             .attr('x', d => xScale(d.used + d.balance) + (availableBarWidth / 2))  // Center Available text inside bar
+             .attr('y', d => yScale(d.leaveName) + barHeight / 2)
+             .attr('dy', '.35em')
+             .attr('fill', '#3F3C3C')
+             .attr('font-size', '12px')
+             .style('text-anchor', 'middle')  // Center text
+             .text(d => d.available > 0 ? `Available: ${d.available}` : '');
+
+
+             // Title with margin top
+             svg.append('text')
+                 .attr('x', (window.innerWidth - margin.left - margin.right) / 2)
+                 .attr('y', -30)  // Margin for title spacing
+                 .attr('text-anchor', 'middle')
+                 .style('font-size', '18px')
+                 .style('font-weight', '500')
+                 .style('fill', '#414042');
+
+             // Y-Axis (Leave Type)
+             svg.append('g')
+                 .selectAll('.y-axis-label')
+                 .data(data)
+                 .enter().append('text')
+                 .attr('class', 'y-axis-label')
+                 .attr('x', -5)
+                 .attr('y', d => yScale(d.leaveName) + barHeight / 2)
+                 .attr('dy', '.35em')
+                 .attr('text-anchor', 'end')
+                 .style('font-size', '12px')
+                 .style('font-weight', '500')
+                 .style('fill', '#414042')
+                 .text(d => d.leaveName);
+         // Create a flex container for legend and align it vertically
+         const legendContainer = svgContainer.append('div')
+             .style('margin-left', '30px') // Space between chart and legend
+             .style('display', 'flex')
+             .style('flex-direction', 'column')  // Align legend items vertically
+             .style('align-items', 'flex-start');  // Align items to the start (left)
+
+         // Legend items
+         const legendData = [
+             { color: '#18CABF', label: 'Used' },
+             { color: '#1097FA', label: 'Balance' },
+             { color: '#EDF1F4', label: 'Available' }
+         ];
+
+         legendData.forEach((item) => {
+             const legendItem = legendContainer.append('div')
+                 .style('margin-bottom', '10px')  // Margin between legend items
+                 .style('display', 'flex')
+                 .style('align-items', 'center')
+                 .style('flex-direction', 'row');  // Ensure it's displayed in a row
+
+             legendItem.append('div')
+                 .style('width', '20px')
+                 .style('height', '20px')
+                 .style('background-color', item.color)
+                 .style('border-radius', '50%');  // 50% border radius for circle shape
+
+             legendItem.append('span')
+                 .style('margin-left', '5px')
+                 .style('font-size', '12px')
+                 .style('color', '#414042')
+                 .text(item.label);
+         });
+
+
+         }
+
+         function showTooltip(event, data) {
+             const tooltip = d3.select('#tooltip');
+             const tooltipHeight = tooltip.node().getBoundingClientRect().height;
+             const tooltipWidth = tooltip.node().getBoundingClientRect().width;
+
+             const offsetY = event.pageY + tooltipHeight < window.innerHeight ? 10 : -tooltipHeight - 10; // Show below or above based on space
+             tooltip.style('visibility', 'visible')
+                 .style('top', `${event.pageY + offsetY}px`)
+                 .style('left', `${event.pageX + 10}px`)
+                 .html(`
+                     <div><strong>Used:</strong> ${data.used}</div>
+                     <div><strong>Balance:</strong> ${data.balance}</div>
+                     <div><strong>Available:</strong> ${data.available}</div>
+                 `);
+         }
+
+
+
+         function hideTooltip() {
+             const tooltip = d3.select('#tooltip');
+             tooltip.style('visibility', 'hidden');
+         }
+
+         function handleResponse(response) {
+             if (response.success && response.data.length > 0) {
+                 renderBarChart(response.data);
+             } else {
+                 const orgChartDiv = document.getElementById('orgChart');
+                 orgChartDiv.innerHTML = '<p>No leave balance data available for this year.</p>';
+             }
+         }
+
+         // Function to handle errors during the AJAX request
+         function handleError(error) {
+             console.error("Error fetching leave data:", error);
+         }
+
+         // Fetch the data
+         fetchLeaveData(employeeId, year)
+             .done(handleResponse)
+             .fail(handleError);
+
+
+         function loadEmployeeData() {
+             $.ajax({
+                 url: '/Employee/GetEmployeeById', // Your actual controller/action URL
+                 type: 'GET',
+                 data: { id: employeeId },
+                 success: function (response) {
+                     // If data is successfully retrieved, populate the form fields
+                     if (response) {
+
+                         $("#EmpName").text($.trim(response.firstName) + " " + response.lastName);
+                         $("#EmpNumber").text(response.primaryMNo);
+                         $("#EmpMail").text(response.primaryEmail);
+
+                         // const $toggleSwitch = $('#toggleSwitch');
+                         // const $statusText = $toggleSwitch.find('.status-text');
+
+                         // if (response.isActive) {
+                         //     $statusText.text('Active');
+                         //     $toggleSwitch.removeClass('off');
+                         // } else {
+                         //     $statusText.text('Deactive');
+                         //     $toggleSwitch.addClass('off');
+                         // }
+
+                         // // Remove the click event listener to make it view-only
+                         // $toggleSwitch.off('click');
+
+
+
+
+                         // $('#firstName').text(response.firstName);
+                         // $('#lastName').text(response.lastName);
+                         // $('#fatherName').text(response.fatherName);
+                         // $('#motherName').text(response.motherName);
+                         // $('#dob').text(formatDateCustom(response.dob));
+                         // $('#gender').text(response.gender);
+                         // $('#religion').text(response.religion);
+                         // $('#maritalStatus').text(response.meritalStatus);
+                         // $('#nationality').text(response.nationality);
+                         // $('#nid').text(response.nid);
+                         // $('#passportNumber').text(response.passportNumber);
+                         // $('#passportIssueDate').text(formatDateCustom(response.passportIssueDate));
+                         // $('#primaryMobile').text(response.primaryMNo);
+                         // $('#secondaryMobile').text(response.secMNo);
+                         // $('#primaryEmail').text(response.primaryEmail);
+                         // $('#emergencyContact').text(response.emergencyContact);
+                         // DefaultSelected("#genderInput", response.gender, response.gender)
+                         // DefaultSelected("#religionInput", response.religion, response.religion)
+                         // DefaultSelected("#maritalStatusInput", response.meritalStatus, response.meritalStatus)
+                         // DefaultSelected("#nationalityInput", response.nationality, response.nationality)
+
+
+
+                         if (response.photoPath) {
+                             const photoUrl = `@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(response.photoPath)}`;
+                             $('#profilePicEmployee')
+                                 .attr('src', photoUrl)
+                                 .removeClass('d-none');
+                             // .on('error', function () {
+                             //     $(this).attr('src', '/path/to/default/image.jpg').addClass('error-image');
+                             // });
+                         } else {
+                             // $('#profilePicEmployee')
+                             //     .attr('src', '/path/to/default/image.jpg')
+                             //     .removeClass('d-none');
+                         }
+
+                         // // Add file input change handler for photo updates (ensure it's only set once)
+                         // $('#profilePicInputEmployee').off('change').on('change', function (e) {
+                         //     const file = e.target.files[0];
+                         //     if (file) {
+                         //         const reader = new FileReader();
+                         //         reader.onload = function (e) {
+                         //             $('#profilePicEmployee').attr('src', e.target.result).removeClass('d-none');
+                         //         };
+                         //         reader.readAsDataURL(file);
+                         //         uploadProfilePicture();
+                         //     }
+                         // });
+
+                         // // Handle edit icon click for profile picture
+                         // $('#editEmployeePhoto').off('click').on('click', function () {
+                         //     $('#profilePicInputEmployee').click();
+                         // });
+
+
+                     }
+                 },
+                 error: function () {
+                     alert('Error retrieving employee data');
+                 }
+             });
+         }
+
+
+         //------------------------------------------------------------------ For Leave Entry -------------------------------------------------------------------------
+                  // Global variable initialization
+        if (typeof window.cachedLeaveTypes === 'undefined') {
+            window.cachedLeaveTypes = {};
+        }
+        if (typeof window.cachedLeaveTypeMapping === 'undefined') {
+            window.cachedLeaveTypeMapping = {};
+        }
+        if (typeof window.employeeType === 'undefined') {
+            window.employeeType = null;
+        }
+
+        // Function to fetch employee type
+        function fetchEmployeeType(employeeId, comId) {
+            return new Promise((resolve, reject) => {
+                if (employeeId && comId) {
+                    $.ajax({
+                        url: '/Attendance/GetEmpJobCardInfo',
+                        type: 'GET',
+                        data: {
+                            employeeId: employeeId,
+                            companyId: comId
+                        },
+                        success: function (data) {
+                            if (data && data.employeeType) {
+                                window.employeeType = data.employeeType;
+                                resolve(window.employeeType);
+                            } else {
+                                console.error("No employee type found for employee ID:", employeeId);
+                                window.employeeType = 'N/A';
+                                resolve(window.employeeType);
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            console.error("Error fetching employee job card info:", error);
+                            window.employeeType = 'N/A';
+                            reject(new Error("Failed to fetch employee data"));
+                        }
+                    });
+                } else {
+                    console.error("Employee ID or Company ID is missing");
+                    window.employeeType = null;
+                    reject(new Error("Employee ID or Company ID is missing"));
+                }
+            });
+        }
+
+        function initializeLeaveEntryTable() {
+            // Fetch employee type first, then initialize table
+            fetchEmployeeType(employeeId, comid).then(() => {
+                if (window.employeeType === 'N/A' || window.employeeType === null) {
+                    toastr.error("Cannot load leave types due to missing employee type. Please contact support.");
+                    return;
+                }
+
+                Promise.all([fetchLeaveTypes(), fetchAttendanceAndLeaveSetup()]).then(([leaveTypes]) => {
+                    window.table = new Tabulator("#leaveEntryTable", {
+                        layout: "fitColumns",
+                        data: [],
+                        placeholder: "Place Leave Entries Here!!!",
+                        columns: [
+                            { title: "Sl", field: "sl", width: 50, minWidth: 50 },
+                            { title: "EmployeeId", field: "empId", visible: false, width: 100, minWidth: 80 },
+                            { title: "optionId", field: "optionId", visible: false, width: 100, minWidth: 80 },
+                            { title: "MaximumDays", field: "maximumDays", visible: false, width: 100, minWidth: 80 },
+                            { title: "DesklookId", field: "desklookId", visible: false, width: 100, minWidth: 80 },
+                            {
+                                title: "Type",
+                                field: "leaveType",
+                                editor: function (cell, onRendered, success, cancel) {
+                                    const rowId = cell.getRow().getData().sl;
+                                    const select = document.createElement("select");
+                                    select.setAttribute("class", "form-control");
+                                    select.setAttribute("id", `leaveType_${rowId}`);
+                                    select.style.width = "100%";
+
+                                    const loadingOption = document.createElement("option");
+                                    loadingOption.text = "Loading...";
+                                    loadingOption.disabled = true;
+                                    loadingOption.selected = true;
+                                    select.appendChild(loadingOption);
+
+                                    $.ajax({
+                                        url: '/Attendance/GetLeavesByEmployeeType',
+                                        data: { empType: window.employeeType, empId: employeeId },
+                                        method: 'GET',
+                                        success: function (result) {
+                                            select.innerHTML = "";
+                                            const emptyOption = document.createElement("option");
+                                            emptyOption.text = "Select";
+                                            emptyOption.value = "";
+                                            select.appendChild(emptyOption);
+
+                                            if (result && result.length > 0) {
+                                                result.forEach(function (item) {
+                                                    const option = document.createElement("option");
+                                                    option.text = item.name || item.leaveName || item.text;
+                                                    option.value = item.id;
+                                                    select.appendChild(option);
+                                                });
+                                                window.cachedLeaveTypes[window.employeeType] = result.map(item => ({
+                                                    id: item.id,
+                                                    text: item.name || item.leaveName || item.text
+                                                }));
+                                            } else {
+                                                const noTypesOption = document.createElement("option");
+                                                noTypesOption.text = "No leave types available";
+                                                noTypesOption.disabled = true;
+                                                select.appendChild(noTypesOption);
+                                            }
+
+                                            $(select).select2({
+                                                width: "100%",
+                                                dropdownCssClass: "leave-type-dropdown"
+                                            });
+                                            $(select).select2('open');
+                                        },
+                                        error: function (xhr, status, error) {
+                                            select.innerHTML = "";
+                                            toastr.error(`Failed to load leave types: ${error}`);
+                                            cancel();
+                                        }
+                                    });
+
+                                    onRendered(function () {
+                                        $(select).on("change", function () {
+                                            success(select.value);
+                                        });
+                                        $(select).on("select2:close", function () {
+                                            $(select).select2('destroy');
+                                            cancel();
+                                            cell.navigateRight();
+                                        });
+                                    });
+                                    return select;
+                                },
+                                widthGrow: 2,
+                                minWidth: 150,
+                                formatter: function (cell) {
+                                    const value = cell.getValue();
+                                    if (!value) return "";
+                                    if (window.employeeType && window.cachedLeaveTypes && window.cachedLeaveTypes[window.employeeType]) {
+                                        const item = window.cachedLeaveTypes[window.employeeType].find(type => type.id === value);
+                                        return item ? item.text : value;
+                                    }
+                                    return value;
+                                },
+                                cellEdited: function (cell) {
+                                    const row = cell.getRow();
+                                    const data = row.getData();
+                                    const leaveType = cell.getValue();
+
+                                    if (data.leaveType) {
+                                        updateBalance(employeeId, leaveType, function (response) {
+                                            const balance = parseFloat(parseFloat(response.availableBalance).toFixed(2));
+                                            row.update({
+                                                balance: balance,
+                                                maximumDays: response.maximumDays,
+                                                totaldays: 0
+                                            });
+                                            updateTotalDays(row);
+                                        });
+                                    } else {
+                                        row.update({ totaldays: 0 });
+                                    }
+                                }
+                            },
+                            {
+                                title: "Balance",
+                                field: "balance",
+                                width: 100,
+                                minWidth: 80,
+                                formatter: function (cell) {
+                                    const value = parseFloat(cell.getValue());
+                                    if (isNaN(value)) return "0.00";
+                                    return value % 1 === 0 ? value.toFixed(1) : value.toFixed(2);
+                                }
+                            },
+                            {
+                                title: "Option",
+                                field: "option",
+                                frozen: false,
+                                headerSort: false,
+                                headerHozAlign: "center",
+                                formatter: "html",
+                                width: 150,
+                                editor: optionEditor,
+                                cellEdited: function (cell) {
+                                    const row = cell.getRow();
+                                    const optionValue = cell.getValue();
+                                    if (optionValue === "Hourly") {
+                                        row.getTable().showColumn("hours");
+                                    } else {
+                                        row.getTable().hideColumn("hours");
+                                        row.update({ hours: 0 });
+                                    }
+                                    updateTotalDays(row);
+                                }
+                            },
+                            {
+                                title: "Hours",
+                                field: "hours",
+                                visible: false,
+                                editor: "number",
+                                width: 100,
+                                editorParams: { min: 0, step: 1 },
+                                cellEdited: function (cell) {
+                                    updateTotalDays(cell.getRow());
+                                }
+                            },
+                            {
+                                title: "Total Days",
+                                field: "totaldays",
+                                width: 100,
+                                minWidth: 80,
+                                formatter: function (cell) {
+                                    const value = cell.getValue();
+                                    return value ? value.toFixed(2) : "0.00";
+                                },
+                                cellEdited: function (cell) {
+                                    const row = cell.getRow();
+                                    const data = row.getData();
+                                    const maximumDays = parseInt(data.maximumDays) || 0;
+                                    const balance = parseFloat(data.balance) || 0;
+                                    const totalDays = cell.getValue();
+                                    const maxAllowed = Math.min(maximumDays, balance);
+                                    if (totalDays > maxAllowed && maxAllowed > 0) {
+                                        cell.setValue(maxAllowed);
+                                        toastr.warning(`Total Days adjusted to ${maxAllowed}`);
+                                        updateTotalDays(row);
+                                    }
+                                }
+                            },
+                            {
+                                title: "Date Range",
+                                field: "dateRange",
+                                headerHozAlign: "center",
+                                widthGrow: 3,
+                                minWidth: 280,
+                                editor: function (cell, onRendered, success, cancel) {
+                                    const rowData = cell.getRow().getData();
+                                    const maximumDays = parseInt(rowData.maximumDays) || 0;
+                                    const balance = parseFloat(rowData.balance) || 0;
+                                    const maxAllowedDays = Math.min(maximumDays, balance);
+
+                                    const container = document.createElement("div");
+                                    container.style.display = "flex";
+                                    container.style.gap = "5px";
+                                    const fromInput = document.createElement("input");
+                                    fromInput.type = "date";
+                                    fromInput.value = cell.getValue()?.from || "";
+                                    const toInput = document.createElement("input");
+                                    toInput.type = "date";
+                                    toInput.value = cell.getValue()?.to || "";
+                                    container.appendChild(fromInput);
+                                    container.appendChild(toInput);
+
+                                    const validateAndUpdate = () => {
+                                        const fromDate = new Date(fromInput.value);
+                                        const toDate = new Date(toInput.value);
+                                        if (fromInput.value && toInput.value && fromDate <= toDate) {
+                                            const totalCalendarDays = Math.ceil((toDate - fromDate) / (1000 * 60 * 60 * 24)) + 1;
+                                            if (totalCalendarDays > maxAllowedDays && maxAllowedDays > 0) {
+                                                toastr.warning(`Date range exceeds maximum allowed days (${maxAllowedDays}). Adjusting to ${maxAllowedDays} days.`);
+                                                const adjustedToDate = new Date(fromDate);
+                                                adjustedToDate.setDate(fromDate.getDate() + maxAllowedDays - 1);
+                                                toInput.value = adjustedToDate.toISOString().split('T')[0];
+                                            }
+                                            success({ from: fromInput.value, to: toInput.value });
+                                            updateTotalDays(cell.getRow());
+                                        } else if (fromInput.value && toInput.value) {
+                                            toastr.error("End date cannot be before start date");
+                                            toInput.value = "";
+                                        }
+                                    };
+
+                                    fromInput.addEventListener("change", validateAndUpdate);
+                                    toInput.addEventListener("change", validateAndUpdate);
+                                    onRendered(() => fromInput.focus());
+                                    return container;
+                                },
+                                formatter: function (cell) {
+                                    const value = cell.getValue();
+                                    return value && value.from && value.to ? `${value.from} - ${value.to}` : "";
+                                }
+                            },
+                            {
+                                title: "Desk Look By",
+                                field: "deskLookBy",
+                                headerSort: false,
+                                headerHozAlign: "center",
+                                formatter: "html",
+                                width: 200,
+                                minWidth: 150,
+                                editor: deskLookByEditor
+                            },
+                            {
+                                title: "Remarks",
+                                field: "remarks",
+                                editor: "input",
+                                widthGrow: 2,
+                                minWidth: 150
+                            },
+                            {
+                                title: "Document",
+                                field: "document",
+                                headerHozAlign: "center",
+                                widthGrow: 2,
+                                minWidth: 150,
+                                editor: function (cell, onRendered, success, cancel) {
+                                    const container = document.createElement("div");
+                                    container.style.display = "flex";
+                                    container.style.alignItems = "center";
+                                    container.style.gap = "10px";
+                                    const img = document.createElement("img");
+                                    img.alt = "Upload Document";
+                                    img.src = "/User/img/upload-03.svg";
+                                    img.width = 24;
+                                    img.style.cursor = "pointer";
+                                    const fileName = document.createElement("span");
+                                    fileName.textContent = "No file selected";
+                                    fileName.style.flexGrow = "1";
+                                    const fileInput = document.createElement("input");
+                                    fileInput.type = "file";
+                                    fileInput.accept = "application/pdf, image/*";
+                                    fileInput.style.display = "none";
+                                    img.addEventListener("click", () => fileInput.click());
+                                    fileInput.addEventListener("change", function () {
+                                        const file = fileInput.files[0];
+                                        if (file) {
+                                            fileName.textContent = file.name;
+                                            cell.getRow().getData().documentFile = file;
+                                            success(file.name);
+                                        } else {
+                                            fileName.textContent = "No file selected";
+                                            success("");
+                                        }
+                                    });
+                                    container.appendChild(img);
+                                    container.appendChild(fileName);
+                                    onRendered(() => img.focus());
+                                    return container;
+                                }
+                            },
+                            {
+                                title: "Actions",
+                                formatter: function () {
+                                    return "<button class='delete-btn'>Remove</button>";
+                                },
+                                width: 100,
+                                minWidth: 100,
+                                hozAlign: "center",
+                                cellClick: function (e, cell) {
+                                    cell.getRow().delete();
+                                }
+                            }
+                        ]
+                    });
+
+                    // Add new row button event handler
+        $('#addRowButton').off('click').on('click', addNewRow);
+
+                    // Initialize leave type mapping
+                    initializeLeaveTypeMapping();
+
+                    // Fetch and display leave balance summary for the user
+                    displayLeaveSummary(employeeId);
+
+                    // Event listener for row updates
+                    window.table.on("rowUpdated", row => console.log("Row updated:", row.getData()));
+                }).catch(error => {
+                    console.error("Error initializing leave entry table:", error);
+                    toastr.error("Failed to initialize leave table");
+                });
+            }).catch(error => {
+                console.error("Failed to fetch employee type:", error);
+                toastr.error("Unable to load employee type. Please contact support.");
+            });
+        }
+
+
+
+        // Print data
+        $("#print-data").off("click").on("click", function () {
+            if (Table) {
+                Table.print(false, true);
+            } else {
+                toastr.warning("Table not initialized.", "", { "toastClass": "toast-yellow" });
+            }
+        });
+
+        // Download CSV
+        $("#download-csv").off("click").on("click", function () {
+            if (Table) {
+                Table.download("csv", "employee_report.csv");
+            } else {
+                toastr.warning("Table not initialized.", "", { "toastClass": "toast-yellow" });
+            }
+        });
+
+        // Download XLSX
+        $("#download-xlsx").off("click").on("click", function () {
+            if (!Table) {
+                toastr.warning("Table not initialized.", "", { "toastClass": "toast-yellow" });
+                return;
+            }
+
+            try {
+                const reportTitle = $("#reportname").val() || "Employee_Report";
+                const companyName = $("#companyname").text() || "Company Name";
+                const companyAddress = $("#companyaddress").text() || "Company Address";
+
+                // Get group fields
+                let groupFields = [];
+                try {
+                    if (Table.options && Table.options.groupBy) {
+                        groupFields = Array.isArray(Table.options.groupBy) ? Table.options.groupBy : [Table.options.groupBy];
+                    }
+                } catch (e) {
+                    console.error("Error getting group fields:", e);
+                }
+
+                // Process grouped data
+                let exportData = [];
+                function processGroup(items, level = 0, path = []) {
+                    if (!items || items.length === 0) return;
+
+                    if (level < groupFields.length) {
+                        const groupField = groupFields[level];
+                        const groups = {};
+
+                        items.forEach(item => {
+                            const groupValue = item[groupField] || 'Unknown';
+                            if (!groups[groupValue]) {
+                                groups[groupValue] = [];
+                            }
+                            groups[groupValue].push(item);
+                        });
+
+                        Object.keys(groups).forEach(groupValue => {
+                            exportData.push({
+                                [TableFields.find(f => f.field === groupField)?.title || groupField]:
+                                    `${"  ".repeat(level)}${TableFields.find(f => f.field === groupField)?.title || groupField}: ${groupValue}`
+                            });
+                            processGroup(groups[groupValue], level + 1, [...path, groupValue]);
+                        });
+                    } else {
+                        items.forEach(item => {
+                            let row = {};
+                            TableFields.filter(col => col.visible).forEach(col => {
+                                row[col.title] = item[col.field] || 'N/A';
+                            });
+                            exportData.push(row);
+                        });
+                    }
+                }
+
+                // Get visible data and process
+                const data = Table.getData('visible');
+                if (groupFields.length > 0) {
+                    processGroup(data, 0);
+                } else {
+                    exportData = data.map(row => {
+                        let formattedRow = {};
+                        TableFields.filter(col => col.visible).forEach(col => {
+                            formattedRow[col.title] = row[col.field] || 'N/A';
+                        });
+                        return formattedRow;
+                    });
+                }
+
+                // Create workbook
+                const workbook = XLSX.utils.book_new();
+                const worksheetData = [
+                    [companyName],
+                    [companyAddress],
+                    [reportTitle],
+                    []
+                ];
+
+                // Add headers
+                const headers = TableFields.filter(col => col.visible).map(col => col.title);
+                worksheetData.push(headers);
+
+                // Add data
+                exportData.forEach(row => {
+                    if (groupFields.length > 0 && Object.keys(row).length === 1) {
+                        // Group header
+                        worksheetData.push([Object.values(row)[0]]);
+                    } else {
+                        // Regular row
+                        const rowData = headers.map(header => row[header] || '');
+                        worksheetData.push(rowData);
+                    }
+                });
+
+                // Create worksheet
+                const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+
+                // Apply styling
+                worksheet['!cols'] = headers.map(() => ({ wch: 20 }));
+                const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1:A1');
+                for (let R = range.s.r; R <= range.e.r; ++R) {
+                    for (let C = range.s.c; C <= range.e.c; ++C) {
+                        const cell_address = { c: C, r: R };
+                        const cell_ref = XLSX.utils.encode_cell(cell_address);
+                        if (!worksheet[cell_ref]) continue;
+                        worksheet[cell_ref].s = {
+                            font: { name: 'Arial', sz: 10 },
+                            alignment: { vertical: 'center', horizontal: 'left', wrapText: true },
+                            border: {
+                                top: { style: 'thin' },
+                                bottom: { style: 'thin' },
+                                left: { style: 'thin' },
+                                right: { style: 'thin' }
+                            }
+                        };
+                        if (R <= 2 || R === 4) {
+                            worksheet[cell_ref].s.font.bold = true;
+                            worksheet[cell_ref].s.alignment.horizontal = 'center';
+                        }
+                    }
+                }
+
+                // Append worksheet to workbook
+                XLSX.utils.book_append_sheet(workbook, worksheet, "Employee Report");
+
+                // Write file and trigger download
+                const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'binary' });
+
+                // Convert binary string to ArrayBuffer
+                function s2ab(s) {
+                    const buf = new ArrayBuffer(s.length);
+                    const view = new Uint8Array(buf);
+                    for (let i = 0; i < s.length; i++) {
+                        view[i] = s.charCodeAt(i) & 0xFF;
+                    }
+                    return buf;
+                }
+
+                // Create blob and trigger download
+                const blob = new Blob([s2ab(wbout)], { type: 'application/octet-stream' });
+                const fileName = `${reportTitle.replace(/\s+/g, '_')}.xlsx`;
+
+                // Create download link
+                const downloadLink = document.createElement('a');
+                downloadLink.href = URL.createObjectURL(blob);
+                downloadLink.download = fileName;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+
+            } catch (error) {
+                console.error("Error exporting XLSX:", error);
+                toastr.error("Failed to export Excel file.", "", { "toastClass": "toast-red" });
+            }
+        });
+
+        // Download PDF
+        $("#download-pdf").off("click").on("click", function () {
+            generatePDF();
+        });
+
+
+
+        function initializeLeaveTypeMapping() {
+            $.ajax({
+                url: '@Url.Action("SearchLeave", "Attendance")',
+                method: 'GET',
+                dataType: 'json',
+                success: function (leaveTypes) {
+                    window.cachedLeaveTypeMapping = {};
+                    leaveTypes.forEach(leaveType => {
+                        window.cachedLeaveTypeMapping[leaveType.id] = leaveType.text;
+                    });
+                    console.log("Leave type mapping initialized:", window.cachedLeaveTypeMapping);
+                },
+                error: function (error) {
+                    console.error("Failed to initialize leave type mapping:", error);
+                }
+            });
+        }
+
+        function optionEditor(cell, onRendered, success, cancel) {
+            const rowData = cell.getRow().getData();
+            const leaveTypeId = rowData.leaveType;
+            const currentValue = cell.getValue();
+
+            if (!leaveTypeId) {
+                toastr.warning("Please select a Leave Type first.");
+                cancel();
+                return false;
+            }
+
+            const editor = document.createElement("select");
+            editor.setAttribute("class", "select2");
+            editor.setAttribute("id", "opt-" + cell.getRow().getPosition());
+            editor.style.width = "100%";
+
+            const placeholderOption = document.createElement("option");
+            placeholderOption.value = "";
+            placeholderOption.text = "Select Option";
+            editor.appendChild(placeholderOption);
+
+            let maximumHours = 0;
+
+            const setupEditorWithOptions = (leaveTypeDetails) => {
+                maximumHours = leaveTypeDetails.maximumHours || 4;
+
+                const options = [];
+                if (leaveTypeDetails.isFullday) options.push({ id: "FullDay", text: "Full Day" });
+                if (leaveTypeDetails.isHalfday) {
+                    options.push({ id: "1stHalf", text: "1st Half" }, { id: "2ndHalf", text: "2nd Half" });
+                }
+                if (leaveTypeDetails.isHourly) options.push({ id: "Hourly", text: "Hourly" });
+
+                options.forEach(opt => {
+                    const option = document.createElement("option");
+                    option.value = opt.id;
+                    option.text = opt.text;
+                    if (currentValue === opt.id) option.selected = true;
+                    editor.appendChild(option);
+                });
+
+                $(editor).select2({
+                    dropdownParent: $('body'),
+                    width: '100%',
+                    minimumResultsForSearch: -1,
+                    placeholder: "Select Option",
+                    allowClear: true
+                });
+
+                if (currentValue) {
+                    $(editor).val(currentValue).trigger('change.select2');
+                } else {
+                    $(editor).val(null).trigger('change.select2');
+                }
+
+                onRendered(function () {});
+            };
+
+            fetchLeaveTypeDetails(leaveTypeId)
+                .then(setupEditorWithOptions)
+                .catch(error => {
+                    console.error("Error loading leave type options:", error);
+                    toastr.error("Failed to load leave options.");
+                    cancel();
+                });
+
+            $(editor).on("select2:select", function (e) {
+                const selectedOption = e.params.data.id;
+                const row = cell.getRow();
+
+                row.update({
+                    option: selectedOption,
+                    optionId: selectedOption,
+                    maximumHours: maximumHours,
+                    hours: selectedOption === "Hourly" ? (row.getData().hours || 0) : 0
+                });
+
+                if (selectedOption === "Hourly") {
+                    row.getTable().showColumn("hours");
+                } else {
+                    row.getTable().hideColumn("hours");
+                }
+
+                updateTotalDays(row);
+
+                if (selectedOption === "Hourly") {
+                    setTimeout(() => {
+                        row.getCell("hours").edit(true);
+                    }, 100);
+                }
+
+                success(selectedOption);
+            });
+
+            $(editor).on("select2:close", function () {
+                cancel();
+            });
+
+            return editor;
+        }
+
+        function deskLookByEditor(cell, onRendered, success, cancel) {
+            const editor = document.createElement("select");
+            editor.setAttribute("class", "select2");
+            editor.setAttribute("id", "p-" + cell.getRow().getPosition());
+            editor.style.width = "100%";
+
+            onRendered(function () {
+                $(editor).select2({
+                    closeOnSelect: false,
+                    ajax: {
+                        delay: 500,
+                        url: '@Url.Action("GetFilteredEmployees", "EmployeeAdmin")',
+                        dataType: 'json',
+                        data: params => ({
+                            searchTerm: params.term,
+                            empId: employeeId,
+                            pageNo: params.page || 1,
+                            pageSize: 20
+                        }),
+                        processResults: function (data) {
+                            let groups = [];
+                            let options = [];
+                            if (data.employees && Array.isArray(data.employees)) {
+                                for (let emp of data.employees) {
+                                    if (!groups.includes(emp.department)) {
+                                        groups.push(emp.department);
+                                        options.push({
+                                            text: emp.department,
+                                            children: data.employees
+                                                .filter(f => f.department === emp.department)
+                                                .map(m => ({
+                                                    id: m.id,
+                                                    text: `${m.name} (${m.employeeCode})`,
+                                                    employeeCode: m.employeeCode
+                                                }))
+                                        });
+                                    }
+                                }
+                            }
+                            return { results: options };
+                        },
+                        cache: false
+                    }
+                });
+                $(editor).select2('open');
+            });
+
+            $(editor).on("select2:select", function (e) {
+                const data = e.params.data;
+                const row = cell.getRow();
+                row.update({ desklookId: data.id, deskLookBy: data.text });
+                success(data.text);
+                $(editor).select2('close');
+            });
+
+            $(editor).on("select2:close", function () {
+                cancel();
+                cell.navigateRight();
+            });
+
+            return editor;
+        }
+
+        function updateBalance(id, leaveType, callback) {
+            if (!id || !leaveType) {
+                console.warn("Invalid parameters for updateBalance:", { id, leaveType });
+                if (callback) callback({ availableBalance: 0, maximumDays: 0 });
+                return;
+            }
+
+            $.ajax({
+                url: `/Attendance/GetEmployeeLeaveBalance?id=${encodeURIComponent(id)}&leaveType=${encodeURIComponent(leaveType)}`,
+                method: 'GET',
+                success: function (response) {
+                    console.log("updateBalance response:", {
+                        leaveType,
+                        availableBalance: response.availableBalance,
+                        maximumDays: response.maximumDays
+                    });
+                    if (callback) {
+                        callback({
+                            availableBalance: parseFloat(response.availableBalance || 0).toFixed(2),
+                            maximumDays: parseInt(response.maximumDays || 0)
+                        });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error in updateBalance:", { leaveType, error, status });
+                    toastr.error("Failed to fetch leave balance");
+                    if (callback) {
+                        callback({ availableBalance: 0, maximumDays: 0 });
+                    }
+                }
+            });
+        }
+
+        function fetchEmployeeWeekends(empId) {
+            if (!empId) {
+                console.warn("No employee ID provided, using default weekends [0, 6]");
+                return Promise.resolve([0, 6]);
+            }
+            if (window.cachedEmployeeWeekends && window.cachedEmployeeWeekends[empId]) {
+                return Promise.resolve(window.cachedEmployeeWeekends[empId]);
+            }
+
+            return $.ajax({
+                url: '/Attendance/GetEmpWeekendsByEmpId',
+                method: 'GET',
+                data: { empId: empId },
+                dataType: 'json'
+            }).then(function (response) {
+                if (response && !response.error && response.data && Array.isArray(response.data)) {
+                    const weekendDays = response.data
+                        .map(day => typeof day === 'object' ? parseInt(day.day) : parseInt(day))
+                        .filter(day => !isNaN(day) && day >= 0 && day <= 6);
+                    if (!window.cachedEmployeeWeekends) {
+                        window.cachedEmployeeWeekends = {};
+                    }
+                    window.cachedEmployeeWeekends[empId] = weekendDays;
+                    console.log(`Fetched weekends for empId ${empId}:`, weekendDays);
+                    return weekendDays;
+                } else {
+                    console.warn(`No valid weekend data found for empId ${empId}, using default [0, 6]`);
+                    return [0, 6];
+                }
+            }).catch(function (xhr, status, error) {
+                console.error(`Failed to fetch weekends for empId ${empId}:`, error);
+                toastr.warning("Failed to load employee weekend data. Using default weekends (Saturday, Sunday).");
+                return [0, 6];
+            });
+        }
+
+        function updateTotalDays(row) {
+            const rowData = row.getData();
+            const optionValue = rowData.option;
+            const dateRange = rowData.dateRange;
+            const balance = parseFloat(rowData.balance) || 0;
+            const maximumDays = parseInt(rowData.maximumDays) || 0;
+            const maximumHours = parseInt(rowData.maximumHours) || 4;
+            const empId = rowData.empId;
+            let totalDays = 0;
+
+            console.log("updateTotalDays called with:", { optionValue, dateRange, balance, maximumDays, maximumHours, empId });
+
+            if (!dateRange || !dateRange.from || !dateRange.to || !optionValue) {
+                console.log("Missing required data, setting totaldays to 0");
+                row.update({ totaldays: 0 });
+                return;
+            }
+
+            const fromDate = new Date(dateRange.from);
+            const toDate = new Date(dateRange.to);
+
+            if (fromDate > toDate) {
+                console.log("Invalid date range detected");
+                toastr.error("End date cannot be before start date");
+                row.update({ dateRange: { from: "", to: "" }, totaldays: 0 });
+                return;
+            }
+
+            let totalCalendarDays = Math.ceil((toDate - fromDate) / (1000 * 60 * 60 * 24)) + 1;
+
+            const isWeekend = (date, weekendDays) => {
+                const day = date.getDay();
+                return weekendDays.includes(day);
+            };
+
+            const countExcludedDays = () => {
+                return new Promise((resolve, reject) => {
+                    let excludedDays = 0;
+                    const holidays = (window.attendanceAndLeaveSetup && window.attendanceAndLeaveSetup.isHolidaysExcluded)
+                        ? fetchHolidays(dateRange.from, dateRange.to)
+                        : Promise.resolve([]);
+
+                    Promise.all([holidays, empId && (window.attendanceAndLeaveSetup && window.attendanceAndLeaveSetup.isOffdaysExcluded)
+                        ? fetchEmployeeWeekends(empId)
+                        : Promise.resolve([0, 6])])
+                        .then(([holidays, weekendDays]) => {
+                            const holidaySet = new Set();
+                            holidays.forEach(holiday => {
+                                let currentDate = new Date(holiday.fromDate);
+                                const endDate = new Date(holiday.toDate || holiday.fromDate);
+                                while (currentDate <= endDate) {
+                                    holidaySet.add(currentDate.toISOString().split('T')[0]);
+                                    currentDate.setDate(currentDate.getDate() + 1);
+                                }
+                            });
+
+                            let currentDate = new Date(fromDate);
+                            while (currentDate <= toDate) {
+                                const dateString = currentDate.toISOString().split('T')[0];
+                                let isExcluded = false;
+
+                                if (window.attendanceAndLeaveSetup && window.attendanceAndLeaveSetup.isHolidaysExcluded && holidaySet.has(dateString)) {
+                                    isExcluded = true;
+                                }
+
+                                if (window.attendanceAndLeaveSetup && window.attendanceAndLeaveSetup.isOffdaysExcluded && isWeekend(currentDate, weekendDays)) {
+                                    isExcluded = true;
+                                }
+
+                                if (isExcluded) {
+                                    excludedDays++;
+                                }
+
+                                currentDate.setDate(currentDate.getDate() + 1);
+                            }
+
+                            resolve(excludedDays);
+                        })
+                        .catch(error => {
+                            console.error("Error calculating excluded days:", error);
+                            reject(error);
+                        });
+                });
+            };
+
+            countExcludedDays().then(excludedDays => {
+                totalCalendarDays -= excludedDays;
+                if (totalCalendarDays < 0) totalCalendarDays = 0;
+
+                console.log(`Adjusted totalCalendarDays: ${totalCalendarDays} (excluded ${excludedDays} days)`);
+
+                switch (optionValue) {
+                    case "FullDay":
+                        totalDays = totalCalendarDays;
+                        break;
+                    case "1stHalf":
+                    case "2ndHalf":
+                        totalDays = totalCalendarDays * 0.5;
+                        break;
+                    case "Hourly":
+                        const hours = parseFloat(row.getCell("hours").getValue()) || 0;
+                        console.log(`Hours for Hourly option: ${hours}`);
+                        if (hours > maximumHours) {
+                            toastr.warning(`Maximum ${maximumHours} hours allowed per day`);
+                            row.update({ hours: maximumHours });
+                            totalDays = (maximumHours * totalCalendarDays) / 8;
+                        } else {
+                            totalDays = (hours * totalCalendarDays) / 8;
+                        }
+                        break;
+                    default:
+                        totalDays = 0;
+                }
+
+                const maxAllowedDays = maximumDays > 0 ? Math.min(balance, maximumDays) : balance;
+                if (totalDays > maxAllowedDays && maxAllowedDays > 0) {
+                    console.log(`Total days ${totalDays} exceeds maxAllowedDays ${maxAllowedDays}, adjusting`);
+                    totalDays = maxAllowedDays;
+                    toastr.warning(`Total days adjusted to maximum allowed: ${maxAllowedDays}`);
+
+                    let adjustedDays;
+                    switch (optionValue) {
+                        case "FullDay":
+                            adjustedDays = maxAllowedDays;
+                            break;
+                        case "1stHalf":
+                        case "2ndHalf":
+                            adjustedDays = maxAllowedDays * 2;
+                            break;
+                        case "Hourly":
+                            adjustedDays = Math.ceil((maxAllowedDays * 8) / (row.getCell("hours").getValue() || maximumHours));
+                            break;
+                        default:
+                            adjustedDays = maxAllowedDays;
+                    }
+
+                    let newToDate = new Date(fromDate);
+                    let includedDays = 0;
+                    const holidaySet = new Set();
+                    fetchHolidays(dateRange.from, dateRange.to).then(holidays => {
+                        holidays.forEach(holiday => {
+                            let currentDate = new Date(holiday.fromDate);
+                            const endDate = new Date(holiday.toDate || holiday.fromDate);
+                            while (currentDate <= endDate) {
+                                holidaySet.add(currentDate.toISOString().split('T')[0]);
+                                currentDate.setDate(currentDate.getDate() + 1);
+                            }
+                        });
+
+                        Promise.resolve(empId && (window.attendanceAndLeaveSetup && window.attendanceAndLeaveSetup.isOffdaysExcluded)
+                            ? fetchEmployeeWeekends(empId)
+                            : [0, 6]).then(weekendDays => {
+                                while (includedDays < adjustedDays && newToDate <= toDate) {
+                                    const dateString = newToDate.toISOString().split('T')[0];
+                                    let isExcluded = false;
+
+                                    if (window.attendanceAndLeaveSetup && window.attendanceAndLeaveSetup.isHolidaysExcluded && holidaySet.has(dateString)) {
+                                        isExcluded = true;
+                                    }
+                                    if (window.attendanceAndLeaveSetup && window.attendanceAndLeaveSetup.isOffdaysExcluded && isWeekend(newToDate, weekendDays)) {
+                                        isExcluded = true;
+                                    }
+
+                                    if (!isExcluded) {
+                                        includedDays++;
+                                    }
+
+                                    newToDate.setDate(newToDate.getDate() + 1);
+                                }
+                                newToDate.setDate(newToDate.getDate() - 1);
+                                const newToDateString = newToDate.toISOString().split('T')[0];
+
+                                console.log(`Adjusting date range to: ${dateRange.from} - ${newToDateString}`);
+                                row.update({
+                                    dateRange: { from: dateRange.from, to: newToDateString },
+                                    totaldays: totalDays
+                                });
+                            });
+                    }).catch(error => {
+                        console.error("Error fetching holidays for adjustment:", error);
+                        toastr.error("Error adjusting leave days. Using full date range.");
+                        row.update({ totaldays: totalDays });
+                    });
+                    return;
+                }
+
+                totalDays = Math.round(totalDays * 100) / 100;
+                console.log(`Final totalDays: ${totalDays}`);
+                row.update({ totaldays: totalDays });
+            }).catch(error => {
+                console.error("Error calculating excluded days:", error);
+                toastr.error("Error adjusting leave days. Using full date range.");
+                row.update({ totaldays: totalDays });
+            });
+        }
+
+        function addNewRow() {
+            fetchLeaveTypes().then(() => {
+                const today = new Date().toISOString().split('T')[0];
+                window.table.addRow({
+                    sl: window.table.getDataCount() + 1,
+                    empId: employeeId,
+                    dateRange: { from: today, to: today },
+                    document: "Upload Document",
+                    balance: 0,
+                    remarks: ""
+                }).then(row => {
+                    console.log("New row added:", row.getData());
+                });
+            });
+        }
+
+        function SaveLeaveEntry() {
+            const tableData = window.table.getData();
+            const validatedLeaveList = tableData.filter(rowData =>
+                rowData.empId && rowData.leaveType && rowData.totaldays > 0 &&
+                rowData.dateRange && rowData.dateRange.from && rowData.dateRange.to &&
+                isValidDateRange(rowData.dateRange.from, rowData.dateRange.to)
+            );
+
+            if (validatedLeaveList.length === 0) {
+                toastr.warning("Please add at least one valid leave entry!");
+                return;
+            }
+
+            const leaveList = validatedLeaveList.map(rowData => ({
+                InputDate: new Date().toISOString(),
+                TotalDays: rowData.totaldays || 0,
+                FromDate: new Date(rowData.dateRange.from).toISOString(),
+                ToDate: new Date(rowData.dateRange.to).toISOString(),
+                Remarks: rowData.remarks || "N/A",
+                Option: rowData.optionId || "N/A",
+                DeskLookByEmployeeId: rowData.desklookId || "",
+                EmployeeId: rowData.empId,
+                LeaveTypeId: rowData.leaveType,
+                CompanyId: comid,
+                UserId: userid,
+                Attach: rowData.documentFile || null
+            }));
+
+            const formData = new FormData();
+            leaveList.forEach((leave, index) => {
+                formData.append(`model[${index}].InputDate`, leave.InputDate);
+                formData.append(`model[${index}].TotalDays`, leave.TotalDays);
+                formData.append(`model[${index}].FromDate`, leave.FromDate);
+                formData.append(`model[${index}].ToDate`, leave.ToDate);
+                formData.append(`model[${index}].Remarks`, leave.Remarks);
+                formData.append(`model[${index}].Option`, leave.Option);
+                formData.append(`model[${index}].DeskLookByEmployeeId`, leave.DeskLookByEmployeeId);
+                formData.append(`model[${index}].EmployeeId`, leave.EmployeeId);
+                formData.append(`model[${index}].LeaveTypeId`, leave.LeaveTypeId);
+                formData.append(`model[${index}].CompanyId`, leave.CompanyId);
+                formData.append(`model[${index}].UserId`, leave.UserId);
+                if (leave.Attach) formData.append(`model[${index}].Attach`, leave.Attach);
+            });
+
+            $.ajax({
+                url: '@Url.Action("SaveEmployeeLeaveable", "Attendance")',
+                type: 'POST',
+                processData: false,
+                contentType: false,
+                data: formData,
+                success: function (response) {
+                    window.table.clearData();
+                    initializeLeaveEntryTable();
+                    toastr.success("Leave Requests added successfully!");
+                },
+                error: function (xhr) {
+                    const message = xhr.status === 400 && xhr.responseText ? JSON.parse(xhr.responseText).message : "An unexpected error occurred.";
+                    toastr.error(message);
+                }
+            });
+        }
+
+        function isValidDateRange(fromDate, toDate) {
+            return new Date(fromDate) <= new Date(toDate);
+        }
+
+        function fetchLeaveTypes() {
+            return $.ajax({
+                url: '@Url.Action("SearchLeave", "Attendance")',
+                dataType: 'json',
+                success: data => data.map(item => ({ id: item.id, text: item.text }))
+            });
+        }
+
+        function fetchLeaveTypeDetails(leaveTypeId) {
+            return new Promise((resolve, reject) => {
+                $.ajax({
+                    url: `/Attendance/GetLeaveTypeDetails?leaveTypeId=${leaveTypeId}`,
+                    method: "GET",
+                    dataType: "json",
+                    success: resolve,
+                    error: reject
+                });
+            });
+        }
+
+        function fetchAttendanceAndLeaveSetup() {
+            return $.ajax({
+                url: '/Administration/GetAttendanceLeaveSetupByCompanyId',
+                method: 'GET',
+                dataType: 'json',
+                success: function (response) {
+                    if (response && response.data && typeof response.data === 'object') {
+                        window.attendanceAndLeaveSetup = {
+                            isHolidaysExcluded: response.data.isHolidaysExcluded === true,
+                            isOffdaysExcluded: response.data.isOffdaysExcluded === true
+                        };
+                    } else {
+                        window.attendanceAndLeaveSetup = {
+                            isHolidaysExcluded: false,
+                            isOffdaysExcluded: false
+                        };
+                        console.warn("Invalid response format or missing data, using default attendance setup.");
+                    }
+                    console.log("Attendance and Leave Setup loaded:", window.attendanceAndLeaveSetup);
+                },
+                error: function (xhr, status, error) {
+                    console.error("Failed to fetch AttendanceAndLeaveSetup:", error);
+                    window.attendanceAndLeaveSetup = {
+                        isHolidaysExcluded: false,
+                        isOffdaysExcluded: false
+                    };
+                    toastr.error("Failed to load attendance setup. Using default settings.");
+                }
+            });
+        }
+
+        function fetchHolidays(fromDate, toDate) {
+            return $.ajax({
+                url: '/Attendance/GetHolidays',
+                method: 'GET',
+                data: {
+                    fromDate: fromDate,
+                    toDate: toDate
+                },
+                dataType: 'json'
+            }).then(function (response) {
+                console.log("Fetched holidays:", response);
+                return response || [];
+            }).catch(function (xhr, status, error) {
+                console.error("Failed to fetch holidays:", error);
+                toastr.error("Failed to load holidays. All days will be counted.");
+                return [];
+            });
+        }
+
+        function displayLeaveSummary(empId) {
+            const currentYear = new Date().getFullYear();
+            $.ajax({
+                url: '@Url.Action("GetLeaveBalanceList", "Attendance")',
+                data: {
+                    searchQuery: empId,
+                    year: currentYear,
+                    pageSize: 1
+                },
+                method: 'GET',
+                success: function (response) {
+                    if (response && response.success && response.data && response.data.length > 0) {
+                        const employeeData = response.data[0];
+                        console.log("Leave balance data loaded:", employeeData);
+                        renderLeaveSummary(employeeData);
+                    } else {
+                        console.log("No leave balance data found for employee");
+                        clearLeaveSummary();
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching leave balance data:", error);
+                    toastr.error("Failed to load leave balances");
+                    clearLeaveSummary();
+                }
+            });
+        }
+
+        function renderLeaveSummary(employeeData) {
+            let container = document.getElementById('leaveSummaryContainer');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'leaveSummaryContainer';
+                container.className = 'mt-2 card leave-summary-card';
+                const tableContainer = document.querySelector('#leaveEntryTable').parentNode;
+                tableContainer.appendChild(container);
+            }
+
+            let employeeName = `${employeeData.firstName || ''} ${employeeData.lastName || ''}`.trim() || "Current User";
+            const leaveTypes = employeeData.leaveBalances ? Object.keys(employeeData.leaveBalances) : [];
+
+            let summaryHTML = `
+                <div class="card-header text-white py-1 px-2" style="background-color: #4AA147;">
+                    <small><strong>Leave Balance Summary for ${employeeName} (${employeeData.employeeCode || 'N/A'})</strong></small>
+                </div>
+                <div class="card-body p-2">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped table-sm">
+                            <thead>
+                                <tr>
+                                    ${leaveTypes.length > 0 ? '<th>Leave Type</th>' : '<th>No Leave Types Available</th>'}
+                                    ${leaveTypes.map(leaveType => `<th>${leaveType}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Leave Balance</strong></td>
+                                    ${leaveTypes.length > 0
+                                        ? leaveTypes.map(leaveType => {
+                                            const leaveBalance = employeeData.leaveBalances[leaveType] !== undefined
+                                                ? parseFloat(employeeData.leaveBalances[leaveType]).toFixed(2)
+                                                : '0.00';
+                                            return `<td>${leaveBalance}</td>`;
+                                          }).join('')
+                                        : '<td>-</td>'}
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = summaryHTML;
+            container.style.display = 'block';
+
+            if (!window.currentEmployeeLeaveBalances) {
+                window.currentEmployeeLeaveBalances = {};
+            }
+            window.currentEmployeeLeaveBalances[empId] = {
+                remaining: employeeData.remaining || {},
+                leaveBalances: employeeData.leaveBalances || {}
+            };
+        }
+
+        function clearLeaveSummary() {
+            const container = document.getElementById('leaveSummaryContainer');
+            if (container) {
+                container.remove();
+            }
+            window.currentEmployeeLeaveBalances = {};
+        }
+
+        // Initialize the table on page load
+        $(document).ready(function () {
+            initializeLeaveEntryTable();
+        });
+        //----------------------------------------------------------------------------End Of Leave Entry-------------------------------------------------------------------
+
+
+         const DayStatus = {
+             Fullday: 0,
+             RemoteDay: 1,
+             Halfday: 2,
+             Closed: 3
+         };
+
+         function initializeWeekdayUI() {
+             if (employeeId) {
+                 fetchWeekdays(employeeId)
+                     .then(response => {
+                         if (response.success) {
+                             const weekdaysData = response.data.length > 0
+                                 ? mapWeekdaysResponse(response.data[0])
+                                 : getDefaultWeekdays();
+
+                             updateDaysUI(weekdaysData);
+
+                             if (response.data.length === 0) {
+                                 toastr.info('No weekdays data found for your profile. Default settings applied.', 'Information');
+                             }
+                         } else {
+                             toastr.error('Failed to load weekday data.', 'Error');
+                         }
+                     })
+                     .catch(() => {
+                         toastr.error('An error occurred while fetching weekday data.', 'Error');
+                     });
+             } else {
+                 toastr.error('Invalid Employee ID.', 'Error');
+             }
+
+             // Disable click events on day elements for users
+             $('.day').off('click');
+         }
+
+         // Function to fetch weekday data from the server
+         function fetchWeekdays(empId) {
+             return $.ajax({
+                 url: '@Url.Action("GetEmpWeekdays", "Attendance")',
+                 type: 'GET',
+                 data: { empId },
+                 dataType: 'json'
+             });
+         }
+
+         // Function to map response data to a weekday object
+         function mapWeekdaysResponse(data) {
+             return {
+                 "Saturday": data.sat,
+                 "Sunday": data.sun,
+                 "Monday": data.mon,
+                 "Tuesday": data.tue,
+                 "Wednesday": data.wed,
+                 "Thursday": data.thu,
+                 "Friday": data.fri
+             };
+         }
+
+         // Function to provide default weekday values
+         function getDefaultWeekdays() {
+             return {
+                 "Saturday": DayStatus.Fullday,
+                 "Sunday": DayStatus.Fullday,
+                 "Monday": DayStatus.Fullday,
+                 "Tuesday": DayStatus.Fullday,
+                 "Wednesday": DayStatus.Fullday,
+                 "Thursday": DayStatus.Fullday,
+                 "Friday": DayStatus.Fullday
+             };
+         }
+
+         // Function to update weekdays UI
+         function updateDaysUI(data) {
+             $('.day').each(function () {
+                 const dayElement = $(this);
+                 const dayName = dayElement.data('day');
+                 const status = data[dayName] !== undefined ? data[dayName] : DayStatus.Fullday;
+
+                 dayElement.attr('data-status', status);
+                 switch (status) {
+                     case DayStatus.Fullday:
+                         dayElement.attr('class', 'px-2 py-2 day normal-day');
+                         dayElement.html(`${dayName}<br>Full Day`);
+                         break;
+                     case DayStatus.RemoteDay:
+                         dayElement.attr('class', 'px-2 py-2 day remote-day');
+                         dayElement.html(`${dayName}<br>Remote`);
+                         break;
+                     case DayStatus.Halfday:
+                         dayElement.attr('class', 'px-2 py-2 day half-day');
+                         dayElement.html(`${dayName}<br>Half Day`);
+                         break;
+                     case DayStatus.Closed:
+                         dayElement.attr('class', 'px-2 py-2 day closed-day');
+                         dayElement.html(`${dayName}<br>Closed`);
+                         break;
+                 }
+             });
+         }
+
+
+
+
+    </script>
+
+}
+
+
+@* <div class="row p-2 mx-0">
+                        <div class="col-3 mb-2">
+                            <div style="background-color: #F9FAFB; border-radius: 12px; padding: 8px;">
+                                <div class="d-flex align-items-center mb-0 pb-0 ps-2">
+                                    <h4 class="pb-0 mb-0" style="color: #1DAC3D; font-weight: 700; font-size: 24px;">24 Days</h4>
+                                    <p class="ps-2 pt-2 pb-0 mb-0" style="color: #E61739; font-weight: 400; font-size: 14px;">(5 Early Out’s)</p>
+                                </div>
+                                <p class="mt-0 pt-0 ps-2" style="color: #667085; font-weight: 400; font-size: 14px;">Present</p>
+                            </div>
+                        </div>
+
+                        <div class="col-3 mb-2">
+                            <div style="background-color: #F9FAFB; border-radius: 12px; padding: 8px;">
+                                <div class="d-flex align-items-center mb-0 pb-0 ps-2">
+                                    <h4 class="pb-0 mb-0" style="color: #414042; font-weight: 700; font-size: 24px;">Late</h4>
+                                </div>
+                                <p class="mt-0 pt-0 ps-2" style="color: #667085; font-weight: 400; font-size: 14px;">Present</p>
+                            </div>
+                        </div>
+
+                        <div class="col-3 mb-2">
+                            <div style="background-color: #F9FAFB; border-radius: 12px; padding: 8px;">
+                                <div class="d-flex align-items-center mb-0 pb-0 ps-2">
+                                    <h4 class="pb-0 mb-0" style="color: #414042; font-weight: 700; font-size: 24px;">+ 7 hr 30 min</h4>
+                                </div>
+                                <p class="mt-0 pt-0 ps-2" style="color: #667085; font-weight: 400; font-size: 14px;">Difference</p>
+                            </div>
+                        </div>
+
+                        <div class="col-3 mb-2">
+                            <div style="background-color: #F9FAFB; border-radius: 12px; padding: 8px;">
+                                <div class="d-flex align-items-center mb-0 pb-0 ps-2">
+                                    <h4 class="pb-0 mb-0" style="color: #414042; font-weight: 700; font-size: 24px;">2</h4>
+                                </div>
+                                <p class="mt-0 pt-0 ps-2" style="color: #667085; font-weight: 400; font-size: 14px;">Incomplete records</p>
+                            </div>
+                        </div>
+
+                        <div class="col-3 mb-2">
+                            <div style="background-color: #F9FAFB; border-radius: 12px; padding: 8px;">
+                                <div class="d-flex align-items-center mb-0 pb-0 ps-2">
+                                    <h4 class="pb-0 mb-0" style="color: #414042; font-weight: 700; font-size: 24px;">4 Days</h4>
+                                </div>
+                                <p class="mt-0 pt-0 ps-2" style="color: #667085; font-weight: 400; font-size: 14px;">Absent</p>
+                            </div>
+                        </div>
+
+                        <div class="col-3 mb-2">
+                            <div style="background-color: #F9FAFB; border-radius: 12px; padding: 8px;">
+                                <div class="d-flex align-items-center mb-0 pb-0 ps-2">
+                                    <h4 class="pb-0 mb-0" style="color: #414042; font-weight: 700; font-size: 24px;">1 Days</h4>
+                                </div>
+                                <p class="mt-0 pt-0 ps-2" style="color: #667085; font-weight: 400; font-size: 14px;">Leave</p>
+                            </div>
+                        </div>
+
+                        <div class="col-3 mb-2">
+                            <div>
+                                <div class="d-flex justify-content-between">
+                                    <!-- First Section -->
+                                    <div class="pe-2" style="background-color: #F9FAFB; border-radius: 12px; padding: 8px;">
+                                        <div class="d-flex align-items-center mb-0 pb-0">
+                                            <h4 class="pb-0 mb-0" style="color: #414042; font-weight: 700; font-size: 24px;">2</h4>
+                                        </div>
+                                        <p class="mt-0 pt-0" style="color: #667085; font-weight: 400; font-size: 14px;">Missed shift</p>
+                                    </div>
+
+                                    <!-- Second Section -->
+                                    <div style="background-color: #F9FAFB; border-radius: 12px; padding: 8px;">
+                                        <div class="d-flex align-items-center mb-0 pb-0">
+                                            <h4 class="pb-0 mb-0" style="color: #414042; font-weight: 700; font-size: 24px;">1 Days</h4>
+                                        </div>
+                                        <p class="mt-0 pt-0" style="color: #667085; font-weight: 400; font-size: 14px;">Overtime</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-3 mb-2">
+                            <div style="background-color: #F9FAFB; border-radius: 12px; padding: 8px;">
+                                <div class="d-flex align-items-center mb-0 pb-0 ps-2">
+                                    <h4 class="pb-0 mb-0" style="color: #414042; font-weight: 700; font-size: 24px;">+ 2 hr 10 min</h4>
+                                </div>
+                                <p class="mt-0 pt-0 ps-2" style="color: #667085; font-weight: 400; font-size: 14px;">Approved OT</p>
+                            </div>
+                        </div>
+                    </div> *@
+

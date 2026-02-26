@@ -1,0 +1,581 @@
+@{
+    ViewData["Title"] = "Salary Impact";
+    var cycleId = Context.Request.Query["appraisalCycleId"].ToString();
+    var appraisalCycleId = Context.Request.Query["appraisalCycleId"].ToString();
+    var path = config.GetValue<string>("MediaServer");
+}
+
+
+
+
+
+<div class="card mt-2 p-2">
+    <div class="row align-items-center">
+        <div class="col-2 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span class="fw-bold">Back</span>
+            </div>
+            <span class="fw-bold">Salary Impact</span>
+        </div>
+        <div class="col-4 d-flex align-items-center gap-2">
+            <div class="input-group input-group-merge">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input id="Searchinput" type="text" class="form-control" placeholder="Search..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+            </div>
+            <select id="statusFilter" class="form-select" style="width: 200px;">
+                <option value="NotProcessed">Not Processed</option>
+                <option value="InProgress">In Progress</option>
+                <option value="Finalized">Finalized</option>
+            </select>
+        </div>
+        <div class="col-5 d-flex align-items-center gap-2">
+            <!-- Process Buttons (shown for NotProcessed status) -->
+            <div id="processButtons" class="d-none d-flex gap-2">
+                <button id="processSelectedBtn" class="btn btn-outline-primary">Process Selected</button>
+                <button id="processAllBtn" class="btn btn-outline-primary">Process All</button>
+            </div>
+            <!-- Withdraw Buttons (shown for InProgress status) -->
+            <div id="withdrawButtons" class="d-none d-flex gap-2">
+                <button id="withdrawSelectedBtn" class="btn btn-outline-primary">Withdraw Selected</button>
+                <button id="withdrawAllBtn" class="btn btn-outline-primary">Withdraw All</button>
+            </div>
+        </div>
+        <div class="col-1 d-flex align-items-center justify-content-end">
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="hgi hgi-stroke hgi-cloud-download fs-5"></i> Export
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow">
+                    <li><a class="dropdown-item d-flex align-items-center gap-2" id="download-xlsx" href="javascript:void(0)"><i class="hgi hgi-stroke hgi-google-sheet fs-5"></i><span>Download Excel</span></a></li>
+                    <li><a class="dropdown-item d-flex align-items-center gap-2" id="download-pdf" href="javascript:void(0)"><i class="hgi hgi-stroke hgi-pdf-02 fs-5"></i><span>Download PDF</span></a></li>
+                    <li><a class="dropdown-item d-flex align-items-center gap-2" id="print-data" href="javascript:void(0)"><i class="hgi hgi-stroke hgi-printer fs-5"></i><span>Print Data</span></a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="row mt-3">
+        <div class="col-12">
+            <div id="Data-Table"></div>
+        </div>
+    </div>
+    </div>
+
+
+@section Scripts {
+    <script>
+        var Table;
+        var cycleId = '@cycleId';
+        var currentStatusFilter = 'NotProcessed';
+
+        $(document).ready(function () {
+            DataList();
+            updateButtonVisibility();
+
+            // Select All checkbox handler
+            $(document).on('change', '#selectAllCheckbox', function() {
+                var isChecked = $(this).prop('checked');
+                if (isChecked) {
+                    Table.selectRow();
+                } else {
+                    Table.deselectRow();
+                }
+                // Update all row checkboxes
+                $('#Data-Table .row-checkbox').prop('checked', isChecked);
+            });
+
+            // Update select all checkbox state based on row selection
+            Table.on("rowSelectionChanged", function(selected, data, rows) {
+                var allSelected = data.length > 0 && data.length === Table.getData().length;
+                var someSelected = data.length > 0 && data.length < Table.getData().length;
+                $('#selectAllCheckbox').prop('checked', allSelected).prop('indeterminate', someSelected);
+            });
+
+            // Status filter change
+            $('#statusFilter').on('change', function () {
+                currentStatusFilter = $(this).val();
+                updateButtonVisibility();
+                Table.setColumns(getTableFields(currentStatusFilter));
+                Table.setData();
+            });
+
+            // Process Selected Button
+            $('#processSelectedBtn').on('click', function () {
+                var selectedRows = Table.getSelectedData();
+                if (selectedRows.length === 0) {
+                    toastr.warning('Please select at least one employee to process.');
+                    return;
+                }
+Swal.fire({
+    title: 'Process Selected Employees',
+    text: `Are you sure you want to process ${selectedRows.length} selected employee(s)?`,
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Yes, Process',
+    cancelButtonText: 'Cancel',
+    buttonsStyling: false,
+    customClass: {
+        confirmButton: 'btn btn-outline-primary me-1',
+        cancelButton: 'btn btn-outline-dark'
+    }
+}).then((result) => {
+    if (result.isConfirmed) {
+        processEmployees(selectedRows);
+    }
+});
+            });
+
+            // Process All Button
+            $('#processAllBtn').on('click', function () {
+                var allData = Table.getData();
+                Swal.fire({
+                    title: 'Process All Employees',
+                    text: `Are you sure you want to process all ${allData.length} employee(s) in the current view?`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Process All',
+                    cancelButtonText: 'Cancel',
+                    buttonsStyling: false,
+                    customClass: {
+                        confirmButton: 'btn btn-outline-primary me-1',
+                        cancelButton: 'btn btn-outline-dark'
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        processEmployees(allData);
+                    }
+                });
+            });
+
+            // Withdraw Selected Button
+            $('#withdrawSelectedBtn').on('click', function () {
+                var selectedRows = Table.getSelectedData();
+                if (selectedRows.length === 0) {
+                    toastr.warning('Please select at least one employee to withdraw.');
+                    return;
+                }
+                Swal.fire({
+                    title: 'Withdraw Selected Employees',
+                    text: `Are you sure you want to withdraw ${selectedRows.length} selected employee(s)?`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Withdraw',
+                    cancelButtonText: 'Cancel',
+                    buttonsStyling: false,
+                    customClass: {
+                        confirmButton: 'btn btn-outline-primary me-1',
+                        cancelButton: 'btn btn-outline-dark'
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        withdrawEmployees(selectedRows);
+                    }
+                });
+            });
+
+            // Withdraw All Button
+            $('#withdrawAllBtn').on('click', function () {
+                var allData = Table.getData();
+                Swal.fire({
+                    title: 'Withdraw All Employees',
+                    text: `Are you sure you want to withdraw all ${allData.length} employee(s) in the current view?`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Withdraw All',
+                    cancelButtonText: 'Cancel',
+                    buttonsStyling: false,
+                    customClass: {
+                        confirmButton: 'btn btn-outline-primary me-1',
+                        cancelButton: 'btn btn-outline-dark'
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        withdrawEmployees(allData);
+                    }
+                });
+            });
+
+            // Export handlers
+            $('#download-xlsx').on("click", function () {
+                if (!Table) return toastr.warning("Table not loaded yet.");
+                const today = new Date().toISOString().split('T')[0];
+                Table.download("xlsx", `Salary Impact - ${today}.xlsx`, { sheetName: "Salary Impact" });
+            });
+
+            $('#download-pdf').on("click", function () {
+                if (!Table) return toastr.warning("Table not loaded yet.");
+                if (!window.jspdf) return toastr.error("jsPDF not loaded.");
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('l', 'mm', 'a4');
+
+                if (!doc.autoTable) {
+                    return toastr.error("jsPDF-AutoTable not loaded.");
+                }
+
+                const today = new Date();
+                const title = "Salary Impact Report";
+
+                doc.setFontSize(16);
+                doc.text(title, 14, 15);
+                doc.setFontSize(10);
+                doc.text(`Generated: ${today.toLocaleDateString('en-GB')} ${today.toLocaleTimeString()}`, 14, 22);
+
+                const headers = ["Employee", "Emp Code", "Impact Type", "Amount", "Reason", "Process Status", "Impacted?", "Avg Score", "Calculated On", "Appraisal Status"];
+
+                const body = Table.getData().map(row => [
+                    `${row.firstName || ''} ${row.lastName || ''}`.trim(),
+                    row.employeeCode || '',
+                    row.impactType || '',
+                    (row.impactType === 'Percentage' && row.amount) ? `${row.amount}%` : (row.amount || 0),
+                    row.reason || '',
+                    row.processStatus || 'Not Processed',
+                    row.isSalaryImpacted ? 'Yes' : 'No',
+                    row.overallAverageScore ? parseFloat(row.overallAverageScore).toFixed(2) : 0,
+                    row.DateCalculated ? new Date(row.DateCalculated).toLocaleDateString('en-GB') : '',
+                    appraisalStatusEnum[row.appraisalStatus] || 'Pending'
+                ]);
+
+                doc.autoTable({
+                    head: [headers],
+                    body: body,
+                    startY: 30,
+                    theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
+                    headStyles: { fillColor: [74, 161, 71], textColor: 255, halign: 'center' },
+                    margin: { top: 30 }
+                });
+
+                doc.save(`Salary Impact - ${today.toISOString().split('T')[0]}.pdf`);
+            });
+
+            $('#print-data').on("click", function () {
+                if (!Table) return toastr.warning("Table not loaded yet.");
+                Table.print(false, true);
+            });
+        });
+
+        function updateButtonVisibility() {
+            if (currentStatusFilter === 'InProgress') {
+                $('#processButtons').addClass('d-none');
+                $('#withdrawButtons').removeClass('d-none');
+            } else if (currentStatusFilter === 'NotProcessed') {
+                $('#processButtons').removeClass('d-none');
+                $('#withdrawButtons').addClass('d-none');
+            } else {
+                // For Finalized status, hide both
+                $('#processButtons').addClass('d-none');
+                $('#withdrawButtons').addClass('d-none');
+            }
+        }
+
+        var appraisalStatusEnum = {
+            0: 'NotStarted',
+            1: 'Started',
+            2: 'Active',
+            3: 'Draft',
+            4: 'Completed',
+            5: 'UnderReview',
+            6: 'Reviewed',
+            7: 'Finalized',
+            8: 'Archived',
+            9: 'Pending',
+            10: 'Approved',
+            11: 'Rejected',
+            12: 'NeedsExtension'
+        };
+
+        function getTableFields(status) {
+            var isEditable = status === 'NotProcessed';
+            var editableLabel = isEditable ? ' (Editable)' : '';
+
+            return [
+                {
+                    title: "<input type='checkbox' class='form-check-input' id='selectAllCheckbox'>",
+                    field: "selectCheckbox",
+                    hozAlign: "center",
+                    headerSort: false,
+                    width: 100,
+                    formatter: function(cell) {
+                        var checked = cell.getRow().isSelected() ? 'checked' : '';
+                        return `<input type='checkbox' class='form-check-input row-checkbox' ${checked} data-id='${cell.getRow().getData().empId}'>`;
+                    },
+                    cellClick: function(e, cell) {
+                        var row = cell.getRow();
+                        row.toggleSelect();
+                        var checkbox = $(e.target);
+                        checkbox.prop('checked', row.isSelected());
+                    }
+                },
+                {
+                    title: "Employee",
+                    field: "employeeInfo",
+                    headerSort: false,
+                    widthGrow: 2,
+                    minWidth: 250,
+                    hozAlign: "center",
+                    headerHozAlign: "center",
+                    formatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        var empName = `${data.firstName || ''} ${data.lastName || ''}`.trim() || 'N/A';
+                        var designation = data.designationName || 'N/A';
+                        var department = data.departmentName || 'N/A';
+                        var photoPath = data.photoPath;
+                        var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                        var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                        var initials = (firstLetter + lastLetter) || 'N/A';
+                        var colorPalette = ['#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7', '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'];
+                        var nameHash = (empName === 'N/A') ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                        var colorIndex = nameHash % colorPalette.length;
+                        var selectedColor = colorPalette[colorIndex];
+                        var imageElement = photoPath ? `<img src="@path${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">` : '';
+                        var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%; background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center; justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">${initials}</div>`;
+                        return `<div class="employee-info" style="display: flex; align-items: center; gap: 10px;"><div style="position: relative;">${imageElement}${letterAvatar}</div><div class="employee-details" style="display: flex; flex-direction: column;"><span class="employee-name">${empName}</span><span class="employee-department">${department}</span><span class="employee-designation">${designation}</span></div></div>`;
+                    }
+                },
+                {
+                    title: "Employee Code",
+                    field: "employeeCode",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    minWidth: 150,
+                    vertAlign: "middle"
+                },
+                {
+                    title: "Impact Type" + editableLabel,
+                    field: "impactType",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    minWidth: 150,
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    editor: "list",
+                    editable: isEditable,
+                    editorParams: {
+                        values: ["Fixed", "Percentage"]
+                    },
+                    cellEdited: function (cell) {
+                        var row = cell.getRow();
+                        row.update(row.getData());
+                    }
+                },
+                {
+                    title: "Amount" + editableLabel,
+                    field: "amount",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    minWidth: 120,
+                    vertAlign: "middle",
+                    hozAlign: "right",
+                    editor: "number",
+                    editable: isEditable,
+                    editorParams: {
+                        min: 0,
+                        step: 0.01
+                    },
+                    formatter: function (cell) {
+                        var value = cell.getValue();
+                        var row = cell.getRow().getData();
+                        var impactType = row.impactType;
+                        if (value == null || value === '') return '';
+                        if (impactType === 'Percentage') {
+                            return value + '%';
+                        } else {
+                            return parseFloat(value).toLocaleString();
+                        }
+                    }
+                },
+                {
+                    title: "Reason" + editableLabel,
+                    field: "reason",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    minWidth: 200,
+                    vertAlign: "middle",
+                    editor: "input",
+                    editable: isEditable,
+                },
+                {
+                    title: "Process Status",
+                    field: "processStatus",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    minWidth: 150,
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    formatter: function (cell) {
+                        var status = cell.getValue();
+                        var badgeClass = 'badge rounded-pill ';
+                        var statusText = '';
+                        switch (status) {
+                            case 'NotProcessed':
+                                badgeClass += 'bg-danger';
+                                statusText = 'Not Processed';
+                                break;
+                            case 'InProgress':
+                                badgeClass += 'bg-warning text-dark'; // Add text-dark for better contrast on warning
+                                statusText = 'In Progress';
+                                break;
+                            case 'Finalized':
+                                badgeClass += 'bg-success';
+                                statusText = 'Finalized';
+                                break;
+                            default:
+                                badgeClass += 'bg-secondary';
+                                statusText = 'Unknown';
+                        }
+                        return `<span class="${badgeClass}">${statusText}</span>`;
+                    }
+                },
+                {
+                    title: "Salary Impacted?",
+                    field: "isSalaryImpacted",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    minWidth: 150,
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    formatter: "tickCross"
+                },
+                {
+                    title: "Overall Average Score",
+                    field: "overallAverageScore",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    minWidth: 150,
+                    vertAlign: "middle",
+                    formatter: function (cell) {
+                        var value = cell.getValue();
+                        if (value === null || value === undefined || value === '') {
+                            return '';
+                        }
+                        var number = parseFloat(value);
+                        if (isNaN(number)) {
+                            return value;
+                        }
+                        return number.toFixed(2);
+                    }
+                },
+                {
+                    title: "Date Calculated",
+                    field: "DateCalculated",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    minWidth: 150,
+                    vertAlign: "middle"
+                },
+                {
+                    title: "Appraisal Status",
+                    field: "appraisalStatus",
+                    headerHozAlign: "center",
+                    widthGrow: 1,
+                    minWidth: 150,
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    formatter: function (cell) {
+                        var status = cell.getValue();
+                        return appraisalStatusEnum[status] || "Pending";
+                    }
+                },
+
+            ];
+        }
+
+        function DataList() {
+            var Datalisturl = '@Url.Action("GetEmployeesByCycleForSalaryImpact", "Performance")';
+            Table = new Tabulator("#Data-Table", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                paginationCounter: "rows",
+                ajaxURL: Datalisturl,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                ajaxParams: function () {
+                    return {
+                        cycleId: cycleId,
+                        statusFilter: currentStatusFilter,
+                        searchTerm: $("#Searchinput").val()
+                    };
+                },
+                ajaxResponse: function (url, params, response) {
+                    console.log("Data from server:", response.data);
+                    return {
+                        data: response.data,
+                        last_page: response.pageCount,
+                        last_row: response.totalRecordCount
+                    };
+                },
+                columns: getTableFields(currentStatusFilter)
+            });
+        }
+
+        $("#Searchinput").on("input", function () {
+            var input = $(this).val();
+            Table.setData();
+        });
+
+        function processEmployees(employees) {
+            var employeeData = employees.map(function (emp) {
+                return {
+                    employeeId: emp.empId,
+                    impactType: emp.impactType || 'Fixed',
+                    amount: emp.amount || 0,
+                    reason: emp.reason || ''
+                };
+            });
+
+            $.ajax({
+                url: '@Url.Action("ProcessSalaryImpact", "Performance")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    cycleId: cycleId,
+                    employees: employeeData
+                }),
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success(response.message || 'Employees processed successfully!');
+                        Table.setData(); // Refresh table
+                    } else {
+                        toastr.error(response.message || 'Failed to process employees.');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    toastr.error('Error processing employees: ' + error);
+                }
+            });
+        }
+
+        function withdrawEmployees(employees) {
+            var employeeIds = employees.map(function (emp) {
+                return emp.empId;
+            });
+
+            $.ajax({
+                url: '@Url.Action("WithdrawSalaryImpact", "Performance")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    cycleId: cycleId,
+                    employeeIds: employeeIds
+                }),
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success(response.message || 'Employees withdrawn successfully!');
+                        Table.setData(); // Refresh table
+                    } else {
+                        toastr.error(response.message || 'Failed to withdraw employees.');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    toastr.error('Error withdrawing employees: ' + error);
+                }
+            });
+        }
+    </script>
+}

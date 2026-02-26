@@ -1,0 +1,451 @@
+﻿@{
+    ViewData["Title"] = "User Invitation";
+}
+
+<div class="card p-2">
+    <div class="row">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span class="fw-bold">Back</span>
+            </div>
+            <span class="fw-semibold fs-4">Employee List</span>
+        </div>
+
+        <div class="col-6 d-flex justify-content-end gap-2 align-items-center">
+            <button type="button" class="btn btn-success" onclick="InviteUser(undefined, this)">
+                Invite All <i class="hgi hgi-stroke hgi-share-01"></i>
+            </button>
+
+            <!-- Custom View Dropdown -->
+            <div title="Settings" class="dropdown1 custom-grid-settings">
+                <button id="customViewBtn" class="btn btn-success filter-btn" title="Customize Columns">
+                    <i class="bi bi-sliders text-white fs-5"></i>
+                </button>
+
+                <div class="dropdown-menu gear-dropdown1 p-2">
+                    <div class="row main-dropdown-size">
+                        <div class="col">
+                            <span class="fw-bold ms-3">Columns</span>
+                            <hr class="m-0 w-75 ms-3" />
+                            <ul class="list-unstyled" id="employeeColumnList">
+                                <!-- Dynamic columns with grip icon -->
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="d-flex p-2">
+                        <button id="saveEmployeeView" class="btn btn-success">Save View</button>
+                        <button id="resetEmployeeView" class="btn btn-danger ms-2">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Buttons -->
+            <div class="btn-group">
+                <button type="button" class="btn border" id="PDF"><i class="hgi hgi-stroke hgi-pdf-02 fs-5"></i></button>
+                <button type="button" class="btn border" id="EXEL"><i class="hgi hgi-stroke hgi-google-sheet fs-5"></i></button>
+                <button type="button" class="btn border" id="PRINT"><i class="hgi hgi-stroke hgi-printer fs-5"></i></button>
+            </div>
+        </div>
+
+        <div class="col-6 mt-2">
+            <div class="input-group w-250 p-1 px-2 border border-gray rounded-2 shadow-sm" >
+                <input id="SearchDept" type="text" class="form-control border-0 shadow-none" placeholder="Search">
+                <span class="input-group-text bg-transparent border-0"><i class="hgi hgi-stroke hgi-search-01"></i></span>
+            </div>
+            <div class="filter-container"></div>
+        </div>
+
+        <div class="col-6 mt-2 d-flex justify-content-end">
+            <div class="custom-pills">
+                <button class="custom-nav-link active" data-filter="all">All</button>
+                <button class="custom-nav-link" data-filter="users">Users</button>
+                <button class="custom-nav-link" data-filter="nonusers">Non-Users</button>
+            </div>
+        </div>
+
+        <div class="col-12 mt-2">
+            <div id="department-table"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+  
+    <script>
+        // ---------------- Global vars ----------------
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var currentFilter = 'all';
+        var DepartmentTable;
+        var isCustomViewInitialized = false;
+        var columnSortable = null;
+
+        // ---------------- Column definitions ----------------
+        var DepartmentFields = [
+            {
+                formatter: "rowSelection",
+                titleFormatter: "rowSelection",
+                field: "_select",
+                hozAlign: "center",
+                headerSort: false,
+                width: 75,
+                visible: true,
+                resizable: false,
+                frozen: true
+            },
+            {
+                title: "Name",
+                field: "empFullName",
+                hozAlign: "left",
+                minWidth: 200,
+                formatter: function (cell) {
+                    const data = cell.getData();
+                    const fullName = data.empFullName || `${data.firstName || ''} ${data.lastName || ''}`.trim();
+                    const empCode = data.employeeCode ? data.employeeCode.trim() : '';
+                    return `
+                        <div class ="lh-sm">
+                            <div class ="fw-semibold fs-6">${fullName || '—'}</div>
+                            <div class="small text-muted">${empCode || ''}</div>
+                        </div>`;
+                }
+            },
+            { title: "Email", field: "email", hozAlign: "center" },
+            { title: "Phone", field: "phone", hozAlign: "center" },
+            { title: "Employee Type", field: "employeeType", hozAlign: "center" },
+            { title: "Employee Status", field: "empStatus", hozAlign: "center" },
+            { title: "Department", field: "departmentName", hozAlign: "center" },
+            { title: "Section", field: "sectionName", hozAlign: "center" },
+            { title: "Sub Section", field: "subSectionName", hozAlign: "center" },
+            { title: "Designation", field: "designationName", hozAlign: "center" },
+            { title: "Line", field: "lineName", hozAlign: "center" },
+            { title: "Floor", field: "floorName", hozAlign: "center" },
+            {
+                title: "User Status",
+                field: "userStatus",
+                hozAlign: "center",
+                formatter: function (cell) {
+                    const value = cell.getValue();
+                    const bg = value === "Already a user" ? "#cce5ff" : "#d4edda";
+                    return `<span class="d-inline-block px-3 py-1 rounded-2 fw-medium">${value}</span>`;
+                }
+            },
+            {
+                title: "Actions",
+                field: "button",
+                hozAlign: "center",
+                headerSort: false,
+                width: 100,
+                formatter: function (cell) {
+                    const d = cell.getData();
+                    if (d.userStatus === "Already a user") {
+                        return `<button class="reset halda-edit-btn text-danger p-0" onclick="ResetUser('${d.id}', this)" title="Reset">
+                                    <i class="hgi hgi-stroke hgi-reset-password fs-5"></i>
+                                </button>`;
+                    }
+                    return `<button class="inviteBtn halda-delete-btn p-0" onclick="InviteUser('${d.id}', this)" title="Invite">
+                                <i class="hgi hgi-stroke hgi-share-01 fs-5"></i>
+                            </button>`;
+                }
+            }
+        ];
+
+        // ---------------- Document Ready ----------------
+        $(document).ready(function () {
+            setupFilterButtons();
+            DepartmentList();
+
+            // Dropdown toggle logic
+            $("#customViewBtn").on("click", function (e) {
+                e.preventDefault(); e.stopPropagation();
+                $(".gear-dropdown1").toggleClass("show");
+            });
+            $(document).on("click", function (e) {
+                const drop = $(".gear-dropdown1")[0];
+                const btn = $("#customViewBtn")[0];
+                if (drop && btn && !drop.contains(e.target) && !btn.contains(e.target)) drop.classList.remove("show");
+            });
+            $(".gear-dropdown1").on("click", e => e.stopPropagation());
+
+            $("#saveEmployeeView").on("click", saveCustomView);
+            $("#resetEmployeeView").on("click", () => deleteCustomView('UserInvitation'));
+
+            $("#PDF").on("click", () => DepartmentTable?.download("pdf", "Employees.pdf", { title: "Employee List" }));
+            $("#EXEL").on("click", () => DepartmentTable?.download("xlsx", "Employees.xlsx", { sheetName: "Employees" }));
+            $("#PRINT").on("click", () => DepartmentTable?.print(false, true));
+
+            $("#SearchDept").on("input", debounce(updateTableData, 400));
+        });
+
+        // ---------------- Tabulator Init ----------------
+        function DepartmentList() {
+            const url = '@Url.Action("GetEmpListForUser", "EmployeeAdmin")';
+            DepartmentTable = new Tabulator("#department-table", {
+                layout: "fitColumns",
+                placeholder: "No Employees Available",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [5, 10, 25, 50, 100],
+                // -- MODIFIED: Pagination options to match the image --
+                paginationButtonCount: 5, // Show 5 page number buttons
+                paginationLast: "Last",   // Set text for the last page button
+                paginationFirst: false,   // Hide the "first" page button
+                paginationCounter: function(pageSize, currentRow, currentPage, totalRows, totalPages){
+                    // Custom function to create "Results: 1-10 of 561" text
+                    var start = totalRows > 0 ? (currentPage - 1) * pageSize + 1 : 0;
+                    var end = Math.min(currentPage * pageSize, totalRows);
+                    return `Results: ${start}-${end} of ${totalRows}`;
+                },
+                // -- END MODIFICATION --
+                ajaxURL: url,
+                ajaxConfig: "get",
+                movableColumns: true,
+                columnDefaults: { headerSort: true, resizable: true },
+                ajaxResponse: (url, params, res) => ({ data: res.data, last_page: res.pageCount }),
+                columns: DepartmentFields,
+                dataLoaded: function () {
+                    if (!isCustomViewInitialized) {
+                        populateCustomView();
+                        ensureFullWidth();
+                        isCustomViewInitialized = true;
+                    }
+                }
+            });
+
+            loadCustomView()
+                .then(() => ensureFullWidth())
+                .catch(() => { applyDefaultColumnsAndPopulate(); ensureFullWidth(); });
+        }
+
+        // ---------------- Ensure Full Width ----------------
+        function ensureFullWidth() {
+            if (!DepartmentTable) return;
+            const tableEl = document.getElementById('department-table');
+            if (!tableEl) return;
+            const containerWidth = tableEl.clientWidth || tableEl.offsetWidth || (tableEl.parentElement?.clientWidth) || 800;
+            const visibleCols = DepartmentTable.getColumns().filter(c => c.isVisible() && c.getField() !== "_select");
+            if (!visibleCols.length) return;
+
+            const totalWidth = visibleCols.reduce((sum, c) => sum + (c.getWidth?.() || 0), 0);
+            if (totalWidth < containerWidth - 10) {
+                const avgWidth = Math.floor(containerWidth / visibleCols.length);
+                visibleCols.forEach(c => c.setWidth(avgWidth));
+            }
+
+            DepartmentTable.redraw(true);
+        }
+
+        // ---------------- Populate Custom View ----------------
+        function populateCustomView() {
+            if (!DepartmentTable) return;
+            const list = $("#employeeColumnList").empty();
+
+            DepartmentTable.getColumns().forEach(col => {
+                const def = col.getDefinition();
+                if (def.formatter === "rowSelection") return;
+
+                const field = def.field, title = def.title || field;
+                const li = $(`
+                    <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${field}">
+                        <span class="d-flex align-items-center">
+                            <i class="bi bi-grip-vertical me-2 handle fs-4"></i>${title}
+                        </span>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input toggle-column" type="checkbox" ${col.isVisible() ? 'checked' : ''} data-field="${field}">
+                        </div>
+                    </li>
+                `);
+                list.append(li);
+            });
+
+            $(".toggle-column").on("change", function () {
+                const field = $(this).data("field");
+                const col = DepartmentTable.getColumn(field);
+                this.checked ? col.show() : col.hide();
+                setTimeout(ensureFullWidth, 100);
+            });
+
+            initDragAndDrop();
+        }
+
+        // ---------------- Drag & Drop ----------------
+        function initDragAndDrop() {
+            const el = document.getElementById("employeeColumnList");
+            if (!el || typeof Sortable === "undefined") return;
+
+            if (columnSortable) columnSortable.destroy();
+
+            columnSortable = new Sortable(el, {
+                animation: 150,
+                handle: ".handle",
+                ghostClass: "sortable-ghost",
+                chosenClass: "sortable-chosen",
+                onEnd: () => { updateColumnOrder(); setTimeout(ensureFullWidth, 100); }
+            });
+        }
+
+        // ---------------- Update Column Order ----------------
+        function updateColumnOrder() {
+            const order = Array.from(document.querySelectorAll('#employeeColumnList .draggable-item'))
+                .map(item => item.dataset.field);
+            const cols = DepartmentTable.getColumns();
+            const map = new Map(cols.map(c => [c.getField(), c.getDefinition()]));
+            const newDefs = [];
+
+            const sel = cols.find(c => c.getDefinition().formatter === "rowSelection");
+            if (sel) newDefs.push(sel.getDefinition());
+
+            order.forEach(f => { if (map.get(f)) newDefs.push(map.get(f)); });
+            cols.forEach(c => {
+                const def = c.getDefinition();
+                if (!newDefs.includes(def) && def.formatter !== "rowSelection") newDefs.push(def);
+            });
+
+            DepartmentTable.setColumns(newDefs);
+        }
+
+        // ---------------- Save / Load Custom View ----------------
+        function saveCustomView() {
+            const columnOrder = Array.from(document.querySelectorAll('#employeeColumnList .draggable-item'))
+                .map(i => i.dataset.field);
+
+            const colDefs = DepartmentTable.getColumns().map(c => {
+                const def = c.getDefinition();
+                if (def.formatter === "rowSelection") return null;
+                return { field: def.field, title: def.title, visible: c.isVisible(), width: c.getWidth?.() || null };
+            }).filter(Boolean);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: JSON.stringify({ colDefs, columnOrder }), type: 'UserInvitation' }),
+                success: r => toastr.success(r.ex || "View saved successfully!"),
+                error: () => toastr.error("Failed to save view.")
+            });
+        }
+
+        function loadCustomView() {
+            return new Promise((resolve, reject) => {
+                $.ajax({
+                    url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                    type: 'GET',
+                    data: { type: 'UserInvitation' },
+                    success: r => {
+                        try {
+                            if (r?.success == 1 && r?.data?.keyValue) {
+                                const saved = JSON.parse(r.data.keyValue);
+                                const cols = DepartmentTable.getColumns().map(c => c.getDefinition());
+                                const map = new Map(cols.map(c => [c.field, c]));
+                                saved.colDefs?.forEach(s => {
+                                    const c = map.get(s.field);
+                                    if (c) { c.visible = s.visible; if (s.width > 50) c.width = s.width; }
+                                });
+                                const sel = cols.find(c => c.formatter === "rowSelection");
+                                const ordered = sel ? [sel] : [];
+                                (saved.columnOrder || []).forEach(f => { if (map.get(f)) ordered.push(map.get(f)); });
+                                cols.forEach(d => { if (!ordered.includes(d) && d.formatter !== "rowSelection") ordered.push(d); });
+                                DepartmentTable.setColumns(ordered);
+                                setTimeout(() => { populateCustomView(); ensureFullWidth(); }, 100);
+                                resolve(true);
+                            } else { applyDefaultColumnsAndPopulate(); resolve(false); }
+                        } catch { applyDefaultColumnsAndPopulate(); reject(); }
+                    },
+                    error: () => { applyDefaultColumnsAndPopulate(); reject(); }
+                });
+            });
+        }
+
+        function applyDefaultColumnsAndPopulate() {
+            DepartmentTable.setColumns(DepartmentFields);
+            setTimeout(() => { populateCustomView(); ensureFullWidth(); }, 100);
+        }
+
+        function deleteCustomView(type) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: 'GET',
+                data: { type },
+                success: r => {
+                    if (r.success == 1) { toastr.success(r.msg || "View reset."); applyDefaultColumnsAndPopulate(); }
+                    else toastr.error(r.msg || "Failed to reset.");
+                },
+                error: () => toastr.error("Error resetting view.")
+            });
+        }
+
+        // ---------------- Filters ----------------
+        function setupFilterButtons() {
+            $('.custom-nav-link').on('click', function () {
+                $('.custom-nav-link').removeClass('active');
+                $(this).addClass('active');
+                currentFilter = $(this).data('filter');
+                updateTableData();
+            });
+        }
+
+        function updateTableData() {
+            const input = $("#SearchDept").val();
+            const url = '@Url.Action("GetEmpListForUser", "EmployeeAdmin")?searchquery=' + encodeURIComponent(input) + '&filter=' + currentFilter;
+            DepartmentTable?.setData(url).then(() => setTimeout(ensureFullWidth, 150));
+        }
+
+        // ---------------- Invite / Reset ----------------
+        function InviteUser(empid, el) {
+            if (el) el.style.display = 'none';
+            const Model = [];
+            if (empid) {
+                const emp = DepartmentTable?.getData().find(x => x.id == empid);
+                if (emp) Model.push({ Id: emp.id, Fullname: emp.empFullName || `${emp.firstName} ${emp.lastName}`.trim(), Email: emp.email, PhoneNumber: emp.phone });
+            } else {
+                const selected = DepartmentTable?.getSelectedData() || [];
+                selected.forEach(x => Model.push({ Id: x.id, Fullname: x.empFullName || `${x.firstName} ${x.lastName}`.trim(), Email: x.email, PhoneNumber: x.phone }));
+            }
+            if (!Model.length) { toastr.warning("No employees selected."); if (el) el.style.display = 'block'; return; }
+
+            $.ajax({
+                url: '@Url.Action("SendInvitaionCreateUser", "Account")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(Model),
+                success: () => { toastr.success("Invitation(s) sent."); if (el) el.style.display = 'block'; updateTableData(); },
+                error: () => { toastr.error("Failed to send."); if (el) el.style.display = 'block'; }
+            });
+        }
+
+        function ResetUser(empid, el) {
+            if (el) el.style.display = 'none';
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "Do you want to invite this user again?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#4AA147',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, invite again!'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("ResetUserAccess", "Account")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ id: empid }),
+                        success: () => { toastr.success("User access reset."); if (el) el.style.display = 'block'; updateTableData(); },
+                        error: () => { toastr.error("Failed to reset."); if (el) el.style.display = 'block'; }
+                    });
+                } else if (el) el.style.display = 'block';
+            });
+        }
+
+        // ---------------- Utils ----------------
+        function debounce(func, wait) {
+            let timeout;
+            return function () {
+                const later = () => func.apply(this, arguments);
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+    </script>
+}

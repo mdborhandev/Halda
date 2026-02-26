@@ -1,0 +1,1307 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@{
+    ViewData["Title"] = "Home";
+    // Layout = "_LayoutAdmin";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<script src="~/js/filter.js"></script>
+
+<style>
+    /* Toggle Switch Styles */
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 60px;
+        height: 34px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 34px;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+    /* Code Container Styles */
+    .code-container {
+        background-color: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+    }
+
+    .code-section {
+        background-color: #fff;
+        padding: 15px;
+        border-radius: 5px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+        .code-section h4 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+    pre {
+        background-color: #f5f5f5;
+        padding: 15px;
+        border-radius: 4px;
+        overflow-x: auto;
+        margin: 0;
+    }
+
+    code {
+        font-family: 'Consolas', 'Monaco', monospace;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+</style>
+
+<div class="toggle-container d-flex align-items-center mb-3">
+    <label class="switch me-2">
+        <input type="checkbox" onchange="toggleView(this)">
+        <span class="slider round"></span>
+    </label>
+    <span id="viewLabel">Show Code</span>
+</div>
+
+<div id="tableView">
+
+    <div class="employee-stats mb-2" style="background-color: #FFFFFF; border-radius: 8px; padding: 15px; box-shadow: 0px 0px 10px 0px #0000000D; ">
+        <div class="stat-item ">
+            <div class="p-2">
+                <h4 class="emp-list-header">
+                    @ViewBag.TotalEmp
+                </h4>
+                <div class="stat-text">
+                    <p>Total Employee</p>
+                    <img alt="Profile" class="navbar-profile-image emp-list-img" src="~/User/img/circle-arrow-up-right-round.png">
+                </div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="p-2">
+                <h4 class="emp-list-header">@ViewBag.ActiveEmp</h4>
+                <div class="stat-text">
+                    <p>Active Employee</p>
+                    <img alt="Profile" class="navbar-profile-image emp-list-img" src="~/User/img/circle-arrow-up-right-round.png">
+                </div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="p-2">
+                <h4 class="emp-list-header">@ViewBag.ReleaseEmp</h4>
+                <div class="stat-text">
+                    <p>Release Employee</p>
+                    <img alt="Profile" class="navbar-profile-image emp-list-img" src="~/User/img/circle-arrow-up-right-round.png">
+                </div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="p-2">
+                <h4 class="emp-list-header">@ViewBag.NewJoining</h4>
+                <div class="stat-text">
+                    <p>New Joining</p>
+                    <img alt="Profile" class="navbar-profile-image emp-list-img" src="~/User/img/circle-arrow-up-right-round.png">
+                </div>
+            </div>
+        </div>
+        <div class="stat-item d-none">
+            <div class="p-2">
+                <h4 class="emp-list-header">@ViewBag.OnProcess</h4>
+                <div class="stat-text">
+                    <p>On Process</p>
+                    <img alt="Profile" class="navbar-profile-image emp-list-img" src="~/User/img/circle-arrow-up-right-round.png">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div style=" box-shadow: 0px 0px 10px 0px #0000000D; border-radius: 9px;">
+        <div class="row mx-0 pt-2 pb-3" style="background-color: #FFFFFF; border-radius: 8px 8px 0px 0px; ">
+            <div class="col-md-7 col-12 d-flex align-items-center ">
+                <img alt="calander" src="~/User/img/calender.png" width="40px" style="margin-right: 8px;">
+                <h5 class="header-text-4 mb-0" style="white-space: nowrap; margin-right: 8px;">Employee List</h5>
+                <!-- Filter search -->
+                <div class="filter-container"></div>
+
+            </div>
+        </div>
+
+        <div id="employee-table" style="padding: 9px;"></div>
+    </div>
+
+
+</div>
+
+<div id="codeView" style="display: none;">
+    <div class="code-container">
+        <div class="code-section mb-4">
+            <h4>Controller Code</h4>
+            <pre><code class="language-csharp" id="controllerCode">
+                // FilterController.cs
+                using Halda.Application.Handler;
+                using Halda.Core.DTO.Onboarding;
+                using Halda.DataAccess.Repositories;
+                using Halda.Utilities.FileUpload;
+                using Microsoft.AspNetCore.Mvc;
+                using System.Text.Json;
+                using static Halda.Core.DTO.FilterDTO.FilterDTO;
+
+                namespace Halda.Application.Controllers
+                {
+
+                    [Route("[controller]")]
+                    public class FilterController : Controller
+                    {
+                        private readonly IUnitOfWork _unitOfWork;
+                        private readonly IFileService _fileService;
+
+                        public FilterController(IUnitOfWork unitOfWork, IFileService fileService)
+                        {
+                            _unitOfWork = unitOfWork;
+                            _fileService = fileService;
+                        }
+
+                        [HttpGet]
+                        [Route("index")]
+                        public IActionResult Index()
+                        {
+                            var companyId = User.GetCompanyId();
+                            // Add any required ViewBag data
+                            return View();
+                        }
+
+                        [HttpGet("/Filter/filter-suggestions")]
+                        public async Task<IActionResult> GetFilterSuggestions(string filterType)
+                        {
+                            try
+                            {
+                                // Get the CompanyId from the authenticated user
+                                var companyId = User.GetCompanyId();
+
+                                // Pass the CompanyId to the repository method
+                                var suggestions = await _unitOfWork.employeeRepository.GetFilterSuggestionsAsync(filterType, companyId);
+                                return Ok(new
+                                {
+                                    success = true,
+                                    data = suggestions
+                                });
+                            }
+                            catch (Exception ex)
+                            {
+                                return StatusCode(500, new
+                                {
+                                    success = false,
+                                    message = "Error fetching filter suggestions",
+                                    error = ex.Message
+                                });
+                            }
+                        }
+
+                        [HttpGet]
+                        public async Task<IActionResult> GetEmployeeList(CancellationToken token, string fromDate = "", string toDate = "", int page = 1, decimal size = 5, string searchquery = "", string filterData = null)
+                        {
+                            try
+                            {
+                                var companyId = User.GetCompanyId();
+                                ViewBag.CompanyId = companyId;
+                                ViewBag.UserId = User.GetUserId();
+
+                                if (string.IsNullOrEmpty(companyId))
+                                {
+                                    return Ok(new
+                                    {
+                                        success = false,
+                                        message = "No Company ID found for the current user.",
+                                        data = new List<object>(),
+                                        last_page = 0,
+                                        totalRecordCount = 0,
+                                        pageCount = 0
+                                    });
+                                }
+
+                                // Deserialize filterData
+                                var filters = string.IsNullOrEmpty(filterData)
+                                    ? new Dictionary<string, FilterCriteria>()
+                                    : JsonSerializer.Deserialize<Dictionary<string, FilterCriteria>>(filterData);
+
+                                // Fetch filtered data
+                                var employeeList = await _unitOfWork.employeeRepository.GetEmployeeListAsync(searchquery, companyId, token, page, (int)size, filters);
+                                employeeList ??= new List<EmpListResponseDTO>(); // Ensure it's never null
+
+                                // Calculate total record count with filters applied
+                                var totalRecordCount = await _unitOfWork.employeeRepository.GetTotalRecordCountAsync(searchquery, companyId, token, filters);
+                                var pageCount = (int)Math.Ceiling((decimal)totalRecordCount / size);
+
+                                return Ok(new
+                                {
+                                    success = true,
+                                    data = employeeList,
+                                    last_page = pageCount,
+                                    totalRecordCount,
+                                    pageCount
+                                });
+                            }
+                            catch (Exception ex)
+                            {
+                                // Log the exception here
+                                return StatusCode(500, new
+                                {
+                                    success = false,
+                                    message = "An error occurred while fetching employee data.",
+                                    data = new List<object>(),
+                                    last_page = 0,
+                                    totalRecordCount = 0,
+                                    pageCount = 0
+                                });
+                            }
+                        }
+
+                    }
+                }
+                </code></pre>
+        </div>
+
+        <div class="code-section mb-4">
+            <h4>Repository Code</h4>
+            <pre><code class="language-csharp" id="repositoryCode">
+                // EmployeeRepository.cs
+                using DocumentFormat.OpenXml.InkML;
+                using GTR.Halda.Models.Dto;
+                using Halda.Core.DTO;
+                using Halda.Core.DTO.Attendance;
+                using Halda.Core.DTO.MobileDTO;
+                using Halda.Core.DTO.Onboarding;
+                using Halda.Core.Models;
+                using Halda.Core.Models.Onboarding;
+                using Halda.Core.Models.Variable;
+                using Halda.DataAccess.Persistence;
+                using Halda.DataAccess.Repositories.Interface;
+                using Microsoft.AspNetCore.Mvc;
+                using Microsoft.CodeAnalysis;
+                using Microsoft.EntityFrameworkCore;
+                using Microsoft.IdentityModel.Tokens;
+                using System.Linq.Dynamic.Core;
+                using static Halda.Core.DTO.FilterDTO.FilterDTO;
+
+                namespace Halda.DataAccess.Repositories.Implementation
+                {
+                    public class EmployeeRepository : BaseRepository<Employee, string>, IEmployeeRepository
+                    {
+                        public EmployeeRepository(HaldaDbContext dbContext) : base(dbContext)
+                        {
+
+                        }
+
+                        public async Task<List<string>> GetFilterSuggestionsAsync(string filterType, string companyId)
+                        {
+                            switch (filterType.ToLower())
+                            {
+                                case "employeename":
+                                    return await _dbContext.Employees
+                                        .Where(e => e.CompanyId == companyId)
+                                        .Select(e => $"{e.FirstName} {e.LastName}".Trim())
+                                        .Distinct()
+                                        .ToListAsync();
+
+                                case "floor":
+                                    return await _dbContext.Floors
+                                        .Where(f => f.CompanyId == companyId)
+                                        .Select(f => f.FloorName)
+                                        .Distinct()
+                                        .ToListAsync();
+
+                                case "line":
+                                    return await _dbContext.Lines
+                                        .Where(l => l.CompanyId == companyId)
+                                        .Select(l => l.LineName)
+                                        .Distinct()
+                                        .ToListAsync();
+
+                                case "department":
+                                    return await _dbContext.Departments
+                                        .Where(d => d.CompanyId == companyId)
+                                        .Select(d => d.DeptName)
+                                        .Distinct()
+                                        .ToListAsync();
+
+                                case "type":
+                                case "employeetype":
+                                    return await _dbContext.Employees
+                                        .Where(e => e.CompanyId == companyId)
+                                        .Select(e => e.EmployeeType)
+                                        .Distinct()
+                                        .ToListAsync();
+
+                                case "designation":
+                                    return await _dbContext.Designations
+                                        .Where(d => d.CompanyId == companyId)
+                                        .Select(d => d.DesigName)
+                                        .Distinct()
+                                        .ToListAsync();
+
+                                case "code":
+                                case "employeecode":
+                                    return await _dbContext.Employees
+                                        .Where(e => e.CompanyId == companyId && !string.IsNullOrEmpty(e.EmployeeCode))
+                                        .Select(e => e.EmployeeCode)
+                                        .Distinct()
+                                        .ToListAsync();
+
+                                default:
+                                    return new List<string>();
+                            }
+                        }
+
+                        public async Task<List<string>> GetAvailableFiltersAsync()
+                        {
+                            return new List<string>
+                            {
+                                "EmployeeCode",
+                                "Department",
+                                "Designation",
+                                "EmployeeName",
+                                "EmployeeType",
+                                "Line",
+                                "Floor",
+
+                            };
+                        }
+
+                        public async Task<List<EmpListResponseDTO>> GetEmployeeListAsync(string searchTerm, string companyId, CancellationToken token, int page = 1, int size = 5, Dictionary<string, FilterCriteria> filters = null)
+                        {
+                            var query = _dbContext.Employees
+                                .AsQueryable();
+
+                            // Apply search filter
+                            if (!string.IsNullOrEmpty(searchTerm))
+                            {
+                                searchTerm = searchTerm.ToLower();
+                                if (searchTerm == "n/a")
+                                {
+                                    query = query.Where(x =>
+                                        x.FirstName == null ||
+                                        x.EmployeeType == null ||
+                                        x.PrimaryEmail == null ||
+                                        x.EmployeeCode == null ||
+                                        x.Line == null || x.Line.LineName == null ||
+                                        x.Floor == null || x.Floor.FloorName == null ||
+                                        x.FingerId == null
+                                    );
+                                }
+                                else
+                                {
+                                    query = query.Where(x =>
+                                        (x.FirstName != null && x.FirstName.ToLower().Contains(searchTerm)) ||
+                                        (x.EmployeeType != null && x.EmployeeType.ToLower().Contains(searchTerm)) ||
+                                        (x.PrimaryEmail != null && x.PrimaryEmail.ToLower().Contains(searchTerm)) ||
+                                        (x.EmployeeCode != null && x.EmployeeCode.ToLower().Contains(searchTerm)) ||
+                                        (x.Line != null && x.Line.LineName != null && x.Line.LineName.ToLower().Contains(searchTerm)) ||
+                                        (x.Floor != null && x.Floor.FloorName != null && x.Floor.FloorName.ToLower().Contains(searchTerm)) ||
+                                        (x.FingerId != null && x.FingerId.ToLower().Contains(searchTerm))
+                                    );
+                                }
+                            }
+
+                            // Apply combined filters
+                            if (filters != null && filters.Any())
+                            {
+                                // Combine all filter conditions with AND logic
+                                foreach (var filter in filters)
+                                {
+                                    if (filter.Value?.Values != null && filter.Value.Values.Any())
+                                    {
+                                        switch (filter.Key)
+                                        {
+                                            case "EmployeeName":
+                                                var nameValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (nameValues.Contains("n/a") && (x.FirstName == null && x.LastName == null)) ||
+                                                    ((x.FirstName != null || x.LastName != null) && nameValues.Any(val =>
+                                                        (x.FirstName + " " + x.LastName).Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "Designation":
+                                                var designationValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (designationValues.Contains("n/a") && (x.Designation == null || x.Designation.DesigName == null)) ||
+                                                    (x.Designation != null && x.Designation.DesigName != null &&
+                                                     designationValues.Any(val => x.Designation.DesigName.Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "Department":
+                                                var deptValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (deptValues.Contains("n/a") && (x.Department == null || x.Department.DeptName == null)) ||
+                                                    (x.Department != null && x.Department.DeptName != null &&
+                                                     deptValues.Any(val => x.Department.DeptName.Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "Floor":
+                                                var floorValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (floorValues.Contains("n/a") && (x.Floor == null || x.Floor.FloorName == null)) ||
+                                                    (x.Floor != null && x.Floor.FloorName != null &&
+                                                     floorValues.Any(val => x.Floor.FloorName.Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "Line":
+                                                var lineValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (lineValues.Contains("n/a") && (x.Line == null || x.Line.LineName == null)) ||
+                                                    (x.Line != null && x.Line.LineName != null &&
+                                                     lineValues.Any(val => x.Line.LineName.Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "EmployeeType":
+                                                var typeValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (typeValues.Contains("n/a") && x.EmployeeType == null) ||
+                                                    (x.EmployeeType != null &&
+                                                     typeValues.Any(val => x.EmployeeType.Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "EmployeeCode":
+                                                var codeValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (codeValues.Contains("n/a") && x.EmployeeCode == null) ||
+                                                    (x.EmployeeCode != null &&
+                                                     codeValues.Any(val => x.EmployeeCode.Trim().ToLower().StartsWith(val))));
+                                                break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            query = query.Where(x => x.CompanyId == companyId && x.IsDelete == false);
+
+                            var employees = await query
+                                .OrderByDescending(x => x.DateAdded)
+                                .Skip((page - 1) * size)
+                                .Take(size)
+                                .Select(x => new EmpListResponseDTO
+                                {
+                                    Id = x.Id,
+                                    FirstName = x.FirstName ?? "N/A",
+                                    LastName = x.LastName ?? "N/A",
+                                    EmployeeCode = x.EmployeeCode ?? "N/A",
+                                    EmployeeType = x.EmployeeType ?? "N/A",
+                                    PrimaryEmail = x.PrimaryEmail ?? "N/A",
+                                    JoiningDate = x.JoiningDate.HasValue ? x.JoiningDate.Value.ToString("yyyy-MM-dd") : "N/A",
+                                    FingerId = x.FingerId ?? "N/A",
+                                    ShiftName = (x.Shift == null ? "N/A" : x.Shift.ShiftName ?? "N/A"),
+                                    LineName = (x.Line == null ? "N/A" : x.Line.LineName ?? "N/A"),
+                                    FloorName = (x.Floor == null ? "N/A" : x.Floor.FloorName ?? "N/A"),
+                                    DeptName = (x.Department == null ? "N/A" : x.Department.DeptName ?? "N/A"),
+                                    SecName = (x.Section == null ? "N/A" : x.Section.SecName ?? "N/A"),
+                                    DesigName = (x.Designation == null ? "N/A" : x.Designation.DesigName ?? "N/A"),
+                                    PhotoPath = x.PhotoPath ?? "N/A"
+                                })
+                                .ToListAsync(token);
+
+                            return employees;
+                        }
+                        public async Task<int> GetTotalRecordCountAsync(string searchTerm, string companyId, CancellationToken token, Dictionary<string, FilterCriteria> filters = null)
+                        {
+                            var query = _dbContext.Employees
+                                .Where(x => x.CompanyId == companyId && x.IsDelete == false)
+                                .Include(x => x.Line)
+                                .Include(x => x.Floor)
+                                .Include(x => x.Department)
+                                .Include(x => x.Section)
+                                .Include(x => x.Designation)
+                                .AsQueryable();
+
+
+                            // Apply search filter
+                            if (!string.IsNullOrEmpty(searchTerm))
+                            {
+                                searchTerm = searchTerm.ToLower();
+                                if (searchTerm == "n/a")
+                                {
+                                    query = query.Where(x =>
+                                        x.FirstName == null ||
+                                        x.EmployeeType == null ||
+                                        x.PrimaryEmail == null ||
+                                        x.EmployeeCode == null ||
+                                        x.Line == null || x.Line.LineName == null ||
+                                        x.Floor == null || x.Floor.FloorName == null ||
+                                        x.FingerId == null
+                                    );
+                                }
+                                else
+                                {
+                                    query = query.Where(x =>
+                                        (x.FirstName != null && x.FirstName.ToLower().Contains(searchTerm)) ||
+                                        (x.EmployeeType != null && x.EmployeeType.ToLower().Contains(searchTerm)) ||
+                                        (x.PrimaryEmail != null && x.PrimaryEmail.ToLower().Contains(searchTerm)) ||
+                                        (x.EmployeeCode != null && x.EmployeeCode.ToLower().Contains(searchTerm)) ||
+                                        (x.Line != null && x.Line.LineName != null && x.Line.LineName.ToLower().Contains(searchTerm)) ||
+                                        (x.Floor != null && x.Floor.FloorName != null && x.Floor.FloorName.ToLower().Contains(searchTerm)) ||
+                                        (x.FingerId != null && x.FingerId.ToLower().Contains(searchTerm))
+                                    );
+                                }
+                            }
+
+                            // Apply combined filters
+                            if (filters != null && filters.Any())
+                            {
+                                // Combine all filter conditions with AND logic
+                                foreach (var filter in filters)
+                                {
+                                    if (filter.Value?.Values != null && filter.Value.Values.Any())
+                                    {
+                                        switch (filter.Key)
+                                        {
+                                            case "EmployeeName":
+                                                var nameValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (nameValues.Contains("n/a") && (x.FirstName == null && x.LastName == null)) ||
+                                                    ((x.FirstName != null || x.LastName != null) && nameValues.Any(val =>
+                                                        (x.FirstName + " " + x.LastName).Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "Designation":
+                                                var designationValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (designationValues.Contains("n/a") && (x.Designation == null || x.Designation.DesigName == null)) ||
+                                                    (x.Designation != null && x.Designation.DesigName != null &&
+                                                     designationValues.Any(val => x.Designation.DesigName.Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "Department":
+                                                var deptValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (deptValues.Contains("n/a") && (x.Department == null || x.Department.DeptName == null)) ||
+                                                    (x.Department != null && x.Department.DeptName != null &&
+                                                     deptValues.Any(val => x.Department.DeptName.Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "Floor":
+                                                var floorValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (floorValues.Contains("n/a") && (x.Floor == null || x.Floor.FloorName == null)) ||
+                                                    (x.Floor != null && x.Floor.FloorName != null &&
+                                                     floorValues.Any(val => x.Floor.FloorName.Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "Line":
+                                                var lineValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (lineValues.Contains("n/a") && (x.Line == null || x.Line.LineName == null)) ||
+                                                    (x.Line != null && x.Line.LineName != null &&
+                                                     lineValues.Any(val => x.Line.LineName.Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "EmployeeType":
+                                                var typeValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (typeValues.Contains("n/a") && x.EmployeeType == null) ||
+                                                    (x.EmployeeType != null &&
+                                                     typeValues.Any(val => x.EmployeeType.Trim().ToLower().StartsWith(val))));
+                                                break;
+
+                                            case "EmployeeCode":
+                                                var codeValues = filter.Value.Values.Select(v => v.Trim().ToLower()).ToList();
+                                                query = query.Where(x =>
+                                                    (codeValues.Contains("n/a") && x.EmployeeCode == null) ||
+                                                    (x.EmployeeCode != null &&
+                                                     codeValues.Any(val => x.EmployeeCode.Trim().ToLower().StartsWith(val))));
+                                                break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            return await query.CountAsync(token);
+                        }
+                }
+                }
+                </code></pre>
+        </div>
+
+        <div class="code-section">
+            <h4>JavaScript Code</h4>
+            <pre><code class="language-javascript" id="jsCode">
+//filter.js
+class TabulatorTagFilter {
+    constructor(table) {
+        this.table = table;
+        this.tags = new Set();
+        this.fieldMappings = {
+            'EmployeeName:': 'EmployeeName',
+            'Floor:': 'Floor',
+            'Line:': 'Line',
+            'Department:': 'Department',
+            'EmployeeType:': 'EmployeeType',
+            'Designation:': 'Designation',
+            'EmployeeCode:': 'EmployeeCode'
+        };
+        this.currentFilters = {};
+        this.currentSearchTerm = '';
+        this.initializeSearchBar();
+    }
+
+    initializeSearchBar() {
+        const filterContainer = document.querySelector('.filter-container');
+        if (!filterContainer) {
+            console.error('Filter container not found!');
+            return;
+        }
+
+        filterContainer.innerHTML = `
+           &lt;div class="tag-search-container"&gt;
+    &lt;div class="tag-display"&gt;
+    &lt;i class="fas fa-search search-icon"&gt;&lt;/i&gt;
+    &lt;div class="tags-wrapper"&gt;&lt;/div&gt;
+    &lt;input type="text" class="tag-input" placeholder="Search (e.g., name: John, designation: Developer)"&gt;
+    &lt;/div&gt;
+    &lt;div class="suggestions-dropdown" style="display: none;"&gt;&lt;/div&gt;
+&lt;/div&gt;`;
+
+                    console.log('Input field created:', document.querySelector('.tag-input'));
+                    this.setupStyles();
+                    this.setupEventListeners();
+                }
+
+                setupStyles() {
+                    const style = document.createElement('style');
+                    style.textContent = `
+                        .tag-search-container {
+                            min-width: 400px;
+                            position: relative;
+                        }
+                        .tag-display {
+                            border: 1px solid #E5E3E3;
+                            border-radius: 7px;
+                            padding: 8px;
+                            min-height: 40px;
+                            display: flex;
+                            flex-wrap: wrap;
+                            gap: 8px;
+                            align-items: center;
+                          
+                        }
+                        .tags-wrapper {
+                            display: flex;
+                            flex-wrap: wrap;
+                            gap: 8px;
+                        }
+                        .tag-input {
+                            border: none;
+                            outline: none;
+                            flex-grow: 1;
+                            min-width: 200px;
+                            font-size: 14px;
+                           background-color: transparent;
+                        }
+                        .tag {
+                            background-color: #F3F4F6;
+                            border-radius: 4px;
+                            padding: 4px 8px;
+                            display: flex;
+                            align-items: center;
+                            gap: 6px;
+                            font-size: 13px;
+                        }
+                        .tag.field {
+                            background-color: #E5E3E3;
+                        }
+                        .remove-tag {
+                            cursor: pointer;
+                            font-weight: bold;
+                            color: #666;
+                        }
+                        .suggestions-dropdown {
+                            position: absolute;
+                            top: 100%;
+                            left: 0;
+                            right: 0;
+                           @*  background: white; *@
+                            border: 1px solid #E5E3E3;
+                            border-radius: 4px;
+                            margin-top: 4px;
+                            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                            z-index: 1000;
+                        }
+                        .suggestion-item {
+                            padding: 8px 12px;
+                            cursor: pointer;
+                        }
+                        .suggestion-item:hover {
+                            background-color: #F3F4F6;
+                        }
+                        .highlighted {
+                            background-color: #E5E3E3;
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+
+                setupEventListeners() {
+                    const input = document.querySelector('.tag-input');
+                    const suggestionsDropdown = document.querySelector('.suggestions-dropdown');
+
+                    if (!input) {
+                        console.error('Input element not found!');
+                        return;
+                    }
+
+                    console.log('Setting up event listeners for input:', input);
+
+                    input.addEventListener('keydown', (e) => {
+                        console.log('Keydown event triggered:', e.key);
+
+                        if (e.key === 'Enter' && input.value.trim()) {
+                            console.log('Enter pressed with value:', input.value.trim());
+                            this.processInput(input.value.trim());
+                            input.value = '';
+                            e.preventDefault();
+
+                            // Hide suggestions dropdown after processing
+                            suggestionsDropdown.style.display = 'none';
+                        } else if (e.key === 'Backspace' && input.value === '') {
+                            const tagsWrapper = document.querySelector('.tags-wrapper');
+                            const lastTag = tagsWrapper.lastElementChild;
+                            if (lastTag) {
+                                const tagText = lastTag.getAttribute('data-tag');
+                                this.removeTag(tagText);
+                            }
+                        }
+                    });
+
+                    // Bind this to the class instance
+                    this.processInput = this.processInput.bind(this);
+
+                    // Rest of the event listeners remain the same...
+                    input.addEventListener('input', () => {
+                        const currentValue = input.value.trim();
+                        const colonIndex = currentValue.indexOf(':');
+
+                        if (colonIndex > -1) {
+                            const field = currentValue.substring(0, colonIndex).trim();
+                            const searchTerm = currentValue.substring(colonIndex + 1).trim();
+                            this.fetchValueSuggestions(field, searchTerm);
+                        } else {
+                            const suggestions = this.getFieldSuggestions(currentValue);
+                            this.showSuggestions(suggestions, 'field');
+                        }
+                    });
+
+                    document.addEventListener('click', (e) => {
+                        if (!suggestionsDropdown.contains(e.target) && e.target !== input) {
+                            suggestionsDropdown.style.display = 'none';
+                        }
+                    });
+                }
+
+                async fetchValueSuggestions(fieldName, searchTerm) {
+                    try {
+                        const filterType = this.fieldMappings[`${fieldName}:`] || fieldName.toLowerCase();
+                        const response = await fetch(`/EmployeeAdmin/filter-suggestions?filterType=${encodeURIComponent(filterType)}`);
+                        const data = await response.json();
+
+                        if (data.success && Array.isArray(data.data)) {
+                            const filtered = data.data
+                                .filter(value => value != null && value !== '')
+                                .filter(value =>
+                                    searchTerm ?
+                                        value.toLowerCase().startsWith(searchTerm.toLowerCase()) :
+                                        true
+                                );
+                            this.showSuggestions(filtered, 'value', fieldName);
+                        } else {
+                            console.error('Failed to fetch suggestions:', data.message);
+                        }
+                    } catch (error) {
+                        console.error('Error fetching value suggestions:', error);
+                    }
+                }
+
+                getFieldSuggestions(input) {
+                    return Object.keys(this.fieldMappings)
+                        .map(key => key.slice(0, -1)) // Remove the colon
+                        .filter(key => key.toLowerCase().includes(input.toLowerCase()));
+                }
+
+                showSuggestions(suggestions, type, field = null) {
+                    const dropdown = document.querySelector('.suggestions-dropdown');
+                    dropdown.innerHTML = '';
+
+                    console.log('Showing suggestions:', { suggestions, type, field }); // Debug log
+
+                    if (type === 'field') {
+                        suggestions.forEach(suggestion => {
+                            const item = document.createElement('div');
+                            item.className = 'suggestion-item';
+                            item.textContent = `${suggestion}:`;
+                            item.addEventListener('click', () => {
+                                document.querySelector('.tag-input').value = `${suggestion}: `;
+                                dropdown.style.display = 'none';
+                            });
+                            dropdown.appendChild(item);
+                        });
+                    } else if (type === 'value') {
+                        suggestions.forEach(value => {
+                            const item = document.createElement('div');
+                            item.className = 'suggestion-item';
+                            item.textContent = value;
+                            item.addEventListener('click', () => {
+                                this.addTag(`${field}:${value}`);
+                                document.querySelector('.tag-input').value = '';
+                                dropdown.style.display = 'none';
+                            });
+                            dropdown.appendChild(item);
+                        });
+                    }
+
+                    dropdown.style.display = suggestions.length > 0 ? 'block' : 'none';
+                }
+
+                handleKeyboardNavigation(e) {
+                    const dropdown = document.querySelector('.suggestions-dropdown');
+                    const highlighted = dropdown.querySelector('.suggestion-item.highlighted');
+                    const items = dropdown.querySelectorAll('.suggestion-item');
+
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        const next = highlighted ? highlighted.nextElementSibling : items[0];
+                        this.highlightItem(next);
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        const prev = highlighted ? highlighted.previousElementSibling : items[items.length - 1];
+                        this.highlightItem(prev);
+                    } else if (e.key === 'Enter' && highlighted) {
+                        highlighted.click();
+                    }
+                }
+
+                highlightItem(item) {
+                    const items = document.querySelectorAll('.suggestion-item');
+                    items.forEach(i => i.classList.remove('highlighted'));
+                    if (item) item.classList.add('highlighted');
+                }
+
+                processInput(value) {
+                    console.log('Processing input:', value); // Debug log
+                    let field = 'search';
+                    let searchValue = value;
+
+                    for (const [prefix, mappedField] of Object.entries(this.fieldMappings)) {
+                        if (value.toLowerCase().startsWith(prefix.toLowerCase())) {
+                            field = mappedField;
+                            searchValue = value.substring(prefix.length).trim();
+                            break;
+                        }
+                    }
+
+                    console.log('Parsed field and value:', { field, searchValue }); // Debug log
+                    this.addTag(`${field}:${searchValue}`);
+                }
+
+                addTag(value) {
+                    this.tags.add(value);
+                    this.renderTags();
+                    this.applyFilters();
+                }
+
+                removeTag(value) {
+                    this.tags.delete(value);
+                    this.renderTags();
+                    this.applyFilters();
+                }
+
+                renderTags() {
+                    const tagsWrapper = document.querySelector('.tags-wrapper');
+                    tagsWrapper.innerHTML = '';
+
+                    this.tags.forEach(value => {
+                        const [field, searchValue] = value.split(':');
+                        const tagElement = document.createElement('div');
+                        tagElement.className = `tag ${field !== 'search' ? 'field' : ''}`;
+                        tagElement.setAttribute('data-tag', value);
+
+                        tagElement.innerHTML = `
+            <span>${field !== 'search' ? `${field}: ` : ''}${searchValue}</span>
+            <span class="remove-tag">×</span>
+                        `;
+
+                        tagElement.querySelector('.remove-tag').addEventListener('click', () => {
+                            this.removeTag(value);
+                        });
+
+                        tagsWrapper.appendChild(tagElement);
+                    });
+                }
+
+
+
+                applyFilters() {
+                    console.log('Applying filters:', this.tags); // Debug log
+                    const filters = {};
+                    const searchTerms = [];
+
+                    this.tags.forEach(tag => {
+                        const [field, value] = tag.split(':');
+                        console.log('Parsed tag:', { field, value }); // Debug log
+
+                        if (field === 'search') {
+                            searchTerms.push(value);
+                        } else {
+                            if (!filters[field]) {
+                                filters[field] = {
+                                    values: [],
+                                    operator: "Or"
+                                };
+                            }
+                            filters[field].values.push(value);
+                        }
+                    });
+
+                    this.currentFilters = filters;
+                    this.currentSearchTerm = searchTerms.join(' ');
+
+                    console.log('Sending filters to backend:', { filters, searchTerms }); // Debug log
+                    this.table.setData(null, {
+                        searchquery: this.currentSearchTerm,
+                        filterData: Object.keys(filters).length > 0 ? JSON.stringify(filters) : null,
+                        page: 1
+                    });
+                }
+            }
+            </code></pre>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+
+    <script>
+                function toggleView(checkbox) {
+            const tableView = document.getElementById('tableView');
+            const codeView = document.getElementById('codeView');
+            const viewLabel = document.getElementById('viewLabel');
+
+            if (checkbox.checked) {
+                tableView.style.display = 'none';
+                codeView.style.display = 'block';
+                viewLabel.textContent = 'Show Table';
+            } else {
+                tableView.style.display = 'block';
+                codeView.style.display = 'none';
+                viewLabel.textContent = 'Show Code';
+            }
+        }
+    </script>
+
+    <script>
+
+               $(document).ready(function() {
+            EmployeeList();
+        });
+
+        // Global variables
+        let employeeTable;
+        let tagFilter;
+
+        // Employee table column definitions
+        const EmployeeFields = [
+            {
+                title: "SI",
+                formatter: "rowSelection",
+                titleFormatter: "rowSelection",
+                hozAlign: "center",
+                headerSort: false,
+                frozen: true,
+                width: 60,
+                cellClick: function(e, cell) {
+                    cell.getRow().toggleSelect();
+                }
+            },
+            {
+                title: "Emp Code",
+                field: "employeeCode",
+                headerHozAlign: "center",
+                widthGrow: 2,
+                vertAlign: "middle",
+                hozAlign: "center",
+            },
+            {
+                title: "Employee",
+                field: "employeeInfo",
+                widthGrow: 3,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function(cell) {
+                    const data = cell.getRow().getData();
+                    const empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                    const designation = data.desigName || 'N/A';
+                    const department = data.deptName || 'N/A';
+                    const PhotoPath = data.photoPath || '';
+
+                    // Create the image element based on whether PhotoPath exists
+                    const imageElement = PhotoPath ?
+                        `<img src="@path${PhotoPath}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="this.onerror=null; this.src=''; this.innerHTML='<i class=\'bi bi-person-circle\'></i>';">` :
+                        `<i class="bi bi-person-circle" style="font-size: 40px; color: #414042;"></i>`;
+
+                    return `
+                    <div class="employee-info">
+                        <div class="employee-name-designation">
+                            ${imageElement}
+                        </div>
+                        <div class="employee-details">
+                            <span class="employee-name">${empName}</span>
+                            <span class="employee-department">${department}</span>
+                            <span class="employee-designation">${designation}</span>
+                        </div>
+                    </div>
+                    `;
+                },
+                cellClick: function(e, cell) {
+                    e.stopPropagation();
+                }
+            },
+            {
+                title: "Employee Type",
+                field: "employeeType",
+                widthGrow: 2,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+            },
+            {
+                title: "Email",
+                field: "primaryEmail",
+                widthGrow: 2,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+            },
+            {
+                title: "Join Date",
+                field: "joiningDate",
+                widthGrow: 2,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                formatter: function(cell) {
+                    const value = cell.getValue();
+                    if (!value) {
+                        return "";
+                    }
+                    const date = new Date(value);
+                    if (isNaN(date.getTime())) {
+                        return "";
+                    }
+                    const options = { day: '2-digit', month: 'short', year: 'numeric' };
+                    return date.toLocaleDateString('en-GB', options).replace(/\s/g, '-');
+                }
+            },
+            {
+                title: "Finger ID",
+                field: "fingerId",
+                widthGrow: 1.5,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+            },
+            {
+                title: "Line",
+                field: "lineName",
+                widthGrow: 1.5,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function(cell) {
+                    const data = cell.getRow().getData();
+                    return data && data.lineName ? data.lineName : 'N/A';
+                }
+            },
+            {
+                title: "Floor",
+                field: "floorName",
+                widthGrow: 1.5,
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function(cell) {
+                    const data = cell.getRow().getData();
+                    return data && data.floorName ? data.floorName : 'N/A';
+                }
+            },
+            {
+                title: "Actions",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                widthGrow: 1,
+                formatter: function(cell) {
+                    return `
+                        <span class="halda-edit-btn me-2" aria-label="Edit">
+                           <img alt="edit" src="/User/img/edit.svg" class="halda-edit-icon">
+                        </span>
+                        <span class="halda-delete-btn" aria-label="Delete">
+                           <img alt="delete" src="/User/img/delete.svg" class="halda-delete-icon">
+                        </span>
+                    `;
+                }
+            }
+        ];
+
+        function EmployeeList() {
+            const EMPURL = '@Url.Action("GetEmployeeList", "Filter")';
+
+            employeeTable = new Tabulator("#employee-table", {
+                dataTree: true,
+                movableColumns: true,
+                dataTreeStartExpanded: true,
+                dataTreeChildField: "children",
+                layout: "fitColumns",
+                selectableRows: true,
+                ajaxURL: EMPURL,
+                ajaxParams: {},
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                pagination: true,
+                paginationMode: "remote",
+                filterMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                paginationCounter: function(pageSize, currentRow, currentPage, totalRows, totalPages) {
+                    const startRow = (currentPage - 1) * pageSize + 1;
+                    const endRow = Math.min(currentPage * pageSize, totalRows);
+                    return `Results: ${startRow}-${endRow} of ${totalRows}`;
+                },
+                ajaxURLGenerator: function(url, config, params) {
+                    // Always get current filter state from tagFilter instance
+                    const filterState = window.tagFilter ? {
+                        searchquery: window.tagFilter.currentSearchTerm || '',
+                        filterData: Object.keys(window.tagFilter.currentFilters || {}).length > 0
+                            ? JSON.stringify(window.tagFilter.currentFilters)
+                            : null
+                    } : { searchquery: '', filterData: null };
+
+                    // Build query parameters, prioritizing existing params over filterState
+                    const queryParams = new URLSearchParams({
+                        page: params.page || 1,
+                        size: params.size || 10,
+                        // Always use the filter state values
+                        searchquery: filterState.searchquery,
+                        filterData: filterState.filterData
+                    });
+
+                    return `${url}?${queryParams.toString()}`;
+                },
+                langs: {
+                    "default": {
+                        pagination: {
+                            prev: "<i class='bx bx-chevron-left'></i>",
+                            prev_title: "Previous Page",
+                            next: "<i class='bx bx-chevron-right'></i>",
+                            next_title: "Next Page",
+                        },
+                    },
+                },
+                ajaxResponse: function(url, params, response) {
+                    // Ensure data is an array and last_page is a number
+                    const data = Array.isArray(response.data) ? response.data : [];
+                    const last_page = typeof response.last_page === 'number' ? response.last_page : 0;
+
+                    employeeTable.setMaxPage(last_page);
+                    console.log("Processed Data:", data);
+                    console.log("Last Page:", last_page);
+
+                    return {
+                        data: data,
+                        last_page: last_page
+                    };
+                },
+                columns: EmployeeFields,
+            });
+
+            // Add event handlers
+            employeeTable.on("tableBuilt", function() {
+                if (!window.tagFilter) {
+                    window.tagFilter = new TabulatorTagFilter(employeeTable);
+                    console.log("Tag filter initialized");
+                }
+            });
+
+            employeeTable.on("dataLoaded", function() {
+                console.log("Data loaded, filters:", window.tagFilter ? window.tagFilter.currentFilters : "none");
+            });
+
+            // Define other event handlers
+            employeeTable.on("paginationInitialized", function(pageSize, currentPage) {
+                // Log current filter state when pagination changes
+                if (window.tagFilter) {
+                    console.log("Pagination changed, current filters:", window.tagFilter.currentFilters);
+                }
+            });
+        }
+
+        // Set up document event listeners for export/print buttons
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById("printPDF").addEventListener("click", function() {
+                employeeTable.download("pdf", "data.pdf", { title: "Employee List" });
+            });
+
+            document.getElementById("download-xlsx").addEventListener("click", function() {
+                employeeTable.download("xlsx", "Data.xlsx", { sheetName: "Data" });
+            });
+
+            document.getElementById("print-data").addEventListener("click", function() {
+                employeeTable.print(false, true);
+            });
+        });
+
+        // Toggle switch function
+        function toggleSwitch(checkbox) {
+            // Toggle the background color based on the checked state
+            checkbox.parentElement.style.backgroundColor = checkbox.checked ? '#4AA147' : '#D0D5DD';
+
+            // Move slider position based on checked state
+            const slider = checkbox.nextElementSibling;
+            slider.style.left = checkbox.checked ? 'calc(100% - 17px)' : '2px';
+
+            // Log the state of the checkbox
+            console.log(checkbox.checked);
+        }
+
+
+    </script>
+
+}

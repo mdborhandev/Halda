@@ -1,0 +1,1605 @@
+@section Styles {
+    <style>
+            .form-control-file {
+                border: 2px solid #007bff;
+                padding: 10px;
+                border-radius: 5px;
+                font-size: 16px;
+            }
+
+            /* cell background colours */
+            .cell-error {
+                background-color: #946e68 !important;
+                color: #d9c6c3 !important;
+            }
+
+            .cell-warning {
+                background-color: #d9c6c3 !important;
+            }
+
+            .cell-valid {}
+
+            .btn-info {
+                padding: 10px 16px;
+                font-size: 16px;
+                color: white;
+                background-color: #17a2b8;
+                border-radius: 5px;
+            }
+
+                .btn-info:hover {
+                    background-color: #138496;
+                }
+
+            .custom-border-file-upload {
+                border-radius: 8px;
+                border: 1px solid #D0D5DD;
+                background: #FFF;
+            }
+
+            .form-control {
+                padding: .543rem .9375rem !important;
+            }
+
+            .custom-border-right {
+                border-right: 1px solid #D0D5DD;
+            }
+
+            .custom-select {
+                width: 80% !important;
+                padding: 5px;
+                border: 1px solid #ddd;
+                border-radius: 5px;
+                background-color: #fff;
+                font-size: 14px;
+                color: #646e78;
+            }
+
+                .custom-select option {
+                    padding: 10px;
+                    background-color: #fff;
+                    color: #646e78;
+                }
+
+                    .custom-select option:hover {
+                        background-color: #e9e9e9;
+                    }
+
+            .validation-summary {
+                margin: 10px 0;
+                padding: 15px;
+                border-radius: 5px;
+            }
+
+            .validation-error {
+                background-color: #f8d7da;
+                border: 1px solid #f5c6cb;
+                color: #721c24;
+            }
+
+            .validation-warning {
+                background-color: #fff3cd;
+                border: 1px solid #ffeaa7;
+                color: #856404;
+            }
+
+            .validation-success {
+                background-color: #d4edda;
+                border: 1px solid #c3e6cb;
+                color: #155724;
+            }
+
+            .matched-column {
+                background-color: #d4edda !important;
+                border: 2px solid #28a745 !important;
+            }
+    </style>
+}
+
+<div class="card">
+    <div class="row p-2">
+        <div class="col-6 d-flex align-items-center justify-content-start gap-2">
+            <h5 class="mb-0">Upload Employee List</h5>
+        </div>
+        <div class="col-6 d-flex align-items-center justify-content-end gap-2">
+            <button id="generate-excel" class="btn btn-outline-primary"><i class="hgi hgi-stroke hgi-cloud-download me-1"></i>Download
+                Sample</button>
+            <input type="file" id="excel-file" class="form-control w-auto" accept=".xlsx, .xls" />
+        </div>
+    </div>
+
+    <!-- Validation Summary -->
+    <div id="validation-summary" class="d-none"></div>
+
+    <!-- Modal for Column Mapping -->
+    <div class="modal fade" tabindex="-1" id="mapping-modal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title ">Map Excel Columns to Table Fields</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body mx-3">
+                    <div class="row custom-border-file-upload justify-content-center  mb-1">
+                        <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-2">
+                            <span>Provider Labels</span>
+                        </div>
+                        <div class="col-7 d-flex align-items-center justify-content-center p-2">
+                            <span>Your Labels</span>
+                        </div>
+                    </div>
+                    <div id="mapping-body"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-dark" id="save-mapping">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabulator table container -->
+    <div class="col-12 my-2 px-1">
+        <div id="example-table"></div>
+    </div>
+
+    <!-- Save and Cancel buttons -->
+    <div class=" d-flex justify-content-end my-2 d-none" id="action-buttons">
+        <button type="button" class="btn btn-outline-dark me-2" id="cancel-upload"
+                onclick="window.location.href='@Url.Action("AdminEmployeeList", "EmployeeAdmin")';">Cancel</button>
+        <button type="button" class="btn btn-outline-primary" id="save-table">Save</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.1/xlsx.full.min.js"></script>
+    <script>
+        let uploadedData = [];
+        let columnMapping = {};
+        let tabulatorTable;
+        let validationResults = {
+        errors: [],
+        warnings: [],
+        invalidRows: []
+        };
+
+        const mandatoryFields = [
+        "EmployeeCode",
+        "FirstName",
+        "JoiningDate",
+        "EmpStatus",
+        "Department",
+        "Designation",
+        "EmployeeType",
+        "Gender",
+        "DOB"
+        ];
+
+        const warningFields = [
+        "PrimaryEmail",
+        "PrimaryMNo"
+        ];
+
+        // Excel date to JS date conversion function
+        function excelDateToJSDate(serial) {
+        if (!serial) return null;
+        const utcDays = Math.floor(serial - 25569);
+        const utcValue = utcDays * 86400;
+        return new Date(utcValue * 1000);
+        }
+
+        function parseAnyDate(dateValue) {
+        if (!dateValue) return null;
+        if (dateValue instanceof Date) return dateValue;
+        if (typeof dateValue === 'number') {
+        return excelDateToJSDate(dateValue);
+        }
+        if (typeof dateValue === 'string') {
+        let date = new Date(dateValue);
+        if (!isNaN(date.getTime())) {
+        return date;
+        }
+        const dateParts = dateValue.match(/(\d+)[-\s]([a-zA-Z]+)[-\s](\d+)/);
+        if (dateParts) {
+        const day = parseInt(dateParts[1], 10);
+        const month = getMonthIndex(dateParts[2]);
+        const year = parseInt(dateParts[3], 10);
+        if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
+        return new Date(year, month, day);
+        }
+        }
+        }
+        return null;
+        }
+
+        function getMonthIndex(monthName) {
+        const months = {
+        'jan': 0, 'january': 0, 'feb': 1, 'february': 1,
+        'mar': 2, 'march': 2, 'apr': 3, 'april': 3, 'may': 4,
+        'jun': 5, 'june': 5, 'jul': 6, 'july': 6,
+        'aug': 7, 'august': 7, 'sep': 8, 'september': 8,
+        'oct': 9, 'october': 9, 'nov': 10, 'november': 10,
+        'dec': 11, 'december': 11
+        };
+        return months[monthName.toLowerCase()];
+        }
+
+        function dateFormatter(cell) {
+        const dateValue = cell.getValue();
+        if (dateValue) {
+        const dateObj = parseAnyDate(dateValue);
+        if (dateObj && !isNaN(dateObj.getTime())) {
+        const day = dateObj.getDate();
+        const month = dateObj.toLocaleString('en-US', { month: 'short' });
+        const year = dateObj.getFullYear();
+        return `${day} ${month} ${year}`;
+        }
+        }
+        return "";
+        }
+
+        function upperCaseFormatter(cell) {
+        const value = cell.getValue();
+        return value ? value.toUpperCase() : "";
+        }
+
+        function createUpperCaseEditor(cell, onRendered, success, cancel, editorParams) {
+        const input = document.createElement("input");
+        input.style.width = "100%";
+        input.style.padding = "4px";
+        input.style.boxSizing = "border-box";
+        input.value = cell.getValue() ? cell.getValue().toUpperCase() : "";
+
+        input.addEventListener("input", function (e) {
+        this.value = this.value.toUpperCase();
+        });
+
+        input.addEventListener("blur", function (e) {
+        success(this.value.toUpperCase());
+        });
+
+        input.addEventListener("keydown", function (e) {
+        if (e.keyCode == 13) {
+        success(this.value.toUpperCase());
+        }
+        if (e.keyCode == 27) {
+        cancel();
+        }
+        });
+
+        return input;
+        }
+
+        function rowFormatter(row) {
+        const data = row.getData();
+        const rowIndex = row.getPosition() - 1;           // 0-based
+        const invalid = validationResults.invalidRows.includes(rowIndex);
+        const warning = data.hasWarning;
+
+        // reset any previous inline style
+        row.getElement().style.backgroundColor = "";
+
+        if (invalid) {
+        row.getElement().style.backgroundColor = "#ffebee";   // error row
+        } else if (warning) {
+        row.getElement().style.backgroundColor = "#fff9e6";   // warning row
+        }
+        }
+
+        function cellColourFormatter(cell) {
+        const row = cell.getRow();
+        const rowIndex = row.getPosition() - 1;
+        const data = row.getData();
+
+        // remove any previous custom class
+        cell.getElement().classList.remove("cell-error", "cell-warning", "cell-valid");
+
+        if (validationResults.invalidRows.includes(rowIndex)) {
+        cell.getElement().classList.add("cell-error");
+        } else if (data.hasWarning) {
+        cell.getElement().classList.add("cell-warning");
+        } else {
+        cell.getElement().classList.add("cell-valid");
+        }
+
+        // return the original value – the formatter is only for styling
+        return cell.getValue();
+        }
+
+        function validateRow(row, rowIndex) {
+        const errors = [];
+        const warnings = [];
+        const displayRow = rowIndex + 1;  // For error messages (1-based)
+        const storeIndex = rowIndex;     // For internal storage (0-based)
+
+        // Mandatory fields
+        mandatoryFields.forEach(field => {
+        const value = row[field];
+        if (!value || (typeof value === 'string' && value.trim() === '')) {
+        errors.push(`Row ${displayRow}: ${field} is required`);
+        }
+        });
+
+        // Employee Status validation
+        const status = (row.EmpStatus || '').toString().trim();
+        const allowed = ['Probation', 'Confirmed'];
+        if (status && !allowed.includes(status)) {
+        errors.push(`Row ${displayRow}: Employee Status must be "Probation" or "Confirmed" (found "${status}")`);
+        }
+
+        // Confirmation Date required if status is Confirmed
+        if (status === 'Confirmed') {
+        if (!row.ConfirmationDate || (typeof row.ConfirmationDate === 'string' && row.ConfirmationDate.trim() === '')) {
+        errors.push(`Row ${displayRow}: Confirmation Date is required when Employee Status is Confirmed`);
+        }
+        }
+
+        // Warning fields
+        warningFields.forEach(field => {
+        const value = row[field];
+        if (!value || (typeof value === 'string' && value.trim() === '')) {
+        warnings.push(`Row ${displayRow}: ${field} is recommended`);
+        }
+        });
+
+        // Store 0-based index for highlighting
+        if (errors.length > 0) {
+        validationResults.invalidRows.push(storeIndex);
+        }
+
+        return { errors, warnings, hasErrors: errors.length > 0, hasWarnings: warnings.length > 0 };
+        }
+
+        function validateAllData(data) {
+        validationResults = {
+        errors: [],
+        warnings: [],
+        invalidRows: []  // Reset every time
+        };
+
+        data.forEach((row, index) => {
+        const validation = validateRow(row, index);
+        if (validation.hasErrors) {
+        validationResults.errors.push(...validation.errors);
+        // invalidRows already pushed in validateRow
+        }
+        if (validation.hasWarnings) {
+        validationResults.warnings.push(...validation.warnings);
+        row.hasWarning = true;
+        }
+        });
+
+        return validationResults;
+        }
+
+        // Display validation summary
+        function displayValidationSummary() {
+        const summaryDiv = document.getElementById('validation-summary');
+        const hasErrors = validationResults.errors.length > 0;
+        const hasWarnings = validationResults.warnings.length > 0;
+
+        if (!hasErrors && !hasWarnings) {
+        summaryDiv.innerHTML = `
+        <div class="validation-summary validation-success">
+        <strong>✓ All validations passed!</strong> Your data is ready to save.
+        </div>
+        `;
+        summaryDiv.classList.remove('d-none');
+        document.getElementById('save-table').disabled = false;
+        return;
+        }
+
+        let html = '';
+
+        if (hasErrors) {
+        html += `
+        <div class="validation-summary validation-error">
+        <strong>⚠ ${validationResults.errors.length} Error(s) Found (Invalid Rows: ${validationResults.invalidRows.length}):</strong>
+        <ul class="mb-0 mt-2">
+        ${validationResults.errors.slice(0, 10).map(err => `<li>${err}</li>`).join('')}
+        ${validationResults.errors.length > 10 ? `<li><em>...and ${validationResults.errors.length - 10} more errors</em></li>` : ''}
+        </ul>
+        </div>
+        `;
+        document.getElementById('save-table').disabled = true;
+        }
+
+        if (hasWarnings) {
+        html += `
+        <div class="validation-summary validation-warning mt-2">
+        <strong>ℹ ${validationResults.warnings.length} Warning(s):</strong>
+        <ul class="mb-0 mt-2">
+        ${validationResults.warnings.slice(0, 5).map(warn => `<li>${warn}</li>`).join('')}
+        ${validationResults.warnings.length > 5 ? `<li><em>...and ${validationResults.warnings.length - 5} more warnings</em></li>` : ''}
+        </ul>
+        </div>
+        `;
+        }
+
+        summaryDiv.innerHTML = html;
+        summaryDiv.classList.remove('d-none');
+        }
+
+        const tabulatorColumns = [
+        {
+        title: "Select",
+        field: "isSelected",
+        headerHozAlign: "center",
+        width: 80,
+        vertAlign: "middle",
+        hozAlign: "center",
+        formatter: "tickCross",
+        editor: true,
+        cellClick: function (e, cell) {
+        cell.setValue(!cell.getValue());
+        },
+        headerSort: false
+        },
+        {
+        title: "Row Status",
+        field: "validationStatus",
+        headerHozAlign: "center",
+        width: 110,                     // a little extra breathing room
+        vertAlign: "middle",
+        hozAlign: "center",
+        headerSort: false,
+
+        formatter: function (cell) {
+        const row = cell.getRow();
+        const rowIndex = row.getPosition() - 1;   // 0-based index
+        const data = row.getData();
+
+        // 1. Invalid rows (explicit list)
+        if (validationResults.invalidRows.includes(rowIndex)) {
+        return `<i class="hgi hgi-stroke hgi-passport-expired me-2"></i> Invalid`;
+        }
+
+        // 2. Rows flagged with a warning
+        if (data.hasWarning) {
+        return `<i class="hgi hgi-stroke hgi-alert-diamond"></i> Warning`;
+        }
+
+        // 3. Everything else = valid
+        return `<i class="hgi hgi-stroke hgi-passport-valid me-2"></i> Valid`;
+        }
+        },
+        {
+        title: "First Name",
+        field: "FirstName",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: createUpperCaseEditor,
+        formatter: upperCaseFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        {
+        title: "Last Name",
+        field: "LastName",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: createUpperCaseEditor,
+        formatter: upperCaseFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        { title: "Title", field: "Title", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        {
+        title: "Full Name",
+        field: "EmpFullName",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: createUpperCaseEditor,
+        formatter: upperCaseFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        {
+        title: "Employee Code",
+        field: "EmployeeCode",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: createUpperCaseEditor,
+        formatter: upperCaseFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        { title: "Employee Type", field: "EmployeeType", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Gender", field: "Gender", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        {
+        title: "Date of Birth",
+        field: "DOB",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+
+        // ---- Flatpickr editor -------------------------------------------------
+        editor: flatpickrDateEditor,
+
+        // ---- Flatpickr formatter ---------------------------------------------
+        formatter: flatpickrDateFormatter,
+
+        // Optional: keep a simple header filter (you can remove it if you prefer)
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        { title: "EPF No", field: "EpfNo", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        {
+        title: "Father's Name",
+        field: "FatherName",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: createUpperCaseEditor,
+        formatter: upperCaseFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        {
+        title: "Mother's Name",
+        field: "MotherName",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: createUpperCaseEditor,
+        formatter: upperCaseFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        { title: "NickName", field: "Nickname", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Department", field: "Department", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Designation", field: "Designation", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Section", field: "Section", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Line", field: "Line", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Floor", field: "Floor", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Unit", field: "Unit", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Shift", field: "Shift", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Sub-Section", field: "SubSection", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Card No/Finger Id", field: "FingerId", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Religion", field: "Religion", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Marital Status", field: "MeritalStatus", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Nationality", field: "Nationality", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Region", field: "Region", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "National ID", field: "NID", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Full Name As NID", field: "FullNameAsNid", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Passport Number", field: "PassportNumber", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Primary Mobile No.", field: "PrimaryMNo", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Secondary Mobile No.", field: "SecMNo", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Emergency Contact", field: "EmergencyContact", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Primary Email", field: "PrimaryEmail", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Secondary Email", field: "SecondaryEmail", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Blood Group", field: "BloodGroup", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        {
+        title: "Join Date",
+        field: "JoiningDate",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: flatpickrDateEditor,
+        formatter: flatpickrDateFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        {
+        title: "Passport Issue Date",
+        field: "PassportIssueDate",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: flatpickrDateEditor,
+        formatter: flatpickrDateFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        {
+        title: "Increment Date",
+        field: "IncrementDate",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: flatpickrDateEditor,
+        formatter: flatpickrDateFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        {
+        title: "Confirmation Date",
+        field: "ConfirmationDate",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: flatpickrDateEditor,
+        formatter: flatpickrDateFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        {
+        title: "Promotion Date",
+        field: "PromotionDate",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: flatpickrDateEditor,
+        formatter: flatpickrDateFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        {
+        title: "Probation End Date",
+        field: "ProbationEndDate",
+        headerHozAlign: "center",
+        width: 150,
+        vertAlign: "middle",
+        hozAlign: "center",
+        editor: flatpickrDateEditor,
+        formatter: flatpickrDateFormatter,
+        headerFilter: "input",
+        headerFilterPlaceholder: "Search..."
+        },
+        { title: "Salary Profile Id", field: "SalaryProfileId", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "number", editorParams: { min: 0 }, validator: ["required", "integer"], headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Location", field: "Location", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Skill", field: "EmpSkill", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Reporting To", field: "ParentEmployeeName", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Employee Status", field: "EmpStatus", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Active", field: "IsActive", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        { title: "Expat", field: "IsExpat", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", editor: "input", headerFilter: "input", headerFilterPlaceholder: "Search..." },
+        {
+        title: "Delete",
+        field: "delete",
+        headerHozAlign: "center",
+        width: 100,
+        vertAlign: "middle",
+        hozAlign: "center",
+        formatter: function () {
+        return `<img alt="delete" src="/User/img/delete.svg" class="halda-delete-icon" style="cursor: pointer;">`;
+        },
+        cellClick: function (e, cell) {
+        tabulatorTable.deleteRow(cell.getRow());
+
+        // Re-validate with fresh data
+        const allData = tabulatorTable.getData();
+        validateAllData(allData);
+        displayValidationSummary();
+        tabulatorTable.redraw();
+        }
+        }
+        ];
+
+        // wrap every column with the colour formatter
+        tabulatorColumns.forEach(col => {
+        // skip special columns that already have their own formatter
+        if (["isSelected", "validationStatus", "delete"].includes(col.field)) return;
+
+        const originalFormatter = col.formatter || ((cell) => cell.getValue());
+
+        col.formatter = function (cell) {
+        cellColourFormatter(cell);          // apply colour class
+        return originalFormatter(cell);     // then run the original formatter
+        };
+        });
+
+        let modifiedTabulatorColumns;
+        const employeeId = "@ViewBag.EmployeeId";
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        $(document).ready(function () {
+        loadFormLabels('EmployeeInformationForm');
+        });
+
+        document.getElementById('excel-file').addEventListener('change', function (e) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+        const data = e.target.result;
+        const workbook = XLSX.read(data, { type: 'binary', cellDates: true });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+
+        // Properly extract headers from the first row (even if data rows have blanks)
+        const range = XLSX.utils.decode_range(sheet['!ref']);
+        let excelHeaders = [];
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+        const headerCell = sheet[XLSX.utils.encode_cell({ r: 0, c: C })];
+        const headerValue = headerCell ? (headerCell.v || "").toString().trim() : "";
+        if (headerValue) {
+        excelHeaders.push(headerValue);
+        } else {
+        excelHeaders.push(`Column ${C + 1}`); // fallback name
+        }
+        }
+
+        // Now get data starting from row 1 (skip header)
+        uploadedData = XLSX.utils.sheet_to_json(sheet, {
+        header: excelHeaders,
+        range: 1 // skip first row (header)
+        });
+
+        // Fallback: if no data rows, create empty row so Object.keys works later
+        if (uploadedData.length === 0) {
+        uploadedData.push(excelHeaders.reduce((obj, h) => ({ ...obj, [h]: "" }), {}));
+        }
+
+        // Now excelHeaders is complete and reliable
+        let mappingHtml = '';
+        const initialMapping = {};
+        const mappableColumns = modifiedTabulatorColumns.filter(col =>
+        col.field !== 'delete' && col.field !== 'isSelected' && col.field !== 'validationStatus'
+        );
+
+        // Auto-match columns
+        mappableColumns.forEach(tabCol => {
+        const exactMatch = excelHeaders.find(header =>
+        header.trim() === tabCol.title.trim()
+        );
+        if (exactMatch) {
+        initialMapping[tabCol.field] = exactMatch;
+        }
+        });
+
+        // Build mapping UI
+        mappableColumns.forEach(tabCol => {
+        const initialValue = initialMapping[tabCol.field] || '';
+        const isMandatory = mandatoryFields.includes(tabCol.field);
+        const isMatched = initialValue !== '';
+        const matchedClass = isMatched ? 'matched-column' : '';
+
+        mappingHtml += `
+        <div class="form-group row mb-1 custom-border-file-upload ${tabCol.visible ? '' : 'd-none'} ${matchedClass}">
+        <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-1">
+        <span>${tabCol.title} ${isMandatory ? '<span style="color:red;">*</span>' : ''}</span>
+        </div>
+        <div class="col-7 p-1 d-flex justify-content-center align-items-center">
+        <select class="custom-select mapping-select" id="mapping-${tabCol.field}" ${isMandatory ? 'required' : ''}>
+        <option value="">Select Excel Column</option>
+        ${excelHeaders.map(header => `
+        <option value="${header}"
+        ${header === initialValue ? 'selected' : ''}
+        ${Object.values(initialMapping).includes(header) && header !== initialValue ? 'hidden' : ''}>
+        ${header}
+        </option>
+        `).join('')}
+        </select>
+        </div>
+        </div>`;
+        });
+
+        document.getElementById('mapping-body').innerHTML = mappingHtml;
+        columnMapping = initialMapping;
+        $('#mapping-modal').modal('show');
+        document.getElementById('action-buttons').classList.remove('d-none');
+        };
+        reader.readAsBinaryString(this.files[0]);
+        });
+
+        // Enhanced mapping select change handler with color coding
+        document.getElementById('mapping-body').addEventListener('change', function (e) {
+        if (e.target.classList.contains('mapping-select')) {
+        const selectedValue = e.target.value;
+        const currentSelectId = e.target.id;
+        const previousValue = columnMapping[currentSelectId.split('-')[1]];
+
+        // Update columnMapping
+        const dashIndex = currentSelectId.indexOf('-');
+        const tabulatorField = currentSelectId.substring(dashIndex + 1);
+        columnMapping[tabulatorField] = selectedValue;
+
+        // Update color coding for current row
+        const currentRow = e.target.closest('.form-group');
+        if (selectedValue) {
+        currentRow.classList.add('matched-column');
+        } else {
+        currentRow.classList.remove('matched-column');
+        }
+
+        // Update visibility in all selects
+        document.querySelectorAll('.mapping-select').forEach(select => {
+        if (previousValue) {
+        select.querySelectorAll(`option[value="${previousValue}"]`).forEach(option => {
+        option.hidden = false;
+        });
+        }
+
+        if (selectedValue && select.id !== currentSelectId) {
+        select.querySelectorAll(`option[value="${selectedValue}"]`).forEach(option => {
+        option.hidden = true;
+        });
+        }
+        });
+        }
+        });
+
+        document.getElementById('save-mapping').addEventListener('click', function () {
+        const unmappedMandatoryFields = mandatoryFields.filter(field => !columnMapping[field]);
+        if (unmappedMandatoryFields.length > 0) {
+        toastr.error(`Please map the following mandatory fields: ${unmappedMandatoryFields.join(', ')}`);
+        return;
+        }
+        generateTabulatorTable();
+        $('#mapping-modal').modal('hide');
+        });
+
+        function normalizeBoolean(value, defaultValue = false) {
+        if (value === null || value === undefined || value === "") {
+        return defaultValue;
+        }
+        if (typeof value === "string") {
+        value = value.trim().toLowerCase();
+        return value === "yes" || value === "1" || value === "true";
+        }
+        return Boolean(value);
+        }
+
+        function generateTabulatorTable() {
+        const dateFields = [
+        "JoiningDate", "DOB", "PassportIssueDate", "IncrementDate",
+        "ConfirmationDate", "PromotionDate", "ProbationEndDate"
+        ];
+        const uppercaseFields = ["FirstName", "LastName", "FatherName", "MotherName", "EmployeeCode"];
+
+        const mappedData = uploadedData.map(row => {
+        const mappedRow = { isSelected: true };
+        const mappableColumns = modifiedTabulatorColumns.filter(col =>
+        col.field !== 'delete' && col.field !== 'isSelected' && col.field !== 'validationStatus'
+        );
+
+        for (const tabCol of mappableColumns) {
+        const excelColumn = columnMapping[tabCol.field];
+        if (excelColumn && row[excelColumn] !== undefined) {
+        if (dateFields.includes(tabCol.field)) {
+        mappedRow[tabCol.field] = parseAnyDate(row[excelColumn]) || "";
+        } else if (uppercaseFields.includes(tabCol.field)) {
+        mappedRow[tabCol.field] = String(row[excelColumn] || "").toUpperCase();
+        } else {
+        mappedRow[tabCol.field] = row[excelColumn] || "";
+        }
+        } else {
+        mappedRow[tabCol.field] = "";
+        }
+        }
+
+        return mappedRow;
+        });
+
+        // Validate data before displaying
+        validateAllData(mappedData);
+        displayValidationSummary();
+
+        tabulatorTable = new Tabulator("#example-table", {
+        data: mappedData,
+        layout: "fitColumns",
+        pagination: true,
+        paginationSize: 10,
+        paginationSizeSelector: [10, 25, 50, 100],
+        columns: modifiedTabulatorColumns,
+        rowFormatter: rowFormatter
+        });
+
+        tabulatorTable.on("cellEdited", function (cell) {
+        const allData = tabulatorTable.getData();
+
+        // ---- NEW LINE -------------------------------------------------
+        // Re‑run validation for the whole data set
+        validateAllData(allData);
+        // --------------------------------------------------------------
+
+        displayValidationSummary();
+
+        // ---- NEW LINE -------------------------------------------------
+        // Force every row to run the rowFormatter again
+        tabulatorTable.getRows().forEach(row => row.reformat());
+        // --------------------------------------------------------------
+        });
+        }
+
+        document.getElementById('save-table').addEventListener('click', function () {
+        const saveButton = document.getElementById('save-table');
+
+        // Final validation check
+        const tableData = tabulatorTable.getData();
+        validateAllData(tableData);
+
+        if (validationResults.errors.length > 0) {
+        Swal.fire({
+        icon: "error",
+        title: "Validation Failed",
+        text: `Cannot save data. There are ${validationResults.errors.length} validation errors. Please fix all errors before saving.`,
+        confirmButtonText: "OK"
+        });
+        return;
+        }
+
+        saveButton.disabled = true;
+        const loadingSwal = Swal.fire({
+        title: 'Saving...',
+        text: 'Please wait while the data is being saved.',
+        didOpen: () => {
+        Swal.showLoading();
+        },
+        allowOutsideClick: false,
+        showConfirmButton: false,
+        });
+
+        const selectedData = tableData.filter(row => row.isSelected);
+        const dateFields = [
+        "JoiningDate", "DOB", "PassportIssueDate", "IncrementDate",
+        "ConfirmationDate", "PromotionDate", "ProbationEndDate"
+        ];
+
+        const formattedData = selectedData.map(row => {
+        dateFields.forEach(field => {
+        if (row[field]) {
+        const date = parseAnyDate(row[field]);
+        row[field] = date && !isNaN(date.getTime()) ? date.toISOString().split('T')[0] : null;
+        } else {
+        row[field] = null;
+        }
+        });
+
+        return {
+        Id: row.Id || null,
+        FirstName: row.FirstName ? String(row.FirstName) : null,
+        LastName: row.LastName ? String(row.LastName) : null,
+        EmpFullName: row.EmpFullName ? String(row.EmpFullName) : null,
+        Title: row.Title ? String(row.Title) : null,
+        FatherName: row.FatherName ? String(row.FatherName) : null,
+        MotherName: row.MotherName ? String(row.MotherName) : null,
+        EmployeeCode: row.EmployeeCode ? String(row.EmployeeCode) : null,
+        EpfNo: row.EpfNo ? String(row.EpfNo) : null,
+        EmployeeType: row.EmployeeType ? String(row.EmployeeType) : null,
+        Nickname: row.Nickname ? String(row.Nickname) : null,
+        Department: row.Department ? String(row.Department) : null,
+        Designation: row.Designation ? String(row.Designation) : null,
+        Section: row.Section ? String(row.Section) : null,
+        Line: row.Line ? String(row.Line) : null,
+        Floor: row.Floor ? String(row.Floor) : null,
+        Unit: row.Unit ? String(row.Unit) : null,
+        Shift: row.Shift ? String(row.Shift) : null,
+        SubSection: row.SubSection ? String(row.SubSection) : null,
+        FingerId: row.FingerId ? String(row.FingerId) : null,
+        Gender: row.Gender ? String(row.Gender) : null,
+        Religion: row.Religion ? String(row.Religion) : null,
+        MeritalStatus: row.MeritalStatus ? String(row.MeritalStatus) : null,
+        Nationality: row.Nationality ? String(row.Nationality) : null,
+        Region: row.Region ? String(row.Region) : null,
+        NID: row.NID ? String(row.NID) : null,
+        FullNameAsNid: row.FullNameAsNid ? String(row.FullNameAsNid) : null,
+        PassportNumber: row.PassportNumber ? String(row.PassportNumber) : null,
+        PrimaryMNo: row.PrimaryMNo ? String(row.PrimaryMNo) : null,
+        SecMNo: row.SecMNo ? String(row.SecMNo) : null,
+        EmergencyContact: row.EmergencyContact ? String(row.EmergencyContact) : null,
+        PrimaryEmail: row.PrimaryEmail ? String(row.PrimaryEmail) : null,
+        SecondaryEmail: row.SecondaryEmail ? String(row.SecondaryEmail) : null,
+        BloodGroup: row.BloodGroup ? String(row.BloodGroup) : null,
+        JoiningDate: row.JoiningDate,
+        DOB: row.DOB,
+        PassportIssueDate: row.PassportIssueDate,
+        IncrementDate: row.IncrementDate,
+        ConfirmationDate: row.ConfirmationDate,
+        PromotionDate: row.PromotionDate,
+        ProbationEndDate: row.ProbationEndDate,
+        JobTitle: row.JobTitle ? String(row.JobTitle) : null,
+        Location: row.Location ? String(row.Location) : null,
+        EmpSkill: row.EmpSkill ? String(row.EmpSkill) : null,
+        Rate: row.Rate ? String(row.Rate) : null,
+        SalaryProfileId: row.SalaryProfileId ? parseInt(row.SalaryProfileId, 10) : null,
+        EmpStatus: row.EmpStatus ? String(row.EmpStatus) : null,
+        ParentEmployeeName: row.ParentEmployeeName ? String(row.ParentEmployeeName) : null,
+        IsActive: normalizeBoolean(row.IsActive, true),
+        IsExpat: normalizeBoolean(row.IsExpat, false),
+        };
+        });
+
+        console.log('Formatted Employee Data:', formattedData);
+
+        $.ajax({
+        url: '/EmployeeAdmin/SaveEmployeeList',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(formattedData),
+        success: function (response) {
+        console.log("Data saved successfully:", response);
+        loadingSwal.close();
+        Swal.fire({
+        icon: "success",
+        title: "Success!",
+        text: "Employee list saved successfully.",
+        confirmButtonText: "OK"
+        }).then(() => {
+        window.location.href = '/EmployeeAdmin/AdminEmployeeList';
+        });
+        },
+        error: function (xhr, status, error) {
+        console.error("Error saving data:", xhr);
+        let errorMessage = "There was an error saving the employee list.";
+        if (xhr.responseJSON && xhr.responseJSON.Message) {
+        errorMessage = xhr.responseJSON.Message;
+        } else if (xhr.responseText) {
+        errorMessage = xhr.responseText;
+        }
+        loadingSwal.close();
+        Swal.fire({
+        icon: "error",
+        title: "Error!",
+        text: errorMessage,
+        confirmButtonText: "OK"
+        });
+        },
+        complete: function () {
+        saveButton.disabled = false;
+        }
+        });
+        });
+
+        function parseFormLabelsFromColumns(columns) {
+        const labels = [];
+        columns.forEach(column => {
+        if (column.field && column.title && column.field !== 'delete' && column.field !== 'isSelected' && column.field !== 'validationStatus') {
+        let labelText = column.title.replace(':', '').trim();
+        const isRequired = mandatoryFields.includes(column.field) ? true : false;
+        labels.push({
+        name: labelText,
+        forAttribute: column.field,
+        description: '',
+        customName: labelText,
+        isShown: true,
+        isReadOnly: false,
+        isRequired: isRequired
+        });
+        }
+        });
+        return labels;
+        }
+
+        function loadFormLabels(theFormName) {
+        $.ajax({
+        url: '@Url.Action("GetFormLabels", "Administration")',
+        type: 'GET',
+        data: { formName: theFormName, companyId: comid },
+        success: function (response) {
+        if (response.success) {
+        let labels = response.data?.labelInfo || [];
+        const defaultLabels = parseFormLabelsFromColumns(tabulatorColumns);
+
+        labels = labels.filter(label =>
+        defaultLabels.some(defaultLabel => defaultLabel.name === label.name)
+        );
+
+        defaultLabels.forEach(defaultLabel => {
+        const existingLabel = labels.find(label => label.name === defaultLabel.name);
+        if (!existingLabel) {
+        labels.push({
+        name: defaultLabel.name,
+        forAttribute: defaultLabel.forAttribute,
+        description: defaultLabel.description || '',
+        customName: defaultLabel.customName || defaultLabel.name,
+        isShown: defaultLabel.isShown !== undefined ? defaultLabel.isShown : true,
+        isReadOnly: defaultLabel.isReadOnly !== undefined ? defaultLabel.isReadOnly : false,
+        isRequired: defaultLabel.isRequired || false,
+        companyId: comid
+        });
+        } else {
+        existingLabel.isRequired = defaultLabel.isRequired;
+        existingLabel.name = defaultLabel.name;
+        }
+        });
+
+        modifyColumns(labels, tabulatorColumns);
+        } else {
+        toastr.error('Error loading form labels.');
+        }
+        },
+        error: function (xhr) {
+        toastr.error('Error fetching form labels: ' + xhr.responseJSON?.message);
+        }
+        });
+        }
+
+        function modifyColumns(labels, defaultColumns) {
+        modifiedTabulatorColumns = defaultColumns.map(column => {
+        if (column.field === 'delete' || column.field === 'isSelected' || column.field === 'validationStatus') return column;
+
+        const label = labels.find(l => l.name === column.title);
+        if (!label) return null;
+
+        return {
+        ...column,
+        title: label.customName || label.name,
+        visible: label.isRequired || label.isShown,
+        editor: label.isReadOnly ? null : column.editor
+        };
+        }).filter(col => col !== null);
+        }
+
+        function generateExcel() {
+        // -------------------------------------------------------------
+        // Helper: format date
+        // -------------------------------------------------------------
+        function formatDate(dateString, format = "dd-MM-yyyy") {
+        const date = new Date(dateString);
+        if (isNaN(date)) return "";
+        const dd = String(date.getDate()).padStart(2, "0");
+        const MM = String(date.getMonth() + 1).padStart(2, "0");
+        const yyyy = date.getFullYear();
+        return format.replace("dd", dd).replace("MM", MM).replace("yyyy", yyyy);
+        }
+
+        // -------------------------------------------------------------
+        // EXACT COLUMN ORDER (matches your Tabulator structure)
+        // -------------------------------------------------------------
+        const orderedFields = [
+        "FirstName", "LastName", "emptitle", "empfullname", "EmployeeCode",
+        "EmployeeType", "Gender", "dateOfBirth", "EpfNo", "FatherName",
+        "MotherName", "empnickName", "department", "designation", "Section",
+        "line", "floor", "UnitId", "ShiftId", "SubSection",
+        "FingerId", "Religion", "MeritalStatus", "Nationality",
+        "region", "NID", "nameasnid", "PassportNumber",
+        "PrimaryMNo", "secondaryMobile", "EmergencyContact",
+        "PrimaryEmail", "SecondaryEmail", "bloodgroup", "JoiningDate",
+        "PassportIssueDate", "IncrementDate", "ConfirmationDate",
+        "PromotionDate", "ProbationEndDate", "SalaryProfileId",
+        "Location", "SkillId", "parrentempid", "EmployeeStatus",
+        "IsActive", "IsExpat"
+        ];
+
+        // -------------------------------------------------------------
+        // AJAX: Get custom labels
+        // -------------------------------------------------------------
+        $.ajax({
+        url: '/Administration/GetFormLabels?formName=EmployeeInformationForm',
+        type: 'GET',
+        dataType: 'json',
+        success: function (jsonData) {
+        // -------------------------------
+        // Build fieldMapping: forAttribute → customName
+        // -------------------------------
+        let fieldMapping = {};
+
+        // Default fallback mapping
+        const defaultMapping = {
+        "FirstName": "First Name",
+        "LastName": "Last Name",
+        "emptitle": "Title",
+        "empfullname": "Full Name",
+        "EmployeeCode": "Employee Code",
+        "EmployeeType": "Employee Type",
+        "Gender": "Gender",
+        "dateOfBirth": "Date of Birth",
+        "EpfNo": "EPF No",
+        "FatherName": "Father's Name",
+        "MotherName": "Mother's Name",
+        "empnickName": "NickName",
+        "department": "Department",
+        "designation": "Designation",
+        "Section": "Section",
+        "line": "Line",
+        "floor": "Floor",
+        "UnitId": "Unit",
+        "ShiftId": "Shift",
+        "SubSection": "Sub-Section",
+        "FingerId": "Card No/Finger Id",
+        "Religion": "Religion",
+        "MeritalStatus": "Marital Status",
+        "Nationality": "Nationality",
+        "region": "Region",
+        "NID": "National ID",
+        "nameasnid": "Full Name As NID",
+        "PassportNumber": "Passport Number",
+        "PrimaryMNo": "Primary Mobile No.",
+        "secondaryMobile": "Secondary Mobile No.",
+        "EmergencyContact": "Emergency Contact",
+        "PrimaryEmail": "Primary Email",
+        "SecondaryEmail": "Secondary Email",
+        "bloodgroup": "Blood Group",
+        "JoiningDate": "Join Date",
+        "PassportIssueDate": "Passport Issue Date",
+        "IncrementDate": "Increment Date",
+        "ConfirmationDate": "Confirmation Date",
+        "PromotionDate": "Promotion Date",
+        "ProbationEndDate": "Probation End Date",
+        "SalaryProfileId": "Salary Profile Id",
+        "Location": "Location",
+        "SkillId": "Skill",
+        "parrentempid": "Reporting To",
+        "EmployeeStatus": "Employee Status",
+        "IsActive": "Active",
+        "IsExpat": "Expat"
+        };
+
+        // Apply default mapping first
+        Object.assign(fieldMapping, defaultMapping);
+
+        // Override with custom labels from API response
+        if (jsonData.success && jsonData.data?.labelInfo?.length) {
+        jsonData.data.labelInfo.forEach(item => {
+        // Map forAttribute to customName
+        if (item.forAttribute && item.customName) {
+        fieldMapping[item.forAttribute] = item.customName;
+        }
+        });
+        }
+
+        // Create ordered column titles based on mapping
+        const orderedColumnTitles = orderedFields.map(field => fieldMapping[field] || field);
+
+        console.log("Field Mapping:", fieldMapping);
+        console.log("Column Titles:", orderedColumnTitles);
+
+        // -------------------------------------------------------------
+        // FULL DEMO DATA – ALL fields
+        // -------------------------------------------------------------
+        const rawDemoData = [
+        {
+        "FirstName": "John",
+        "LastName": "Doe",
+        "emptitle": "Mr.",
+        "empfullname": "John Doe",
+        "EmployeeCode": "EMP001",
+        "EmployeeType": "Permanent",
+        "Gender": "Male",
+        "dateOfBirth": "15-May-1990",
+        "EpfNo": "EPF001",
+        "FatherName": "Robert Doe",
+        "MotherName": "Alice Doe",
+        "empnickName": "Johnny",
+        "department": "IT",
+        "designation": "Software Engineer",
+        "Section": "Backend Development",
+        "line": "Development Line",
+        "floor": "5th Floor",
+        "UnitId": "Development",
+        "ShiftId": "Day Shift",
+        "SubSection": "Backend Team",
+        "FingerId": "CARD001",
+        "Religion": "Islam",
+        "MeritalStatus": "Married",
+        "Nationality": "Bangladeshi",
+        "region": "Dhaka",
+        "NID": "1234567890",
+        "nameasnid": "John Doe",
+        "PassportNumber": "BA1234567",
+        "PrimaryMNo": "+8801711111111",
+        "secondaryMobile": "+8801811111111",
+        "EmergencyContact": "Jane Doe - +8801999999999",
+        "PrimaryEmail": "john.doe@example.com",
+        "SecondaryEmail": "john.doe.secondary@example.com",
+        "bloodgroup": "A+",
+        "JoiningDate": "01-Mar-2022",
+        "PassportIssueDate": "15-Jan-2018",
+        "IncrementDate": "15-Jan-2024",
+        "ConfirmationDate": "01-Sep-2022",
+        "PromotionDate": "15-Jan-2024",
+        "ProbationEndDate": "01-Sep-2022",
+        "SalaryProfileId": 1001,
+        "Location": "Dhaka Office",
+        "SkillId": "Java, Spring Boot",
+        "parrentempid": "Team Lead",
+        "EmployeeStatus": "Probation",
+        "IsActive": "Yes",
+        "IsExpat": "No"
+        },
+        {
+        "FirstName": "Sarah",
+        "LastName": "Johnson",
+        "emptitle": "Ms.",
+        "empfullname": "Sarah Johnson",
+        "EmployeeCode": "EMP002",
+        "EmployeeType": "Permanent",
+        "Gender": "Female",
+        "dateOfBirth": "20-Aug-1992",
+        "EpfNo": "EPF002",
+        "FatherName": "Michael Johnson",
+        "MotherName": "Linda Johnson",
+        "empnickName": "Sara",
+        "department": "HR",
+        "designation": "HR Executive",
+        "Section": "Recruitment",
+        "line": "HR Operations",
+        "floor": "3rd Floor",
+        "UnitId": "Human Resources",
+        "ShiftId": "Day Shift",
+        "SubSection": "Talent Acquisition",
+        "FingerId": "CARD002",
+        "Religion": "Christianity",
+        "MeritalStatus": "Single",
+        "Nationality": "Bangladeshi",
+        "region": "Dhaka",
+        "NID": "9876543210",
+        "nameasnid": "Sarah Johnson",
+        "PassportNumber": "CA7654321",
+        "PrimaryMNo": "+8801722222222",
+        "secondaryMobile": "+8801822222222",
+        "EmergencyContact": "David Johnson - +8801888888888",
+        "PrimaryEmail": "sarah.johnson@example.com",
+        "SecondaryEmail": "sarah.johnson.personal@example.com",
+        "bloodgroup": "B+",
+        "JoiningDate": "15-Jul-2021",
+        "PassportIssueDate": "10-Mar-2019",
+        "IncrementDate": "15-Jul-2023",
+        "ConfirmationDate": "15-Jan-2022",
+        "PromotionDate": "01-Dec-2023",
+        "ProbationEndDate": "15-Jan-2022",
+        "SalaryProfileId": 1002,
+        "Location": "Dhaka Office",
+        "SkillId": "Recruitment, Training",
+        "parrentempid": "HR Manager",
+        "EmployeeStatus": "Probation",
+        "IsActive": "Yes",
+        "IsExpat": "No"
+        },
+        {
+        "FirstName": "Michael",
+        "LastName": "Smith",
+        "emptitle": "Mr.",
+        "empfullname": "Michael Smith",
+        "EmployeeCode": "EMP003",
+        "EmployeeType": "Contractual",
+        "Gender": "Male",
+        "dateOfBirth": "05-Dec-1988",
+        "EpfNo": "EPF003",
+        "FatherName": "Thomas Smith",
+        "MotherName": "Mary Smith",
+        "empnickName": "Mike",
+        "department": "Finance",
+        "designation": "Accountant",
+        "Section": "General Accounting",
+        "line": "Finance Operations",
+        "floor": "2nd Floor",
+        "UnitId": "Accounting",
+        "ShiftId": "Day Shift",
+        "SubSection": "Accounts Payable",
+        "FingerId": "CARD003",
+        "Religion": "Christianity",
+        "MeritalStatus": "Married",
+        "Nationality": "Bangladeshi",
+        "region": "Chittagong",
+        "NID": "1122334455",
+        "nameasnid": "Michael Smith",
+        "PassportNumber": "XY9876543",
+        "PrimaryMNo": "+8801733333333",
+        "secondaryMobile": "+8801833333333",
+        "EmergencyContact": "Anna Smith - +8801777777777",
+        "PrimaryEmail": "michael.smith@example.com",
+        "SecondaryEmail": "michael.smith.alt@example.com",
+        "bloodgroup": "O-",
+        "JoiningDate": "20-Nov-2020",
+        "PassportIssueDate": "12-Jun-2017",
+        "IncrementDate": "20-Nov-2022",
+        "ConfirmationDate": "20-May-2021",
+        "PromotionDate": "01-Jun-2022",
+        "ProbationEndDate": "20-May-2021",
+        "SalaryProfileId": 1003,
+        "Location": "Chittagong Office",
+        "SkillId": "QuickBooks, Excel",
+        "parrentempid": "Finance Manager",
+        "EmployeeStatus": "Confirmed",
+        "IsActive": "No",
+        "IsExpat": "No"
+        },
+        {
+        "FirstName": "Ayesha",
+        "LastName": "Rahman",
+        "emptitle": "Ms.",
+        "empfullname": "Ayesha Rahman",
+        "EmployeeCode": "EMP004",
+        "EmployeeType": "Permanent",
+        "Gender": "Female",
+        "dateOfBirth": "12-Mar-1995",
+        "EpfNo": "EPF004",
+        "FatherName": "Karim Rahman",
+        "MotherName": "Nusrat Rahman",
+        "empnickName": "Ayu",
+        "department": "Marketing",
+        "designation": "Marketing Officer",
+        "Section": "Digital Campaigns",
+        "line": "Marketing Operations",
+        "floor": "4th Floor",
+        "UnitId": "Digital Marketing",
+        "ShiftId": "Day Shift",
+        "SubSection": "Social Media Team",
+        "FingerId": "CARD004",
+        "Religion": "Islam",
+        "MeritalStatus": "Single",
+        "Nationality": "Bangladeshi",
+        "region": "Dhaka",
+        "NID": "5566778899",
+        "nameasnid": "Ayesha Rahman",
+        "PassportNumber": "BD1122334",
+        "PrimaryMNo": "+8801744444444",
+        "secondaryMobile": "+8801844444444",
+        "EmergencyContact": "Rafiq Rahman - +8801666666666",
+        "PrimaryEmail": "ayesha.rahman@example.com",
+        "SecondaryEmail": "ayesha.rahman.personal@example.com",
+        "bloodgroup": "AB+",
+        "JoiningDate": "10-Jan-2023",
+        "PassportIssueDate": "20-May-2020",
+        "IncrementDate": "10-Jan-2024",
+        "ConfirmationDate": "10-Jul-2023",
+        "PromotionDate": "01-Aug-2024",
+        "ProbationEndDate": "10-Jul-2023",
+        "SalaryProfileId": 1004,
+        "Location": "Dhaka Office",
+        "SkillId": "Social Media, Content Creation",
+        "parrentempid": "Marketing Manager",
+        "EmployeeStatus": "Confirmed",
+        "IsActive": "Yes",
+        "IsExpat": "No"
+        },
+        {
+        "FirstName": "Tanvir",
+        "LastName": "Hasan",
+        "emptitle": "Mr.",
+        "empfullname": "Tanvir Hasan",
+        "EmployeeCode": "EMP005",
+        "EmployeeType": "Permanent",
+        "Gender": "Male",
+        "dateOfBirth": "25-Nov-1991",
+        "EpfNo": "EPF005",
+        "FatherName": "Shahidul Hasan",
+        "MotherName": "Farida Hasan",
+        "empnickName": "Tan",
+        "department": "Operations",
+        "designation": "Operations Manager",
+        "Section": "Production Management",
+        "line": "Production Line",
+        "floor": "Ground Floor",
+        "UnitId": "Production",
+        "ShiftId": "Morning Shift",
+        "SubSection": "Quality Control",
+        "FingerId": "CARD005",
+        "Religion": "Islam",
+        "MeritalStatus": "Married",
+        "Nationality": "Bangladeshi",
+        "region": "Sylhet",
+        "NID": "6677889900",
+        "nameasnid": "Tanvir Hasan",
+        "PassportNumber": "IN3344556",
+        "PrimaryMNo": "+8801755555555",
+        "secondaryMobile": "+8801855555555",
+        "EmergencyContact": "Mehedi Hasan - +8801555555555",
+        "PrimaryEmail": "tanvir.hasan@example.com",
+        "SecondaryEmail": "tanvir.hasan.work@example.com",
+        "bloodgroup": "A-",
+        "JoiningDate": "05-Sep-2019",
+        "PassportIssueDate": "15-Aug-2016",
+        "IncrementDate": "05-Sep-2023",
+        "ConfirmationDate": "05-Mar-2020",
+        "PromotionDate": "15-Dec-2022",
+        "ProbationEndDate": "05-Mar-2020",
+        "SalaryProfileId": 1005,
+        "Location": "Sylhet Office",
+        "SkillId": "Operations Management, Lean Manufacturing",
+        "parrentempid": "General Manager",
+        "EmployeeStatus": "Confirmed",
+        "IsActive": "Yes",
+        "IsExpat": "Yes"
+        }
+        ];
+
+        // -------------------------------------------------------------
+        // Map raw data to Excel format with custom column names
+        // -------------------------------------------------------------
+        const excelData = rawDemoData.map(employee => {
+        const row = {};
+
+        // Map each field in order using custom names
+        orderedFields.forEach((field, index) => {
+        const customColumnName = orderedColumnTitles[index];
+        let value = employee[field];
+
+        // Handle special formatting
+        if (field === "SalaryProfileId") {
+        value = parseInt(value, 10);
+        }
+
+        row[customColumnName] = value !== undefined ? value : "";
+        });
+
+        return row;
+        });
+
+        console.log("Excel Data Sample:", excelData[0]);
+
+        // -------------------------------------------------------------
+        // Generate Excel with custom column order
+        // -------------------------------------------------------------
+        const ws = XLSX.utils.json_to_sheet(excelData, {
+        header: orderedColumnTitles,
+        skipHeader: false
+        });
+
+        // Bold header row
+        const range = XLSX.utils.decode_range(ws["!ref"]);
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+        const addr = XLSX.utils.encode_cell({ r: 0, c: C });
+        if (!ws[addr]) ws[addr] = { v: orderedColumnTitles[C] };
+        ws[addr].s = { font: { bold: true } };
+        }
+
+        // Set column widths for better readability
+        ws['!cols'] = orderedColumnTitles.map(() => ({ wch: 18 }));
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "EmployeeInformation");
+        XLSX.writeFile(wb, "EmployeeInformationForm.xlsx");
+
+        console.log("✅ Excel generated successfully!");
+        console.log("✅ Custom labels applied from API");
+        console.log("✅ Column order maintained");
+        },
+        error: function (xhr, status, error) {
+        console.error("AJAX Error:", error);
+        console.error("Status:", status);
+        console.error("Response:", xhr.responseText);
+        alert("Failed to load form labels. Using default labels.");
+        }
+        });
+        }
+
+        $('#generate-excel').on('click', generateExcel);
+
+
+        // Flatpickr date editor
+        function flatpickrDateEditor(cell, onRendered, success, cancel) {
+        const container = document.createElement("div");
+        container.style.display = "flex";
+        container.style.gap = "5px";
+
+        const dateInput = document.createElement("input");
+        dateInput.type = "text";
+        dateInput.value = cell.getValue() || "";
+
+        container.appendChild(dateInput);
+
+        onRendered(() => {
+        flatpickr(dateInput, {
+        dateFormat: "d M Y",
+        allowInput: true,
+        onChange: function (selectedDates, dateStr) {
+        success(dateStr);
+        }
+        });
+
+        dateInput.focus();
+        });
+
+        dateInput.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+        cancel();
+        }
+        });
+
+        return container;
+        }
+
+        // Date Formatter
+        function flatpickrDateFormatter(cell) {
+        const dateValue = cell.getValue();
+        if (dateValue) {
+        const date = new Date(dateValue);
+        if (!isNaN(date.getTime())) {
+        return date.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+        });
+        }
+        }
+        return "";
+        }
+    </script>
+}

@@ -1,0 +1,777 @@
+﻿@using Microsoft.Extensions.Configuration
+
+@inject IConfiguration config
+
+@{
+
+    ViewData["Title"] = "Manual Salary Process";
+
+    var path = config.GetValue<string>("MediaServer");
+
+}
+
+<style>
+    /* Reusing Salary Sheet styles */
+    .card {
+        border-radius: 5px;
+        box-shadow: 0px 0px 10px 0px #0000000D;
+    }
+
+    .nav-tabs .nav-link.active {
+        font-weight: bold;
+    }
+
+    #salary-sheet-container {
+        overflow: hidden !important;
+        position: relative !important;
+        width: 100% !important;
+    }
+
+    #salary-sheet-table {
+        width: 100% !important;
+        table-layout: fixed !important;
+    }
+
+    #salary-sheet-filter .tag-display {
+        border-radius: 8px;
+        border: 0.56px solid #D4D4D4;
+        box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05);
+        padding: 8px;
+        min-height: 40px;
+    }
+
+    .edit-mode .tabulator-cell[tabulator-field]:not([tabulator-field="actions"]):not([tabulator-field="employeeCode"]):not([tabulator-field="fullName"]) {
+        background-color: #fffbe6 !important;
+    }
+
+    .btn-edit {
+        font-size: 0.8rem;
+    }
+
+    .net-payable-cell {
+        font-weight: bold;
+        background-color: #e6f7e6 !important;
+    }
+
+    .process-buttons {
+        margin-left: auto;
+        display: flex;
+        gap: 10px;
+    }
+</style>
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-2">
+            <a href="@Url.Action("ManualSalary", "ManualSalary")" class="d-flex align-items-center me-2 mt-1" style="text-decoration:none; color:black;">
+                <i class="bi bi-arrow-left-short" style="font-size: 30px; line-height: 1;"></i>
+            </a>
+            <h3 style="font-size: 18px; font-weight: 500;" class="mb-0">Manual Salary Process</h3>
+  
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 mt-3">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation"><a class="nav-link" asp-area="" asp-controller="FestivalBonus" asp-action="Index" role="tab" aria-selected="false">Festival Bonus</a></li>
+                <li class="nav-item" role="presentation"><a class="nav-link" asp-area="" asp-controller="MaternityLeave" asp-action="MaternityLeave" role="tab" aria-selected="false">Maternity Leave</a></li>
+                <li class="nav-item" role="presentation"><a class="nav-link" asp-area="" asp-controller="EarnedLeave" asp-action="EarnedLeave" role="tab" aria-selected="false">Earned Leave</a></li>
+                <li class="nav-item" role="presentation"><a class="nav-link" asp-area="" asp-controller="HolidayAllowance" asp-action="HolidayAllowance" role="tab" aria-selected="false">Holiday Allowance</a></li>
+                <li class="nav-item" role="presentation"><a class="nav-link" asp-area="" asp-controller="CasualSalary" asp-action="CasualSalary" role="tab" aria-selected="false">Casual Salary</a></li>
+                <li class="nav-item" role="presentation"><a class="nav-link" asp-area="" asp-controller="SalaryTax" asp-action="SalaryTax" role="tab" aria-selected="false">Salary Tax</a></li>
+                <li class="nav-item" role="presentation"><a class="nav-link active" asp-area="" asp-controller="ManualSalary" asp-action="ManualSalary" role="tab" aria-selected="false">Manual Salary</a></li>
+                <li class="nav-item" role="presentation"><a class="nav-link" asp-area="" asp-controller="AdvanceSalary" asp-action="AdvanceSalary" role="tab" aria-selected="false">Advance Salary</a></li>
+            </ul>
+
+            <div class="container mt-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Manual Salary Process </h5>
+                    <a href="@Url.Action("ManualSalaryView", "ManualSalary")" class="btn btn-primary">
+                        <i class="bi bi-eye" style="margin-right:6px;"></i> Preview
+                    </a>
+                </div>
+            </div>
+
+            <div class="tab-content mt-3">
+                <div class="tab-pane fade show active">
+                    <!-- Salary Sheet Section -->
+                    <div class="row mx-2">
+                        <div class="col-12 mb-3 d-flex justify-content-between align-items-center mt-3">
+                            <div class="d-flex gap-3">
+                                <select id="month-select" class="form-select" style="width: 200px; border: 0.8px solid #D0D5DD;">
+                                    <option value="" disabled selected>Select Month</option>
+                                    @for (int m = 1; m <= 12; m++)
+                                    {
+                                        <option value="@m">@(new DateTime(1, m, 1).ToString("MMMM"))</option>
+                                    }
+                                </select>
+                                <select id="year-select" class="form-select" style="width: 150px; border: 0.8px solid #D0D5DD;">
+                                    <option value="" disabled selected>Select Year</option>
+                                </select>
+                                <button id="load-salary-sheet" class="btn text-white" style="background-color: #28a745;">
+                                    Load
+                                </button>
+                            </div>
+
+                            <div class="process-buttons" id="process-buttons" style="display: none;">
+                                <button id="process-selected" class="btn btn-primary">Process Selected</button>
+                                <button id="process-all" class="btn btn-success">Process All</button>
+                            </div>
+
+                            <div id="export-buttons" style="display: none;">
+                                <button id="download-xlsx" class="btn btn-light border"><i class="bi bi-file-excel"></i> Excel</button>
+                                <button id="download-csv" class="btn btn-light border"><i class="bi bi-file-earmark-text"></i> CSV</button>
+                                <button id="print-data" class="btn btn-light border"><i class="bi bi-printer"></i> Print</button>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div id="salary-sheet-filter" class="filter-container mt-3"></div>
+                        </div>
+
+                        <!-- Placeholder -->
+                        <div id="salary-sheet-placeholder" class="col-12 mt-4 mb-4 text-center">
+                            <div class="p-5" style="border: 0.5px solid #D4D4D4; border-radius: 12px;">
+                                <i class="bi bi-table" style="font-size: 48px; color: #D0D5DD;"></i>
+                                <h5 class="mt-3">Select month and year, then click Load to view salary sheet</h5>
+                            </div>
+                        </div>
+
+                        <!-- Table Container -->
+                        <div id="salary-sheet-container" class="col-12 mt-2 mb-4" style="display: none;">
+                            <div class="p-3" style="border: 0.5px solid #D4D4D4; border-radius: 12px;">
+                                <div id="salary-sheet-table"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="~/js/filter.js"></script>
+
+    <script>
+        let salarySheetTable = null;
+        let editingRow = null;
+        let originalData = {}; // Store original data to track changes
+
+        // Format currency
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(value || 0);
+        }
+
+        // Format date
+        function formatDate(dateString) {
+            if (!dateString) return "N/A";
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        // Sum nested field
+        function sumNested(data, parent, key) {
+            return data.reduce((sum, row) => sum + (row[parent]?.[key] || 0), 0);
+        }
+
+        // Deep comparison function to detect changes
+        function isDeepEqual(obj1, obj2) {
+            return JSON.stringify(obj1) === JSON.stringify(obj2);
+        }
+
+        // Get all edited fields for an employee
+        function getEditedFields(employeeId, currentData, originalData) {
+            const editedFields = [];
+
+            function findDifferences(current, original, path = '') {
+                if (typeof current !== 'object' || current === null || original === null) {
+                    if (current !== original) {
+                        editedFields.push({
+                            fieldName: path,
+                            newValue: String(current) // Convert to string here too
+                        });
+                    }
+                    return;
+                }
+
+                // Handle arrays
+                if (Array.isArray(current) && Array.isArray(original)) {
+                    if (current.length !== original.length || !current.every((val, idx) => val === original[idx])) {
+                        editedFields.push({
+                            fieldName: path,
+                            newValue: current
+                        });
+                    }
+                    return;
+                }
+
+                // Handle objects
+                const keys = new Set([...Object.keys(current), ...Object.keys(original)]);
+                keys.forEach(key => {
+                    const newPath = path ? `${path}.${key}` : key;
+                    findDifferences(current[key], original[key], newPath);
+                });
+            }
+
+                    findDifferences(currentData, originalData);
+            return editedFields;
+        }
+
+        $(document).ready(function () {
+            // Populate years
+            const currentYear = new Date().getFullYear();
+            for (let i = 0; i < 6; i++) {
+                $('#year-select').append(`<option value="${currentYear - i}">${currentYear - i}</option>`);
+            }
+
+            // Load Salary Sheet
+            $('#load-salary-sheet').on('click', function () {
+                const month = $('#month-select').val();
+                const year = $('#year-select').val();
+                if (!month || !year) {
+                    toastr.warning("Please select month and year");
+                    return;
+                }
+                loadSalarySheet(month, year);
+            });
+
+            // Process Selected Employees
+            $('#process-selected').on('click', function () {
+                const selectedRows = salarySheetTable.getRows().filter(row => row.getData().selected);
+                if (selectedRows.length === 0) {
+                    toastr.warning("Please select at least one employee to process");
+                    return;
+                }
+                processEmployees(selectedRows.map(row => row.getData().employeeId), false);
+            });
+
+            // Process All Employees
+            $('#process-all').on('click', function () {
+                const allRows = salarySheetTable.getRows().filter(row => row.getData().employeeCode !== "TOTAL");
+                if (allRows.length === 0) {
+                    toastr.warning("No employees to process");
+                    return;
+                }
+                processEmployees(allRows.map(row => row.getData().employeeId), true);
+            });
+
+            let processedEmployeeIds = [];
+
+            function processEmployees(employeeIds, isAll) {
+                const month = $('#month-select').val();
+                const year = $('#year-select').val();
+
+                // Store the processed employee IDs globally
+                window.processedEmployeeIds = employeeIds;
+
+            // Get all employee data (including any edits)
+            const employeeRows = isAll ?
+                salarySheetTable.getRows()
+                    .filter(row => row.getData().employeeCode !== "TOTAL") :
+                salarySheetTable.getRows()
+                    .filter(row => row.getData().selected);
+
+            // Prepare edited rows data
+            const editedRows = [];
+
+            employeeRows.forEach(row => {
+                const currentData = row.getData();
+                const employeeId = currentData.employeeId;
+
+                // Check if we have original data for this employee
+                if (originalData[employeeId]) {
+                    const editedFields = getEditedFields(employeeId, currentData, originalData[employeeId]);
+
+                    if (editedFields.length > 0) {
+                        editedRows.push({
+                            EmployeeId: employeeId,
+                            EditedFields: editedFields
+                                .filter(field => field.fieldName !== 'selected')  // Filter out 'selected'
+                                .map(field => ({
+                                    FieldName: field.fieldName,
+                                    NewValue: String(field.newValue) // Convert to string here
+                                }))
+                        });
+                    }
+                }
+            });
+
+            // Create the request payload matching the server's expected format
+            const payload = {
+                EmployeeIds: employeeIds,
+                Month: parseInt(month),
+                Year: parseInt(year),
+                FromDate: new Date(year, month - 1, 1),
+                ToDate: new Date(year, month, 0), // Last day of month
+                EditedRows: editedRows
+            };
+
+            console.log("Sending data to ProcessSalary:", JSON.stringify(payload));
+
+            // Show loading indicator
+            const processButtons = $('#process-buttons button');
+            processButtons.prop('disabled', true);
+
+            // Use $.ajax instead of $.post to set the content type
+            $.ajax({
+                url: '@Url.Action("ProcessManualSalary", "ManualSalary")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                success: function(response) {
+                    toastr.success("Salary processed successfully");
+                    // Add a delay before refreshing the data to ensure DB update is complete
+                    setTimeout(function() {
+                        loadSalarySheet(month, year);
+                    }, 2000); // Increased delay to 2 seconds
+                },
+                error: function(xhr) {
+                    let errorMessage = "Failed to process salary";
+
+                    // Try to extract error message from response
+                    if (xhr.responseJSON) {
+                        errorMessage = xhr.responseJSON.message || errorMessage;
+                        console.log("Server error response:", xhr.responseJSON);
+                    } else if (xhr.responseText) {
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            errorMessage = response.message || errorMessage;
+                            console.log("Server error response:", response);
+                        } catch (e) {
+                            errorMessage = xhr.responseText;
+                            console.log("Raw error response:", xhr.responseText);
+                        }
+                    }
+
+                    toastr.error(errorMessage);
+                    console.error("Full error details:", xhr);
+                    console.error("Status:", xhr.status);
+                    console.error("Response text:", xhr.responseText);
+                },
+                complete: function() {
+                    // Re-enable buttons
+                    processButtons.prop('disabled', false);
+                }
+            });
+        }
+
+
+        function loadSalarySheet(month, year) {
+            $('#salary-sheet-placeholder').hide();
+            $('#salary-sheet-container').show();
+            $('#export-buttons').show();
+            $('#process-buttons').show();
+            $('#salary-sheet-table').html('<div class="text-center my-5"><div class="spinner-border text-success"></div><p>Loading...</p></div>');
+
+            $.get(`/Salary/GetSalarySheet?month=${month}&year=${year}`)
+                .done(response => {
+                    console.log("Salary sheet response:", response);
+                    console.log("Salary sheet data:", response.data);
+                    renderSalarySheet(response, month, year);
+                })
+                .fail(function(xhr) {
+                    let errorMessage = "Failed to load data";
+
+                    if (xhr.responseJSON) {
+                        errorMessage = xhr.responseJSON.message || errorMessage;
+                    } else if (xhr.responseText) {
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            errorMessage = response.message || errorMessage;
+                        } catch (e) {
+                            errorMessage = xhr.responseText;
+                        }
+                    }
+
+                    $('#salary-sheet-table').html(`<div class="alert alert-danger">${errorMessage}</div>`);
+                });
+        }
+
+        function renderSalarySheet(response, month, year) {
+            if (salarySheetTable) salarySheetTable.destroy();
+
+            // Map data without any calculations
+            const data = response.data.map(d => ({
+                ...d,
+                fullName: `${d.firstName} ${d.lastName}`,
+                selected: false
+            }));
+
+            // Store original data for change tracking
+            originalData = {};
+            data.forEach(emp => {
+                originalData[emp.employeeId] = JSON.parse(JSON.stringify(emp));
+            });
+
+            const columns = buildColumns(response.columns);
+
+            salarySheetTable = new Tabulator("#salary-sheet-table", {
+                layout: "fitColumns",
+                data: data,
+                columns: columns,
+                pagination: "local",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100],
+                movableColumns: true,
+                columnCalcs: "both",
+                columnDefaults: {
+                    resizable: true,
+                    minWidth: 150
+                },
+                rowFormatter: row => {
+                    if (row.getData().employeeCode === "TOTAL") {
+                        row.getElement().style.backgroundColor = "#f8f9fa";
+                        row.getElement().style.fontWeight = "bold";
+                    }
+                },
+                cellEdited: function(cell) {
+                    // Track changes when cells are edited
+                    const row = cell.getRow();
+                    const data = row.getData();
+                    const employeeId = data.employeeId;
+
+                    // If we're in edit mode, update the button state
+                    if (editingRow === row) {
+                        row.getElement().querySelector('.btn-edit').disabled = false;
+                    }
+                },
+                renderComplete: function() {
+                    // Check if we have processed employee IDs
+                    if (window.processedEmployeeIds && window.processedEmployeeIds.length > 0) {
+                        let firstProcessedRow = null;
+                        salarySheetTable.getRows().forEach(row => {
+                            const rowData = row.getData();
+                            if (window.processedEmployeeIds.includes(rowData.employeeId)) {
+                                rowData.selected = true;
+                                row.update(rowData);
+                                if (!firstProcessedRow) {
+                                    firstProcessedRow = row;
+                                }
+                            }
+                        });
+
+                        // Scroll to the first processed employee
+                        if (firstProcessedRow) {
+                            firstProcessedRow.scrollTo();
+                            // Highlight the row briefly
+                            const rowElement = firstProcessedRow.getElement();
+                            rowElement.style.backgroundColor = "#fffbe6";
+                            setTimeout(() => {
+                                rowElement.style.backgroundColor = "";
+                            }, 3000);
+                        }
+
+                        // Clear the processed employee IDs after selecting
+                        window.processedEmployeeIds = [];
+                    }
+                }
+            });
+
+            initializeFilter(salarySheetTable, data);
+            setupExportButtons(month, year);
+        }
+
+            function buildColumns(backendCols) {
+                const groups = [
+                    {
+                        title: "", columns: [
+                            {
+                                title: "",
+                                field: "selected",
+                                width: 50,
+                                hozAlign: "center",
+                                formatter: function(cell, formatterParams, onRendered) {
+                                    if (cell.getRow().getData().employeeCode === "TOTAL") {
+                                        return "";
+                                    }
+                                    const isChecked = cell.getValue() ? 'checked' : '';
+                                    return `<input type='checkbox' class='row-checkbox' ${isChecked}>`;
+                                },
+                                cellClick: function(e, cell) {
+                                    if (cell.getRow().getData().employeeCode === "TOTAL") {
+                                        return false;
+                                    }
+                                    e.stopPropagation(); // Prevent event bubbling
+
+                                    const checkbox = cell.getElement().querySelector("input[type='checkbox']");
+                                    const isChecked = !checkbox.checked; // Toggle the state
+
+                                    // Update the checkbox state
+                                    checkbox.checked = isChecked;
+
+                                    // Update the row data
+                                    const rowData = cell.getRow().getData();
+                                    rowData.selected = isChecked;
+                                    cell.getRow().update(rowData);
+                                },
+                                headerSort: false
+                            }
+                        ]
+                    },
+                    {
+                        title: "Employee Details", columns: [
+                            { title: "Emp Code", field: "employeeCode", width: 110, hozAlign: "center", bottomCalc: () => "TOTAL" },
+                            { title: "Name", field: "fullName", formatter: cell => cell.getValue() },
+                            { title: "Department", field: "department", headerFilter: true },
+                            { title: "Designation", field: "designation", headerFilter: true },
+                            { title: "Joining Date", field: "joiningDate", formatter: cell => formatDate(cell.getValue()) },
+                            { title: "Account No", field: "accountNo", formatter: cell => cell.getValue() || "N/A" },
+                        ]
+                    }
+                ];
+
+                const moneyFormatter = cell => formatCurrency(cell.getValue() || 0);
+
+                // Earnings
+                const earnings = backendCols
+                    .filter(c => c.field.startsWith("earnings."))
+                    .map(c => {
+                        const key = c.field.split('.')[1];
+                        return {
+                            title: c.title,
+                            field: c.field,
+                            hozAlign: "right",
+                            formatter: moneyFormatter,
+                            editor: "number",
+                            editable: function(cell) {
+                                return cell.getRow().getElement().classList.contains('edit-mode');
+                            },
+                            bottomCalc: (vals, data) => formatCurrency(sumNested(data, 'earnings', key))
+                        };
+                    });
+
+                if (earnings.length) groups.push({ title: "Earnings", columns: earnings });
+
+                // Additions
+                const additions = backendCols
+                    .filter(c => c.field.startsWith("additions.") || c.field.startsWith("Additions."))
+                    .map(c => {
+                        const key = c.field.split('.').pop();
+                        return {
+                            title: c.title,
+                            field: c.field,
+                            hozAlign: "right",
+                            formatter: moneyFormatter,
+                            editor: "number",
+                            editable: function(cell) {
+                                return cell.getRow().getElement().classList.contains('edit-mode');
+                            },
+                            bottomCalc: (vals, data) => formatCurrency(sumNested(data, 'additions', key))
+                        };
+                    });
+
+                if (backendCols.some(c => c.field === "attendanceBonus")) {
+                    additions.push({
+                        title: "Attendance Bonus",
+                        field: "attendanceBonus",
+                        hozAlign: "right",
+                        formatter: moneyFormatter,
+                        editor: "number",
+                        editable: function(cell) {
+                            return cell.getRow().getElement().classList.contains('edit-mode');
+                        },
+                        bottomCalc: (vals, data) => formatCurrency(data.reduce((s, r) => s + (r.attendanceBonus || 0), 0))
+                    });
+                }
+
+                if (additions.length) groups.push({ title: "Additions", columns: additions });
+
+                // Deductions
+                const deductions = backendCols
+                    .filter(c => c.field.startsWith("deductions.") || c.field.startsWith("Deductions."))
+                    .map(c => {
+                        const key = c.field.split('.').pop();
+                        return {
+                            title: c.title,
+                            field: c.field,
+                            hozAlign: "right",
+                            formatter: moneyFormatter,
+                            editor: "number",
+                            editable: function(cell) {
+                                return cell.getRow().getElement().classList.contains('edit-mode');
+                            },
+                            bottomCalc: (vals, data) => formatCurrency(sumNested(data, 'deductions', key))
+                        };
+                    });
+
+                ['lateDeduction', 'absentDeduction', 'loan'].forEach(f => {
+                    if (backendCols.some(c => c.field === f)) {
+                        deductions.push({
+                            title: f.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()),
+                            field: f,
+                            hozAlign: "right",
+                            formatter: moneyFormatter,
+                            editor: "number",
+                            editable: function(cell) {
+                                return cell.getRow().getElement().classList.contains('edit-mode');
+                            },
+                            bottomCalc: (vals, data) => formatCurrency(data.reduce((s, r) => s + (r[f] || 0), 0))
+                        });
+                    }
+                });
+
+                if (deductions.length) groups.push({ title: "Deductions", columns: deductions });
+
+                // Attendance
+                const attendanceCols = backendCols
+                    .filter(c => c.field.startsWith("attendance."))
+                    .map(c => ({
+                        title: c.title,
+                        field: c.field,
+                        hozAlign: "center",
+                        editor: "number",
+                        editable: function(cell) {
+                            return cell.getRow().getElement().classList.contains('edit-mode');
+                        },
+                        bottomCalc: "sum"
+                    }));
+
+                if (attendanceCols.length) groups.push({ title: "Attendance", columns: attendanceCols });
+
+                // Leaves
+                const leaveCols = backendCols
+                    .filter(c => c.field.startsWith("leaves."))
+                    .map(c => ({
+                        title: c.title,
+                        field: c.field,
+                        hozAlign: "center",
+                        editor: "number",
+                        editable: function(cell) {
+                            return cell.getRow().getElement().classList.contains('edit-mode');
+                        },
+                        bottomCalc: "sum"
+                    }));
+
+                if (leaveCols.length) groups.push({ title: "Leave", columns: leaveCols });
+
+                // OT
+                const otCols = [];
+                if (backendCols.some(c => c.field === "totalOtHours")) {
+                    otCols.push({
+                        title: "Total OT Hours",
+                        field: "totalOtHours",
+                        hozAlign: "right",
+                        formatter: cell => (cell.getValue() || 0).toFixed(2),
+                        editor: "number",
+                        editable: function(cell) {
+                            return cell.getRow().getElement().classList.contains('edit-mode');
+                        },
+                        bottomCalc: "sum",
+                        bottomCalcFormatter: cell => (cell.getValue() || 0).toFixed(2)
+                    });
+                }
+                if (backendCols.some(c => c.field === "totalOTAmount")) {
+                    otCols.push({
+                        title: "Total OT Amount",
+                        field: "totalOTAmount",
+                        hozAlign: "right",
+                        formatter: moneyFormatter,
+                        editor: "number",
+                        editable: function(cell) {
+                            return cell.getRow().getElement().classList.contains('edit-mode');
+                        },
+                        bottomCalc: (vals, data) => formatCurrency(data.reduce((s, r) => s + (r.totalOTAmount || 0), 0))
+                    });
+                }
+                if (otCols.length) groups.push({ title: "OT", columns: otCols });
+
+                // Summary
+                const summaryCols = [];
+                ['totalAdditions', 'totalDeductions', 'netPayable'].forEach(f => {
+                    if (backendCols.some(c => c.field === f)) {
+                        const col = {
+                            title: f.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()),
+                            field: f,
+                            hozAlign: "right",
+                            formatter: moneyFormatter,
+                            bottomCalc: (vals, data) => formatCurrency(data.reduce((s, r) => s + (r[f] || 0), 0))
+                        };
+                        if (f === 'netPayable') {
+                            col.editor = "number";
+                            col.editable = function(cell) {
+                                return cell.getRow().getElement().classList.contains('edit-mode');
+                            };
+                            col.cssClass = "net-payable-cell";
+                        }
+                        summaryCols.push(col);
+                    }
+                });
+                if (summaryCols.length) groups.push({ title: "Summary", columns: summaryCols });
+
+                // Actions
+                groups.push({
+                    title: "Actions", columns: [
+                        {
+                            title: "Action", field: "actions", hozAlign: "center", width: 120,
+                            formatter: (cell) => {
+                                const row = cell.getRow();
+                                const isEditMode = row.getElement().classList.contains('edit-mode');
+                                const buttonText = isEditMode ? 'Done' : 'Edit';
+                                return `<button class="btn btn-sm btn-primary btn-edit">${buttonText}</button>`;
+                            },
+                            cellClick: function(e, cell) {
+                                const btn = e.target;
+                                const row = cell.getRow();
+
+                                if (btn.classList.contains('btn-edit')) {
+                                    toggleEditMode(row);
+                                }
+                            }
+                        }
+                    ]
+                });
+
+                return groups;
+            }
+
+            function toggleEditMode(row) {
+                const isEditMode = row.getElement().classList.contains('edit-mode');
+
+                if (isEditMode) {
+                    // Exit edit mode
+                    row.getElement().classList.remove('edit-mode');
+                    editingRow = null;
+                } else {
+                    // Enter edit mode
+                    if (editingRow && editingRow !== row) {
+                        toastr.warning("Finish editing the current row first.");
+                        return;
+                    }
+
+                    editingRow = row;
+                    row.getElement().classList.add('edit-mode');
+                }
+
+                // Update button text
+                const editBtn = row.getElement().querySelector('.btn-edit');
+                editBtn.textContent = isEditMode ? 'Edit' : 'Done';
+
+                // Trigger a redraw to enable/disable editing
+                salarySheetTable.redraw(true);
+            }
+
+            function initializeFilter(table, data) {
+                $('#salary-sheet-filter').empty();
+                window.salaryFilter = new TabulatorTagFilter(table, {
+                    containerSelector: "#salary-sheet-filter",
+                    useRemoteFiltering: false
+                });
+                $('#salary-sheet-filter').show();
+            }
+
+            function setupExportButtons(month, year) {
+                const monthName = new Date(2000, month - 1, 1).toLocaleString('default', { month: 'long' });
+                $('#download-xlsx').off().on('click', () => salarySheetTable.download("xlsx", `manual-salary-${monthName}-${year}.xlsx`));
+                $('#download-csv').off().on('click', () => salarySheetTable.download("csv", `manual-salary-${monthName}-${year}.csv`));
+                $('#print-data').off().on('click', () => salarySheetTable.print());
+            }
+        });
+    </script>
+}

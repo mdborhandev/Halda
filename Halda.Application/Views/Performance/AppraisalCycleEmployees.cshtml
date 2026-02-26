@@ -1,0 +1,1610 @@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@{
+    ViewData["Title"] = "Appraisal Employee List";
+    var path = config.GetValue<string>("MediaServer");
+    var appraisalCycleId = Context.Request.Query["appraisalCycleId"].ToString();
+}
+
+<script src="~/js/filter.js"></script>
+<style>
+    .custom-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 180px);
+        background-color: white;
+    }
+</style>
+
+<div class="card">
+    <div class="card-body p-2">
+        <!-- Summary Stats Cards - Responsive 4 columns -->
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-5 g-2 my-3" id="summaryCardsRow">
+            <div class="col">
+                <div class="card border-start-blue border summary-card h-100" data-status="" onclick="filterByStatus(null)">
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between">
+                            <div class="card-info">
+                                <div class="d-flex align-items-center mb-1">
+                                    <div id="totalEmployeesCount" class="car-ctitle mb-0 me-2">0</div>
+                                </div>
+                                <span class="car-csub">Total Employees</span>
+                            </div>
+                            <div class="card-icon p-2">
+                                <i class="hgi hgi-stroke hgi-user-multiple fs-5 text-info"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card border-start-purple border summary-card h-100" data-status="finalized" onclick="filterByStatus('finalized')">
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between">
+                            <div class="card-info">
+                                <div class="d-flex align-items-center mb-1">
+                                    <div id="finalizedCount" class="car-ctitle mb-0 me-2">0</div>
+                                </div>
+                                <span class="car-csub">Finalized</span>
+                            </div>
+                            <div class="card-icon p-2">
+                                <i class="hgi hgi-stroke hgi-tick-double-03 fs-5 text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card border-start-orange border summary-card h-100" data-status="submitted" onclick="filterByStatus('submitted')">
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between">
+                            <div class="card-info">
+                                <div class="d-flex align-items-center mb-1">
+                                    <div id="submittedCount" class="car-ctitle mb-0 me-2">0</div>
+                                </div>
+                                <span class="car-csub">Submitted</span>
+                            </div>
+                            <div class="card-icon p-2">
+                                <i class="hgi hgi-stroke hgi-sent fs-5 text-warning"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card border-start-red border summary-card h-100" data-status="not-submitted" onclick="filterByStatus('not-submitted')">
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between">
+                            <div class="card-info">
+                                <div class="d-flex align-items-center mb-1">
+                                    <div id="notSubmittedCount" class="car-ctitle mb-0 me-2">0</div>
+                                </div>
+                                <span class="car-csub">Not Submitted</span>
+                            </div>
+                            <div class="card-icon p-2">
+                                <i class="hgi hgi-stroke hgi-loading-01 fs-5 text-danger"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Header Row: Back, Cycle Info, Search, Customize, Export -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <!-- Back Button -->
+                <div class="d-flex align-items-center gap-1" style="cursor:pointer;" onclick="window.history.back();">
+                    <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4"></i>
+                    <span class="fw-semibold">Back</span>
+                </div>
+
+                <!-- Cycle Info (next to back) -->
+                <p class="mb-0">
+                    <span class="" id="cycle-info"></span> Employees List
+                </p>
+            </div>
+
+            <div class="d-flex align-items-center gap-1">
+                <!-- Search Box with inline label -->
+                <div class="d-flex align-items-center gap-1 flex-shrink-1">
+                    <div class="filter-container">
+                        <input id="searchInput" type="text" class="form-control form-control-sm" placeholder="Search employees..." style="min-width: 120px;" />
+                    </div>
+                </div>
+
+                <!-- Customize Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-outline-primary d-flex align-items-center gap-1"
+                            data-bs-toggle="dropdown">
+                        <i class="hgi hgi-stroke hgi-preference-vertical"></i>
+                        <span class="d-none d-sm-inline">Customize</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-3 shadow-lg gear-dropdown1">
+                        <h6 class="fw-bold text-dark mb-3">Columns Visibility</h6>
+                        <hr class="my-2">
+                        <div id="EmployeeColumnList" class="custom-grid mb-3"></div>
+                        <div class="d-flex gap-2 mt-3">
+                            <button id="saveEmployeeFilter" class="btn btn-outline-primary flex-fill">
+                                <i class="hgi hgi-stroke hgi-check me-1"></i> Save Filter
+                            </button>
+                            <button id="deleteEmployeeFilter" class="btn btn-outline-dark flex-fill"
+                                    onclick="DeleteFilter_Employee('AppraisalCycleEmployeeslist')">
+                                <i class="hgi hgi-stroke hgi-trash me-1"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-outline-primary d-flex align-items-center gap-1"
+                            data-bs-toggle="dropdown">
+                        <i class="hgi hgi-stroke hgi-cloud-download fs-5"></i>
+                        <span class="d-none d-sm-inline">Export</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow">
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center gap-2" id="download-xlsx">
+                                <i class="hgi hgi-stroke hgi-google-sheet fs-5"></i> Download Excel
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center gap-2" id="download-pdf">
+                                <i class="hgi hgi-stroke hgi-pdf-02 fs-5"></i> Download PDF
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center gap-2" id="print-data">
+                                <i class="hgi hgi-stroke hgi-printer fs-5"></i> Print Data
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Table -->
+        <div class="p-2 mt-2">
+            <div id="employee-table"></div>
+        </div>
+
+    </div>
+</div>
+
+
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="appraisalOffcanvas">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title fw-bold">Appraisal Summary</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body pt-3" id="appraisalOffcanvasBody">
+        <div class="text-center py-5">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+                var appraisalCycleId = '@appraisalCycleId';
+                var path = '@path';
+        let currentStatusFilter = null;
+
+        function truncateCharacters(text, limit) {
+            if (!text) return '';
+            if (text.length > limit) {
+                return text.substring(0, limit) + '...';
+            }
+            return text;
+        }
+
+        function filterByStatus(status) {
+            currentStatusFilter = status;
+
+            // Reset all cards to default state
+            document.querySelectorAll('.summary-card').forEach(card => {
+                card.classList.remove('border-primary', 'border-3', 'shadow-lg');
+            });
+
+            // Apply active style to selected card
+            let activeCard;
+            if (status === null || status === undefined) {
+                activeCard = document.querySelector('.summary-card[data-status=""]');
+            } else {
+                activeCard = document.querySelector(`.summary-card[data-status="${status}"]`);
+            }
+
+            if (activeCard) {
+                activeCard.classList.add('border-primary', 'border-1', 'shadow-lg');
+            }
+
+            // Get search term safely
+            const searchInput = document.getElementById('searchInput');
+            const searchTerm = (searchInput && searchInput.value) ? searchInput.value.trim() : '';
+
+            // Reload table data
+            if (employeeTable) {
+                employeeTable.setData(null, {
+                    appraisalCycleId: appraisalCycleId,
+                    searchquery: searchTerm,
+                    filterData: window.tagFilter && Object.keys(window.tagFilter.currentFilters || {}).length > 0
+                        ? JSON.stringify(window.tagFilter.currentFilters)
+                        : null,
+                    statusFilter: status
+                });
+            }
+        }
+
+                var employeeColumns = [
+                    {
+                        title: "Employee",
+                        field: "employeeInfo",
+                        headerSort: false,
+                        widthGrow: 2,
+                        minWidth: 250,
+                        visible: true,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        formatter: function (cell) {
+                            var data = cell.getRow().getData();
+                            var empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                            var employeeCode = data.employeeCode || 'N/A'; // Get employee code
+                            var status = data.status; // Get status
+                            var photoPath = data.photoPath;
+                            var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                            var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                            var initials = (firstLetter + lastLetter) || 'N/A';
+                            var colorPalette = ['#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7', '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'];
+                            var nameHash = (empName === 'N/A') ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                            var colorIndex = nameHash % colorPalette.length;
+                            var selectedColor = colorPalette[colorIndex];
+                            var imageElement = photoPath ? `<img src="@path${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">` : '';
+                            var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%; background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center; justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">${initials}</div>`;
+
+                            // Helper function to get status badge HTML for the table
+                            const getTableStatusBadge = (statusInt) => {
+                                const baseClasses = "badge rounded-pill px-3"; // Removed custom class
+                                switch (statusInt) {
+                                    case 4: return `<span class="${baseClasses} bg-primary">Under Review</span>`;
+                                    case 7: return `<span class="${baseClasses} bg-success">Finalized</span>`;
+                                    default: return `<span class="${baseClasses} bg-dark">Not Submitted</span>`;
+                                }
+                            };
+
+                            var statusBadge = getTableStatusBadge(status);
+
+                            return `<div class="employee-info" style="display: flex; align-items: center; gap: 10px;">
+                                        <div style="position: relative;">${imageElement}${letterAvatar}</div>
+                                        <div class="employee-details" style="display: flex; flex-direction: column;">
+                                            <span class="employee-name">${empName}</span>
+                                            <div class="d-flex align-items-center gap-2"> <!-- New div for code and status -->
+                                                <small class="employee-code text-muted">${employeeCode}</small>
+                                                ${statusBadge}
+                                            </div>
+                                        </div>
+                                    </div>`;
+                        },
+                        cellClick: function (e, cell) { e.stopPropagation(); }
+                    },
+                    {
+                        title: "Employee Code",
+                        field: "employeeCode",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: true,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Department",
+                        field: "department",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: true,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Designation",
+                        field: "designation",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: true,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Employee Type",
+                        field: "employeeType",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: true,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Section",
+                        field: "section",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: true,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Shift",  headerHozAlign: "center",
+                        field: "shift",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: true,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Primary Email",
+                        field: "primaryEmail",  headerHozAlign: "center",
+                        widthGrow: 1.5,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) {
+                            var value = cell.getValue();
+                            var email = cell.getRow().getData().primaryEmail;
+                            return email ? `<a href="mailto:${email}" style="text-decoration:none;color: #414042;">${value}</a>` : value || 'N/A';
+                        }
+                    },
+                    {
+                        title: "Joining Date",
+                        field: "joiningDate",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Finger ID",
+                        field: "fingerId",  headerHozAlign: "center",
+                        widthGrow: 0.8,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Status",
+                        field: "isActive",  headerHozAlign: "center",
+                        widthGrow: 0.8,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) {
+                            var value = cell.getValue();
+                            return (value === true || value === 'true') ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-dark">Inactive</span>';
+                        }
+                    },
+                    {
+                        title: "First Name",
+                        field: "firstName",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Last Name",
+                        field: "lastName",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Full Name",
+                        field: "fullName",  headerHozAlign: "center",
+                        widthGrow: 1.2,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Primary Phone",
+                        field: "primaryPhoneNumber",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "DOB",
+                        field: "dob",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Father Name",
+                        field: "fatherName",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Mother Name",
+                        field: "motherName",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "EPF No",
+                        field: "epfNo",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Old Finger ID",
+                        field: "oldFingerId",  headerHozAlign: "center",
+                        widthGrow: 0.8,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Gender",
+                        field: "gender",  headerHozAlign: "center",
+                        widthGrow: 0.8,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Religion",
+                        field: "religion",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Marital Status",
+                        field: "meritalStatus",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Nationality",  headerHozAlign: "center",
+                        field: "nationality",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "NID",
+                        field: "nid",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Passport Number",
+                        field: "passportNumber",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Passport Issue Date",
+                        field: "passportIssueDate",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",  headerHozAlign: "center",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Secondary Phone",
+                        field: "secMNo",
+                        widthGrow: 1, minWidth: 150,  headerHozAlign: "center",
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Emergency Contact",
+                        field: "emergencyContact",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Secondary Email",  headerHozAlign: "center",
+                        field: "secondaryEmail",
+                        widthGrow: 1.5,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) {
+                            var value = cell.getValue();
+                            var email = cell.getRow().getData().secondaryEmail;
+                            return email ? `<a href="mailto:${email}" style="text-decoration:none;color: #414042;">${value}</a>` : value || 'N/A';
+                        }
+                    },
+                    {
+                        title: "Blood Group",  headerHozAlign: "center",
+                        field: "bloodGroup",
+                        widthGrow: 0.8,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Job Title",  headerHozAlign: "center",
+                        field: "jobTitle",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Location",
+                        field: "location",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Employee Skill",  headerHozAlign: "center",
+                        field: "empSkill",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Unit Name",
+                        field: "unitName",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Card No",  headerHozAlign: "center",
+                        field: "cardNo",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Rate",  headerHozAlign: "center",
+                        field: "rate",
+                        widthGrow: 0.8,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) {
+
+        System: return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Increment Date",  headerHozAlign: "center",
+                        field: "incrementDate",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Confirmation Date",  headerHozAlign: "center",
+                        field: "confirmationDate",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Promotion Date",  headerHozAlign: "center",
+                        field: "promotionDate",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Sub Section Name",  headerHozAlign: "center",
+                        field: "subSectionName",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Is Expat",  headerHozAlign: "center",
+                        field: "isExpat",
+                        widthGrow: 0.8,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) {
+                            var value = cell.getValue();
+                            return (value === true || value === 'true') ? '<span class="badge bg-success">Yes</span>' : '<span class="badge bg-dark">No</span>';
+                        }
+                    },
+
+                    {
+                        title: "Nickname",
+                        field: "nickname",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Employee Status",  headerHozAlign: "center",
+                        field: "empStatus",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Probation End Date",  headerHozAlign: "center",
+                        field: "probationEndDate",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Title",
+                        field: "title",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Region",
+                        field: "region",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Full Name as NID",  headerHozAlign: "center",
+                        field: "fullNameAsNid",
+                        widthGrow: 1.2,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Release Date",
+                        field: "releaseDate",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Line Name",
+                        field: "lineName",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                    {
+                        title: "Floor Name",
+                        field: "floorName",  headerHozAlign: "center",
+                        widthGrow: 1, minWidth: 150,
+                        hozAlign: "left",
+                        vertAlign: "middle",
+                        visible: false,
+                        formatter: function(cell) { return cell.getValue() || 'N/A'; }
+                    },
+                            {
+            title: "Actions",  headerHozAlign: "center",
+            field: "actions",
+            width: 150,
+            hozAlign: "center",
+            vertAlign: "middle",
+            headerSort: false,
+            frozen: true,
+               formatter: function (cell) {
+            const data = cell.getRow().getData();
+            const status = data.status;
+            const id = data.empId || data.id;
+
+            // Detect URL mode
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlStatus = urlParams.get('status');
+            const isUnderReviewMode = urlStatus === 'under-review';
+            const isCompletedReviewMode = urlStatus === 'completed-review';
+            const isReadOnlyMode = isUnderReviewMode || isCompletedReviewMode; // Combined readonly states
+
+            // Action Buttons
+            let actions = `
+        <div style="display:flex; gap:3px;">
+            <!-- Upload Button: Hide if submitted/finalized OR in any read-only URL mode -->
+            <button class="btn btn-outline-primary p-1 view-btn ${
+                (status === 4 || status === 7 || isReadOnlyMode) ? 'd-none' : ''
+            }" data-id="${id}" title="Upload">
+                <i class="hgi hgi-stroke hgi-cloud-upload fs-5"></i>
+            </button>
+
+            <!-- Withdraw Button: Only visible when status is 4 or 7 AND NOT in read-only mode -->
+            <button class="btn btn-outline-dark p-1 withdraw-btn ${
+                (status !== 4 && status !== 7) || isReadOnlyMode ? 'd-none' : ''
+            }" data-id="${id}" title="Withdraw">
+               <i class="hgi hgi-stroke hgi-circle-arrow-up-double fs-5"></i>
+            </button>
+
+            <!-- Export Data Button: Only when Finalized -->
+            <button class="btn btn-outline-dark p-1 report-btn ${status === 7 ? '' : 'd-none'}"
+                    data-id="${id}" title="Report">
+                <i class="hgi hgi-stroke hgi-analytics-up fs-5"></i>
+            </button>
+
+            <button class="btn btn-outline-dark p-1 modal-btn" data-id="${id}" title="View Appraisal Details">
+                <i class="hgi hgi-stroke hgi-information-circle fs-5"></i>
+            </button>
+        </div>`;
+
+            const wrapper = document.createElement("div");
+            wrapper.style.display = "flex";
+            wrapper.style.alignItems = "center";
+            wrapper.style.justifyContent = "center";
+            wrapper.style.gap = "12px";
+            wrapper.style.padding = "4px 0";
+            wrapper.innerHTML = actions;
+            return wrapper;
+        },
+            cellClick: function (e, cell) {
+                e.stopPropagation();
+                const btn = e.target.closest("button");
+                if (!btn) return;
+                const id = btn.dataset.id;
+                if (btn.classList.contains("view-btn")) {
+                    var row = employeeTable.getRow(cell.getRow());
+                    var employeeId = row.getData().empId;
+                    if (employeeId) {
+                        window.location.href = `/Performance/EmployeeAppraisalCycleForm?appraisalCycleId=${appraisalCycleId}&employeeId=${employeeId}`;
+                    } else {
+                        toastr.warning("No employee found.");
+                    }
+                } else if (btn.classList.contains("report-btn")) {
+                    var row = employeeTable.getRow(cell.getRow());
+                    var employeeId = row.getData().empId;
+                    if (employeeId) {
+                        window.location.href = `/Performance/EmployeeAppraisalDocument?appraisalCycleId=${appraisalCycleId}&employeeId=${employeeId}`;
+                    } else {
+                        toastr.warning("No employee found.");
+                    }
+                } else if (btn.classList.contains("modal-btn")) {
+                    // Existing modal button logic
+                } else if (btn.classList.contains("withdraw-btn")) {
+                    if ($(btn).prop('disabled')) return;
+                    const $btn = $(btn);
+                    const empId = btn.dataset.id;
+                    // First Confirmation
+                    Swal.fire({
+                        title: 'Are you sure?',
+                        text: 'Withdrawing this appraisal will delete all reviewer scores and feedback. This action cannot be undone.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#343a40',
+                        cancelButtonColor: '#3085d6',
+                        confirmButtonText: 'Yes, proceed'
+                    }).then((result) => {
+                        if (!result.isConfirmed) return;
+                        // Second Confirmation
+                        Swal.fire({
+                            title: 'Final Confirmation',
+                            text: 'Please confirm again to permanently withdraw the appraisal.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#343a40',
+                            cancelButtonColor: '#3085d6',
+                            confirmButtonText: 'Yes, withdraw'
+                        }).then((secondResult) => {
+                            if (!secondResult.isConfirmed) return;
+
+                            // Show "Withdrawing..." modal (non-dismissible)
+                            Swal.fire({
+                                title: 'Withdrawing...',
+                                text: 'Please wait while the appraisal is being withdrawn.',
+                                icon: 'info',
+                                allowOutsideClick: false,
+                                allowEscapeKey: false,
+                                allowEnterKey: false,
+                                showConfirmButton: false,
+                                didOpen: () => {
+                                    Swal.showLoading();
+                                }
+                            });
+
+                            // Disable button + show spinner
+                            $btn.prop('disabled', true)
+                                .find('i')
+                                .removeClass('hgi-exchange-01')
+                                .addClass('spinner-border spinner-border-sm');
+                            // Get CSRF Token
+                            const csrfToken = $('input[name="__RequestVerificationToken"]').val() ||
+                                              $('meta[name="csrf-token"]').attr('content');
+                            $.ajax({
+                                url: '/Performance/WithdrawAppraisal',
+                                type: 'GET',
+                                data: {
+                                    appraisalCycleId: appraisalCycleId,
+                                    empId: empId,
+                                    __RequestVerificationToken: csrfToken
+                                },
+                                timeout: 30000,
+                                dataType: 'json'
+                            })
+                            .done(function (response) {
+                                Swal.close();  // Close the "Withdrawing..." modal
+                                if (response && response.success === "1") {
+                                    Swal.fire({
+                                        icon: 'success',
+                                        title: 'Withdrawn!',
+                                        text: response.msg || 'Appraisal has been successfully withdrawn.',
+                                        timer: 2000,
+                                        showConfirmButton: false
+                                    }).then(() => {
+                                        employeeTable.setData(); // Refresh table
+                                    });
+                                } else {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'Withdrawal Failed',
+                                        text: response?.msg || 'Failed to withdraw the appraisal.'
+                                    });
+                                }
+                            })
+                            .fail(function (xhr) {
+                                Swal.close();  // Close the "Withdrawing..." modal
+                                let errorMsg = 'An unexpected error occurred.';
+                                try {
+                                    const resp = xhr.responseJSON || (xhr.responseText ? JSON.parse(xhr.responseText) : null);
+                                    errorMsg = resp?.msg || resp?.message || errorMsg;
+                                } catch (e) {
+                                    if (xhr.status === 400) errorMsg = 'Invalid request.';
+                                    else if (xhr.status === 404) errorMsg = 'Appraisal record not found.';
+                                    else if (xhr.status === 500) errorMsg = 'Server error. Please try again later.';
+                                    else errorMsg = xhr.statusText || errorMsg;
+                                }
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Error',
+                                    text: errorMsg
+                                });
+                            })
+                            .always(function () {
+                                // Re-enable button
+                                $btn.prop('disabled', false)
+                                    .find('i')
+                                    .removeClass('spinner-border spinner-border-sm')
+                                    .addClass('hgi-exchange-01');
+                            });
+                        });
+                    });
+                }
+            }
+        }
+                ];
+
+                var employeeTable;
+                var baseUrl = '@Url.Action("GetEmployeesByCycle", "Performance")';
+
+                $(document).ready(function () {
+                    if (!appraisalCycleId) {
+                        console.error('Appraisal Cycle ID is required');
+                        return;
+                    }
+                    EmployeeGear();
+                    setupSearch();
+                    setupViewHandlers();
+                    setupReportHandlers();
+                    setupModalHandlers();
+                    filterByStatus('not-submitted');
+                });
+
+                function EmployeeGear() {
+                    $.ajax({
+                        url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                        type: 'GET',
+                        contentType: 'application/json',
+                        data: { type: 'AppraisalCycleEmployeeslist' },
+                        success: function (response) {
+                            if (response.success == 1 && response.data.keyValue) {
+                                var filteredCols = JSON.parse(response.data.keyValue).colDefs;
+                                employeeColumns = [
+                                    employeeColumns[0],
+                                    {
+                                        title: "Employee Code",
+                                        field: "employeeCode",
+                                        widthGrow: 1, minWidth: 150,
+                                        hozAlign: "center",
+                                        vertAlign: "middle",
+                                        visible: true,
+                                        formatter: function (cell) { return cell.getValue() || 'N/A'; }
+                                    },
+                                    ...filteredCols.filter(col => !['employeeInfo', 'employeeCode', 'actions'].includes(col.field)),
+                                    employeeColumns[employeeColumns.length - 1]
+                                ];
+                            }
+                            populateCheckbox();
+                            initializeEmployeeTable();
+                        },
+                        error: function (error) {
+                            console.error("Error fetching column settings:", error);
+                            populateCheckbox();
+                            initializeEmployeeTable();
+                        }
+                    });
+                }
+
+                function populateCheckbox() {
+                    let items = employeeColumns
+                        .filter(x => !['employeeInfo', 'employeeCode', 'actions'].includes(x.field))
+                        .map(x => {
+                            return `<li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                                <span class="d-flex align-items-center" style="cursor: pointer;"><i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}</span>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input toggle-column employee-column" type="checkbox" role="switch" id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''} onclick="showHideColumn('${x.field}')">
+                                </div></li>`;
+                        });
+
+                    const columnList = document.getElementById('EmployeeColumnList');
+                    columnList.innerHTML = items.join('');
+                    enableDragAndDrop();
+                }
+
+                function enableDragAndDrop() {
+                    new Sortable(document.getElementById('EmployeeColumnList'), {
+                        animation: 200,
+                        handle: '.handle',
+                        ghostClass: 'sortable-ghost',
+                        chosenClass: 'sortable-chosen',
+                        dragClass: 'sortable-drag',
+                        forceFallback: true,
+                        fallbackTolerance: 5,
+                        scroll: true,
+                        scrollSensitivity: 30,
+                        scrollSpeed: 10,
+                        onEnd: function (evt) { updateColumnOrder(); }
+                    });
+                }
+
+                function updateColumnOrder() {
+                    let newOrder = [];
+                    document.querySelectorAll('#EmployeeColumnList .draggable-item').forEach(item => {
+                        const field = item.getAttribute('data-field');
+                        const title = item.querySelector('span').innerText.trim();
+                        const visible = item.querySelector('input').checked;
+                        newOrder.push({ field: field, title: title, visible: visible });
+                    });
+
+                    let allColumns = employeeTable.getColumns().map(col => col.getDefinition());
+                    let fixedColumns = allColumns.filter(col => ['employeeInfo', 'employeeCode', 'actions'].includes(col.field));
+                    let newColumns = newOrder.map(col => {
+                        let existingColumn = employeeTable.getColumn(col.field);
+                        return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+                    });
+
+                    newColumns = [
+                        fixedColumns.find(col => col.field === 'employeeInfo'),
+                        fixedColumns.find(col => col.field === 'employeeCode'),
+                        ...newColumns,
+                        fixedColumns.find(col => col.field === 'actions')
+                    ];
+
+                    employeeTable.setColumns(newColumns);
+
+                    const columnList = document.getElementById('EmployeeColumnList');
+                    columnList.innerHTML = newOrder.map(x => `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                            <span class="d-flex align-items-center"><i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}</span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-column employee-column" type="checkbox" role="switch" id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''} onclick="showHideColumn('${x.field}')">
+                            </div></li>`).join('');
+                    enableDragAndDrop();
+                }
+
+                function showHideColumn(colName) {
+                    employeeTable.toggleColumn(colName);
+                }
+
+                $("#saveEmployeeFilter").on("click", function () {
+                    var columnData = [];
+                    var colDefs = employeeTable.getColumnDefinitions();
+
+                    $(".employee-column").each(function () {
+                        var field = $(this).val();
+                        var isVisible = $(this).is(":checked");
+                        colDefs.forEach(function (colDef) {
+                            if (colDef.field === field) {
+                                colDef.visible = isVisible;
+                            }
+                        });
+                    });
+
+                    var filteredColDefs = colDefs.filter(colDef => !['employeeInfo', 'employeeCode', 'actions'].includes(colDef.field));
+                    var finaldata = { colDefs: filteredColDefs };
+
+                    $.ajax({
+                        url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ keyValue: JSON.stringify(finaldata), type: 'AppraisalCycleEmployeeslist' }),
+                        success: function (response) {
+                            toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                            EmployeeGear();
+                        },
+                        error: function (error) {
+                            console.error("Error saving settings:", error);
+                            toastr.error("Error saving filter settings.");
+                        }
+                    });
+                });
+
+                function DeleteFilter_Employee(data) {
+                    $.ajax({
+                        url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                        type: "GET",
+                        data: { type: data },
+                        success: function (response) {
+                            if (response.success == "1") {
+                                toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                                EmployeeGear();
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            console.error(xhr.responseText);
+                            toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                        }
+                    });
+                }
+
+                // Dropdown বাইরে ক্লিক করলে বন্ধ হবে, কিন্তু ভিতরে ক্লিক করলে বন্ধ হবে না
+                document.addEventListener("click", function (event) {
+                    let dropdown = document.querySelector(".gear-dropdown1");
+                    let button = document.getElementById("dropdownMenuButton1");
+                    if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                        dropdown.classList.remove("show");
+                    }
+                });
+
+                document.querySelector(".gear-dropdown1")?.addEventListener("click", function (event) {
+                    event.stopPropagation();
+                });
+
+        function initializeEmployeeTable() {
+            employeeTable = new Tabulator("#employee-table", {
+                layout: "fitColumns",
+                movableColumns: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [5, 10, 25, 50, 100, true], // "true" = All
+                ajaxURL: '@Url.Action("GetEmployeesByCycle", "Performance")',
+                ajaxParams: {
+                    appraisalCycleId: appraisalCycleId
+                },
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+
+                // Custom URL generator to control all parameters sent to backend
+                ajaxURLGenerator: function (url, config, params) {
+                    const actualSize = params.size === true ? 99999 : params.size;
+
+                    const urlParams = new URLSearchParams({
+                        page: params.page || 1,
+                        size: actualSize,
+                        appraisalCycleId: appraisalCycleId
+                    });
+
+                    // Add search query
+                    if (params.searchquery) {
+                        urlParams.append('searchquery', params.searchquery);
+                    }
+
+                    // Add tag/column filters
+                    if (params.filterData) {
+                        urlParams.append('filterData', params.filterData);
+                    }
+
+                    // Add status filter (from card clicks)
+                    if (currentStatusFilter !== null && currentStatusFilter !== undefined) {
+                        urlParams.append('statusFilter', currentStatusFilter);
+                    }
+
+                    console.log('Sending request with params:', {
+                        page: params.page,
+                        size: actualSize,
+                        searchquery: params.searchquery || 'none',
+                        filterData: params.filterData ? 'present' : 'none',
+                        statusFilter: currentStatusFilter || 'none'
+                    });
+
+                    return `${url}?${urlParams.toString()}`;
+                },
+
+                // Process response: update UI + return data for Tabulator
+                ajaxResponse: function (url, params, response) {
+                    console.log("Ajax response received:", response);
+
+                    if (response.success) {
+                        // Update cycle name in header
+                        const cycleName = truncateCharacters(response.cycleName || "N/A", 20);
+                        const cycleCode = response.cycleCode || "N/A";
+                        document.getElementById("cycle-info").textContent = `${cycleName} (${cycleCode})`;
+
+                        // Update summary cards
+                        $('#totalEmployeesCount').text(response.totalEmployees || 0);
+                        $('#finalizedCount').text(response.finalizedCount || 0);
+                        $('#submittedCount').text(response.submittedCount || 0);
+                        $('#notSubmittedCount').text(response.notSubmittedCount || 0);
+
+                        return {
+                            data: response.data || [],
+                            last_page: response.pageCount || 1,
+                            last_row: response.totalRecordCount || 0
+                        };
+                    } else {
+                        console.error("Error fetching data:", response.message);
+
+                        // Reset summary cards on error
+                        $('#totalEmployeesCount').text('0');
+                        $('#finalizedCount').text('0');
+                        $('#submittedCount').text('0');
+                        $('#notSubmittedCount').text('0');
+
+                        toastr.error(response.message || "Failed to load employee data.");
+
+                        return {
+                            data: [],
+                            last_page: 1,
+                            last_row: 0
+                        };
+                    }
+                },
+
+                columns: employeeColumns,
+
+                // Optional: Group by submission status (can keep or remove based on preference)
+                groupBy: function (data) {
+                    return data.status === 4 || data.status === 7 ? "Submitted" : "Not Submitted";
+                },
+                groupHeader: function (value, count, data, group) {
+                    return `${value} <span>(${count} Employee${count !== 1 ? 's' : ''})</span>`;
+                },
+
+                langs: {
+                    "default": {
+                        "pagination": {
+                            "prev": "<i class='fas fa-chevron-left'></i>",
+                            "next": "<i class='fas fa-chevron-right'></i>",
+                            "counter": {
+                                "showing": "Showing {from} to {to} of {total} employees"
+                            }
+                        }
+                    }
+                },
+
+                placeholder: "No employees found for this appraisal cycle."
+            });
+
+            // Initialize tag filter after table is built
+            employeeTable.on("tableBuilt", function () {
+                window.tagFilter = new TabulatorTagFilter(employeeTable, {
+                    excludeColumns: ['actions', 'employeeInfo'],
+                    ajaxURL: '@Url.Action("GetEmployeesByCycle", "Performance")',
+                    useRemoteFiltering: true,
+                    ajaxParams: function () {
+                        return {
+                            appraisalCycleId: appraisalCycleId,
+                            // statusFilter will be added via ajaxURLGenerator globally
+                        };
+                    }
+                });
+
+                // Set "Total Employees" card as active by default
+                document.querySelectorAll('.summary-card').forEach(card => card.classList.remove('active'));
+                document.querySelector('.summary-card[data-status=""]').classList.add('active');
+            });
+
+            // Optional: Re-apply status filter when pagination or page size changes
+            employeeTable.on("dataLoaded", function () {
+                // Ensures visual consistency after reload
+                document.querySelectorAll('.summary-card').forEach(card => card.classList.remove('active'));
+                if (currentStatusFilter === null || currentStatusFilter === undefined) {
+                    document.querySelector('.summary-card[data-status=""]').classList.add('active');
+                } else {
+                    const activeCard = document.querySelector(`.summary-card[data-status="${currentStatusFilter}"]`);
+                    if (activeCard) activeCard.classList.add('active');
+                }
+            });
+        }
+
+                function setupSearch() {
+                    $('#searchInput').on('input', function () {
+                        var searchTerm = $(this).val().trim();
+                        clearTimeout(window.searchTimeout);
+                        window.searchTimeout = setTimeout(function () {
+                            if (employeeTable) {
+                                employeeTable.setData(null, {
+                                    appraisalCycleId: appraisalCycleId,
+                                    searchquery: searchTerm,
+                                    filterData: window.tagFilter && Object.keys(window.tagFilter.currentFilters).length > 0 ? JSON.stringify(window.tagFilter.currentFilters) : null
+                                });
+                            }
+                        }, 300);
+                    });
+                }
+
+                function setupViewHandlers() {
+                    $("#employee-table").on("click", ".view-btn", function () {
+                        var row = employeeTable.getRow(this.closest(".tabulator-row"));
+                        var employeeId = row.getData().empId;
+                        if (employeeId) {
+                            window.location.href = `/Performance/EmployeeAppraisalCycleForm?appraisalCycleId=${appraisalCycleId}&employeeId=${employeeId}`;
+                        } else {
+                            toastr.warning("No employee found.");
+                        }
+                    });
+                }
+
+                function setupReportHandlers() {
+                    $("#employee-table").on("click", ".report-btn", function () {
+                        var row = employeeTable.getRow(this.closest(".tabulator-row"));
+                        var employeeId = row.getData().empId;
+                        if (employeeId) {
+                            window.location.href = `/Performance/EmployeeAppraisalDocument?appraisalCycleId=${appraisalCycleId}&employeeId=${employeeId}`;
+                        } else {
+                            toastr.warning("No employee found.");
+                        }
+                    });
+                }
+
+        function setupModalHandlers() {
+            $("#employee-table").on("click", ".modal-btn", function (e) {
+                e.stopPropagation();
+
+                const row = employeeTable.getRow(this.closest(".tabulator-row"));
+                if (!row) return;
+
+                const data = row.getData();
+                const employeeId = data.empId;
+
+                if (!employeeId || !appraisalCycleId) {
+                    toastr.warning("Missing employee or cycle information.");
+                    return;
+                }
+
+                // Show loading
+                $('#appraisalOffcanvasBody').html(`
+                    <div class="d-flex justify-content-center align-items-center py-5">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                `);
+
+                // Open offcanvas
+                const offcanvas = new bootstrap.Offcanvas('#appraisalOffcanvas');
+                offcanvas.show();
+
+                $.ajax({
+                    url: '/Performance/GetEmployeeAppraisalSummary',
+                    type: 'GET',
+                    data: { appraisalCycleId, employeeId },
+                    success: function (res) {
+                        if (!res.success || !res.data) {
+                            $('#appraisalOffcanvasBody').html(`
+                                <div class="alert alert-warning mb-0 border-0">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    No appraisal data found.
+                                </div>
+                            `);
+                            return;
+                        }
+
+                        const d = res.data;
+
+                        // Convert int status to display badge (with null → Pending)
+                        const getStatusBadge = (statusInt) => {
+                            if (statusInt === null || statusInt === undefined) {
+                                return '<span class="badge bg-light text-dark border">Pending</span>';
+                            }
+
+                            switch (statusInt) {
+                                case 0: return '<span class="badge bg-secondary">Not Started</span>';
+                                case 1: return '<span class="badge bg-info text-dark">Started</span>';
+                                case 2: return '<span class="badge bg-primary">Active</span>';
+                                case 3: return '<span class="badge bg-warning text-dark">Draft</span>';
+                                case 4: return '<span class="badge bg-info">Completed</span>';
+                                case 5: return '<span class="badge bg-primary">Under Review</span>';
+                                case 6: return '<span class="badge bg-success">Reviewed</span>';
+                                case 7: return '<span class="badge bg-success">Finalized</span>';
+                                case 8: return '<span class="badge bg-dark">Archived</span>';
+                                case 9: return '<span class="badge bg-light text-dark border">Pending</span>';
+                                case 10: return '<span class="badge bg-success">Approved</span>';
+                                case 11: return '<span class="badge bg-dark">Rejected</span>';
+                                case 12: return '<span class="badge bg-warning text-dark">Needs Extension</span>';
+                                default: return '<span class="badge bg-light text-dark border">Unknown</span>';
+                            }
+                        };
+
+                        let html = `
+                            <!-- Employee Card -->
+                            <div class="border rounded-3 p-4 mb-4 shadow-sm">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <div>
+                                        <h5 class="fw-bold mb-1">${d.employeeName || '—'}</h5>
+                                        <p class="text-muted small mb-1">
+                                            ${d.employeeCode || '—'} • ${d.designation || '—'} • ${d.department || '—'}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        ${getStatusBadge(d.employeeStatus)}
+                                    </div>
+                                </div>
+                                <div class="text-muted small">
+                                    <strong>Cycle:</strong> ${d.cycleName || '—'}
+                                </div>
+                            </div>
+
+                            <!-- Final Score Card -->
+                            <div class="text-center p-4 rounded-3 mb-4 border bg-gradient"
+                                 style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+                                <div class="text-muted small mb-2">Final Overall Score</div>
+                                <div class="display-5 fw-bold ${d.overallAverageScore !== null ? 'text-dark' : 'text-muted'}">
+                                    ${d.overallAverageScore !== null ? d.overallAverageScore.toFixed(2) : '—'}
+                                </div>
+                                ${d.overallAverageScore !== null ?
+                                    '<div class="mt-2"><span class="badge bg-success fs-6">Calculated</span></div>' :
+                                    '<div class="mt-2 text-muted small">Awaiting reviewer submission</div>'
+                                }
+                            </div>
+
+                            <!-- Reviewers Section -->
+                            <h6 class="fw-bold mb-3 border-bottom pb-2">Reviewers</h6>
+                        `;
+
+                        if (!d.reviewers || d.reviewers.length === 0) {
+                            html += `
+                                <div class="text-center py-5 text-muted border rounded-3 bg-light">
+                                    <i class="bi bi-people fs-1 mb-3 text-muted opacity-50"></i>
+                                    <p class="mb-0">No reviewers assigned</p>
+                                </div>
+                            `;
+                        } else {
+                            d.reviewers.forEach(r => {
+                                const hasScore = r.overallAverageScore !== null;
+                                html += `
+                                    <div class="border rounded-3 p-3 mb-3 shadow-sm">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div>
+                                                <div class="fw-semibold">${r.reviewerName || '—'}</div>
+                                                <small class="text-muted">${r.reviewerEmployeeCode || '—'}</small>
+                                            </div>
+                                            <div>
+                                                ${getStatusBadge(r.status)}
+                                            </div>
+                                        </div>
+
+                                        ${hasScore ? `
+                                        <div class="mt-3 p-3 rounded-3 text-center border-start border-success border-4 bg-light">
+                                            <div class="small text-muted mb-1">Score Given</div>
+                                            <div class="fs-3 fw-bold">${r.overallAverageScore.toFixed(2)}</div>
+                                        </div>` :
+                                        `<div class="text-center text-muted mt-3 p-3 bg-light rounded-3 border">
+                                            <em>Not scored yet</em>
+                                        </div>`}
+                                    </div>
+                                `;
+                            });
+                        }
+
+                        $('#appraisalOffcanvasBody').html(html);
+                    },
+                    error: function () {
+                        $('#appraisalOffcanvasBody').html(`
+                            <div class="alert alert-danger mb-0 border-0">
+                                <i class="bi bi-x-circle me-2"></i>
+                                Failed to load appraisal data.
+                            </div>
+                        `);
+                    }
+                });
+            });
+        }
+
+                $(window).resize(function () {
+                    if (employeeTable) {
+                        employeeTable.redraw(true);
+                    }
+                });
+        // ==================== EXPORT EXCEL (Only Status Text) ====================
+            document.getElementById("download-xlsx").addEventListener("click", function () {
+                if (!employeeTable) return toastr.warning("Table not loaded yet.");
+
+                const today = new Date().toISOString().split('T')[0];
+                const cycleInfo = document.getElementById("cycle-info").textContent.trim() || "Appraisal";
+                const fileName = `Appraisal Employees - ${cycleInfo} - ${today}.xlsx`;
+
+                const data = employeeTable.getData();
+
+                const exportData = data.map(row => {
+                    const rowData = {};
+
+                    // Employee Info
+                    rowData["Employee Name"]   = `${row.firstName || ''} ${row.lastName || ''}`.trim() || 'N/A';
+                    rowData["Employee Code"]   = row.employeeCode || 'N/A';
+                    rowData["Designation"]     = row.designation || row.desigName || 'N/A';
+                    rowData["Department"]      = row.department || row.deptName || 'N/A';
+
+                    employeeTable.getColumns().forEach(col => {
+                        const def = col.getDefinition();
+                        if (!col.isVisible() || def.field === "actions" || def.field === "employeeInfo") return;
+
+                        let val = row[def.field] ?? 'N/A';
+                        if (val === true) val = 'Yes';
+                        if (val === false) val = 'No';
+                        if (def.field.includes('Date') && val && val !== 'N/A') {
+                            try { val = new Date(val).toLocaleDateString('en-GB'); } catch (e) { }
+                        }
+                        rowData[def.title] = val;
+                    });
+
+
+                    let statusText = '';
+                    if (row.status === 4) statusText = 'Under Review';
+                    else if (row.status === 7) statusText = 'Finalized';
+                    else statusText = 'Not Submitted';
+
+                    rowData["Status"] = statusText;
+
+                    return rowData;
+                });
+
+                employeeTable.download("xlsx", fileName, {
+                    sheetName: "Employees",
+                    documentProcessing: function (workbook) {
+                        const ws = XLSX.utils.json_to_sheet(exportData);
+                        const colWidths = Object.keys(exportData[0] || {}).map(() => ({ wch: 18 }));
+                        ws['!cols'] = colWidths;
+                        workbook.Sheets["Employees"] = ws;
+                        workbook.SheetNames[0] = "Employees";
+                        return workbook;
+                    }
+                });
+            });
+            // ==================== EXPORT PDF (Only Status Text) ====================
+            document.getElementById("download-pdf").addEventListener("click", function () {
+                if (!employeeTable) return toastr.warning("Table not loaded yet.");
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('l', 'mm', 'a4');
+
+                const today = new Date();
+                const cycleInfo = document.getElementById("cycle-info").textContent.trim() || "Appraisal Employees";
+
+                doc.setFontSize(16);
+                doc.text(cycleInfo, 14, 15);
+                doc.setFontSize(10);
+                doc.text(`Generated: ${today.toLocaleDateString('en-GB')} ${today.toLocaleTimeString()}`, 14, 22);
+
+                const headers = ["Employee Name", "Emp Code", "Designation", "Department"];
+                const visibleCols = employeeTable.getColumns().filter(col =>
+                    col.isVisible() && col.getField() !== "actions" && col.getField() !== "employeeInfo"
+                );
+                visibleCols.forEach(col => headers.push(col.getDefinition().title));
+                headers.push("Status");
+
+                const body = employeeTable.getData().map(row => {
+                    const rowData = [];
+
+                    rowData.push(`${row.firstName || ''} ${row.lastName || ''}`.trim() || 'N/A');
+                    rowData.push(row.employeeCode || 'N/A');
+                    rowData.push(row.designation || row.desigName || 'N/A');
+                    rowData.push(row.department || row.deptName || 'N/A');
+
+                    visibleCols.forEach(col => {
+                        let val = row[col.getField()] ?? 'N/A';
+                        if (val === true) val = 'Yes';
+                        if (val === false) val = 'No';
+                        if (typeof val === 'string' && val.match(/^\d{4}-\d{2}-\d{2}/)) {
+                            try { val = new Date(val).toLocaleDateString('en-GB'); } catch (e) { }
+                        }
+                        rowData.push(val);
+                    });
+
+
+                    let statusText = '';
+                    if (row.status === 4) statusText = 'Under Review';
+                    else if (row.status === 7) statusText = 'Finalized';
+                    else statusText = 'Not Submitted';
+
+                    rowData.push(statusText);
+
+                    return rowData;
+                });
+
+                doc.autoTable({
+                    head: [headers],
+                    body: body,
+                    startY: 30,
+                    theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 3 },
+                    headStyles: { fillColor: [74, 161, 71], textColor: 255, halign: 'center' },
+                    columnStyles: { 0: { cellWidth: 30 } },
+                    margin: { top: 30 }
+                });
+
+                doc.save(`Appraisal Employees - ${cycleInfo} - ${today.toISOString().split('T')[0]}.pdf`);
+            });
+        document.getElementById("print-data").addEventListener("click", function () {
+            if (!employeeTable) return toastr.warning("Table not loaded yet.");
+            employeeTable.print(false, true);
+        });
+    </script>
+}

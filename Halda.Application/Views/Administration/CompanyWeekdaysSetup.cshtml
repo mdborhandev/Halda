@@ -1,0 +1,208 @@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration configs
+@{
+    ViewData["Title"] = "Company Weekdays Setup";
+    var path = configs.GetValue<string>("MediaServer");
+}
+<div class="card p-2">
+    <!-- Header section -->
+    <div class="row py-1 align-items-center">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>@ViewData["Title"]</span>
+        </div>
+        <div class="col-6 d-flex align-items-center justify-content-end gap-2">
+            <h5 class="mb-0">Configure default weekdays for your company.</h5>
+            <button id="saveCompanyWeekdaysBtn" class="btn btn-outline-primary">
+                <i class="hgi hgi-stroke hgi-save"></i> Save Company Weekdays
+            </button>
+        </div>
+    </div>
+
+    <!-- Company Weekdays Setup Section -->
+    <div class="col-md-12 mt-3">
+
+
+        <!-- Weekday status buttons for each day of the week -->
+        <div class="text-center mt-3">
+            <div class="row g-3">
+                <div class="col">
+                    <div class="px-2 py-2 day normal-day" data-day="Saturday" data-status="0">
+                        Saturday<br>Full Day
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="px-2 py-2 day normal-day" data-day="Sunday" data-status="0">
+                        Sunday<br>Full Day
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="px-2 py-2 day normal-day" data-day="Monday" data-status="0">
+                        Monday<br>Full Day
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="px-2 py-2 day normal-day" data-day="Tuesday" data-status="0">
+                        Tuesday<br>Full Day
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="px-2 py-2 day normal-day" data-day="Wednesday" data-status="0">
+                        Wednesday<br>Full Day
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="px-2 py-2 day normal-day" data-day="Thursday" data-status="0">
+                        Thursday<br>Full Day
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="px-2 py-2 day normal-day" data-day="Friday" data-status="0">
+                        Friday<br>Full Day
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend Section -->
+        <div class="row my-4 justify-content-center">
+            <div class="col-3 d-flex justify-content-center align-items-center">
+                <div class="legend-circle normal-day me-2"></div>
+                <span>Working Day</span>
+            </div>
+            <div class="col-3 d-flex justify-content-center align-items-center">
+                <div class="legend-circle remote-day me-2"></div>
+                <span>Remote Day</span>
+            </div>
+            <div class="col-3 d-flex justify-content-center align-items-center">
+                <div class="legend-circle closed-day me-2"></div>
+                <span>Week Off</span>
+            </div>
+            <div class="col-3 d-flex justify-content-center align-items-center">
+                <div class="legend-circle half-day me-2"></div>
+                <span>Half Day</span>
+            </div>
+        </div>
+
+        <!-- Information Box -->
+        <div class="alert alert-info mt-4" role="alert">
+            <i class="bi bi-info-circle me-2"></i>
+            <strong>Note:</strong> Click on each day to cycle through different statuses (Working Day → Remote Day → Half Day → Week Off). These settings will be used as the default weekday configuration for your company.
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const companyId = '@ViewBag.CompanyId';
+
+        const DayStatus = {
+            Fullday: 0,
+            RemoteDay: 1,
+            Halfday: 2,
+            Closed: 3
+        };
+
+        const statusLabels = {
+            0: "Full Day",
+            1: "Remote",
+            2: "Half Day",
+            3: "Closed"
+        };
+
+        const statusClasses = {
+            0: "normal-day",
+            1: "remote-day",
+            2: "half-day",
+            3: "closed-day"
+        };
+
+        $(document).ready(function () {
+            loadCompanyWeekdays();
+        });
+
+        function loadCompanyWeekdays() {
+            $.ajax({
+                url: '@Url.Action("GetCompanyWeekdays", "Administration")',
+                type: 'GET',
+                data: { companyId: companyId },
+                success: function (response) {
+                    if (response.success && response.data) {
+                        const data = response.data;
+                        const map = {
+                            Saturday: data.sat ?? 0,
+                            Sunday: data.sun ?? 0,
+                            Monday: data.mon ?? 0,
+                            Tuesday: data.tue ?? 0,
+                            Wednesday: data.wed ?? 0,
+                            Thursday: data.thu ?? 0,
+                            Friday: data.fri ?? 0
+                        };
+                        updateAllDaysUI(map);
+                    }
+                },
+                error: function () {
+                    toastr.error("Failed to load company weekdays.");
+                }
+            });
+        }
+
+        function updateAllDaysUI(statusMap) {
+            $('.day').each(function () {
+                const $day = $(this);
+                const dayName = $day.data('day');
+                const status = statusMap[dayName] ?? 0;
+
+                $day.attr('data-status', status)
+                    .removeClass('normal outwe-day remote-day half-day closed-day')
+                    .addClass(statusClasses[status])
+                    .html(`${dayName}<br>${statusLabels[status]}`);
+            });
+        }
+
+        // Click to cycle status — using event delegation (safe & works after load)
+        $(document).on('click', '.day', function () {
+            const $day = $(this);
+            let status = parseInt($day.attr('data-status'), 10);
+            status = (status + 1) % 4;
+
+            $day.attr('data-status', status)
+                .removeClass('normal-day remote-day half-day closed-day')
+                .addClass(statusClasses[status])
+                .html(`${$day.data('day')}<br>${statusLabels[status]}`);
+        });
+
+        // Save Button
+        $('#saveCompanyWeekdaysBtn').on('click', function () {
+            const model = {
+                Sat: parseInt($('.day[data-day="Saturday"]').attr('data-status')),
+                Sun: parseInt($('.day[data-day="Sunday"]').attr('data-status')),
+                Mon: parseInt($('.day[data-day="Monday"]').attr('data-status')),
+                Tue: parseInt($('.day[data-day="Tuesday"]').attr('data-status')),
+                Wed: parseInt($('.day[data-day="Wednesday"]').attr('data-status')),
+                Thu: parseInt($('.day[data-day="Thursday"]').attr('data-status')),
+                Fri: parseInt($('.day[data-day="Friday"]').attr('data-status'))
+            };
+
+            $.ajax({
+                url: '@Url.Action("SaveCompanyWeekdays", "Administration")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(model),
+                success: function (res) {
+                    if (res.error) {
+                        toastr.error(res.message || "Failed to save.");
+                    } else {
+                        toastr.success(res.message);
+                    }
+                },
+                error: function () {
+                    toastr.error("An error occurred while saving.");
+                }
+            });
+        });
+    </script>
+}

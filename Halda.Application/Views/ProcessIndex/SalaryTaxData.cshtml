@@ -1,0 +1,946 @@
+﻿@* SalaryTaxData.cshtml *@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = "Salary Tax Details";
+    var token = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    .tabulator {
+        font-family: Arial, sans-serif;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        background-color: #fff;
+    }
+
+    .tabulator-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        font-weight: 600;
+        color: #344054;
+    }
+
+    .tabulator-row {
+        border-bottom: 1px solid #e9ecef;
+    }
+
+        .tabulator-row:hover {
+            background-color: #f8f9fa;
+        }
+
+        .tabulator-row.tabulator-selected {
+            background-color: inherit !important;
+        }
+
+            .tabulator-row.tabulator-selected:hover {
+                background-color: #f8f9fa !important;
+            }
+
+    .tabulator-cell {
+        padding: 12px;
+        font-size: 14px;
+        color: #344054;
+    }
+
+    .employee-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .employee-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: #4AA147;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        color: #fff;
+        font-weight: 500;
+    }
+
+    .employee-details {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .employee-name {
+        font-weight: 600;
+    }
+
+    .employee-code {
+        font-size: 12px;
+        color: #667085;
+    }
+
+    .delete-icon, .print-icon {
+        cursor: pointer;
+        font-size: 18px;
+    }
+
+        .delete-icon:hover, .print-icon:hover {
+            opacity: 0.7;
+        }
+
+    .print-icon {
+        color: #4AA147;
+        margin-right: 15px;
+    }
+
+    .filter-container {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .filter-btn {
+        padding: 8px 20px;
+        border: 1px solid #dee2e6;
+        background-color: #fff;
+        color: #495057;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+        .filter-btn:hover {
+            background-color: #f8f9fa;
+        }
+
+        .filter-btn.active {
+            background-color: #d4edda;
+            color: #155724;
+            border-color: #c3e6cb;
+        }
+
+    .filter-dropdown {
+        padding: 8px 16px;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        font-size: 14px;
+        color: #495057;
+        background-color: #fff;
+        cursor: pointer;
+        min-width: 150px;
+    }
+
+        .filter-dropdown:focus {
+            outline: none;
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+
+    .select2-container--default .select2-selection--single {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        height: 38px;
+        padding: 4px 16px;
+    }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 30px;
+            color: #495057;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+        }
+
+    /* Checkbox Styles */
+    .tabulator-row-selection-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #4AA147;
+    }
+
+    .tabulator-header .tabulator-row-selection-checkbox {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* Print Modal Styles */
+    .print-modal {
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.5);
+    }
+
+    .print-modal-content {
+        background-color: #fff;
+        margin: 2% auto;
+        padding: 0;
+        width: 90%;
+        max-width: 1200px;
+        border-radius: 8px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .print-modal-header {
+        padding: 20px;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .print-modal-body {
+        padding: 20px;
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .print-modal-footer {
+        padding: 15px 20px;
+        border-top: 1px solid #e9ecef;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .close-modal {
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        color: #aaa;
+    }
+
+        .close-modal:hover {
+            color: #000;
+        }
+
+    /* Print Content Styles */
+    .print-content {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #333;
+    }
+
+    .print-header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+
+    .company-name {
+        font-size: 24px;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 8px;
+    }
+
+    .company-address {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 30px;
+    }
+
+    .report-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #333;
+        margin-top: 15px;
+        text-decoration: none;
+    }
+
+    .report-info-table {
+        width: 100%;
+        margin: 20px 0;
+        border-collapse: collapse;
+    }
+
+        .report-info-table td {
+            padding: 8px 12px;
+            border: 1px solid #333;
+            font-size: 14px;
+        }
+
+        .report-info-table .info-label {
+            font-weight: 600;
+            width: 40%;
+            background-color: #f8f9fa;
+        }
+
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+        .print-table th {
+            background-color: #fff;
+            color: #333;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            border: 1px solid #333;
+        }
+
+        .print-table td {
+            padding: 12px;
+            border: 1px solid #333;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .print-table tbody tr:last-child td {
+            font-weight: 700;
+            background-color: #f8f9fa;
+        }
+
+    .text-right {
+        text-align: right;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    .btn-print {
+        background-color: #4AA147;
+        color: white;
+        padding: 10px 24px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+        .btn-print:hover {
+            background-color: #3d8a3c;
+        }
+
+    .btn-cancel {
+        background-color: #fff;
+        color: #495057;
+        padding: 10px 24px;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+        .btn-cancel:hover {
+            background-color: #f8f9fa;
+        }
+
+    @@media print {
+        body * {
+            visibility: hidden;
+        }
+
+        .print-content, .print-content * {
+            visibility: visible;
+        }
+
+        .print-content {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+
+        .print-modal-header, .print-modal-footer {
+            display: none;
+        }
+
+        .print-table th,
+        .print-table td {
+            border: 1px solid #333 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .print-table tbody tr:last-child td {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .report-info-table td {
+            border: 1px solid #333 !important;
+        }
+
+        .report-info-table .info-label {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+</style>
+
+<div class="card">
+    <div class="d-flex align-items-center mb-3">
+        <a href="@Url.Action("SalaryTax", "SalaryTax")"
+           class="d-flex align-items-center me-2"
+           style="text-decoration:none; color:black;">
+            <i class="bi bi-arrow-left-short" style="font-size: 30px; line-height: 1;"></i>
+        </a>
+        <h3 style="font-size: 17px; font-weight: 500;" class="mb-0">
+            Salary Tax Details
+        </h3>
+    </div>
+
+    <div class="filter-container">
+        <button id="bulkDeleteBtn" class="filter-btn" onclick="bulkDeleteRecords()" style="background-color: #dc3545; color: white; border-color: #dc3545; display: none;">
+            <i class="bi bi-trash3"></i> Bulk Delete
+        </button>
+
+        <button class="filter-btn active" data-filter="monthly" onclick="handleFilterChange('monthly')">Monthly</button>
+        <button class="filter-btn" data-filter="quarterly" onclick="handleFilterChange('quarterly')">Quarterly</button>
+        <button class="filter-btn" data-filter="annually" onclick="handleFilterChange('annually')">Annually</button>
+
+        <select id="monthDropdown" class="filter-dropdown" onchange="applyFilter()">
+            <option value="">Select Month</option>
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
+            <option value="5">May</option>
+            <option value="6">June</option>
+            <option value="7">July</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+        </select>
+
+        <select id="quarterDropdown" class="filter-dropdown" style="display: none;" onchange="applyFilter()">
+            <option value="">Select Quarter</option>
+            <option value="Q1">Q1 (Jan-Mar)</option>
+            <option value="Q2">Q2 (Apr-Jun)</option>
+            <option value="Q3">Q3 (Jul-Sep)</option>
+            <option value="Q4">Q4 (Oct-Dec)</option>
+        </select>
+
+        <select id="yearDropdown" class="filter-dropdown" onchange="applyFilter()">
+            <option value="">Select Year</option>
+        </select>
+
+        <button class="filter-btn" onclick="openPrintModal()" style="background-color: #4AA147; color: white; border-color: #4AA147;">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col-12">
+            <div id="salary-tax-table"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Modal -->
+<div id="printModal" class="print-modal">
+    <div class="print-modal-content">
+        <div class="print-modal-header">
+            <h4 style="margin: 0; font-weight: 600;">Print Preview</h4>
+            <span class="close-modal" onclick="closePrintModal()">&times;</span>
+        </div>
+        <div class="print-modal-body">
+            <div id="printContent" class="print-content"></div>
+        </div>
+        <div class="print-modal-footer">
+            <button class="btn-cancel" onclick="closePrintModal()">Cancel</button>
+            <button class="btn-print" onclick="printReport()">
+                <i class="bi bi-printer"></i> Print
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tabulator/5.5.2/js/tabulator.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        let salaryTaxTable;
+        let currentFilterType = 'monthly';
+        let companyInfo = null;
+
+        toastr.options = {
+            closeButton: true,
+            progressBar: true,
+            positionClass: 'toast-top-right',
+            timeOut: 3000
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+            populateYearDropdown();
+            initializeSelect2();
+            setDefaultValues();
+            initializeSalaryTaxTable();
+            fetchCompanyInfo();
+        });
+
+        function populateYearDropdown() {
+            const yearDropdown = document.getElementById('yearDropdown');
+            const currentYear = new Date().getFullYear();
+            for (let year = currentYear + 10; year >= 1900; year--) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                yearDropdown.appendChild(option);
+            }
+        }
+
+        function initializeSelect2() {
+            $('#yearDropdown').select2({
+                placeholder: 'Select Year',
+                allowClear: false,
+                width: '150px'
+            }).on('change', applyFilter);
+        }
+
+        function setDefaultValues() {
+            const now = new Date();
+            const currentMonth = now.getMonth() + 1;
+            const currentYear = now.getFullYear();
+
+            document.getElementById('monthDropdown').value = currentMonth;
+            $('#yearDropdown').val(currentYear).trigger('change');
+        }
+
+        function handleFilterChange(filterType) {
+            currentFilterType = filterType;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-filter="${filterType}"]`).classList.add('active');
+
+            const month = document.getElementById('monthDropdown');
+            const quarter = document.getElementById('quarterDropdown');
+            const year = document.getElementById('yearDropdown');
+
+            month.style.display = filterType === 'monthly' ? 'block' : 'none';
+            quarter.style.display = filterType === 'quarterly' ? 'block' : 'none';
+            year.style.display = 'block';
+
+            applyFilter();
+        }
+
+        function applyFilter() {
+            if (salaryTaxTable) {
+                salaryTaxTable.setData();
+            }
+        }
+
+        function getFilterParams() {
+            const params = { filterType: currentFilterType };
+            const year = $('#yearDropdown').val();
+            if (year) params.year = year;
+
+            if (currentFilterType === 'monthly') {
+                const month = document.getElementById('monthDropdown').value;
+                if (month) params.month = month;
+            } else if (currentFilterType === 'quarterly') {
+                const quarter = document.getElementById('quarterDropdown').value;
+                if (quarter) params.quarter = quarter;
+            }
+            return params;
+        }
+
+        function fetchCompanyInfo() {
+            fetch('@Url.Action("GetCompanyInfo", "SalaryTax")')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        companyInfo = data.data;
+                    }
+                })
+                .catch(err => console.error('Failed to fetch company info:', err));
+        }
+
+        function formatCurrency(value) {
+            if (!value || value === 0) return '৳0.00';
+            return '৳' + parseFloat(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function initializeSalaryTaxTable() {
+            salaryTaxTable = new Tabulator("#salary-tax-table", {
+                layout: "fitColumns",
+                ajaxURL: '@Url.Action("GetSalaryTaxData", "SalaryTax")',
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                pagination: "local",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100, true],
+                ajaxParams: getFilterParams,
+                selectableRows: true,
+                selectableRowsRangeMode: "click",
+                ajaxResponse: function (url, params, response) {
+                    if (response.success) {
+                        return response.data;
+                    } else {
+                        toastr.error(response.message || 'Failed to load data');
+                        return [];
+                    }
+                },
+                columns: [
+                    {
+                        formatter: "rowSelection",
+                        titleFormatter: "rowSelection",
+                        titleFormatterParams: { rowRange: "active" },
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        headerSort: false,
+                        width: 50,
+                        cellClick: function(e, cell) {
+                            cell.getRow().toggleSelect();
+                        }
+                    },
+                    {
+                        title: "Employee",
+                        field: "employeeName",
+                        headerSort: true,
+                        widthGrow: 2,
+                        formatter: function (cell) {
+                            const data = cell.getRow().getData();
+                            const empName = data.employeeName || 'N/A';
+                            const empCode = data.employeeCode || 'N/A';
+                            const initials = empName !== 'N/A' ? empName.split(' ').map(n => n[0].toUpperCase()).join('') : 'NA';
+
+                            return `
+                                <div class="employee-info">
+                                    <div class="employee-avatar">${initials}</div>
+                                    <div class="employee-details">
+                                        <span class="employee-name">${empName}</span>
+                                        <span class="employee-code">${empCode}</span>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    },
+                    {
+                        title: "Gender",
+                        field: "gender",
+                        headerSort: true,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        formatter: function (cell) {
+                            const value = cell.getValue();
+                            return value && value !== "—"
+                                ? `<span style="font-weight:500; color:#495057;">${value}</span>`
+                                : '<span class="text-muted">—</span>';
+                        }
+                    },
+                    {
+                        title: "Salary Type",
+                        field: "salaryType",
+                        headerSort: true,
+                        hozAlign: "center",
+                        headerHozAlign: "center"
+                    },
+                    {
+                        title: "Original Tax",
+                        field: "salaryTaxAmount",
+                        headerSort: true,
+                        hozAlign: "right",
+                        headerHozAlign: "right",
+                        formatter: function (cell) {
+                            return formatCurrency(cell.getValue());
+                        }
+                    },
+                    {
+                        title: "Rebate Amount",
+                        field: "investmentRebateAmount",
+                        headerSort: true,
+                        hozAlign: "right",
+                        headerHozAlign: "right",
+                        formatter: function (cell) {
+                            return formatCurrency(cell.getValue());
+                        }
+                    },
+                    {
+                        title: "Final Tax",
+                        field: "finalTaxAmount",
+                        headerSort: true,
+                        hozAlign: "right",
+                        headerHozAlign: "right",
+                        formatter: function (cell) {
+                            return `<strong>${formatCurrency(cell.getValue())}</strong>`;
+                        }
+                    },
+                    {
+                        title: "Monthly Final",
+                        field: "monthlySalaryTaxAmount",
+                        headerSort: true,
+                        hozAlign: "right",
+                        headerHozAlign: "right",
+                        formatter: function (cell) {
+                            return formatCurrency(cell.getValue());
+                        }
+                    },
+                    {
+                        title: "Processed On",
+                        field: "dateAdded",
+                        headerSort: true,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        formatter: function (cell) {
+                            const date = new Date(cell.getValue());
+                            return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) +
+                                   ' ' + date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                        }
+                    },
+                    {
+                        title: "Action",
+                        field: "id",
+                        width: 80,
+                        hozAlign: "center",
+                        headerSort: false,
+                        formatter: () => `<i class="bi bi-trash3 delete-icon" title="Delete"></i>`,
+                        cellClick: function (e, cell) {
+                            const id = cell.getValue();
+                            Swal.fire({
+                                title: 'Delete Tax Record?',
+                                text: "This action cannot be undone.",
+                                icon: 'warning',
+                                showCancelButton: true,
+                                confirmButtonColor: '#d33',
+                                cancelButtonColor: '#3085d6',
+                                confirmButtonText: 'Yes, delete'
+                            }).then(result => {
+                                if (result.isConfirmed) {
+                                    fetch('@Url.Action("DeleteSalaryTaxRecord", "SalaryTax")', {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'RequestVerificationToken': '@token'
+                                        },
+                                        body: JSON.stringify({ id })
+                                    })
+                                    .then(r => r.json())
+                                    .then(data => {
+                                        if (data.success) {
+                                            cell.getRow().delete();
+                                            toastr.success(data.message);
+                                        } else {
+                                            toastr.error(data.message);
+                                        }
+                                    })
+                                    .catch(() => toastr.error('Delete failed.'));
+                                }
+                            });
+                        }
+                    }
+                ],
+                ajaxError: function (xhr) {
+                    toastr.error('Failed to load data.');
+                }
+            });
+
+            salaryTaxTable.on("rowSelectionChanged", function(data, rows) {
+                toggleBulkDeleteButton(rows.length);
+            });
+        }
+
+        function toggleBulkDeleteButton(selectedCount) {
+            const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+            if (selectedCount > 0) {
+                bulkDeleteBtn.style.display = 'block';
+                bulkDeleteBtn.innerHTML = `<i class="bi bi-trash3"></i> Bulk Delete (${selectedCount})`;
+            } else {
+                bulkDeleteBtn.style.display = 'none';
+            }
+        }
+
+        function bulkDeleteRecords() {
+            const selectedRows = salaryTaxTable.getSelectedRows();
+            const selectedData = salaryTaxTable.getSelectedData();
+
+            if (selectedData.length === 0) {
+                toastr.warning('No records selected');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Delete Selected Records?',
+                text: `You are about to delete ${selectedData.length} record(s). This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete all'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    const ids = selectedData.map(item => item.id);
+                    const deletePromises = ids.map(id =>
+                        fetch('@Url.Action("DeleteSalaryTaxRecord", "SalaryTax")', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'RequestVerificationToken': '@token'
+                            },
+                            body: JSON.stringify({ id })
+                        }).then(r => r.json())
+                    );
+
+                    Promise.all(deletePromises)
+                        .then(responses => {
+                            const successCount = responses.filter(r => r.success).length;
+                            const failCount = responses.length - successCount;
+
+                            if (successCount > 0) {
+                                selectedRows.forEach(row => row.delete());
+                                toggleBulkDeleteButton(0);
+
+                                if (failCount === 0) {
+                                    toastr.success(`${successCount} record(s) deleted successfully`);
+                                } else {
+                                    toastr.warning(`${successCount} deleted, ${failCount} failed`);
+                                }
+                            } else {
+                                toastr.error('Failed to delete records');
+                            }
+                        })
+                        .catch(() => toastr.error('Bulk delete failed.'));
+                }
+            });
+        }
+
+        function openPrintModal() {
+            const selectedData = salaryTaxTable.getSelectedData();
+            const allData = salaryTaxTable.getData();
+            const dataToPrint = selectedData.length > 0 ? selectedData : allData;
+
+            if (!dataToPrint || dataToPrint.length === 0) {
+                toastr.warning('No data available to print');
+                return;
+            }
+
+            generatePrintContent(dataToPrint);
+            document.getElementById('printModal').style.display = 'block';
+        }
+
+        function closePrintModal() {
+            document.getElementById('printModal').style.display = 'none';
+        }
+
+        function generatePrintContent(data) {
+            const params = getFilterParams();
+            const filterText = getFilterText(params);
+
+            let totalOriginal = 0;
+            let totalRebate = 0;
+            let totalFinal = 0;
+            let totalMonthly = 0;
+
+            const tableRows = data.map(item => {
+                totalOriginal += item.salaryTaxAmount || 0;
+                totalRebate += item.investmentRebateAmount || 0;
+                totalFinal += item.finalTaxAmount || 0;
+                totalMonthly += item.monthlySalaryTaxAmount || 0;
+
+                return `
+                    <tr>
+                        <td>${item.employeeName || 'N/A'}</td>
+                        <td class="text-center">${item.employeeCode || 'N/A'}</td>
+                        <td class="text-center">${item.gender || '—'}</td>
+                        <td class="text-center">${item.salaryType || '—'}</td>
+                        <td class="text-right">${formatCurrency(item.salaryTaxAmount)}</td>
+                        <td class="text-right">${formatCurrency(item.investmentRebateAmount)}</td>
+                        <td class="text-right"><strong>${formatCurrency(item.finalTaxAmount)}</strong></td>
+                        <td class="text-right">${formatCurrency(item.monthlySalaryTaxAmount)}</td>
+                        <td class="text-center">${new Date(item.dateAdded).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const content = `
+                <div class="print-header">
+                    <div class="company-name">${companyInfo?.companyName || 'Company Name'}</div>
+                    <div class="company-address">${companyInfo?.primaryAddress || 'Company Address'}</div>
+                    <div class="report-title">Salary Tax Report (with Investment Rebate)</div>
+                </div>
+
+                <table class="report-info-table">
+                    <tr>
+                        <td class="info-label">Report Period</td>
+                        <td>${filterText}</td>
+                        <td class="info-label">Total Records</td>
+                        <td>${data.length}</td>
+                    </tr>
+                </table>
+
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th>Employee Name</th>
+                            <th class="text-center">Code</th>
+                            <th class="text-center">Gender</th>
+                            <th class="text-center">Salary Type</th>
+                            <th class="text-right">Original Tax</th>
+                            <th class="text-right">Rebate</th>
+                            <th class="text-right">Final Tax</th>
+                            <th class="text-right">Monthly Final</th>
+                            <th class="text-center">Processed On</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tableRows}
+                        <tr>
+                            <td colspan="4" class="text-right" style="padding: 16px 20px; font-size: 14px;">
+                                <strong>Total:</strong>
+                            </td>
+                            <td class="text-right">${formatCurrency(totalOriginal)}</td>
+                            <td class="text-right">${formatCurrency(totalRebate)}</td>
+                            <td class="text-right"><strong>${formatCurrency(totalFinal)}</strong></td>
+                            <td class="text-right">${formatCurrency(totalMonthly)}</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+
+            document.getElementById('printContent').innerHTML = content;
+        }
+
+        function getFilterText(params) {
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                              'July', 'August', 'September', 'October', 'November', 'December'];
+
+            if (params.filterType === 'monthly' && params.month && params.year) {
+                return `${monthNames[params.month - 1]} ${params.year}`;
+            } else if (params.filterType === 'quarterly' && params.quarter && params.year) {
+                return `${params.quarter} ${params.year}`;
+            } else if (params.filterType === 'annually' && params.year) {
+                return `Year ${params.year}`;
+            }
+            return 'All Records';
+        }
+
+        function printReport() {
+            window.print();
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('printModal');
+            if (event.target === modal) {
+                closePrintModal();
+            }
+        }
+    </script>
+}

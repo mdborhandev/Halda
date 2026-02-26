@@ -1,0 +1,1429 @@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@{
+    ViewData["Title"] = "Holiday Allowance Setup";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    .allowance-process-container {
+        margin-top: 20px;
+        padding: 24px;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        background-color: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .allowance-checkbox {
+        margin-top: 10px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        background-color: #f8f9fa;
+        border-radius: 6px;
+        border: 1px solid #e9ecef;
+    }
+
+    .allowance-checkbox.stamp-checkbox {
+        width: fit-content;
+        max-width: 400px;
+        margin-top: 0;
+        margin-bottom: 16px;
+        padding: 10px 12px;
+    }
+
+    .allowance-checkbox input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #4AA147;
+    }
+
+    .allowance-checkbox label {
+        font-size: 14px;
+        color: #344054;
+        margin: 0;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    /* Form Group Styles */
+    .form-group {
+        display: none;
+        flex-direction: column;
+        gap: 24px;
+        margin-bottom: 26px;
+        margin-top: 8px;
+    }
+
+    .field-container {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px;
+        background-color: #fff;
+        transition: all 0.3s ease;
+    }
+
+    .field-container:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .field-description {
+        font-size: 12px;
+        color: #667085;
+        line-height: 1.5;
+        margin: 0 0 8px 0;
+    }
+
+    .range-separator {
+        font-weight: 500;
+        color: #667085;
+        font-size: 13px;
+        min-width: 25px;
+        text-align: center;
+    }
+
+    .form-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #344054;
+        margin-bottom: 6px;
+        letter-spacing: 0.1px;
+    }
+
+    /* Period Selection */
+    .period-selection {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+    }
+
+    .period-option {
+        flex: 1;
+        min-width: 120px;
+    }
+
+    .period-option input[type="radio"] {
+        display: none;
+    }
+
+    .period-option label {
+        display: block;
+        padding: 10px 16px;
+        border: 2px solid #D0D5DD;
+        border-radius: 6px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background-color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        color: #344054;
+    }
+
+    .period-option input[type="radio"]:checked + label {
+        border-color: #4AA147;
+        background-color: #f0f9f0;
+        color: #4AA147;
+        box-shadow: 0 0 0 3px rgba(74, 161, 71, 0.1);
+    }
+
+    .period-option label:hover {
+        border-color: #4AA147;
+        transform: translateY(-1px);
+    }
+
+    /* Holiday Type Checkbox Options */
+    .holiday-type-options {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+    }
+
+    .holiday-type-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 4px;
+        transition: background-color 0.2s ease;
+    }
+
+    .holiday-type-option:hover {
+        background-color: #f8f9fa;
+    }
+
+    .holiday-type-option input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #4AA147;
+    }
+
+    .holiday-type-option label {
+        font-size: 14px;
+        color: #344054;
+        cursor: pointer;
+        margin: 0;
+        font-weight: 500;
+    }
+
+    /* Holiday Type Section */
+    .holiday-type-section {
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 16px;
+        background-color: #fafbfc;
+    }
+
+    .holiday-type-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .holiday-type-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: #4AA147;
+    }
+
+    .holiday-type-content {
+        display: none;
+    }
+
+    .holiday-type-content.active {
+        display: block;
+    }
+
+    /* Employee Type and Day Type Row */
+    .employee-day-type-row {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+    }
+
+    .employee-type-container,
+    .day-type-container {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .employee-type-dropdown,
+    .day-type-dropdown {
+        width: 100%;
+    }
+
+    .select2-container--default .select2-selection--single {
+        height: 40px;
+        transition: all 0.3s ease;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px;
+        padding-left: 12px;
+        color: #344054;
+        font-size: 14px;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px;
+    }
+
+    .select2-container--default.select2-container--focus .select2-selection--single {
+        border-color: #4AA147;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(74, 161, 71, 0.1);
+    }
+
+    /* Rate Input Field */
+    .input-container {
+        display: flex;
+        align-items: center;
+        border: 2px solid #D0D5DD;
+        border-radius: 6px;
+        padding: 8px 12px;
+        background-color: #fff;
+        width: 100%;
+        max-width: 350px;
+        height: 40px;
+        transition: all 0.3s ease;
+    }
+
+    .input-container:focus-within {
+        border-color: #4AA147;
+        box-shadow: 0 0 0 3px rgba(74, 161, 71, 0.1);
+    }
+
+    .input-container input {
+        border: none;
+        outline: none;
+        background-color: transparent;
+        flex: 1;
+        font-size: 14px;
+        height: 100%;
+        padding: 0;
+    }
+
+    .input-container input::placeholder {
+        color: #98a2b3;
+    }
+
+    /* Salary Range Styles */
+    .salary-type-dropdown {
+        width: 100%;
+        max-width: 280px;
+    }
+
+    .salary-range-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+        margin-top: 12px;
+        padding: 12px;
+        background-color: #f8f9fa;
+    }
+
+    .salary-range-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px;
+        background-color: #fff;
+    }
+
+    .salary-range-input {
+        flex: 1;
+        min-width: 140px;
+    }
+
+    .input-container.salary-range-input {
+        max-width: 170px;
+        height: 40px;
+    }
+
+    .add-button, .remove-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid;
+        border-radius: 6px;
+        padding: 8px;
+        cursor: pointer;
+        background-color: #fff;
+        transition: all 0.3s ease;
+        height: 40px;
+        width: 40px;
+        flex-shrink: 0;
+    }
+
+    .add-button {
+        border-color: #4AA147;
+        color: #4AA147;
+    }
+
+    .add-button:hover {
+        background-color: #4AA147;
+        color: #fff;
+        transform: scale(1.05);
+    }
+
+    .remove-button {
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+
+    .remove-button:hover {
+        background-color: #dc3545;
+        color: #fff;
+        transform: scale(1.05);
+    }
+
+    .info-icon {
+        cursor: pointer;
+        margin-left: 8px;
+        font-size: 16px;
+        color: #6c757d;
+    }
+
+    .info-icon:hover {
+        color: #4AA147;
+    }
+
+    .popover {
+        max-width: 400px;
+    }
+
+    .popover-body .alert-info {
+        margin-bottom: 0;
+    }
+
+    /* Invalid Input Styling */
+    .is-invalid {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1) !important;
+    }
+
+    .is-invalid:focus {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1) !important;
+    }
+
+    .select2-container.is-invalid .select2-selection {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1) !important;
+    }
+
+    /* Responsive adjustments */
+    @@media (max-width: 768px) {
+        .period-selection {
+            flex-direction: column;
+        }
+
+        .period-option {
+            min-width: 100%;
+        }
+
+        .holiday-type-options {
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .salary-range-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .input-container.salary-range-input {
+            max-width: 100%;
+        }
+
+        .employee-day-type-row {
+            flex-direction: column;
+        }
+
+        .employee-type-container,
+        .day-type-container {
+            min-width: 100%;
+        }
+    }
+</style>
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="col-md-6 col-6 d-flex align-items-center justify-content-start">
+            <h3 style="font-size: 22px; font-weight: 500;">
+                Holiday Allowance Setup Configuration
+            </h3>
+        </div>
+        <div>
+            <a href="@Url.Action("HolidayAllowance", "HolidayAllowance")" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left" style="margin-right:6px;"></i> Back to Process
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 mt-3">
+            <div class="allowance-process-container">
+                <h5 class="fw-bold">Holiday Allowance Configuration</h5>
+                <div class="allowance-checkbox">
+                    <input type="checkbox" id="withSalary" name="withSalary">
+                    <label for="withSalary">Include Holiday Allowance with Salary</label>
+                </div>
+
+                <div class="form-group" id="formGroup">
+                    <!-- Stamp Checkbox - Only shown when withSalary is checked -->
+                    <div class="allowance-checkbox stamp-checkbox" id="stampCheckbox" style="display: none;">
+                        <input type="checkbox" id="withStamp" name="withStamp">
+                        <label for="withStamp">Include Stamp Amount</label>
+                    </div>
+
+                    <!-- Stamp Input Field - Only shown when withStamp is checked -->
+                    <div class="field-container" id="stampInputGroup" style="display: none;">
+                        <label class="form-label">Stamp Amount <span style="color: red;">*</span></label>
+                        <p class="field-description">Enter the fixed stamp amount to be added to the holiday allowance</p>
+                        <div class="input-container">
+                            <input type="number" id="stampAmount" class="form-control" placeholder="Enter stamp amount" min="0" step="0.01">
+                        </div>
+                    </div>
+                    <!-- Period Selection Field -->
+                    <div class="field-container">
+                        <label class="form-label">Select Period <span style="color: red;">*</span></label>
+                        <div class="period-selection">
+                            <div class="period-option">
+                                <input type="radio" id="periodMonthly" name="period" value="Monthly" required>
+                                <label for="periodMonthly">Monthly</label>
+                            </div>
+                            <div class="period-option">
+                                <input type="radio" id="periodQuarterly" name="period" value="Quarterly" required>
+                                <label for="periodQuarterly">Quarterly</label>
+                            </div>
+                            <div class="period-option">
+                                <input type="radio" id="periodYearly" name="period" value="Yearly" required>
+                                <label for="periodYearly">Yearly</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Holiday Type Field -->
+                    <div class="field-container">
+                        <label class="form-label">Holiday Type <span style="color: red;">*</span></label>
+                        <div class="holiday-type-options">
+                            <div class="holiday-type-option">
+                                <input type="checkbox" id="holidayDaily" name="holidayType" value="Daily">
+                                <label for="holidayDaily">Daily</label>
+                            </div>
+                            <div class="holiday-type-option">
+                                <input type="checkbox" id="holidayHourly" name="holidayType" value="Hourly">
+                                <label for="holidayHourly">Hourly</label>
+                            </div>
+                            <div class="holiday-type-option">
+                                <input type="checkbox" id="holidayBalance" name="holidayType" value="Balance">
+                                <label for="holidayBalance">Salary Range Wise</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Daily Holiday Type Section -->
+                    <div id="dailySection" class="holiday-type-section" style="display: none;">
+                        <div class="holiday-type-header">
+                            <span class="holiday-type-title">Daily Holiday Configuration</span>
+                        </div>
+                        <div class="holiday-type-content active">
+                            <div class="employee-day-type-row">
+                                <div class="employee-type-container">
+                                    <label class="form-label">Employee Types <span style="color: red;">*</span></label>
+                                    <div class="employee-type-dropdown">
+                                        <select class="form-select" id="employeeTypeDropdownDaily" multiple required>
+                                            <option value="">Select Employee Types</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="day-type-container">
+                                    <label class="form-label">Day Type <span style="color: red;">*</span></label>
+                                    <div class="day-type-dropdown">
+                                        <select class="form-select" id="dayTypeDropdownDaily" required>
+                                            <option value="">Select Day Type</option>
+                                            <option value="Holiday">Holiday</option>
+                                            <option value="Weekend">Weekend</option>
+                                            <option value="HolidayAndWeekend">Holiday & Weekend</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Rate Per Day(Amount)<span style="color: red;">*</span></label>
+                                <div class="input-container">
+                                    <input type="number" id="rateInputDaily" class="form-control" placeholder="Enter rate" min="0" step="0.01" required>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hourly Holiday Type Section -->
+                    <div id="hourlySection" class="holiday-type-section" style="display: none;">
+                        <div class="holiday-type-header">
+                            <span class="holiday-type-title">Hourly Holiday Configuration</span>
+                        </div>
+                        <div class="holiday-type-content active">
+                            <div class="employee-day-type-row">
+                                <div class="employee-type-container">
+                                    <label class="form-label">Employee Types <span style="color: red;">*</span></label>
+                                    <div class="employee-type-dropdown">
+                                        <select class="form-select" id="employeeTypeDropdownHourly" multiple required>
+                                            <option value="">Select Employee Types</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="day-type-container">
+                                    <label class="form-label">Day Type <span style="color: red;">*</span></label>
+                                    <div class="day-type-dropdown">
+                                        <select class="form-select" id="dayTypeDropdownHourly" required>
+                                            <option value="">Select Day Type</option>
+                                            <option value="Holiday">Holiday</option>
+                                            <option value="Weekend">Weekend</option>
+                                            <option value="HolidayAndWeekend">Holiday & Weekend</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Rate Per Hour(Amount)<span style="color: red;">*</span></label>
+                                <div class="input-container">
+                                    <input type="number" id="rateInputHourly" class="form-control" placeholder="Enter rate" min="0" step="0.01" required>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Balance Holiday Type Section -->
+                    <div id="balanceSection" class="holiday-type-section" style="display: none;">
+                        <div class="holiday-type-header">
+                            <span class="holiday-type-title">Salary Range Wise Holiday Configuration</span>
+                        </div>
+                        <div class="holiday-type-content active">
+                            <div class="employee-day-type-row">
+                                <div class="employee-type-container">
+                                    <label class="form-label">Employee Types <span style="color: red;">*</span></label>
+                                    <div class="employee-type-dropdown">
+                                        <select class="form-select" id="employeeTypeDropdownBalance" multiple required>
+                                            <option value="">Select Employee Types</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="day-type-container">
+                                    <label class="form-label">Day Type <span style="color: red;">*</span></label>
+                                    <div class="day-type-dropdown">
+                                        <select class="form-select" id="dayTypeDropdownBalance" required>
+                                            <option value="">Select Day Type</option>
+                                            <option value="Holiday">Holiday</option>
+                                            <option value="Weekend">Weekend</option>
+                                            <option value="HolidayAndWeekend">Holiday & Weekend</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="field-container">
+                                <label class="form-label">Salary Type <span style="color: red;">*</span></label>
+                                <p class="field-description">Choose whether to calculate allowance based on Basic Salary or Gross Salary</p>
+                                <select class="form-select salary-type-dropdown" id="salaryTypeDropdownBalance" required>
+                                    <option value="">Select Salary Type</option>
+                                    <option value="Basic">Basic Salary</option>
+                                    <option value="Gross">Gross Salary</option>
+                                </select>
+                            </div>
+                            <div class="field-container" style="margin-top: 32px;">
+                                <label class="form-label">Salary Range & Allowance Percentage <span style="color: red;">*</span></label>
+                                <p class="field-description">Set salary ranges and the percentage of allowance employees will receive. Example: If employee salary is $5,000 (Gross) in range 0-10,000 with 15%, they get $750 (15% of $5,000(Gross))</p>
+                                <div class="salary-range-container" id="salaryRangesBalance">
+                                    <div class="salary-range-row" data-index="0">
+                                        <div class="input-container salary-range-input">
+                                            <input type="number" class="form-control min-salary" placeholder="Min Salary" min="0" step="1" value="0" required>
+                                        </div>
+                                        <span class="range-separator">to</span>
+                                        <div class="input-container salary-range-input">
+                                            <input type="number" class="form-control max-salary" placeholder="Max Salary" min="0" step="1" required>
+                                        </div>
+                                        <div class="input-container salary-range-input">
+                                            <input type="number" class="form-control percentage" placeholder="Percentage (%)" min="0" max="100" step="0.01" required>
+                                        </div>
+                                        <span class="add-button" onclick="addSalaryRange()">
+                                            <i class="bi bi-plus-lg"></i>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Save Button -->
+                <div class="d-flex justify-content-end mt-auto">
+                    <button type="button" onclick="saveHolidayAllowanceConfig()" id="saveConfig" class="btn btn-primary">Save Configuration</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            initializeDropdowns();
+            initializeHolidayTypeHandlers();
+            initializeStampHandlers();
+            loadExistingConfiguration();
+        });
+
+        function initializeDropdowns() {
+            $('#withSalary').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#formGroup').show();
+                    $('#stampCheckbox').show();
+                } else {
+                    $('#formGroup').hide();
+                    $('#stampCheckbox').hide();
+                    $('#stampInputGroup').hide();
+                    $('#withStamp').prop('checked', false);
+                    $('#stampAmount').val('');
+                    $('#stampAmount').removeClass('is-invalid');
+                    resetForm();
+                }
+            });
+        }
+
+        function initializeStampHandlers() {
+            $('#withStamp').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#stampInputGroup').show();
+                    $('#stampAmount').prop('required', true);
+                } else {
+                    $('#stampInputGroup').hide();
+                    $('#stampAmount').prop('required', false);
+                    $('#stampAmount').val('');
+                    $('#stampAmount').removeClass('is-invalid');
+                }
+            });
+        }
+
+        function validateStamp() {
+            const withStamp = $('#withStamp').is(':checked');
+
+            if (withStamp) {
+                const stampAmount = $('#stampAmount').val();
+                if (!stampAmount || stampAmount === '' || parseFloat(stampAmount) < 0) {
+                    $('#stampAmount').addClass('is-invalid');
+                    return false;
+                }
+                $('#stampAmount').removeClass('is-invalid');
+            }
+            return true;
+        }
+
+        function initializeHolidayTypeHandlers() {
+            $('#holidayDaily').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#dailySection').show();
+                    loadEmployeeTypes('Daily');
+                    initializeDayTypeDropdown('Daily');
+                } else {
+                    $('#dailySection').hide();
+                }
+            });
+
+            $('#holidayHourly').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#hourlySection').show();
+                    loadEmployeeTypes('Hourly');
+                    initializeDayTypeDropdown('Hourly');
+                } else {
+                    $('#hourlySection').hide();
+                }
+            });
+
+            $('#holidayBalance').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#balanceSection').show();
+                    loadEmployeeTypes('Balance');
+                    initializeDayTypeDropdown('Balance');
+                    initializeSalaryTypeDropdown();
+                } else {
+                    $('#balanceSection').hide();
+                }
+            });
+        }
+
+        function initializeDayTypeDropdown(type) {
+            const dropdown = $(`#dayTypeDropdown${type}`);
+            if (dropdown.hasClass('select2-hidden-accessible')) {
+                dropdown.select2('destroy');
+            }
+            dropdown.select2({
+                placeholder: 'Select Day Type',
+                allowClear: true,
+                width: '100%'
+            });
+        }
+
+        function initializeSalaryTypeDropdown() {
+            const dropdown = $('#salaryTypeDropdownBalance');
+            if (dropdown.hasClass('select2-hidden-accessible')) {
+                dropdown.select2('destroy');
+            }
+            dropdown.select2({
+                placeholder: 'Select Salary Type',
+                allowClear: true,
+                width: '100%'
+            });
+        }
+
+        function loadEmployeeTypes(type) {
+            $.ajax({
+                url: '@Url.Action("GetEmployeeTypes", "HolidayAllowance")',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        const dropdown = $(`#employeeTypeDropdown${type}`);
+                        if (dropdown.hasClass('select2-hidden-accessible')) {
+                            dropdown.select2('destroy');
+                        }
+                        dropdown.empty();
+                        dropdown.append('<option value="">Select Employee Types</option>');
+                        response.data.forEach(item => {
+                            dropdown.append(`<option value="${item.id}">${item.text}</option>`);
+                        });
+                        dropdown.select2({
+                            placeholder: 'Select Employee Types',
+                            allowClear: true,
+                            width: '100%',
+                            tags: false,
+                            multiple: true
+                        });
+                    } else {
+                        toastr.error(response.message || 'Failed to load employee types.');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    toastr.error('Failed to load employee types. Please try again later.');
+                }
+            });
+        }
+
+        function resetForm() {
+            ['Daily', 'Hourly', 'Balance'].forEach(type => {
+                const employeeDropdown = $(`#employeeTypeDropdown${type}`);
+                const dayTypeDropdown = $(`#dayTypeDropdown${type}`);
+                if (employeeDropdown.hasClass('select2-hidden-accessible')) {
+                    employeeDropdown.select2('destroy');
+                }
+                if (dayTypeDropdown.hasClass('select2-hidden-accessible')) {
+                    dayTypeDropdown.select2('destroy');
+                }
+            });
+            if ($('#salaryTypeDropdownBalance').hasClass('select2-hidden-accessible')) {
+                $('#salaryTypeDropdownBalance').select2('destroy');
+            }
+
+            $('#employeeTypeDropdownDaily, #employeeTypeDropdownHourly, #employeeTypeDropdownBalance').val(null).trigger('change');
+            $('#dayTypeDropdownDaily, #dayTypeDropdownHourly, #dayTypeDropdownBalance, #salaryTypeDropdownBalance').val('');
+            $('input[name="period"]').prop('checked', false);
+            $('#holidayDaily, #holidayHourly, #holidayBalance').prop('checked', false);
+            $('#rateInputDaily, #rateInputHourly').val('');
+
+            $('#salaryRangesBalance').html(`
+                <div class="salary-range-row" data-index="0">
+                    <div class="input-container salary-range-input">
+                        <input type="number" class="form-control min-salary" placeholder="Min Salary" min="0" step="1" value="0" required>
+                    </div>
+                    <span class="range-separator">to</span>
+                    <div class="input-container salary-range-input">
+                        <input type="number" class="form-control max-salary" placeholder="Max Salary" min="0" step="1" required>
+                    </div>
+                    <div class="input-container salary-range-input">
+                        <input type="number" class="form-control percentage" placeholder="Percentage (%)" min="0" max="100" step="0.01" required>
+                    </div>
+                    <span class="add-button" onclick="addSalaryRange()">
+                        <i class="bi bi-plus-lg"></i>
+                    </span>
+                </div>
+            `);
+
+            $('#dailySection, #hourlySection, #balanceSection').hide();
+            $('#withStamp').prop('checked', false);
+            $('#stampInputGroup').hide();
+            $('#stampAmount').val('');
+            $('#stampAmount').removeClass('is-invalid');
+            $('#stampAmount').prop('required', false);
+        }
+
+        function addSalaryRange() {
+            const container = $('#salaryRangesBalance');
+            const currentRows = container.find('.salary-range-row');
+
+            const lastRow = currentRows.last();
+            lastRow.find('.add-button').replaceWith(
+                `<span class="remove-button" onclick="removeSalaryRange(${currentRows.length - 1})">
+                    <i class="bi bi-trash"></i>
+                </span>`
+            );
+
+            const index = currentRows.length;
+            const newRow = `
+                <div class="salary-range-row" data-index="${index}">
+                    <div class="input-container salary-range-input">
+                        <input type="number" class="form-control min-salary" placeholder="Min Salary"
+                               min="0" step="1" value="0" required>
+                    </div>
+                    <span class="range-separator">to</span>
+                    <div class="input-container salary-range-input">
+                        <input type="number" class="form-control max-salary" placeholder="Max Salary"
+                               min="0" step="1" required>
+                    </div>
+                    <div class="input-container salary-range-input">
+                        <input type="number" class="form-control percentage" placeholder="Percentage (%)"
+                               min="0" max="100" step="0.01" required>
+                    </div>
+                    <span class="add-button" onclick="addSalaryRange()">
+                        <i class="bi bi-plus-lg"></i>
+                    </span>
+                </div>`;
+            container.append(newRow);
+        }
+
+        function removeSalaryRange(index) {
+            const container = $('#salaryRangesBalance');
+            const rowToRemove = container.find(`.salary-range-row[data-index="${index}"]`);
+            const isLastRow = rowToRemove.is(':last-child');
+
+            rowToRemove.remove();
+
+            if (isLastRow) {
+                const newLastRow = container.find('.salary-range-row:last');
+                if (newLastRow.length > 0) {
+                    newLastRow.find('.remove-button').replaceWith(
+                        `<span class="add-button" onclick="addSalaryRange()">
+                            <i class="bi bi-plus-lg"></i>
+                        </span>`
+                    );
+                }
+            }
+
+            container.find('.salary-range-row').each(function(idx) {
+                $(this).attr('data-index', idx);
+                const button = $(this).find('.remove-button');
+                if (button.length > 0) {
+                    button.attr('onclick', `removeSalaryRange(${idx})`);
+                }
+            });
+        }
+
+        function validateSalaryRanges() {
+            const ranges = [];
+            let isValid = true;
+
+            $('#salaryRangesBalance .salary-range-row').each(function() {
+                const minSalaryInput = $(this).find('.min-salary').val();
+                const maxSalaryInput = $(this).find('.max-salary').val();
+                const percentageInput = $(this).find('.percentage').val();
+
+                if (minSalaryInput === '' || maxSalaryInput === '' || percentageInput === '') {
+                    isValid = false;
+                    if (minSalaryInput === '') $(this).find('.min-salary').addClass('is-invalid');
+                    if (maxSalaryInput === '') $(this).find('.max-salary').addClass('is-invalid');
+                    if (percentageInput === '') $(this).find('.percentage').addClass('is-invalid');
+                    return;
+                }
+
+                const minSalary = parseFloat(minSalaryInput);
+                const maxSalary = parseFloat(maxSalaryInput);
+                const percentage = parseFloat(percentageInput);
+
+                $(this).find('.min-salary, .max-salary, .percentage').removeClass('is-invalid');
+
+                if (minSalary < 0) {
+                    isValid = false;
+                    $(this).find('.min-salary').addClass('is-invalid');
+                    toastr.warning('Minimum salary cannot be less than 0.', 'Validation Error');
+                    return;
+                }
+
+                if (maxSalary <= 0) {
+                    isValid = false;
+                    $(this).find('.max-salary').addClass('is-invalid');
+                    toastr.warning('Maximum salary must be greater than 0.', 'Validation Error');
+                    return;
+                }
+
+                if (percentage <= 0 || percentage > 100) {
+                    isValid = false;
+                    $(this).find('.percentage').addClass('is-invalid');
+                    toastr.warning('Percentage must be between 0.01 and 100.', 'Validation Error');
+                    return;
+                }
+
+                if (maxSalary <= minSalary) {
+                    isValid = false;
+                    $(this).find('.max-salary').addClass('is-invalid');
+                    toastr.warning('Maximum salary must be greater than minimum salary.', 'Validation Error');
+                    return;
+                }
+
+                ranges.push({ minSalary, maxSalary, percentage });
+            });
+
+            if (!isValid) {
+                return { isValid, ranges };
+            }
+
+            for (let i = 0; i < ranges.length; i++) {
+                for (let j = i + 1; j < ranges.length; j++) {
+                    const range1 = ranges[i];
+                    const range2 = ranges[j];
+
+                    if (range1.minSalary < range2.maxSalary && range2.minSalary < range1.maxSalary) {
+                        isValid = false;
+                        $('#salaryRangesBalance .salary-range-row').eq(i).find('.min-salary, .max-salary').addClass('is-invalid');
+                        $('#salaryRangesBalance .salary-range-row').eq(j).find('.min-salary, .max-salary').addClass('is-invalid');
+                        toastr.warning(`Salary ranges overlap: Range ${i + 1} (${range1.minSalary}-${range1.maxSalary}) and Range ${j + 1} (${range2.minSalary}-${range2.maxSalary})`, 'Validation Error');
+                        break;
+                    }
+                }
+                if (!isValid) break;
+            }
+
+            return { isValid, ranges };
+        }
+
+        function collectHolidayTypeConfigurations() {
+            const configurations = [];
+
+            if ($('#holidayDaily').is(':checked')) {
+                const employeeTypes = $('#employeeTypeDropdownDaily').val() || [];
+                const dayType = $('#dayTypeDropdownDaily').val();
+                const rateInput = $('#rateInputDaily').val();
+                const rate = rateInput !== '' ? parseFloat(rateInput) : null;
+
+                employeeTypes.forEach(employeeType => {
+                    configurations.push({
+                        holidayType: 'Daily',
+                        employeeTypeId: employeeType,
+                        dayType: dayType,
+                        rate: rate,
+                        salaryType: null,
+                        salaryRanges: [],
+                        isValid: true
+                    });
+                });
+            }
+
+            if ($('#holidayHourly').is(':checked')) {
+                const employeeTypes = $('#employeeTypeDropdownHourly').val() || [];
+                const dayType = $('#dayTypeDropdownHourly').val();
+                const rateInput = $('#rateInputHourly').val();
+                const rate = rateInput !== '' ? parseFloat(rateInput) : null;
+
+                employeeTypes.forEach(employeeType => {
+                    configurations.push({
+                        holidayType: 'Hourly',
+                        employeeTypeId: employeeType,
+                        dayType: dayType,
+                        rate: rate,
+                        salaryType: null,
+                        salaryRanges: [],
+                        isValid: true
+                    });
+                });
+            }
+
+            if ($('#holidayBalance').is(':checked')) {
+                const employeeTypes = $('#employeeTypeDropdownBalance').val() || [];
+                const dayType = $('#dayTypeDropdownBalance').val();
+                const salaryTypeValue = $('#salaryTypeDropdownBalance').val();
+                const salaryType = salaryTypeValue === "Basic" ? 1 : (salaryTypeValue === "Gross" ? 0 : null);
+                const { isValid, ranges } = validateSalaryRanges();
+
+                employeeTypes.forEach(employeeType => {
+                    configurations.push({
+                        holidayType: 'Balance',
+                        employeeTypeId: employeeType,
+                        dayType: dayType,
+                        rate: 0,
+                        salaryType: salaryType,
+                        salaryRanges: ranges,
+                        isValid: isValid
+                    });
+                });
+            }
+
+            return configurations;
+        }
+
+        function validateAllConfigurations(configurations) {
+            let hasError = false;
+
+            configurations.forEach(config => {
+                if (config.holidayType === 'Daily') {
+                    if (!config.employeeTypeId || (Array.isArray(config.employeeTypeId) && config.employeeTypeId.length === 0)) {
+                        $('#employeeTypeDropdownDaily').next('.select2-container').addClass('is-invalid');
+                        hasError = true;
+                    }
+                    if (!config.dayType) {
+                        $('#dayTypeDropdownDaily').next('.select2-container').addClass('is-invalid');
+                        hasError = true;
+                    }
+                    if (config.rate === null || config.rate < 0 || $('#rateInputDaily').val() === '') {
+                        $('#rateInputDaily').addClass('is-invalid');
+                        hasError = true;
+                    }
+                } else if (config.holidayType === 'Hourly') {
+                    if (!config.employeeTypeId || (Array.isArray(config.employeeTypeId) && config.employeeTypeId.length === 0)) {
+                        $('#employeeTypeDropdownHourly').next('.select2-container').addClass('is-invalid');
+                        hasError = true;
+                    }
+                    if (!config.dayType) {
+                        $('#dayTypeDropdownHourly').next('.select2-container').addClass('is-invalid');
+                        hasError = true;
+                    }
+                    if (config.rate === null || config.rate < 0 || $('#rateInputHourly').val() === '') {
+                        $('#rateInputHourly').addClass('is-invalid');
+                        hasError = true;
+                    }
+                } else if (config.holidayType === 'Balance') {
+                    if (!config.employeeTypeId || (Array.isArray(config.employeeTypeId) && config.employeeTypeId.length === 0)) {
+                        $('#employeeTypeDropdownBalance').next('.select2-container').addClass('is-invalid');
+                        hasError = true;
+                    }
+                    if (!config.dayType) {
+                        $('#dayTypeDropdownBalance').next('.select2-container').addClass('is-invalid');
+                        hasError = true;
+                    }
+                    if (config.salaryType === null || $('#salaryTypeDropdownBalance').val() === '') {
+                        $('#salaryTypeDropdownBalance').next('.select2-container').addClass('is-invalid');
+                        hasError = true;
+                    }
+                    if (!config.isValid) {
+                        hasError = true;
+                    }
+                }
+            });
+
+            return !hasError;
+        }
+
+        function validateEmployeeTypeUniqueness() {
+            const employeeTypeUsage = {};
+            const errors = [];
+
+            if ($('#holidayDaily').is(':checked')) {
+                const employeeTypes = $('#employeeTypeDropdownDaily').val() || [];
+                employeeTypes.forEach(empTypeId => {
+                    if (!employeeTypeUsage[empTypeId]) {
+                        employeeTypeUsage[empTypeId] = [];
+                    }
+                    employeeTypeUsage[empTypeId].push('Daily');
+                });
+            }
+
+            if ($('#holidayHourly').is(':checked')) {
+                const employeeTypes = $('#employeeTypeDropdownHourly').val() || [];
+                employeeTypes.forEach(empTypeId => {
+                    if (!employeeTypeUsage[empTypeId]) {
+                        employeeTypeUsage[empTypeId] = [];
+                    }
+                    employeeTypeUsage[empTypeId].push('Hourly');
+                });
+            }
+
+            if ($('#holidayBalance').is(':checked')) {
+                const employeeTypes = $('#employeeTypeDropdownBalance').val() || [];
+                employeeTypes.forEach(empTypeId => {
+                    if (!employeeTypeUsage[empTypeId]) {
+                        employeeTypeUsage[empTypeId] = [];
+                    }
+                    employeeTypeUsage[empTypeId].push('Balance');
+                });
+            }
+
+            const duplicates = Object.entries(employeeTypeUsage)
+                .filter(([empTypeId, usages]) => usages.length > 1);
+
+            if (duplicates.length > 0) {
+                duplicates.forEach(([empTypeId, usages]) => {
+                    let empTypeName = empTypeId;
+
+                    const dailyOption = $(`#employeeTypeDropdownDaily option[value="${empTypeId}"]`);
+                    const hourlyOption = $(`#employeeTypeDropdownHourly option[value="${empTypeId}"]`);
+                    const balanceOption = $(`#employeeTypeDropdownBalance option[value="${empTypeId}"]`);
+
+                    if (dailyOption.length > 0) {
+                        empTypeName = dailyOption.text();
+                    } else if (hourlyOption.length > 0) {
+                        empTypeName = hourlyOption.text();
+                    } else if (balanceOption.length > 0) {
+                        empTypeName = balanceOption.text();
+                    }
+
+                    errors.push(`"${empTypeName}" is used in: ${usages.join(' and ')}`);
+                });
+
+                return {
+                    isValid: false,
+                    errors: errors
+                };
+            }
+
+            return {
+                isValid: true,
+                errors: []
+            };
+        }
+
+        function saveHolidayAllowanceConfig() {
+            const withSalary = $('#withSalary').is(':checked');
+            const period = $('input[name="period"]:checked').val();
+
+            $('input[name="period"], #employeeTypeDropdownDaily, #dayTypeDropdownDaily, #rateInputDaily, ' +
+              '#employeeTypeDropdownHourly, #dayTypeDropdownHourly, #rateInputHourly, ' +
+              '#employeeTypeDropdownBalance, #dayTypeDropdownBalance, #salaryTypeDropdownBalance, #stampAmount')
+                .removeClass('is-invalid');
+            $('.select2-container').removeClass('is-invalid');
+
+            if (withSalary) {
+                let hasError = false;
+
+                if (!period) {
+                    $('input[name="period"]').addClass('is-invalid');
+                    hasError = true;
+                }
+
+                const withStamp = $('#withStamp').is(':checked');
+                if (withStamp && !validateStamp()) {
+                    hasError = true;
+                }
+
+                const selectedHolidayTypes = [];
+                if ($('#holidayDaily').is(':checked')) selectedHolidayTypes.push('Daily');
+                if ($('#holidayHourly').is(':checked')) selectedHolidayTypes.push('Hourly');
+                if ($('#holidayBalance').is(':checked')) selectedHolidayTypes.push('Balance');
+
+                if (selectedHolidayTypes.length === 0) {
+                    toastr.warning('Please select at least one holiday type.', 'Warning', {
+                        timeOut: 5000,
+                        positionClass: 'toast-top-right'
+                    });
+                    return;
+                }
+
+                const uniquenessCheck = validateEmployeeTypeUniqueness();
+                if (!uniquenessCheck.isValid) {
+                    const errorMessage = uniquenessCheck.errors.length === 1
+                        ? `Employee type ${uniquenessCheck.errors[0]}. Each employee type can only be assigned to one holiday type (Daily, Hourly, or Balance).`
+                        : `The following employee types are used in multiple holiday types:<br><br>${uniquenessCheck.errors.map(e => '• ' + e).join('<br>')}<br><br>Each employee type can only be assigned to one holiday type.`;
+
+                    toastr.error(errorMessage, 'Duplicate Employee Types', {
+                        timeOut: 10000,
+                        positionClass: 'toast-top-right',
+                        enableHtml: true
+                    });
+                    return;
+                }
+
+                const configurations = collectHolidayTypeConfigurations();
+                if (!validateAllConfigurations(configurations)) {
+                    hasError = true;
+                }
+
+                if (hasError) {
+                    toastr.warning('Please fill in all required fields for selected holiday types.', 'Warning', {
+                        timeOut: 5000,
+                        positionClass: 'toast-top-right'
+                    });
+                    return;
+                }
+
+                const payload = {
+                    withSalary: withSalary,
+                    period: period,
+                    withStamp: $('#withStamp').is(':checked'),
+                    stampAmount: $('#withStamp').is(':checked') ? parseFloat($('#stampAmount').val()) : null,
+                    configurations: configurations
+                };
+
+                $.ajax({
+                    url: '@Url.Action("SaveHolidayAllowanceConfig", "HolidayAllowance")',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(payload),
+                    success: function(response) {
+                        if (response.success) {
+                            toastr.success(response.message || 'Configuration saved successfully!', 'Success', {
+                                timeOut: 5000,
+                                positionClass: 'toast-top-right'
+                            });
+                        } else {
+                            toastr.error(response.message || 'Failed to save configuration.', 'Error', {
+                                timeOut: 8000,
+                                positionClass: 'toast-top-right',
+                                enableHtml: true
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        try {
+                            const errorResponse = JSON.parse(xhr.responseText);
+                            toastr.error(errorResponse.message || 'Failed to save configuration.', 'Error', {
+                                timeOut: 8000,
+                                positionClass: 'toast-top-right',
+                                enableHtml: true
+                            });
+                        } catch (e) {
+                            toastr.error('Failed to save configuration.', 'Error', {
+                                timeOut: 5000,
+                                positionClass: 'toast-top-right'
+                            });
+                        }
+                    }
+                });
+            } else {
+                toastr.warning('Please enable "Include Holiday Allowance with Salary" to save configuration.', 'Warning', {
+                    timeOut: 5000,
+                    positionClass: 'toast-top-right'
+                });
+            }
+        }
+
+        function loadExistingConfiguration() {
+            $.ajax({
+                url: '@Url.Action("GetHolidayAllowanceConfig", "HolidayAllowance")',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success && response.data) {
+                        populateConfigurationForm(response.data);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Failed to load configuration:', error);
+                }
+            });
+        }
+
+        function populateConfigurationForm(data) {
+            $('#withSalary').prop('checked', data.withSalary);
+
+            if (data.withSalary) {
+                $('#formGroup').show();
+                $('#stampCheckbox').show();
+                
+                if (data.withStamp) {
+                    $('#withStamp').prop('checked', true);
+                    $('#stampInputGroup').show();
+                    $('#stampAmount').val(data.stampAmount);
+                    $('#stampAmount').prop('required', true);
+                }
+                
+                if (data.period) {
+                    let periodValue = data.period;
+
+                    if (periodValue === 'Quartarly') {
+                        periodValue = 'Quarterly';
+                    }
+
+                    const periodRadio = $(`input[name="period"][value="${periodValue}"]`);
+                    if (periodRadio.length > 0) {
+                        periodRadio.prop('checked', true);
+                    } else {
+                        $('input[name="period"]').each(function() {
+                            if ($(this).val().toLowerCase() === periodValue.toLowerCase()) {
+                                $(this).prop('checked', true);
+                                return false;
+                            }
+                        });
+                    }
+                }
+
+                data.configurations.forEach(config => {
+                    const holidayType = config.holidayType;
+
+                    $(`#holiday${holidayType}`).prop('checked', true);
+                    $(`#${holidayType.toLowerCase()}Section`).show();
+                    loadEmployeeTypesAndPopulate(holidayType, config);
+                });
+            }
+        }
+
+        function loadEmployeeTypesAndPopulate(holidayType, config) {
+            $.ajax({
+                url: '@Url.Action("GetEmployeeTypes", "HolidayAllowance")',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        const dropdown = $(`#employeeTypeDropdown${holidayType}`);
+
+                        if (dropdown.hasClass('select2-hidden-accessible')) {
+                            dropdown.select2('destroy');
+                        }
+
+                        dropdown.empty();
+                        dropdown.append('<option value="">Select Employee Types</option>');
+                        response.data.forEach(item => {
+                            dropdown.append(`<option value="${item.id}">${item.text}</option>`);
+                        });
+
+                        dropdown.select2({
+                            placeholder: 'Select Employee Types',
+                            allowClear: true,
+                            width: '100%',
+                            tags: false,
+                            multiple: true
+                        });
+
+                        if (config.employeeTypeIds && config.employeeTypeIds.length > 0) {
+                            dropdown.val(config.employeeTypeIds).trigger('change');
+                        }
+
+                        const dayTypeDropdown = $(`#dayTypeDropdown${holidayType}`);
+                        if (dayTypeDropdown.hasClass('select2-hidden-accessible')) {
+                            dayTypeDropdown.select2('destroy');
+                        }
+                        dayTypeDropdown.select2({
+                            placeholder: 'Select Day Type',
+                            allowClear: true,
+                            width: '100%'
+                        });
+                        dayTypeDropdown.val(config.dayType).trigger('change');
+
+                        if (holidayType === 'Daily' || holidayType === 'Hourly') {
+                            $(`#rateInput${holidayType}`).val(config.rate);
+                        }
+
+                        if (holidayType === 'Balance') {
+                            const salaryTypeDropdown = $('#salaryTypeDropdownBalance');
+                            if (salaryTypeDropdown.hasClass('select2-hidden-accessible')) {
+                                salaryTypeDropdown.select2('destroy');
+                            }
+                            salaryTypeDropdown.select2({
+                                placeholder: 'Select Salary Type',
+                                allowClear: true,
+                                width: '100%'
+                            });
+
+                            const salaryTypeValue = config.salaryType === 1 ? 'Basic' : 'Gross';
+                            salaryTypeDropdown.val(salaryTypeValue).trigger('change');
+
+                            if (config.salaryRanges && config.salaryRanges.length > 0) {
+                                populateSalaryRanges(config.salaryRanges);
+                            }
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Failed to load employee types:', error);
+                }
+            });
+        }
+
+        function populateSalaryRanges(ranges) {
+            const container = $('#salaryRangesBalance');
+            container.empty();
+
+            ranges.forEach((range, index) => {
+                const isLast = index === ranges.length - 1;
+                const button = isLast
+                    ? `<span class="add-button" onclick="addSalaryRange()"><i class="bi bi-plus-lg"></i></span>`
+                    : `<span class="remove-button" onclick="removeSalaryRange(${index})"><i class="bi bi-trash"></i></span>`;
+
+                const row = `
+                    <div class="salary-range-row" data-index="${index}">
+                        <div class="input-container salary-range-input">
+                            <input type="number" class="form-control min-salary" placeholder="Min Salary"
+                                   min="0" step="1" value="${range.minSalary}" required>
+                        </div>
+                        <span class="range-separator">to</span>
+                        <div class="input-container salary-range-input">
+                            <input type="number" class="form-control max-salary" placeholder="Max Salary"
+                                   min="0" step="1" value="${range.maxSalary}" required>
+                        </div>
+                        <div class="input-container salary-range-input">
+                            <input type="number" class="form-control percentage" placeholder="Percentage (%)"
+                                   min="0" max="100" step="0.01" value="${range.percentage}" required>
+                        </div>
+                        ${button}
+                    </div>`;
+                container.append(row);
+            });
+        }
+    </script>
+}

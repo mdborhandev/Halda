@@ -1,0 +1,1273 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration configs
+
+@{
+    ViewData["Title"] = "Weekdays & Holidays";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<!-- This is the main container for the Workdays and Holidays setup page. It includes a header, employee selection, workday status buttons, and a holiday table. -->
+
+    <div class="card p-2">
+    <!-- Header section with title -->
+    <div class="row py-1">
+        <div class="col-12">
+            <h5 class="header-text-4">@ViewData["Title"]</h5>
+        </div>
+   
+
+    <!-- Workdays section with employee selection and workday status buttons -->
+    <div class="col-md-12">
+        <ul class="nav nav-tabs" id="myTab" role="tablist">
+            <!-- Attendance Process Tab. This tab is active by default and contains the checklist and process history. -->
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-0 active" id="weekdays-tab" onclick="loadCountries();loadHolidays();" data-bs-toggle="tab" data-bs-target="#weekdays" type="button" role="tab" aria-controls="weekdays" aria-selected="false">Weekdays</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-0" id="holidays-tab" data-bs-toggle="tab" data-bs-target="#holidays" type="button" role="tab" aria-controls="holidays" aria-selected="false">Holidays</button>
+            </li>
+        </ul>
+        <div class="tab-content" id="myTabContent">
+            <!-- Attendance Process Tab Content. This tab contains the checklist and process history. -->
+            <div class="tab-pane fade show active" id="weekdays" role="tabpanel" aria-labelledby="weekdays-tab">
+                <!-- Title for Workdays section -->
+                <!--div class="pt-2 pb-2" style="border-bottom: 1px solid #D4D4D4; display: flex; justify-content: space-between; align-items: center;">
+                    <span class="mt-2" style="font-weight: 500; font-size: 20px;">Weekdays</span>
+                </div-->
+                <div class="row mb-1">
+                    <div class="col-md-4">
+                            <!-- Filter search container -->
+                            <div id="filterContainer" class="filter-container mb-3"></div>
+                    </div>
+                    <div class="col-md-8 text-end">
+                            <!-- Button to save the workdays settings. This button will send the selected workday statuses to the server -->
+                            <button id="applyButton" class="btn btn-outline-primary btn-sm">Save</button>
+                            <a href="/Attendance/WeekdaysUpload" class="btn btn-outline-primary btn-sm ms-2">
+                                <i class="hgi hgi-stroke hgi-upload-02"></i> Upload
+                            </a>
+                            <button id="downloadEmployeeWeekdaysBtn" type="button" class="btn border ms-2"><i class="hgi hgi-stroke hgi-download-02"></i></button>
+
+                        </div>
+                </div>
+                <!-- Employee selection dropdown and buttons -->
+                <div class="col-12 d-flex justify-content-between py-2">
+                   
+                    <!--label for="employee" class="col-form-label me-2">Employee Name:</label>
+                    <select class="form-select me-auto" id="employee" style="width: 500px;">
+                        <option value="">Select an Employee</option>
+                    </select-->
+                   </div>
+
+                <!-- Workday status buttons for each day of the week. Each button has a data attribute for the day and status. Clicking a button will toggle its status -->
+                <div class="text-center mt-1">
+                    <div class="row g-3">
+                        <div class="col">
+                            <div class="px-2 py-2 day normal-day" data-day="Saturday" data-status="0">Saturday<br>Full Day</div>
+                        </div>
+                        <div class="col">
+                            <div class="px-2 py-2 day normal-day" data-day="Sunday" data-status="0">Sunday<br>Full Day</div>
+                        </div>
+                        <div class="col">
+                            <div class="px-2 py-2 day normal-day" data-day="Monday" data-status="0">Monday<br>Full Day</div>
+                        </div>
+                        <div class="col">
+                            <div class="px-2 py-2 day normal-day" data-day="Tuesday" data-status="0">Tuesday<br>Full Day</div>
+                        </div>
+                        <div class="col">
+                            <div class="px-2 py-2 day normal-day" data-day="Wednesday" data-status="0">Wednesday<br>Full Day</div>
+                        </div>
+                        <div class="col">
+                            <div class="px-2 py-2 day normal-day" data-day="Thursday" data-status="0">Thursday<br>Full Day</div>
+                        </div>
+                        <div class="col">
+                            <div class="px-2 py-2 day normal-day" data-day="Friday" data-status="0">Friday<br>Full Day</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Legend Section -->
+                <div class="row my-4 justify-content-center">
+                    <div class="col-3 d-flex justify-content-center align-items-center">
+                        <div class="legend-circle normal-day me-2"></div>
+                        <span>Working Day</span>
+                    </div>
+                    <div class="col-3 d-flex justify-content-center align-items-center">
+                        <div class="legend-circle remote-day me-2"></div>
+                        <span>Remote Day</span>
+                    </div>
+                    <div class="col-3 d-flex justify-content-center align-items-center">
+                        <div class="legend-circle closed-day me-2"></div>
+                        <span>Week Off</span>
+                    </div>
+                    <div class="col-3 d-flex justify-content-center align-items-center">
+                        <div class="legend-circle half-day me-2"></div>
+                        <span>Half Day</span>
+                    </div>
+                </div>
+
+                <!-- Employee table container -->
+                <div id="employeeTableSection">
+                    <div id="employeeTableContainer"></div>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="holidays" role="tabpanel" aria-labelledby="holidays-tab">
+                <!--div class="pt-2 mt-3 pb-2" style="border-bottom: 1px solid #D4D4D4; display: flex; justify-content: space-between; align-items: center;">
+                    <span class="mt-2" style="font-weight: 500; font-size: 20px;">Holidays</span>
+                </div-->
+
+                <!-- Public holidays section with a summary of holidays and a search input. Includes a button to customize the table columns and a print button -->
+                <div class="mb-1">
+                    <h5 class="fw-bold">Public holidays:</h5>
+                    <div class="col-md-12 mb-2">
+                        <p><span id="countryName"></span> celebrates <span class="TotalNumberOfPublicHolidays"></span> public holidays over <span class="TotalNumberOfDaysInPublicHolidays"></span> days.</p>
+                    </div>
+                    <h5 class="fw-bold">Overview:</h5>
+                    <div class="d-flex justify-content-center align-items-center mb-3">
+                        <div class="w-50">
+                            <canvas id="overviewChartContainer" class="text-center"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-12 d-flex justify-content-between mb-2">
+                                <div class="me-2">
+                                    @*  <img alt="calander" src="~/User/img/calender.png" width="40px"> *@
+                                        <i class="bi bi-calendar4 fs-4" ></i>
+                                </div>
+                                <div class="me-2">
+                                        <!-- Search input for filtering holidays The input is styled with a border and background. Includes a search icon inside the input group -->
+                                        <div class="input-group input-group-sm border">
+                                          <input id="Searchinput" type="text" class="form-control form-control-sm border-0 shadow-none" placeholder="Search" aria-label="Search">
+                                            <span class="input-group-text bg-transparent border-0">
+                                                <i class="bx bx-search bx-md"></i>
+                                                @* <img alt="search" src="/User/img/search.png" width="20" style="height: auto;"> *@
+                                            </span>
+                                        </div>
+                                </div>
+                                <div class="me-2 d-flex">
+                                    <label for="fromDate" class="pt-2 custom-label mx-2 fs-6">From Date:</label>
+                                    <input type="date" class="col-7 form-control form-control-sm me-2 w-auto" id="fromDate">
+                                </div>
+                                <div class="me-2 d-flex">
+                                    <label for="toDate" class="pt-2 custom-label mx-2 fs-6">To Date: </label>
+                                    <input type="date" class="col-7 form-control form-control-sm me-2 w-auto" id="toDate">
+                                </div>
+                                <div class="me-2">
+                                    <button type="button" id="loadBtn" class="btn btn-outline-primary btn-sm ms-2 p-2"> Load</button>
+                                </div>
+                                <div class="me-auto"></div>
+                                <div class="ms-auto">
+                                    <!-- Dropdown for customizing table columns. Includes a button to open the dropdown menu. The dropdown contains checkboxes for each column -->
+                                    <div title="Settings" class="dropdown1">
+                                        <button class="btn btn-outline-primary btn-sm" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                                        </button>
+                                        <!-- Dropdown menu for customizing table columns. Contains checkboxes for each column to show/hide -->
+                                        <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+                                            @*   <div class="main-dropdown-size p-2"> *@
+                                                
+                                                    <span class="fw-bold align-items-center">Columns</span>
+                                                    <hr class="m-0 w-75 ms-3 w-sm-50 " />
+                                                    <ul class="list-unstyled row" id="POLColumnList">
+                                                                                                        
+                                                    </ul>
+                                                
+                                        @*       </div> *@
+
+                                            <div class="d-flex">
+                                                <div class=" p-4">
+                                                    <button id="saveMasterLC" class="btn btn-outline-primary btn-sm ">Save Filter</button>
+                                                </div>
+
+                                                <div class="p-4">
+                                                    <button id="deleteMasterLC" class="btn btn-outline-danger btn-sm " onclick="DeleteFilter_Holiday('Employee')">Remove Filter</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="ms-2">
+                                    <a href="/Attendance/HolidaysUpload" class="btn btn-outline-primary btn-sm">
+                                        <i class="hgi hgi-stroke hgi-upload-02"></i> Upload
+                                    </a>
+                                </div>
+                                <div class="ms-2">
+                                    <button type="button" class="btn btn-sm border" id="print-holiday-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="hgi hgi-stroke hgi-download-02 pe-1"></i>
+                                        <i class="bi bi-chevron-down approval-option-change ms-2"></i>
+                                    </button>
+                                    <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                                        <li><a class="dropdown-item" href="#" onclick="printHolidayTable()"><i class="hgi hgi-stroke hgi-printer"></i> Print</a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="downloadHolidayTable()"><i class="hgi hgi-stroke hgi-download-02"></i> Download</a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="copyHolidayTableContent()"><i class="hgi hgi-stroke hgi-copy-01"></i> Copy</a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="loadCountry();loadHolidays();"><i class="hgi hgi-stroke hgi-arrow-reload-horizontal"></i> Refresh</a></li>
+                                    </ul>
+                                </div>
+                    </div>
+        
+
+                    <div id="holiday-table"></div>
+                    <!-- Button to add a new row -->
+                    <button id="add-row-btn" class="btn mt-3">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </div>
+                <!-- Button to save the holidays -->
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="button" id="save-holidays-btn" class="btn btn-outline-primary btn-sm">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
+
+@section Scripts {
+    <script src="~/js/filter.js"></script>
+    <script>
+        const today = new Date().toLocaleDateString('en-CA');
+        // Load the holidays and initialize the employee select2 component
+        $(document).ready(function () {
+            $('#fromDate').val(today);
+            $('#toDate').val(today);
+            loadCountry();
+            loadHolidays();
+            //select2Initializer("#employee", '@Url.Action("SearchEmployeeList", "EmployeeAdmin")', "",);
+            // Load employee table
+            employeeTable = loadEmployeeTable();
+        });
+
+        const comid = '@ViewBag.CompanyId';
+        const userid = '@ViewBag.UserId';
+
+        // Define the day statuses for workdays
+        const DayStatus = {
+            Fullday: 0,
+            RemoteDay: 1,
+            Halfday: 2,
+            Closed: 3
+        };
+
+        const DayStatusTextToDiv = {
+            "Fullday" : `<div class="EmpDay px-2 py-2 day normal-day">Full Day</div>`,
+            "Remote" : `<div class="EmpDay px-2 py-2 day remote-day">Remote</div>`,
+            "Halfday" : `<div class="EmpDay px-2 py-2 day half-day">Half Day</div>`,
+            "Closed" : `<div class="EmpDay px-2 py-2 day closed-day">Closed</div>`
+        }
+
+        function loadEmployeeTable() {
+            // Clear the container before initializing a new table
+            $("#employeeTableContainer").empty();
+
+            // Initialize the employee table
+            let table = new Tabulator("#employeeTableContainer", {
+                ajaxURL: '@Url.Action("GetEmployeeListWithWeekdays", "Attendance")',
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                layout: "fitColumns",
+                movableColumns: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000, true],
+                paginationCounter: function(pageSize, currentRow, currentPage, totalRows, totalPages) {
+                    const startRow = (currentPage - 1) * pageSize + 1;
+                    const endRow = Math.min(currentPage * pageSize, totalRows);
+                    return `Results: ${startRow}-${endRow} of ${totalRows}`;
+                },
+                filterMode: "remote",
+                ajaxURLGenerator: function(url, config, params) {
+                    // Create base params first
+                    const filterParams = window.tagFilter ? {
+                        searchquery: window.tagFilter.currentSearchTerm,
+                        filterData: Object.keys(window.tagFilter.currentFilters).length > 0
+                            ? JSON.stringify(window.tagFilter.currentFilters)
+                            : null
+                    } : {};
+
+                    return `${url}?${new URLSearchParams({
+                        page: params.page || 1,
+                        size: params.size || 10,
+                        ...filterParams
+                    })}`;
+                },
+                langs: {
+                    "default": {
+                        pagination: {
+                            prev: "<i class='bx bx-chevron-left'></i>",
+                            prev_title: "Previous Page",
+                            next: "<i class='bx bx-chevron-right'></i>",
+                            next_title: "Next Page",
+                        },
+                    },
+                },
+                ajaxResponse: function(url, params, response) {
+                    // Ensure data is an array and last_page is a number
+                    const data = Array.isArray(response.data) ? response.data : [];
+                    const last_page = typeof response.last_page === 'number' ? response.last_page : 0;
+                    table.setMaxPage(last_page);
+                    console.log("Processed Data:", data);
+                    console.log("Last Page:", last_page);
+                    return {
+                        data: data,
+                        last_page: last_page,
+                        last_row: response.totalRecordCount
+                    };
+                },
+                columns: [
+                    {
+                        @* formatter: function (cell) {
+                            return `<input type='checkbox' class='select-row-checkbox' name='selectShift' value='${cell.getValue()}' />`;
+                        }, *@
+                        formatter: "rowSelection",
+                        titleFormatter: "rowSelection",
+                        titleFormatterParams: {selectAll: true},
+                        hozAlign: "center",
+                        headerSort: false,
+                        width: 60
+                    },
+                    // Employee Info column - extracted from your EmployeeFields array
+                    {
+                        title: "Employee",
+                        field: "employeeInfo", // Changed from "employeeInfo" to "firstName"
+                        headerSort: false,   // Changed from false to true
+                        widthGrow: 2,
+                        visible: true,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        formatter: function (cell) {
+                            var data = cell.getRow().getData();
+                            var empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                            var designation = data.desigName || 'N/A';
+                            var department = data.deptName || 'N/A';
+                            var photoPath = data.photoPath;
+
+                            // Get first letters of firstName and lastName
+                            var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                            var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                            var initials = (firstLetter + lastLetter) || 'N/A';
+
+                            // If photoPath is missing, show the initials by default
+                            var imageElement = photoPath ?
+                                `<img src="@path${photoPath}" alt="" width="50" height="50" class="rounded-circle"
+                                    onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                                : '';
+
+                            // Fallback avatar for missing images
+                            var letterAvatar = `<div class="employee-avatar d-flex d-${photoPath && !photoPath.toLowerCase().includes('n/a') ? 'none' : 'flex'} align-items-center justify-content-center fs-5 text-dark fw-bold">
+                                ${initials}
+                            </div>`;
+
+                            return `
+                            <div class="employee-info d-flex align-items-center gap-2">
+                                <div class="position-relative">
+                                    ${imageElement}
+                                    ${letterAvatar}
+                                </div>
+                                <div class="employee-details d-flex flex-column">
+                                    <span class="employee-name">${empName}</span>
+                                    <span class="employee-department">${department}</span>
+                                    <span class="employee-designation">${designation}</span>
+                                </div>
+                            </div>
+                            `;
+                        },
+                        cellClick: function (e, cell) {
+                            e.stopPropagation();
+                        }
+                    },
+                    {
+                        title: "Department",
+                        field: "deptName",
+                        hozAlign: "left",
+                        headerHozAlign: "center"
+                    },
+                    {
+                        title: "Designation",
+                        field: "desigName",
+                        hozAlign: "left",
+                        headerHozAlign: "center"
+                    },
+                    {
+                        title: "Employee Type",
+                        field: "employeeType",
+                        widthGrow: 1, // Relative width for Employee Type
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        hozAlign: "center",
+                        visible: false
+                    },
+                    {
+                        title: "Shift",
+                        field: "shiftName",
+                        widthGrow: 1, // Relative width for Email
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false
+                    },
+                    {
+                        title: "Section",
+                        field: "secName",
+                        widthGrow: 1, // Relative width for Email
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        visible: false
+                    },
+                    { title: "Emp Status", field: "empStatus", widthGrow: 1, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                    {
+                        title: "Line",
+                        field: "lineName",
+                        widthGrow: 1,
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        hozAlign: "center",
+                        visible: false,
+                        formatter: function (cell) {
+                            var data = cell.getRow().getData();
+                            return data && data.lineName ? data.lineName : 'N/A';
+                        }
+                    },
+                    {
+                        title: "Floor",
+                        field: "floorName",
+                        widthGrow: 1,
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        hozAlign: "center",
+                        visible: false,
+                        formatter: function (cell) {
+                            var data = cell.getRow().getData();
+                            return data && data.floorName ? data.floorName : 'N/A';
+                        }
+                    },
+                    { title: "Gender", field: "gender", widthGrow: 1, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                    { 
+                        title: "Sat", field: "sat", widthGrow: 1, headerHozAlign: "center", vertAlign: "middle",
+                        formatter: function (cell) {
+                            const status = cell.getValue();
+                            return DayStatusTextToDiv[status] || '';
+                        }
+                    },
+                    { 
+                        title: "Sun", field: "sun", widthGrow: 1, headerHozAlign: "center", vertAlign: "middle",
+                        formatter: function (cell) {
+                            const status = cell.getValue();
+                            return DayStatusTextToDiv[status] || '';
+                        }
+                    },
+                    { 
+                        title: "Mon", field: "mon", widthGrow: 1, headerHozAlign: "center", vertAlign: "middle",
+                        formatter: function (cell) {
+                            const status = cell.getValue();
+                            return DayStatusTextToDiv[status] || '';
+                        }
+                    },
+                    { 
+                        title: "Tue", field: "tue", widthGrow: 1, headerHozAlign: "center", vertAlign: "middle",
+                        formatter: function (cell) {
+                            const status = cell.getValue();
+                            return DayStatusTextToDiv[status] || '';
+                        }
+                    },
+                    { title: "Wed", field: "wed", widthGrow: 1, headerHozAlign: "center", vertAlign: "middle",
+                        formatter: function (cell) {
+                            const status = cell.getValue();
+                            return DayStatusTextToDiv[status] || '';
+                        }
+                    },
+                    { title: "Thu", field: "thu", widthGrow: 1, headerHozAlign: "center", vertAlign: "middle",
+                        formatter: function (cell) {
+                            const status = cell.getValue();
+                            return DayStatusTextToDiv[status] || '';
+                        }
+                    },
+                    { title: "Fri", field: "fri", widthGrow: 1, headerHozAlign: "center", vertAlign: "middle",
+                        formatter: function (cell) {
+                            const status = cell.getValue();
+                            return DayStatusTextToDiv[status] || '';
+                        }
+                    }
+                ]
+            });
+
+            // Initialize the tag filter after table is loaded
+            table.on("tableBuilt", function() {
+                try {
+                    // First check if the tagFilter exists and has a destroy method
+                    if (window.tagFilter && typeof window.tagFilter.destroy === 'function') {
+                        window.tagFilter.destroy();
+                    }
+                    // Initialize the tag filter
+                    window.tagFilter = new TabulatorTagFilter(table, {
+                        container: document.getElementById('filterContainer'), // ADD THIS LINE
+                        excludeColumns: ['button', 'actions'] // Exclude non-filterable columns
+                    });
+
+                    // Register filter change callback
+                    if (window.tagFilter.onFilterChange) {
+                        window.tagFilter.onFilterChange(function() {
+                            table.setPage(1); // Reset to first page when filter changes
+                            table.replaceData(); // Reload data with new filters
+                        });
+                    }
+                } catch (error) {
+                    console.error("Error initializing tag filter:", error);
+                }
+            });
+            return table;
+        }
+
+        // Function to update the UI based on the selected workday statuses
+        function updateDaysUI(data) {
+            $('.day').each(function () {
+                const dayElement = $(this);
+                const dayName = dayElement.data('day'); // "Saturday", "Sunday", etc.
+
+                // Safely access the status; default to Fullday if undefined
+                const status = data[dayName] !== undefined ? data[dayName] : DayStatus.Fullday;
+
+                dayElement.attr('data-status', status);
+
+                switch (status) {
+                    case DayStatus.Fullday:
+                        dayElement.attr('class', 'px-2 py-2 day normal-day');
+                        dayElement.html(`${dayName}<br>Full Day`);
+                        break;
+                    case DayStatus.RemoteDay:
+                        dayElement.attr('class', 'px-2 py-2 day remote-day');
+                        dayElement.html(`${dayName}<br>Remote`);
+                        break;
+                    case DayStatus.Halfday:
+                        dayElement.attr('class', 'px-2 py-2 day half-day');
+                        dayElement.html(`${dayName}<br>Half Day`);
+                        break;
+                    case DayStatus.Closed:
+                        dayElement.attr('class', 'px-2 py-2 day closed-day');
+                        dayElement.html(`${dayName}<br>Closed`);
+                        break;
+                }
+            });
+        }
+
+        // Event listener for employee selection change
+        $('#employee').on('change', function () {
+            const empId = $(this).val();
+            if (empId) {
+                // Make AJAX request to fetch employee weekday data
+                $.ajax({
+                    url: '/Attendance/GetEmpWeekdays',
+                    type: 'GET',
+                    data: { empId: empId },
+                    dataType: 'json',
+                    success: function (response) {
+                        if (response.success) {
+                            const weekdaysData = response.data.length > 0
+                                ? {
+                                    "Saturday": response.data[0].sat,
+                                    "Sunday": response.data[0].sun,
+                                    "Monday": response.data[0].mon,
+                                    "Tuesday": response.data[0].tue,
+                                    "Wednesday": response.data[0].wed,
+                                    "Thursday": response.data[0].thu,
+                                    "Friday": response.data[0].fri
+                                }
+                                : {
+                                    "Saturday": DayStatus.Fullday,
+                                    "Sunday": DayStatus.Fullday,
+                                    "Monday": DayStatus.Fullday,
+                                    "Tuesday": DayStatus.Fullday,
+                                    "Wednesday": DayStatus.Fullday,
+                                    "Thursday": DayStatus.Fullday,
+                                    "Friday": DayStatus.Fullday
+                                };
+
+                            updateDaysUI(weekdaysData);
+
+                            // If no data was found in the response, show Toastr message
+                            if (response.data.length === 0) {
+                                toastr.info('No weekdays data found for the selected employee. Default settings applied.', 'Information');
+                            }
+                        } else {
+                            // Use Toastr for error message
+                            toastr.info('No weekdays data found for the selected employee. Default settings applied.', 'Information');
+
+                            // Set default full day status
+                            const defaultWeekdaysData = {
+                                "Saturday": DayStatus.Fullday,
+                                "Sunday": DayStatus.Fullday,
+                                "Monday": DayStatus.Fullday,
+                                "Tuesday": DayStatus.Fullday,
+                                "Wednesday": DayStatus.Fullday,
+                                "Thursday": DayStatus.Fullday,
+                                "Friday": DayStatus.Fullday
+                            };
+                            updateDaysUI(defaultWeekdaysData);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        // Use Toastr for AJAX error
+                        toastr.error('An error occurred while fetching data.', 'Error');
+
+                        // Set default full day status on error
+                        const defaultWeekdaysData = {
+                            "Saturday": DayStatus.Fullday,
+                            "Sunday": DayStatus.Fullday,
+                            "Monday": DayStatus.Fullday,
+                            "Tuesday": DayStatus.Fullday,
+                            "Wednesday": DayStatus.Fullday,
+                            "Thursday": DayStatus.Fullday,
+                            "Friday": DayStatus.Fullday
+                        };
+                        updateDaysUI(defaultWeekdaysData);
+                    }
+                });
+            } else {
+                toastr.warning('Please select an employee.', 'Warning');
+            }
+        });
+
+        // Click event listener for each day
+        document.querySelectorAll('.day').forEach(dayElement => {
+            dayElement.addEventListener('click', () => {
+                let currentStatus = parseInt(dayElement.getAttribute('data-status'), 10);
+                currentStatus = (currentStatus + 1) % 4; // Cycle through 4 statuses
+                dayElement.setAttribute('data-status', currentStatus);
+
+                switch (currentStatus) {
+                    case DayStatus.Fullday:
+                        dayElement.className = 'px-2 py-2 day normal-day';
+                        dayElement.innerHTML = `${dayElement.getAttribute('data-day')}<br>Full Day`;
+                        break;
+                    case DayStatus.RemoteDay:
+                        dayElement.className = 'px-2 py-2 day remote-day';
+                        dayElement.innerHTML = `${dayElement.getAttribute('data-day')}<br>Remote`;
+                        break;
+                    case DayStatus.Halfday:
+                        dayElement.className = 'px-2 py-2 day half-day';
+                        dayElement.innerHTML = `${dayElement.getAttribute('data-day')}<br>Half Day`;
+                        break;
+                    case DayStatus.Closed:
+                        dayElement.className = 'px-2 py-2 day closed-day';
+                        dayElement.innerHTML = `${dayElement.getAttribute('data-day')}<br>Closed`;
+                        break;
+                }
+            });
+        });
+
+        // Apply button click event
+        $('#applyButton').click(() => {
+            const comid = '@ViewBag.CompanyId';
+            const userid = '@ViewBag.UserId';
+            //const empId = $('#employee').val();
+
+            // Check if employeeTable is initialized
+            if (!employeeTable) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Employee table is not properly initialized.',
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            const selectedEmployees = employeeTable.getSelectedRows();
+            if (selectedEmployees.length === 0) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Please select at least one employee.',
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            // Extract employee IDs
+            const empIds = selectedEmployees.map(row => row.getData().id);
+
+            if (empIds.length === 0) {
+                toastr.error("Please select at least one employee.");
+                return;
+            }
+
+            const model = {
+                Id: null,
+                EmpIds: empIds,
+                CompanyId: comid,
+                UserId: userid,
+                Sat: parseInt(document.querySelector('.day[data-day="Saturday"]').getAttribute('data-status'), 10),
+                Sun: parseInt(document.querySelector('.day[data-day="Sunday"]').getAttribute('data-status'), 10),
+                Mon: parseInt(document.querySelector('.day[data-day="Monday"]').getAttribute('data-status'), 10),
+                Tue: parseInt(document.querySelector('.day[data-day="Tuesday"]').getAttribute('data-status'), 10),
+                Wed: parseInt(document.querySelector('.day[data-day="Wednesday"]').getAttribute('data-status'), 10),
+                Thu: parseInt(document.querySelector('.day[data-day="Thursday"]').getAttribute('data-status'), 10),
+                Fri: parseInt(document.querySelector('.day[data-day="Friday"]').getAttribute('data-status'), 10)
+            };
+
+            // Send object with AJAX
+            $.ajax({
+                url: '@Url.Action("SaveEmpWeekdays", "Attendance")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(model),
+                success: (response) => {
+                    if (response.error) {
+                        toastr.error(response.message);
+                    } else {
+                        toastr.success(response.message);
+                    }
+                },
+                error: (xhr, status, error) => {
+                    console.error("Error:", xhr.responseText);
+                    toastr.error(xhr.responseText);
+                },
+                complete: () => {
+                    loadEmployeeTable(); // Refresh the employee table after saving
+                }
+            });
+        });
+
+        // Function to format date to YYYY-MM-DD
+        function formatDateToYMD(date) {
+            if (!date) return '';
+            const d = new Date(date);
+            let month = '' + (d.getMonth() + 1);
+            let day = '' + d.getDate();
+            let year = d.getFullYear();
+
+            if (month.length < 2) month = '0' + month;
+            if (day.length < 2) day = '0' + day;
+
+            return [year, month, day].join('-');
+        }
+
+        // Define the table columns for the holidays table
+        var tableColumns = [
+            { title: "Holiday Name", field: "holidaysName", editor: "input", headerHozAlign: "center" },
+            { title: "Type", field: "holidayType", editor: "input", headerHozAlign: "center" },
+            // Upon edit in the following 2 columns compute the number of days from the date difference and update the "No. of Days" column with the value
+            {
+                title: "From Date",
+                field: "fromDate",
+                editor: "date",
+                editorParams: {
+                    elementAttributes: {
+                        type: "date"
+                    }
+                },
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    var dateValue = cell.getValue();
+                    if (dateValue) {
+                        var dateObj = new Date(dateValue);
+                        var options = { day: '2-digit', month: 'short', year: 'numeric' };
+                        return dateObj.toLocaleDateString('en-GB', options);
+                    }
+                    return "";
+                },
+                cellEdited: function(cell) {
+                    updateDayCount(cell.getRow());
+                }
+            },
+            {
+                title: "To Date",
+                field: "toDate",
+                editor: "date",
+                editorParams: {
+                    elementAttributes: {
+                        type: "date"
+                    }
+                },
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    var dateValue = cell.getValue();
+                    if (dateValue) {
+                        var dateObj = new Date(dateValue);
+                        var options = { day: '2-digit', month: 'short', year: 'numeric' };
+                        return dateObj.toLocaleDateString('en-GB', options);
+                    }
+                    return "";
+                },
+                cellEdited: function(cell) {
+                    updateDayCount(cell.getRow());
+                }
+            },
+            // Turn the following column non-editable
+            {
+                title: "No. of Days",
+                field: "day",
+                editor: "input",
+                editorParams: {
+                    elementAttributes: {
+                        type: "number",
+                        min: 1,
+                        step: 1
+                    }
+                },
+                headerHozAlign: "center",
+                editable: false // Make this column non-editable
+            },
+
+            { title: "Remarks", field: "remarks", editor: "input", headerHozAlign: "center" },
+            {
+                title: "Action",
+                field: "delete",
+                headerHozAlign: "center", vertAlign: "middle", hozAlign: "center",
+                formatter: function () {
+                    return "<button class='delete-btn btn'>" +
+                        "<i class='hgi hgi-stroke hgi-delete-02'></i>" +
+                        "</button>";
+                },
+                width: 100,
+                headerSort: false,
+                print: false,
+                clipboard: false,
+            }
+        ];
+
+        // Global variable to hold the Tabulator table instances
+        let holidayTable, employeeTable;
+
+        $(document).ready(function () {
+            // Initialize on page load
+            loadColumnFilters();
+            // Create the Tabulator table instance
+            holidayTable = new Tabulator("#holiday-table", {
+                layout: "fitColumns",
+                placeholder: "No holidays could be found",
+                columns: tableColumns,
+                data: [],
+                movableColumns: true,
+                clipboard: true,
+            });
+        });
+
+         // Function to update the day count based on the fromDate and toDate
+        function updateDayCount(row) {
+            var fromDate = new Date(row.getCell("fromDate").getValue());
+            var toDate = new Date(row.getCell("toDate").getValue());
+            if (fromDate && toDate && fromDate <= toDate) {
+                var timeDiff = Math.abs(toDate - fromDate);
+                var dayCount = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1; // +1 to include the end date
+                row.update({ day: dayCount });
+            } else {
+                row.update({ day: 0 });
+            }
+        }
+        // Event listener for the "Add Row" button
+        document.getElementById("add-row-btn").addEventListener("click", function () {
+            holidayTable.addRow({ holidaysName: "", fromDate: "", toDate: "", day: "", remarks: "", id: null, isNew: true }, false);
+        });
+
+        // Event listener for the "Save Holidays" button
+        document.getElementById("save-holidays-btn").addEventListener("click", function () {
+            var holidayData = holidayTable.getData();
+
+            // Prepare models with formatted dates
+            var models = holidayData.map(function (holiday) {
+                let formattedFromDate = formatDateToYMD(holiday.fromDate);
+                let formattedToDate = formatDateToYMD(holiday.toDate);
+                return {
+                    Id: holiday.id || null,
+                    HolidaysName: holiday.holidaysName,
+                    FromDate: formattedFromDate,
+                    ToDate: formattedToDate,
+                    Day: holiday.day,
+                    HolidayType: "Public",
+                    Remarks: holiday.remarks,
+                    CompanyId: comid,
+                    UserId: userid
+                };
+            });
+
+            // Check for empty fields
+            var emptyFields = models.some(holiday =>
+                !holiday.HolidaysName || !holiday.FromDate || !holiday.ToDate// || !holiday.Day
+            );
+            if (emptyFields) {
+                toastr.error("Please fill in all fields for all holidays.");
+                return;
+            }
+
+            // Check that FromDate is not greater than ToDate
+            var invalidDateRanges = models.some(holiday => {
+                const fromDate = new Date(holiday.FromDate);
+                const toDate = new Date(holiday.ToDate);
+                return fromDate > toDate; // Validate if FromDate is after ToDate
+            });
+
+            if (invalidDateRanges) {
+                toastr.error("The 'From Date' cannot be after the 'To Date' for any holiday.");
+                return;
+            }
+
+            // Proceed with saving if all validations pass
+            $.ajax({
+                url: '@Url.Action("SaveHoliday", "Attendance")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(models),
+                success: function (response) {
+                    if (response.error) {
+                        Swal.fire({ icon: 'error', title: 'Error!', text: response.message });
+                        toastr.error("Error: " + response.message);
+                    } else {
+                        Swal.fire({ icon: 'success', title: 'Success!', text: "Holidays saved successfully!" });
+                        toastr.success("Holidays saved successfully!");
+                        loadHolidays();
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error:', error);
+                    var errorMessage = xhr.responseJSON ? xhr.responseJSON.message : 'An error occurred while saving holidays.';
+                    Swal.fire({ icon: 'error', title: 'Error!', text: errorMessage });
+                    toastr.error(errorMessage);
+                }
+            });
+        });
+
+        // Event listener for the search input
+        $("#Searchinput").on("input", function () {
+            var input = $(this).val();
+            var comid = '@ViewBag.CompanyId';
+            var url = '@Url.Action("GetHolidays", "Attendance")?searchTerm=' + encodeURIComponent(input) + '&companyId=' + comid;
+            holidayTable.setData(url);
+        });
+
+        // Event listener for the Load button
+        $("#loadBtn").on("click", function () {
+            const input = $("#Searchinput").val();
+            const fromDate = $("#fromDate").val();
+            const toDate = $("#toDate").val();
+            const comid = '@ViewBag.CompanyId';
+            const url = '@Url.Action("GetHolidays", "Attendance")?searchTerm=' + encodeURIComponent(input) + '&fromDate=' + encodeURIComponent(fromDate) + '&toDate=' + encodeURIComponent(toDate) + '&companyId=' + comid;
+            holidayTable.setData(url);
+        });
+
+        // Function to load country
+        function loadCountry() {
+            $.ajax({
+                url: '@Url.Action("GetCompanyDetails", "Administration")',
+                type: 'GET',
+                success: function(response) {
+                    let country = "Bangladesh"; // default
+                    if (response.success && response.data && response.data.countryCode) {
+                        country = response.data.country;
+                        $("#countryName").text(country);
+                    }
+                }
+            })
+        }
+
+        // Function to load holidays from the server
+        function loadHolidays() {
+            let holidayTypeToCountDict = {};
+            $.ajax({
+                url: '@Url.Action("GetHolidays", "Attendance")',
+                type: 'GET',
+                data: { companyId: comid },
+                success: function (response) {
+                    if (response.error) {
+                        toastr.error("Error: " + response.message);
+                    } else {
+                        response.forEach(holiday => {
+                            holiday.fromDate = formatDateToYMD(holiday.fromDate);
+                            holiday.toDate = formatDateToYMD(holiday.toDate);
+                            holiday.id = holiday.id || null;
+                            holiday.isNew = false;
+                            if(holidayTypeToCountDict[holiday.holidayType.toLowerCase()]) {
+                                holidayTypeToCountDict[holiday.holidayType.toLowerCase()] += 1;
+                            } else {
+                                holidayTypeToCountDict[holiday.holidayType.toLowerCase()] = 1;
+                            }
+                        });
+                        holidayTable.setData(response);
+
+                        const publicHolidays = response.filter(holiday => holiday.holidayType === 'Public');
+                        const totalNumberOfPublicHolidays = publicHolidays.length;
+                        $('.TotalNumberOfPublicHolidays').text(totalNumberOfPublicHolidays);
+                        const totalNumberOfDaysInPublicHolidays = publicHolidays.reduce((total, holiday) => {
+                            return total + parseInt(holiday.day);
+                        }, 0);
+                        $('.TotalNumberOfDaysInPublicHolidays').text(totalNumberOfDaysInPublicHolidays);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error:', error);
+                    toastr.error("An error occurred while loading holidays.");
+                },
+                complete: function() {
+                    createHolidayOverviewChart("overviewChartContainer", holidayTypeToCountDict);
+                }
+            });
+        }
+
+        // Reusable function to create doughnut chart for holiday types
+        function createHolidayOverviewChart(canvasId, holidayTypeToCountDict) {
+            // Prepare labels
+            const entries = Object.entries(holidayTypeToCountDict);
+            const labels = entries.map((value, key) => {
+                return `${value[0]} Holidays - ${value[1]}`;
+            });
+            // Prepare data
+            const data = Object.values(holidayTypeToCountDict);
+            //colors = ['#5A9BD5', '#FF0000', '#49BC63'];
+
+            new Chart(document.getElementById(canvasId), {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        //backgroundColor: colors,
+                        borderWidth: 2,
+                        spacing: 1, // reduced spacing for a more continuous circle
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%', // slightly smaller inner circle
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'left', // show labels left to the chart
+                            labels: {
+                                boxWidth: 14,
+                                textAlign: 'left',
+                                generateLabels: function(chart) {
+                                    const original = Chart.overrides.doughnut.plugins.legend.labels.generateLabels;
+                                    return original(chart).map(label => {
+                                        label.text = label.text.replace(/\n/g, ' ');
+                                        return label;
+                                    });
+                                }
+                            }
+                        },
+                        tooltip: { enabled: true }
+                    },
+                    layout: {
+                        padding: 20
+                    }
+                }
+            });
+
+            // Optional: smaller canvas size
+            const canvas = document.getElementById(canvasId);
+        }
+
+        // Event listener for the delete button in the holiday table
+        $("#holiday-table").on("click", ".delete-btn", function () {
+            var row = holidayTable.getRow(this.closest(".tabulator-row"));
+            var holidayId = row.getData().id;
+
+            if (holidayId) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "You won't be able to revert this!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Yes, delete it!',
+                    cancelButtonText: 'Cancel'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/Attendance/DeleteHoliday',
+                            type: 'GET',
+                            data: { holidayid: holidayId },
+                            success: function (response) {
+                                if (response.success === "1") {
+                                    Swal.fire({ icon: 'success', title: 'Deleted!', text: response.msg });
+                                    toastr.success(response.msg);
+                                    row.delete();
+                                    loadHolidays();
+                                } else {
+                                    Swal.fire({ icon: 'error', title: 'Error!', text: "Error: " + response.msg });
+                                    toastr.error("Error: " + response.msg);
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error:', error);
+                                Swal.fire({ icon: 'error', title: 'Error!', text: "An error occurred while deleting the holiday." });
+                                toastr.error("An error occurred while deleting the holiday.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                row.delete();
+                //toastr.warning("No holiday ID found to delete.");
+            }
+        });
+
+        // Event listener for the print button
+        function printHolidayTable() {
+            holidayTable.print();
+        };
+
+        // Event listener for the download button
+        function downloadHolidayTable() {
+            holidayTable.download("xlsx", "Holidays.xlsx", { sheetName: "Public Holidays" });
+        };
+
+        // Event listener for the copy button
+        function copyHolidayTableContent() {
+            holidayTable.copyToClipboard(true, true, true, true);
+        };
+
+        // Fetch saved column filters in Holiday table on page load
+        function loadColumnFilters() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'PublicHolidays' },
+                success: function (response) {
+                        console.log("Received response:", response);
+                    if (response.success == 1 && response.data.keyValue) {
+                        const savedColumns = JSON.parse(response.data.keyValue).colDefs;
+
+                        console.log("Loaded saved columns:", savedColumns);
+
+                        // Update tableColumns with saved visibility settings
+                        tableColumns.forEach(col => {
+                            const savedCol = savedColumns.find(sc => sc.field === col.field);
+                            if (savedCol) {
+                                col.visible = savedCol.visible;
+                            }
+                        });
+
+                       console.log("Final tableColumns:", tableColumns);
+
+                        holidayTable.setColumns(tableColumns);
+                        populateColumnToggles();
+                    } else {
+                        populateColumnToggles(); // Use default columns if no saved settings
+                    }
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    populateColumnToggles(); // Fallback to default
+                }
+            });
+        }
+
+        // Populate column toggles
+        function populateColumnToggles() {
+            const container = $("#POLColumnList");
+            container.empty();
+
+            tableColumns
+               .filter(col => col.field && col.title && col.field !== 'delete') // Exclude hidden columns
+                .forEach((col, index) => {
+                    const checkedAttr = col.visible !== false ? "checked" : "";
+                    const id = `colToggle_${index}`;
+
+                    const toggleHTML = `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 col-md-4">
+                            <span>${col.title}</span>
+                            <div class="form-check form-switch ms-3">
+                                <input class="form-check-input column-toggle" type="checkbox"
+                                       id="${id}" data-field="${col.field}" ${checkedAttr}
+                                       onclick="showHideColumn('${col.field}')">
+                            </div>
+                        </li>
+                    `;
+
+                    container.append(toggleHTML);
+                });
+        }
+
+        // Toggle column visibility
+        function showHideColumn(colName) {
+            holidayTable.toggleColumn(colName);
+            holidayTable.redraw();
+        }
+
+        // Save filter settings
+        $("#saveMasterLC").on("click", function () {
+            const colDefs = holidayTable.getColumnLayout()
+            .filter(col => !['id', 'employeeId'].includes(col.field)) // Exclude hidden columns
+            .map(col => ({
+                field: col.field,
+                title: col.title,
+                visible: col.visible !== false
+            }));
+
+            const finalData = { colDefs: colDefs };
+            const jsonData = JSON.stringify(finalData);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'PublicHolidays', comid: comid, userid: userid }),
+                success: function (response) {
+                    toastr.success(response.ex || "Filter saved successfully!", "", { "toastClass": "toast-green" });
+                    //loadColumnFilters(); // Refresh table with saved settings
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        // Delete filter settings
+        function DeleteFilter_Holiday(type) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: 'PublicHolidays' },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg || "Filter removed successfully!", "", { "toastClass": "toast-green" });
+                        // Reset to default visibility
+                        tableColumns.forEach(col => {
+                            col.visible = !['id', 'employeeId'].includes(col.field);
+                        });
+                        holidayTable.setColumns(tableColumns);
+                        populateColumnToggles();
+                    } else {
+                        toastr.error(response.msg || "Failed to remove filter.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error deleting filter:", error);
+                    toastr.error("Error during filter deletion.");
+                }
+            });
+        }
+
+        document.getElementById('downloadEmployeeWeekdaysBtn').addEventListener('click', function(){
+            $.ajax({
+                url: `/Attendance/DownloadEmployeeWeekdays`, //Replace with your API endpoint that returns the file
+                method: 'GET',
+                xhrFields: {
+                    responseType: 'arraybuffer' //This makes sure the server responds with binary data
+                },
+                success: function (data) {
+                    console.log("Successfully loaded the Excel file");
+                    // Create a Blob from the response to wrap the contents and prepare the file
+                    var blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+                    // Create a link element for downloading
+                    var link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);// Generate the object URL
+                    link.download = 'file.xlsx'; //Specify the default filename for download
+
+                    //Trigger the download by simulating a click
+                    link.click();
+
+                    //Optionally, revoke the object URL after the download
+                    URL.revokeObjectURL(link.href);
+                },
+                error: function (error) {
+                    console.error('Error downloading Excel file:', error);
+                }
+            });
+        });
+    </script>
+}

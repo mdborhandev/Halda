@@ -1,0 +1,191 @@
+﻿@{
+    ViewData["Title"] = "Career Path";
+}
+
+<div class="card">
+    <div class="card-header bg-light p-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-auto">
+                <a href="@Url.Action("", "Careerpath")" class="btn btn-light border" aria-label="Back">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+            </div>
+            <div class="col-md-4 col-lg-3">
+                <select id="department-select" class="form-select">
+                    <option value="" disabled selected>Loading Departments...</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body table-responsive">
+        <table class="table table-bordered" id="designations-table">
+            <thead>
+                <tr>
+                    <th>Serial No.</th>
+                    <th>Position Name</th>
+                </tr>
+            </thead>
+            <tbody id="designations-tbody">
+                <!-- Designations will be loaded here via AJAX -->
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer text-end">
+        <button class="btn btn-primary" id="savePathBtn">Save Path</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            const departmentSelect = $('#department-select');
+            const designationTbody = $('#designations-tbody');
+
+            // Initialize Select2 on the department dropdown
+            departmentSelect.select2({
+                placeholder: 'Select a Department',
+                allowClear: true,
+                width: '100%'
+            });
+
+            // Fetch and populate the department dropdown on page load
+            $.ajax({
+                url: '/CareerPath/GetDepartmentsByCompanyId',
+                type: 'GET',
+                success: function (departments) {
+                    departments.sort((a, b) => a.deptName.localeCompare(b.deptName));
+
+                    departmentSelect.empty().append('<option value=""></option>'); // Empty option for placeholder
+
+                    departments.forEach(function (department) {
+                        departmentSelect.append(new Option(department.deptName, department.id));
+                    });
+
+                    // Trigger change to restore selection if any
+                    departmentSelect.trigger('change');
+                },
+                error: function (xhr, status, error) {
+                    Swal.fire('Error', 'Failed to fetch Departments. Please try again.', 'error');
+                }
+            });
+
+            // Event handler for when a department is selected
+            departmentSelect.on('change', function() {
+                const selectedDeptId = $(this).val();
+                designationTbody.empty();
+
+                if (!selectedDeptId) {
+                    designationTbody.append('<tr><td colspan="2" class="text-center text-muted">Please select a department to see designations.</td></tr>');
+                    return;
+                }
+
+                $.ajax({
+                    url: `/CareerPath/GetDesignationsByDepartmentAndCompany?deptId=${selectedDeptId}`,
+                    method: 'GET',
+                    success: function(response) {
+                        if (!Array.isArray(response) || response.length === 0) {
+                            designationTbody.append('<tr><td colspan="2" class="text-center text-muted">No designations found for this department.</td></tr>');
+                            return;
+                        }
+
+                        response.sort((a, b) => (a.serial || 0) - (b.serial || 0) || a.desigName.localeCompare(b.desigName));
+
+                        response.forEach(item => {
+                            const newRow = `
+                                <tr id="row_${item.id}">
+                                    <td contenteditable="true" class="serial">${item.serial || 0}</td>
+                                    <td>${item.desigName}</td>
+                                </tr>
+                            `;
+                            designationTbody.append(newRow);
+                        });
+                    },
+                    error: function(err) {
+                        console.error('Error fetching designations:', err);
+                        designationTbody.append('<tr><td colspan="2" class="text-center text-danger">No designations.</td></tr>');
+                    }
+                });
+            });
+
+            // Re-sort the table rows when a serial number is edited
+            designationTbody.on('blur', '.serial', function() {
+                let rows = designationTbody.find('tr').get();
+                rows.sort((a, b) => {
+                    let aVal = parseInt($(a).find('.serial').text().trim(), 10) || 0;
+                    let bVal = parseInt($(b).find('.serial').text().trim(), 10) || 0;
+                    return aVal - bVal;
+                });
+                designationTbody.empty().append(rows);
+            });
+
+            // Save button click handler
+            $('#savePathBtn').on('click', function(e) {
+                e.preventDefault();
+
+                let isValid = true;
+                let existingValues = [];
+                let itemDict = {};
+
+                designationTbody.find("tr").each(function() {
+                    if (!isValid) return;
+
+                    let row = $(this);
+                    let serialCell = row.find(".serial");
+                    let value = serialCell.text().trim();
+
+                    // Validation: Must be an integer
+                    if (!/^\d+$/.test(value)) {
+                        Swal.fire('Invalid Input', "Only integers are allowed in the Serial column.", 'warning');
+                        isValid = false;
+                        return;
+                    }
+
+                    value = parseInt(value, 10);
+
+                    // Validation: Non-zero values must be unique
+                    if (value !== 0 && existingValues.includes(value)) {
+                        Swal.fire('Invalid Input', "Non-zero serial numbers must be unique.", 'warning');
+                        isValid = false;
+                        return;
+                    }
+                    existingValues.push(value);
+
+                    // Populate data for saving
+                    let itemId = row.attr("id").split('_')[1];
+                    itemDict[itemId] = value;
+                });
+
+                if (!isValid) return;
+
+                // Validation: Non-zero values must be continuous from 1
+                const nonZeroValues = existingValues.filter(num => num !== 0).sort((a, b) => a - b);
+                for (let i = 0; i < nonZeroValues.length; i++) {
+                    if (nonZeroValues[i] !== i + 1) {
+                        Swal.fire('Invalid Input', "Non-zero serial numbers must be a continuous sequence starting from 1 (e.g., 1, 2, 3...).", 'warning');
+                        isValid = false;
+                        break;
+                    }
+                }
+
+                if (!isValid) return;
+
+                // Proceed with saving via AJAX
+                $.ajax({
+                    url: "/CareerPath/UpdateDesignationSerial",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(itemDict),
+                    success: function(response) {
+                        Swal.fire('Success', 'Career path saved successfully!', 'success');
+                    },
+                    error: function(xhr, status, error) {
+                        console.error("Error occurred while saving:", error);
+                        Swal.fire('Error', "An error occurred while saving the career path.", 'error');
+                    }
+                });
+            });
+        });
+    </script>
+}

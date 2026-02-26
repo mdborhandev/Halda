@@ -1,0 +1,1793 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@{
+    ViewData["Title"] = "Salary";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    /* Tabulator Header 14px */
+    .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+
+    /* Tabulator Row Data 12px */
+    .tabulator .tabulator-table .tabulator-row .tabulator-cell {
+        font-size: 12px !important;
+    }
+
+    /* Specific for additions/deductions tables */
+    [id^="table-"] .tabulator-header .tabulator-col .tabulator-col-content {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+
+    [id^="table-"] .tabulator-table .tabulator-row .tabulator-cell {
+        font-size: 12px !important;
+    }
+
+    /* For the employee selection table */
+    #employeeTableContainer .tabulator-header .tabulator-col .tabulator-col-content {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+
+    #employeeTableContainer .tabulator-table .tabulator-row .tabulator-cell {
+        font-size: 12px !important;
+    }
+</style>
+
+<div class="card p-2">
+    <div class="card-body">
+        <div class="row">
+            <h5 class="card-title mb-3">Payroll & Finance</h5>
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Payroll")">Payroll</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "LoanManagement")">Loan Management</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="@Url.Action("Index", "Salary")">Salary</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Increment")">Increment</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "SalaryHold")">Salary Hold</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("BuyerProcess", "Salary")">Buyer</a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active">
+                <ul class="nav nav-tabs">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="@Url.Action("Index", "Salary")">Salary Template</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("SalaryDataImport", "Salary")">Salary Data Import</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("SalaryProcess", "Salary")">Salary Process</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("SalaryAddition", "Salary")">Salary Addition</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("SalarySheet", "Salary")">Salary Sheet</a>
+                    </li>
+                </ul>
+
+                <div class="border rounded mt-3">
+                    <div class="tab-content p-3">
+                        <!-- Salary Template Tab -->
+                        <div class="tab-pane fade show active">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="dropdown">
+                                        <button class="btn btn-outline-primary dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                            Filtering By Template <i class="bi bi-caret-down-fill"></i>
+                                        </button>
+                                        <ul class="dropdown-menu" id="templatedd" aria-labelledby="filterDropdown">
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 d-flex justify-content-end align-items-center gap-2">
+                                    <button id="assignEmployeeBtn" class="btn btn-outline-primary d-flex align-items-center gap-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#assignEmployeeOffcanvas">
+                                        <i class="bi bi-person-plus"></i> Assign Employee
+                                    </button>
+                                    <button id="createComponentTemplate" class="btn btn-outline-primary d-flex align-items-center gap-1" type="button">
+                                        <i class="bi bi-plus-circle"></i> Create
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="salary-template-container row mt-3">
+                                <!-- Cards will be dynamically added here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assign Employee Offcanvas -->
+        <div class="offcanvas offcanvas-end w-50" tabindex="-1" id="assignEmployeeOffcanvas" aria-labelledby="assignEmployeeOffcanvasLabel">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title" id="assignEmployeeOffcanvasLabel">Assign Salary Template to Employee</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                <div class="mb-3">
+                    <label class="form-label">Select Salary Template</label>
+                    <select class="form-select" id="templateSelect">
+                        <option value="">Select Template</option>
+                        <!-- Templates will be populated dynamically -->
+                    </select>
+                </div>
+
+                <!-- Template breakdown section -->
+                <div class="mb-3" id="templateBreakdownSection" style="display: none;">
+                    <!-- Will be populated dynamically -->
+                </div>
+
+                <!-- Load Employees Button (initially hidden) -->
+                <div class="mb-3 text-center" id="loadEmployeesButtonContainer" style="display: none;">
+                    <button class="btn btn-outline-primary" id="loadEmployeesBtn">
+                        <i class="bx bx-user-plus me-1"></i> Load Employees
+                    </button>
+                </div>
+
+                <!-- Employee selection section (initially hidden) -->
+                <div class="mb-3" id="employeeSelectionSection" style="display: none;">
+                    <label class="form-label">Select Employee(s)</label>
+                    <select class="form-select" id="employeeSelect" multiple style="display: none;">
+                        <!-- This will be replaced by the Tabulator table -->
+                    </select>
+                    <!-- Filter container will be inserted here -->
+                    <!-- Employee table will be inserted here -->
+                </div>
+
+                <!-- Effective Date section (initially hidden) -->
+                <div class="mb-3" id="effectiveDateSection" style="display: none;">
+                    <label class="form-label">Effective Date</label>
+                    <input type="text" id="effectiveDate" class="form-control" placeholder="Select Date">
+                </div>
+            </div>
+
+            <div class="offcanvas-footer d-flex justify-content-end p-3 border-top">
+                <button class="btn btn-outline-secondary me-2" data-bs-dismiss="offcanvas">Cancel</button>
+                <button class="btn btn-outline-primary" id="saveAssignment" style="display: none;">Save Assignment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Employee Salary Component Modal -->
+    <div class="modal fade" id="empSalaryComponentAdd" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="empSalaryComponentModalLabel">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <div class="w-100">
+                        <label for="componentType" class="form-label">Type</label>
+                        <select class="form-select w-auto" id="componentType">
+                            <option value="Addition">Salary Addition</option>
+                            <option value="Deduction">Salary Deduction</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn-close" id="closeSalaryAdditionDeductionModal" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="modal-body">
+                    <!-- Employee Name -->
+                    <div class="mb-3 row align-items-center">
+                        <label for="GetEmployee" class="col-sm-3 col-form-label">Employee Name</label>
+                        <div class="col-sm-9">
+                            <select class="form-select" id="GetEmployee">
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Join Date -->
+                    <div class="mb-3 row align-items-center">
+                        <label class="col-sm-3 col-form-label" for="joinDate">Join Date</label>
+                        <div class="col-sm-9">
+                            <input type="text" class="form-control" id="joinDate" placeholder="yyyy-mm-dd" disabled />
+                        </div>
+                    </div>
+
+                    <!-- Input Date -->
+                    <div class="mb-3 row align-items-center">
+                        <label for="inputDate" class="col-sm-3 col-form-label">Input Date</label>
+                        <div class="col-sm-9">
+                            <input type="text" id="inputDate" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- Addition Amount -->
+                    <div class="mb-3 row align-items-center">
+                        <label for="additionDeductionAmount" class="col-sm-3 col-form-label">Amount</label>
+                        <div class="col-sm-9">
+                            <input type="number" id="additionDeductionAmount" class="form-control" value="0" min="0" />
+                        </div>
+                    </div>
+
+                    <!-- Remarks -->
+                    <div class="mb-3 row align-items-center">
+                        <label for="remarks" class="col-sm-3 col-form-label">Remarks</label>
+                        <div class="col-sm-9">
+                            <input type="text" id="remarks" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- Component Name -->
+                    <div class="mb-3 row align-items-center">
+                        <label for="componentName" class="col-sm-3 col-form-label">Component Name</label>
+                        <div class="col-sm-9">
+                            <select class="form-select" id="componentName">
+                                <option value="">Select Component</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" id="cancelSalaryAdditionDeductionModal" data-bs-dismiss="modal">Cancel</button>
+                    <input type="hidden" id="empSalComponentId" value="@ViewBag.EmployeeId" />
+                    <button id="processEmployeeSalaryComponent" type="button" class="btn btn-outline-primary">Process</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="~/js/filter.js"></script>
+    <script>
+        var exists = "";
+
+        $(document).ready(function () {
+          loadTemplates();
+          loadfilterTemplates();
+          loadSalaryComponents();
+
+          flatpickr("#effectiveDate", {
+            dateFormat: "Y-m-d",
+            defaultDate: new Date(),
+          });
+
+          // Initialize variables
+          var employeeTable;
+
+          // When template is selected
+          $("#templateSelect").on("change", function () {
+            const selectedTemplateId = $(this).val();
+
+            if (selectedTemplateId) {
+              // Show loading indicator
+              $("#templateBreakdownSection").show().html(`
+                            <div class="card">
+                                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">Salary Components</h6>
+                                    <button id="calculateValuesBtn" class="btn btn-sm btn-outline-primary">Calculate Values</button>
+                                </div>
+                                <div class="card-body text-center">
+                                    <p>Click "Calculate Values" to generate salary breakdown</p>
+                                </div>
+                            </div>
+                        `);
+
+              // Fetch template details but don't create table yet
+              fetchTemplateBreakdown(selectedTemplateId);
+
+              // Hide the employee sections and the Load Employees button when a new template is selected
+              $("#loadEmployeesButtonContainer").hide();
+              $("#employeeSelectionSection").hide();
+              $("#effectiveDateSection").hide();
+              $("#saveAssignment").hide();
+            } else {
+              $("#templateBreakdownSection").hide();
+              $("#loadEmployeesButtonContainer").hide();
+              $("#employeeSelectionSection").hide();
+              $("#effectiveDateSection").hide();
+              $("#saveAssignment").hide();
+            }
+          });
+
+          $("#loadEmployeesBtn").on("click", function () {
+            const selectedTemplateId = $("#templateSelect").val();
+
+            if (!selectedTemplateId) {
+              toastr.error("Please select a salary template first");
+              return;
+            }
+
+            // Show loading state
+            $(this)
+              .prop("disabled", true)
+              .html(
+                '<span class="spinner-border spinner-border-sm" role="status"></span> Loading...'
+              );
+
+            // Initialize employee table
+            $("#employeeSelectionSection").show();
+            $("#effectiveDateSection").show();
+            $("#saveAssignment").show();
+
+            // Load employee table with the selected template ID
+            employeeTable = loadEmployeeTable(selectedTemplateId);
+
+            // Reset button state after loading completes
+            $(this)
+              .prop("disabled", false)
+              .html('<i class="bx bx-user-plus me-1"></i> Reload Employees');
+          });
+
+          // Fetch template breakdown (no table initialization)
+          function fetchTemplateBreakdown(templateId) {
+            $.ajax({
+              url: '@Url.Action("GetSalaryTemplates", "Salary")',
+              success: function (data) {
+                window.templateData = data
+                  .filter((item) => item.templateId == templateId)
+                  .map((item) => ({
+                    ...item,
+                    isBase: item.isBase === true || item.isBase === "true",
+                  }));
+
+                // Just bind the calculate button, don't create table
+                $("#calculateValuesBtn")
+                  .off("click")
+                  .on("click", function () {
+                    calculateTemplateValues(window.templateData);
+                  });
+              },
+              error: function () {
+                $("#templateBreakdownSection").html(
+                  '<div class="alert alert-danger">Failed to load template</div>'
+                );
+              },
+            });
+          }
+
+          // Calculate template values
+          function calculateTemplateValues(components) {
+            $("#calculateValuesBtn")
+              .prop("disabled", true)
+              .html(
+                '<span class="spinner-border spinner-border-sm" role="status"></span> Calculating...'
+              );
+
+            // Get base value (default 0 if no table exists yet)
+            let baseValue = 0;
+            const baseComponent = components.find((c) => c.isBase);
+            if (baseComponent) {
+              baseValue =
+                baseComponent.fixedAmount > 0 ? baseComponent.fixedAmount : baseValue;
+            }
+
+            const payload = {
+              employeeId: "dummy",
+              baseValue: baseValue,
+              components: components
+                .filter((comp) => comp.isFixedAmt == false)
+                .map((comp) => ({
+                  componentId: comp.componentId,
+                  componentName: comp.componentName,
+                  formula: comp.formula || "",
+                  column: comp.column || "",
+                  columnFormula: comp.columnFormula || "",
+                })),
+              fixedComponents: components
+                .filter((comp) => comp.fixedAmount > 0)
+                .map((comp) => ({
+                  column: comp.column,
+                  componentId: comp.componentId,
+                  value: comp.fixedAmount,
+                })),
+            };
+
+            $.ajax({
+              url: "/Payroll/CalculateEmployeeSalary",
+              type: "POST",
+              contentType: "application/json",
+              data: JSON.stringify(payload),
+              success: function (response) {
+                // Now create and populate the table
+                createAndPopulateTable(response, components);
+                $("#calculateValuesBtn").html("Recalculate").prop("disabled", false);
+              },
+              error: function (error) {
+                $("#calculateValuesBtn")
+                  .html("Retry Calculation")
+                  .prop("disabled", false);
+                toastr.error("Calculation failed. Please try again.");
+              },
+            });
+          }
+
+          // Create and populate the table with editable base component
+          function createAndPopulateTable(response, components) {
+            // Prepare the table container
+            $("#templateBreakdownSection").html(`
+                        <div class="card">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">Salary Components</h6>
+                                <button id="calculateValuesBtn" class="btn btn-sm btn-outline-primary">Recalculate</button>
+                            </div>
+                            <div class="card-body p-0">
+                                <div id="template-breakdown-table" style="min-height: 200px;"></div>
+                            </div>
+                        </div>
+                    `);
+
+            // Sort components alphabetically
+            components.sort((a, b) => a.componentName.localeCompare(b.componentName));
+
+            // Create a variable to store the reference to the table
+            let salaryTable;
+
+            // Prepare table data
+            const tableData = components.map((comp) => ({
+              id: comp.componentId,
+              componentName: comp.componentName,
+              value: response[comp.column] || comp.fixedAmount || 0,
+              isBase: comp.isBase,
+              column: comp.column,
+            }));
+
+            // Configure columns
+            const columns = [
+              {
+                title: "Component",
+                field: "componentName",
+                width: "50%",
+                formatter: (cell) => {
+                  const isBase = cell.getData().isBase;
+                  return `<strong>${cell.getValue()}${
+                    isBase ? " (Base)" : ""
+                  }</strong>`;
+                },
+              },
+              {
+                title: "Value",
+                field: "value",
+                width: "50%",
+                hozAlign: "right",
+                editable: function (cell) {
+                  // Make only the base component editable
+                  return cell.getData().isBase;
+                },
+                editor: "number", // Always set the editor type to number
+                formatter: function (cell) {
+                  // Format the value as currency
+                  const value = parseFloat(cell.getValue());
+                  return formatCurrency(cell.getValue() || 0);
+                },
+                cellEdited: function (cell) {
+                  // When base value is edited, update the base component in templateData
+                  if (cell.getData().isBase) {
+                    const newValue = parseFloat(cell.getValue());
+                    // Find the base component in templateData and update its fixedAmount
+                    const baseComponent = window.templateData.find(
+                      (comp) => comp.isBase
+                    );
+                    if (baseComponent) {
+                      baseComponent.fixedAmount = newValue;
+                      console.log("Updated base value to:", newValue);
+                      // Enable the recalculate button
+                      $("#calculateValuesBtn")
+                        .html("Recalculate")
+                        .prop("disabled", false);
+                    }
+                  }
+                },
+              },
+            ];
+
+            // Initialize table
+            salaryTable = new Tabulator("#template-breakdown-table", {
+              data: tableData,
+              columns: columns,
+              layout: "fitColumns",
+            });
+
+            // Store the table reference globally
+            window.salaryTable = salaryTable;
+
+            // Rebind calculate button for future recalculations
+            $("#calculateValuesBtn")
+              .off("click")
+              .on("click", function () {
+                calculateTemplateValues(window.templateData);
+              });
+
+            // Show the Load Employees button after calculation
+            $("#loadEmployeesButtonContainer").show();
+
+            // Update payment mode display if available in the response
+            if (response.paymentMode) {
+              $("#payment-mode-display").text(response.paymentMode);
+            }
+          }
+
+          // Function to load employee table
+          function loadEmployeeTable(templateId) {
+            // Create the employee table container if it doesn't exist
+            if ($("#employeeTableContainer").length === 0) {
+              // Replace the existing select with a table container
+              $("#employeeSelect").after(
+                '<div id="employeeTableContainer" class="mb-4"></div>'
+              );
+
+              // Add filter container before the table
+              $("#employeeTableContainer").before(
+                '<div class="filter-container mb-3"></div>'
+              );
+            }
+
+            // Clear the container before initializing a new table
+            $("#employeeTableContainer").empty();
+
+            // Initialize the employee table
+            let table = new Tabulator("#employeeTableContainer", {
+              ajaxURL: '@Url.Action("GetEmployeeList", "EmployeeAdmin")',
+              ajaxConfig: "GET",
+              ajaxContentType: "json",
+              layout: "fitColumns",
+              movableColumns: true,
+              pagination: true,
+              paginationMode: "remote",
+              paginationSize: 10,
+              paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+              paginationCounter: function (
+                pageSize,
+                currentRow,
+                currentPage,
+                totalRows,
+                totalPages
+              ) {
+                const startRow = (currentPage - 1) * pageSize + 1;
+                const endRow = Math.min(currentPage * pageSize, totalRows);
+                return `Results: ${startRow}-${endRow} of ${totalRows}`;
+              },
+              filterMode: "remote",
+              ajaxURLGenerator: function (url, config, params) {
+                // Create base params first
+                const filterParams = window.tagFilter
+                  ? {
+                      searchquery: window.tagFilter.currentSearchTerm,
+                      filterData:
+                        Object.keys(window.tagFilter.currentFilters).length > 0
+                          ? JSON.stringify(window.tagFilter.currentFilters)
+                          : null,
+                    }
+                  : {};
+
+                // Add sort parameters if sorting is active
+                let sortParams = {};
+                if (params.sorters && params.sorters.length > 0) {
+                  sortParams = {
+                    sort: params.sorters[0].field,
+                    direction: params.sorters[0].dir,
+                  };
+                }
+
+                return `${url}?${new URLSearchParams({
+                  page: params.page || 1,
+                  size: params.size || 10,
+                  templateId: templateId, // Pass the templateId
+                  ...filterParams,
+                  ...sortParams,
+                })}`;
+              },
+              langs: {
+                default: {
+                  pagination: {
+                    prev: "<i class='bx bx-chevron-left'></i>",
+                    prev_title: "Previous Page",
+                    next: "<i class='bx bx-chevron-right'></i>",
+                    next_title: "Next Page",
+                  },
+                },
+              },
+              ajaxResponse: function (url, params, response) {
+                // Ensure data is an array and last_page is a number
+                const data = Array.isArray(response.data) ? response.data : [];
+                const last_page =
+                  typeof response.last_page === "number" ? response.last_page : 0;
+                table.setMaxPage(last_page);
+                console.log("Processed Data:", data);
+                console.log("Last Page:", last_page);
+                return {
+                  data: data,
+                  last_page: last_page,
+                };
+              },
+              columns: [
+                {
+                  formatter: "rowSelection",
+                  titleFormatter: "rowSelection",
+                  titleFormatterParams: { selectAll: true },
+                  hozAlign: "center",
+                  headerSort: false,
+                  width: 60,
+                },
+                // Employee Info column - now sortable by firstName
+                {
+                  title: "Employee",
+                  field: "firstName",
+                  headerSort: true,
+                  sorter: "string",
+                  widthGrow: 2,
+                  visible: true,
+                  hozAlign: "center",
+                  headerHozAlign: "center",
+                  formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    var empName = `${data.firstName} ${data.lastName}`.trim() || "N/A";
+                    var designation = data.desigName || "N/A";
+                    var department = data.deptName || "N/A";
+                    var photoPath = data.photoPath;
+
+                    // Initials for fallback avatar
+                    var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : "";
+                    var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : "";
+                    var initials = firstLetter + lastLetter || "N/A";
+
+                    // Image element (no background color)
+                    var imageElement = photoPath
+                      ? `<img src="@path${photoPath}" alt="${empName}"
+                               class="emp-list-img rounded-circle"
+                               onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">`
+                      : "";
+                    return `
+                      <div class="employee-info d-flex align-items-center gap-2">
+                        <div>
+                          ${imageElement}
+                        </div>
+                        <div class="employee-details d-flex flex-column">
+                          <span class="employee-name">${empName}</span>
+                          <span class="employee-department text-muted small">${department}</span>
+                          <span class="employee-designation text-muted small">${designation}</span>
+                        </div>
+                      </div>
+                    `;
+                  },
+                  cellClick: function (e, cell) {
+                    e.stopPropagation();
+                  },
+                },
+
+                {
+                  title: "Department",
+                  field: "deptName",
+                  hozAlign: "left",
+                  headerHozAlign: "center",
+                },
+                {
+                  title: "Designation",
+                  field: "desigName",
+                  hozAlign: "left",
+                  headerHozAlign: "center",
+                },
+              ],
+            });
+
+            // Initialize the tag filter after table is loaded
+            table.on("tableBuilt", function () {
+              try {
+                // First check if the tagFilter exists and has a destroy method
+                if (
+                  window.tagFilter &&
+                  typeof window.tagFilter.destroy === "function"
+                ) {
+                  window.tagFilter.destroy();
+                }
+
+                // Initialize the tag filter
+                window.tagFilter = new TabulatorTagFilter(table, {
+                  excludeColumns: ["button", "actions"], // Exclude non-filterable columns
+                });
+
+                // Register filter change callback
+                if (window.tagFilter.onFilterChange) {
+                  window.tagFilter.onFilterChange(function () {
+                    table.setPage(1); // Reset to first page when filter changes
+                    table.replaceData(); // Reload data with new filters
+                  });
+                }
+              } catch (error) {
+                console.error("Error initializing tag filter:", error);
+              }
+            });
+
+            return table;
+          }
+
+          // Update the save assignment button click event
+          $("#saveAssignment").on("click", function () {
+            const selectedTemplateId = $("#templateSelect").val();
+            const effectiveDate = $("#effectiveDate").val();
+
+            if (!selectedTemplateId) {
+              toastr.error("Please select a salary template");
+              return;
+            }
+
+            if (!effectiveDate) {
+              toastr.error("Please select an effective date");
+              return;
+            }
+
+            // Get the selected employees from the table
+            const selectedEmployees = employeeTable.getSelectedData();
+
+            if (selectedEmployees.length === 0) {
+              toastr.error("Please select at least one employee");
+              return;
+            }
+
+            // Get the current salary template data and components
+            const templateData = window.templateData;
+            const baseComponent = templateData.find((c) => c.isBase === true);
+
+            if (!baseComponent) {
+              toastr.error("Base component not found in template");
+              return;
+            }
+
+            // Get the calculated values from the salary table
+            const tableData = window.salaryTable ? window.salaryTable.getData() : [];
+            const componentValues = {};
+
+            // Create a map of component values from the table
+            tableData.forEach((row) => {
+              componentValues[row.id] = row.value;
+            });
+
+            // Prepare batch data for all selected employees
+            const employeeData = [];
+
+            selectedEmployees.forEach((employee) => {
+              // Calculate total salary for each employee
+              let maxEarning = 0;
+              let totalAddition = 0;
+              let totalDeduction = 0;
+
+              // Process each component based on its column prefix
+              const employeeComponents = templateData.map((comp) => {
+                const value =
+                  componentValues[comp.componentId] || comp.fixedAmount || 0;
+                const column = comp.column || "";
+
+                // Categorize by column prefix for total calculation
+                if (column.startsWith("earn")) {
+                  maxEarning = Math.max(maxEarning, value);
+                } else if (column.startsWith("add")) {
+                  totalAddition += value;
+                } else if (column.startsWith("ded")) {
+                  totalDeduction += value;
+                }
+
+                return {
+                  id: comp.componentId,
+                  column: comp.column,
+                  value: value,
+                };
+              });
+
+              // Calculate final salary: max earning + additions - deductions
+              const totalSalary = maxEarning + totalAddition - totalDeduction;
+
+              // Add employee data to batch
+              employeeData.push({
+                employeeId: employee.id,
+                base: baseComponent
+                  ? componentValues[baseComponent.componentId] ||
+                    baseComponent.fixedAmount ||
+                    0
+                  : 0,
+                components: employeeComponents,
+                final: totalSalary,
+              });
+            });
+
+            // Create the batch request payload
+            const batchPayload = {
+              templateId: selectedTemplateId,
+              effectiveDate: effectiveDate,
+              employees: employeeData,
+            };
+
+            // Show loading state with Swal
+            const loadingAlert = Swal.fire({
+              title: "Processing",
+              text: `Assigning salary template to ${selectedEmployees.length} employee(s)...`,
+              allowOutsideClick: false,
+              didOpen: () => Swal.showLoading(),
+            });
+
+            // Make a single batch request instead of multiple individual requests
+            $.ajax({
+              url: "/Payroll/BatchSaveEmployeeSalary",
+              type: "POST",
+              contentType: "application/json",
+              data: JSON.stringify(batchPayload),
+              success: function (response) {
+                loadingAlert.close();
+
+                if (response.failedCount === 0) {
+                  // All operations successful
+                  Swal.fire({
+                    title: "Success",
+                    text: `Salary template assigned successfully to ${response.successCount} employee(s)`,
+                    icon: "success",
+                    timer: 2000,
+                    showConfirmButton: false,
+                  }).then(() => {
+                    $("#assignEmployeeOffcanvas").offcanvas("hide");
+                  });
+                } else {
+                  // Some operations failed
+                  Swal.fire({
+                    title: "Partial Success",
+                    html: `Successfully assigned to ${response.successCount} employee(s).<br>Failed for ${response.failedCount} employee(s).`,
+                    icon: "warning",
+                  });
+
+                  // Log failed employees for debugging
+                  if (response.failedEmployees && response.failedEmployees.length > 0) {
+                    console.error(
+                      "Failed employee assignments:",
+                      response.failedEmployees
+                    );
+                  }
+                }
+              },
+              error: function (xhr) {
+                loadingAlert.close();
+
+                Swal.fire({
+                  title: "Error",
+                  text:
+                    xhr.responseJSON?.message ||
+                    "Failed to assign salary template. Please try again.",
+                  icon: "error",
+                });
+              },
+            });
+          });
+
+          function loadTemplates() {
+            $.get('@Url.Action("GetSalaryTemplates", "Salary")', function (data) {
+              console.log("temp:", data);
+              const select = $("#templateSelect");
+              select.empty().append('<option value="">Select Template</option>');
+
+              const uniqueTemplates = Array.from(
+                new Set(
+                  data.map((t) =>
+                    JSON.stringify({
+                      templateId: t.templateId,
+                      templateName: t.templateName,
+                    })
+                  )
+                )
+              ).map((str) => JSON.parse(str));
+
+              uniqueTemplates.forEach((template) => {
+                select.append(
+                  `<option value="${template.templateId}">${template.templateName}</option>`
+                );
+              });
+            });
+          }
+
+          $("#createComponentTemplate").on("click", function () {
+            window.location.href = "/Salary/TemplateManagement";
+          });
+
+          function loadfilterTemplates() {
+            $.ajax({
+              url: '@Url.Action("GetSalaryTemplates", "Salary")',
+              type: "GET",
+              success: function (data) {
+                console.log("GetSalaryTemplates", data);
+                $(".salary-template-container").empty();
+
+                // Populate dropdown with unique template names
+                const dropdown = $("#templatedd");
+                dropdown.empty();
+
+                // Add "All Templates" option - FIXED: using class instead of ID
+                dropdown.append(`
+                                <li><a class="dropdown-item template-dropdown-item" href="#" data-template="all">All Templates</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                            `);
+
+                // Group data by templateName
+                const groupedTemplates = {};
+                data.forEach((item) => {
+                  if (!groupedTemplates[item.templateName]) {
+                    groupedTemplates[item.templateName] = [];
+                  }
+                  groupedTemplates[item.templateName].push(item);
+
+                  // Add template name to dropdown if not already added
+                  if (
+                    dropdown.find(`[data-template="${item.templateName}"]`).length === 0
+                  ) {
+                    dropdown.append(`
+                                        <li><a class="dropdown-item template-dropdown-item" href="#" data-template="${item.templateName}">${item.templateName}</a></li>
+                                    `);
+                  }
+                });
+
+                // Render cards for each template
+                Object.keys(groupedTemplates).forEach((templateName) => {
+                  // Sanitize the template name to create a valid CSS selector
+                  const cardId = templateName
+                    .replace(/[^a-z0-9]/gi, "_") // Replace non-alphanumeric characters with underscore
+                    .toLowerCase(); // Convert to lowercase
+
+                  const cardHtml = `
+                                <div class="col-12 mb-4 template-card" data-template-name="${templateName}">
+                                    <div class="card salary-template-card" data-template-name="${templateName}" data-template-id="${groupedTemplates[templateName][0].templateId}">
+                                        <div class="card-header d-flex justify-content-between align-items-center">
+                                            <h5 class="m-0">${templateName}</h5>
+                                               <div>
+                                                   <button class="btn  me-1 delete-template-btn" data-bs-toggle="tooltip" title="Delete Template">
+                                                       <i class="fa fa-trash"></i>
+                                                   </button>
+                                                   <button class="btn  me-1 edit-template-btn" data-bs-toggle="tooltip" title="Edit Template">
+                                                       <i class="fa fa-edit"></i>
+                                                   </button>
+                                                   <button class="btn  copy-template-btn" data-bs-toggle="tooltip" title="Copy Template">
+                                                            <i class="fa-solid fa-copy"></i>
+                                                   </button>
+                                               </div>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <h6>Additions</h6>
+                                                    <div id="table-${cardId}-additions"></div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <h6>Deductions</h6>
+                                                    <div id="table-${cardId}-deductions"></div>
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                  $(".salary-template-container").append(cardHtml);
+
+                  // <div class="row mt-3">
+                  //     <div class="col-12 text-center">
+                  //         <hr>
+                  //         <p class="mb-0">
+                  //             <strong><b>Payment Mode:</b></strong>
+                  //             ${displayPaymentMode(groupedTemplates[templateName][0].bankPercentage, groupedTemplates[templateName][0].cashPercentage)}
+                  //         </p>
+                  //     </div>
+                  // </div>
+
+                  // Filter data for Additions and Deductions
+                  const additions = groupedTemplates[templateName].filter(
+                    (item) =>
+                      item.componentTypeString === "Addition" ||
+                      item.componentTypeString === "Earning" ||
+                      item.componentTypeString === "Base"
+                  );
+                  const deductions = groupedTemplates[templateName].filter(
+                    (item) => item.componentTypeString === "Deduction"
+                  );
+
+                  //display percentage
+                  function displayPaymentMode(bankPercentage, cashPercentage) {
+                    if (bankPercentage === 100) {
+                      return "Bank";
+                    } else if (cashPercentage === 100) {
+                      return "Cash";
+                    } else {
+                      if (bankPercentage === 0 && cashPercentage === 0) {
+                        return "N/A";
+                      } else {
+                        return `Bank ${bankPercentage}%, Cash ${cashPercentage}%`;
+                      }
+                    }
+                  }
+
+                  // Initialize Tabulator tables
+                  initializeTabulator(`table-${cardId}-additions`, additions);
+                  initializeTabulator(`table-${cardId}-deductions`, deductions);
+                });
+
+                // Handle dropdown item clicks - detach previous handlers first to avoid duplicates
+                $(document)
+                  .off("click", ".template-dropdown-item")
+                  .on("click", ".template-dropdown-item", function (e) {
+                    e.preventDefault();
+                    const selectedTemplate = $(this).data("template");
+                    console.log("Selected template:", selectedTemplate);
+
+                    // Update dropdown button text
+                    $("#filterDropdown").text(
+                      selectedTemplate === "all"
+                        ? "All Templates"
+                        : "Template: " + selectedTemplate
+                    );
+
+                    // Show all cards if "All Templates" is selected, otherwise filter
+                    if (selectedTemplate === "all") {
+                      $(".template-card").show();
+                    } else {
+                      $(".template-card").hide();
+                      $(
+                        `.template-card[data-template-name="${selectedTemplate}"]`
+                      ).show();
+                    }
+                  });
+
+                $(".salary-template-container").on(
+                  "click",
+                  ".edit-template-btn",
+                  function () {
+                    const card = $(this).closest(".salary-template-card");
+                    const templateId = card.data("template-id");
+                    const templateName = card.data("template-name");
+
+                    // Navigate to template management page with template ID
+                    window.location.href = `@Url.Action("TemplateManagement", "Salary")?templateId=${templateId}`;
+                  }
+                );
+
+                $(".salary-template-container").on(
+                  "click",
+                  ".delete-template-btn",
+                  function () {
+                    const card = $(this).closest(".salary-template-card");
+                    const templateName = card.data("template-name");
+                    const templateId = card.data("template-id");
+
+                    // Show confirmation dialog using SweetAlert2
+                    Swal.fire({
+                      title: "Are you sure?",
+                      text: `You are about to delete the template "${templateName}". This action cannot be undone!`,
+                      icon: "warning",
+                      showCancelButton: true,
+                      confirmButtonColor: "#d33",
+                      cancelButtonColor: "#3085d6",
+                      confirmButtonText: "Yes, delete it!",
+                      cancelButtonText: "Cancel",
+                    }).then((result) => {
+                      if (result.isConfirmed) {
+                        // Make AJAX call to delete the template
+                        $.ajax({
+                          url: '@Url.Action("DeleteSalaryTemplate", "Salary")',
+                          type: "POST",
+                          data: { templateId: templateId },
+                          success: function (response) {
+                            // Remove the card from the DOM
+                            card.remove();
+                            location.reload();
+                            // Show success message
+                            Swal.fire({
+                              title: "Deleted!",
+                              text: `Template "${templateName}" has been deleted successfully.`,
+                              icon: "success",
+                              timer: 5000,
+                              showConfirmButton: false,
+                            });
+                          },
+                          error: function (xhr) {
+                            // Try to parse the error response JSON
+                            let errorMessage = "Failed to delete salary template.";
+
+                            // Check if there are assigned employees
+                            if (xhr.responseJSON && xhr.responseJSON.message) {
+                              errorMessage = xhr.responseJSON.message;
+
+                              // If there's employee data, show reassignment option
+                              if (
+                                xhr.responseJSON.data &&
+                                xhr.responseJSON.data.length > 0
+                              ) {
+                                const empData = xhr.responseJSON.data;
+                                const employeeCount = empData.length;
+
+                                // Show dialog with only the error message and option to view affected employees
+                                Swal.fire({
+                                  title: "Template In Use",
+                                  html: `<p>${errorMessage}</p>
+                                                       <p>There are ${employeeCount} employees assigned to this template.</p>`,
+                                  icon: "warning",
+                                  confirmButtonText: "Show affected employees",
+                                  cancelButtonText: "Cancel",
+                                  showCancelButton: true,
+                                }).then((result) => {
+                                  if (result.isConfirmed) {
+                                    // Show affected employees with reassignment option below the table
+                                    showAffectedEmployeesWithOptions(
+                                      empData,
+                                      templateId
+                                    );
+                                  }
+                                });
+                                return;
+                              }
+                            }
+
+                            // Default error handling if not employee assignment issue
+                            Swal.fire({
+                              title: "Error!",
+                              text: errorMessage,
+                              icon: "error",
+                              confirmButtonText: "OK",
+                            });
+                          },
+                        });
+                      }
+                    });
+                  }
+                );
+
+                function showAffectedEmployeesWithOptions(
+                  employees,
+                  currentTemplateId
+                ) {
+                  // Create a container for the modal content
+                  const modalContent = document.createElement("div");
+                  modalContent.className = "employee-template-container";
+
+                  // Create container for Tabulator
+                  const tableContainer = document.createElement("div");
+                  tableContainer.id = "employees-table";
+                  tableContainer.style.marginBottom = "40px"; // Increased margin to avoid conflict with pagination
+                  modalContent.appendChild(tableContainer);
+
+                  // Create button container for reassignment options
+                  const buttonContainer = document.createElement("div");
+                  buttonContainer.className = "d-flex justify-content-end gap-2 mt-3";
+                  buttonContainer.innerHTML = `
+                    <button id="reassign-employees-btn" class="btn btn-outline-primary">Reassign Employees</button>
+                    <button id="close-modal-btn" class="btn btn-outline-secondary">Close</button>
+                `;
+                  modalContent.appendChild(buttonContainer);
+
+                  // Show modal with employee list and reassignment option
+                  Swal.fire({
+                    title: "Employees Using This Template",
+                    html: modalContent,
+                    width: "800px",
+                    showConfirmButton: false,
+                    showCancelButton: false,
+                    showCloseButton: true,
+                    customClass: {
+                      popup: "employee-modal-popup",
+                    },
+                    didOpen: () => {
+                      // Initialize Tabulator
+                      new Tabulator("#employees-table", {
+                        data: employees,
+                        layout: "fitColumns",
+                        pagination: "local",
+                        paginationSize: 10,
+                        height: "300px",
+                        columns: [
+                          {
+                            title: "#",
+                            formatter: "rownum",
+                            width: 60,
+                            headerSort: false,
+                          },
+                          { title: "Name", field: "employeeName", sorter: "string" },
+                          //{title: "ID", field: "employeeId", sorter: "string"},
+                          { title: "EmpCode", field: "employeeCode", sorter: "string" },
+                          {
+                            title: "Department",
+                            field: "departmentName",
+                            sorter: "string",
+                          },
+                          {
+                            title: "Designation",
+                            field: "designationName",
+                            sorter: "string",
+                          },
+                        ],
+                      });
+
+                      // Set up event listeners for buttons
+                      document
+                        .getElementById("reassign-employees-btn")
+                        .addEventListener("click", function () {
+                          Swal.close(); // Close current modal
+                          showTemplateSelectionModal(currentTemplateId, employees);
+                        });
+
+                      document
+                        .getElementById("close-modal-btn")
+                        .addEventListener("click", function () {
+                          Swal.close();
+                        });
+                    },
+                  });
+                }
+
+                function showTemplateSelectionModal(currentTemplateId, employees) {
+                  // Prepare employee IDs for later use
+                  const employeeIds = employees.map((emp) => emp.employeeId);
+
+                  // Fetch available templates
+                  $.ajax({
+                    url: '@Url.Action("GetSalaryTemplates", "Salary")',
+                    type: "GET",
+                    success: function (templates) {
+                      // Filter out the current template
+                      const availableTemplates = templates.filter(
+                        (t) => t.templateId !== currentTemplateId
+                      );
+
+                      // Get unique template names/ids
+                      const uniqueTemplates = Array.from(
+                        new Set(
+                          availableTemplates.map((t) =>
+                            JSON.stringify({
+                              templateId: t.templateId,
+                              templateName: t.templateName,
+                            })
+                          )
+                        )
+                      ).map((str) => JSON.parse(str));
+
+                      // Create template options HTML
+                      let templateOptions = "";
+                      uniqueTemplates.forEach((template) => {
+                        templateOptions += `<option value="${template.templateId}">${template.templateName}</option>`;
+                      });
+
+                      // Show template selection dialog
+                      Swal.fire({
+                        title: "Select New Template",
+                        html: `
+                                                <p>Select a template to reassign ${employees.length} employees:</p>
+                                                <select id="newTemplateSelect" class="form-select mb-3">
+                                                    <option value="">Select Template</option>
+                                                    ${templateOptions}
+                                                </select>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Effective Date</label>
+                                                    <input type="text" id="newEffectiveDate" class="form-control" placeholder="YYYY-MM-DD">
+                                                </div>
+                                            `,
+                        showCancelButton: true,
+                        confirmButtonText: "Reassign Employees",
+                        didOpen: () => {
+                          // Initialize date picker
+                          flatpickr("#newEffectiveDate", {
+                            dateFormat: "Y-m-d",
+                            defaultDate: new Date(),
+                          });
+                        },
+                        preConfirm: () => {
+                          // Validate inputs
+                          const newTemplateId =
+                            document.getElementById("newTemplateSelect").value;
+                          const effectiveDate =
+                            document.getElementById("newEffectiveDate").value;
+
+                          if (!newTemplateId) {
+                            Swal.showValidationMessage("Please select a template");
+                            return false;
+                          }
+
+                          if (!effectiveDate) {
+                            Swal.showValidationMessage(
+                              "Please select an effective date"
+                            );
+                            return false;
+                          }
+
+                          return { newTemplateId, effectiveDate };
+                        },
+                      }).then((result) => {
+                        if (result.isConfirmed) {
+                          // Process the reassignment
+                          reassignEmployees(
+                            employees,
+                            result.value.newTemplateId,
+                            result.value.effectiveDate
+                          );
+                        }
+                      });
+                    },
+                    error: function () {
+                      Swal.fire({
+                        title: "Error",
+                        text: "Failed to fetch available templates",
+                        icon: "error",
+                      });
+                    },
+                  });
+                }
+
+                function reassignEmployees(employees, newTemplateId, effectiveDate) {
+                  // Show loading indicator
+                  const loadingAlert = Swal.fire({
+                    title: "Processing",
+                    text: `Reassigning ${employees.length} employee(s)...`,
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading(),
+                  });
+
+                  // First, fetch the template breakdown to get component data
+                  $.ajax({
+                    url: '@Url.Action("GetSalaryTemplates", "Salary")',
+                    type: "GET",
+                    success: function (templateData) {
+                      // Filter to just the components of the selected template
+                      const components = templateData.filter(
+                        (item) => item.templateId == newTemplateId
+                      );
+
+                      if (components.length === 0) {
+                        loadingAlert.close();
+                        Swal.fire({
+                          title: "Error",
+                          text: "Template data not found",
+                          icon: "error",
+                        });
+                        return;
+                      }
+
+                      // Calculate component values using the template's base value
+                      calculateAndReassignEmployees(
+                        employees,
+                        components,
+                        newTemplateId,
+                        effectiveDate,
+                        loadingAlert
+                      );
+                    },
+                    error: function () {
+                      loadingAlert.close();
+                      Swal.fire({
+                        title: "Error",
+                        text: "Failed to fetch template details",
+                        icon: "error",
+                      });
+                    },
+                  });
+                }
+
+                function calculateAndReassignEmployees(
+                  employees,
+                  components,
+                  templateId,
+                  effectiveDate,
+                  loadingAlert
+                ) {
+                  // Find base component
+                  const baseComponent = components.find(
+                    (c) => c.isBase === true || c.isBase === "true"
+                  );
+                  const baseValue = baseComponent ? baseComponent.fixedAmount : 0;
+
+                  // Prepare the calculation payload for the first employee to get component values
+                  const calcPayload = {
+                    employeeId: "dummy",
+                    baseValue: baseValue,
+                    components: components
+                      .filter((comp) => comp.isFixedAmt == false)
+                      .map((comp) => ({
+                        componentId: comp.componentId,
+                        componentName: comp.componentName,
+                        formula: comp.formula || "",
+                        column: comp.column || "",
+                        columnFormula: comp.columnFormula || "",
+                      })),
+                    fixedComponents: components
+                      .filter((comp) => comp.fixedAmount > 0)
+                      .map((comp) => ({
+                        column: comp.column,
+                        componentId: comp.componentId,
+                        value: comp.fixedAmount,
+                      })),
+                  };
+
+                  // Calculate component values
+                  $.ajax({
+                    url: "/Payroll/CalculateEmployeeSalary",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(calcPayload),
+                    success: function (calculatedValues) {
+                      // Prepare employee data with calculated values
+                      const employeeData = employees.map((employee) => {
+                        // Calculate total salary
+                        let maxEarning = 0;
+                        let totalAddition = 0;
+                        let totalDeduction = 0;
+
+                        // Process each component
+                        const employeeComponents = components.map((comp) => {
+                          const value =
+                            calculatedValues[comp.column] || comp.fixedAmount || 0;
+                          const column = comp.column || "";
+
+                          // Categorize by column prefix
+                          if (column.startsWith("earn")) {
+                            maxEarning = Math.max(maxEarning, value);
+                          } else if (column.startsWith("add")) {
+                            totalAddition += value;
+                          } else if (column.startsWith("ded")) {
+                            totalDeduction += value;
+                          }
+
+                          return {
+                            id: comp.componentId,
+                            column: comp.column,
+                            value: value,
+                          };
+                        });
+
+                        // Calculate final salary
+                        const totalSalary = maxEarning + totalAddition - totalDeduction;
+
+                        return {
+                          employeeId: employee.employeeId,
+                          base: baseValue,
+                          components: employeeComponents,
+                          final: totalSalary,
+                        };
+                      });
+
+                      // Create batch payload for reassignment
+                      const batchPayload = {
+                        templateId: templateId,
+                        effectiveDate: effectiveDate,
+                        employees: employeeData,
+                      };
+
+                      // Submit the batch reassignment
+                      $.ajax({
+                        url: "/Payroll/BatchSaveEmployeeSalary",
+                        type: "POST",
+                        contentType: "application/json",
+                        data: JSON.stringify(batchPayload),
+                        success: function (response) {
+                          loadingAlert.close();
+
+                          if (response.failedCount === 0) {
+                            Swal.fire({
+                              title: "Success",
+                              html: `Employees successfully reassigned to new template.<br>
+                                                              You can now try deleting the original template again.`,
+                              icon: "success",
+                            });
+                          } else {
+                            Swal.fire({
+                              title: "Partial Success",
+                              html: `Successfully reassigned ${response.successCount} employee(s).<br>
+                                                              Failed for ${response.failedCount} employee(s).`,
+                              icon: "warning",
+                            });
+                          }
+                        },
+                        error: function (xhr) {
+                          loadingAlert.close();
+                          Swal.fire({
+                            title: "Error",
+                            text:
+                              xhr.responseJSON?.message ||
+                              "Failed to reassign employees",
+                            icon: "error",
+                          });
+                        },
+                      });
+                    },
+                    error: function () {
+                      loadingAlert.close();
+                      Swal.fire({
+                        title: "Error",
+                        text: "Failed to calculate salary components",
+                        icon: "error",
+                      });
+                    },
+                  });
+                }
+
+                $(".salary-template-container").on(
+                  "click",
+                  ".copy-template-btn",
+                  function (e) {
+                    e.preventDefault();
+                    const card = $(this).closest(".salary-template-card");
+                    const templateName = card.data("template-name");
+                    const templateId = card.data("template-id");
+
+                    // Show confirmation dialog using SweetAlert2
+                    Swal.fire({
+                      title: "Copy Template?",
+                      text: `You are about to create a copy of template "${templateName}". Continue?`,
+                      icon: "question",
+                      showCancelButton: true,
+                      confirmButtonColor: "#3085d6",
+                      cancelButtonColor: "#6c757d",
+                      confirmButtonText: "Yes, copy it!",
+                      cancelButtonText: "Cancel",
+                    }).then((result) => {
+                      if (result.isConfirmed) {
+                        // Show loading indicator
+                        Swal.fire({
+                          title: "Copying template...",
+                          text: "Please wait",
+                          allowOutsideClick: false,
+                          didOpen: () => {
+                            Swal.showLoading();
+                          },
+                        });
+
+                        // Fetch template details using the GetTemplateById endpoint
+                        $.ajax({
+                          url: '@Url.Action("GetTemplateById", "Salary")',
+                          type: "GET",
+                          data: { templateId: templateId },
+                          success: function (data) {
+                            console.log("Template data for copy:", data);
+
+                            // Create a new template with the copied data
+                            const newTemplateName = `${templateName} (Copy)`;
+
+                            // Prepare additions and deductions from the data
+                            const additionsData = data.components.filter(
+                              (item) =>
+                                item.componentTypeString === "Addition" ||
+                                item.componentTypeString === "Earning" ||
+                                item.componentTypeString === "Base"
+                            );
+
+                            const deductionsData = data.components.filter(
+                              (item) => item.componentTypeString === "Deduction"
+                            );
+
+                            // Format the data as needed for the save endpoint
+                            const additions = additionsData.map((item) => ({
+                              ComponentId: item.componentId,
+                              FixedAmount: item.fixedAmount,
+                              Formula: item.formula || null,
+                              ColumnFormula: item.columnFormula || null,
+                              Remarks: item.remarks || null,
+                              IsFixedAmt: item.isFixedAmt,
+                              IsBase: item.isBase || false,
+                            }));
+
+                            const deductions = deductionsData.map((item) => ({
+                              ComponentId: item.componentId,
+                              FixedAmount: item.fixedAmount,
+                              Formula: item.formula || null,
+                              ColumnFormula: item.columnFormula || null,
+                              Remarks: item.remarks || null,
+                              IsFixedAmt: item.isFixedAmt,
+                              IsBase: false,
+                            }));
+
+                            // Create form data for the new template
+                            const formData = new FormData();
+                            formData.append("TemplateName", newTemplateName);
+                            formData.append("CashPercentage", data.cashpercentage || 0);
+                            formData.append("BankPercentage", data.bankpercentage || 0);
+                            formData.append("Additions", JSON.stringify(additions));
+                            formData.append("Deductions", JSON.stringify(deductions));
+
+                            // Copy status fields from the original template
+                            formData.append("Purpose", data.purpose || "");
+                            formData.append("IsActive", data.isActive || true);
+
+                            // Calculate the first day of next month
+                            const today = new Date();
+                            const firstDayNextMonth = new Date(
+                              today.getFullYear(),
+                              today.getMonth() + 1,
+                              1
+                            );
+                            const formattedDate = firstDayNextMonth
+                              .toISOString()
+                              .split("T")[0];
+
+                            formData.append("ActivationEffectiveDate", formattedDate);
+
+                            // Format current date and time in UTC
+                            const now = new Date();
+                            const currentDateTime =
+                              now.getUTCFullYear() +
+                              "-" +
+                              String(now.getUTCMonth() + 1).padStart(2, "0") +
+                              "-" +
+                              String(now.getUTCDate()).padStart(2, "0") +
+                              " " +
+                              String(now.getUTCHours()).padStart(2, "0") +
+                              ":" +
+                              String(now.getUTCMinutes()).padStart(2, "0") +
+                              ":" +
+                              String(now.getUTCSeconds()).padStart(2, "0");
+
+                            // formData.append('ActivationRemarks', copyNote);
+
+                            // If the original template had activation files, we can optionally copy those references
+                            if (data.activationReference) {
+                              formData.append(
+                                "ActivationReference",
+                                data.activationReference
+                              );
+                            }
+
+                            // If there were references, copy them too
+                            if (data.references) {
+                              formData.append(
+                                "References",
+                                JSON.stringify(data.references)
+                              );
+                            }
+
+                            // Save the new template
+                            $.ajax({
+                              url: '@Url.Action("SaveSalaryTemplate", "Salary")',
+                              type: "POST",
+                              data: formData,
+                              processData: false,
+                              contentType: false,
+                              success: function (response) {
+                                console.log("Copy success response:", response);
+                                Swal.fire({
+                                  title: "Copied!",
+                                  text: `Template "${templateName}" has been copied successfully.`,
+                                  icon: "success",
+                                  timer: 2000,
+                                  showConfirmButton: false,
+                                }).then(() => {
+                                  // Reload the page to show the new template
+                                  location.reload();
+                                });
+                              },
+                              error: function (error) {
+                                console.error("Error copying template:", error);
+                                Swal.fire({
+                                  title: "Error!",
+                                  text:
+                                    error.responseJSON?.message ||
+                                    "Failed to copy the template. Please try again.",
+                                  icon: "error",
+                                  timer: 3000,
+                                  showConfirmButton: false,
+                                });
+                              },
+                            });
+                          },
+                          error: function (error) {
+                            console.error("Error fetching template for copy:", error);
+                            Swal.fire({
+                              title: "Error!",
+                              text: "Failed to retrieve template details for copying. Please try again.",
+                              icon: "error",
+                              timer: 3000,
+                              showConfirmButton: false,
+                            });
+                          },
+                        });
+                      }
+                    });
+                  }
+                );
+              },
+              error: function (error) {
+                console.error("Error fetching salary template data:", error);
+              },
+            });
+          }
+
+          function initializeTabulator(elementId, data) {
+            new Tabulator(`#${elementId}`, {
+              data: data,
+              layout: "fitColumns",
+              responsiveLayout: "hide",
+              height: "auto",
+              maxHeight: 350,
+              columns: [
+                {
+                  title: "Component",
+                  field: "componentName",
+                  headerSort: false,
+                  width: "35%", // Reduce slightly to make room for IsBase
+                  responsive: 0, // Always visible
+                },
+                {
+                  title: "Fixed Amount",
+                  field: "fixedAmount",
+                  headerSort: false,
+                  width: "20%",
+                  responsive: 0,
+                  formatter: function (cell) {
+                    return formatCurrency(cell.getValue() || 0);
+                  },
+                },
+                {
+                  title: "Formula",
+                  field: "formula",
+                  headerSort: false,
+                  width: "25%",
+                  responsive: 0, // Always visible
+                },
+                {
+                  title: "IsBase",
+                  field: "isBase",
+                  headerSort: false,
+                  width: "20%", // Increase width to ensure visibility
+                  responsive: 0, // Always visible
+                  formatter: function (cell, formatterParams) {
+                    var value = cell.getValue();
+                    return `<input type="checkbox" ${value ? "checked" : ""} disabled>`;
+                  },
+                  hozAlign: "center", // Center align the checkboxes
+                },
+              ],
+              virtualDom: true,
+              // Force redraw after initialization
+              renderComplete: function () {
+                this.redraw(true);
+              },
+            });
+          }
+
+
+          function loadSalaryComponents(desiredSalaryComponentId = null) {
+            const currentSalaryComponentType = $("#componentType").val();
+            // const currentSalaryComponentId = $('#componentName').val();
+            console.log(`Desired component ID: ${desiredSalaryComponentId}`);
+
+            $.ajax({
+              url: '@Url.Action("GetSalaryComponents", "Salary")',
+              type: "GET",
+              data: { componentType: currentSalaryComponentType },
+              success: function (data) {
+                $("#componentName").empty();
+                console.log(`Component data: ${data}`);
+
+                data.forEach((component) => {
+                  $("#componentName").append(
+                    $("<option>", {
+                      value: component.id,
+                      text: component.salaryComponentName,
+                    })
+                  );
+                  if (
+                    desiredSalaryComponentId &&
+                    desiredSalaryComponentId === component.id
+                  )
+                    $("#componentName").val(desiredSalaryComponentId);
+                });
+              },
+              error: function (error) {
+                toastr.error(error);
+              },
+            });
+          }
+
+        });
+
+        
+    </script>
+}

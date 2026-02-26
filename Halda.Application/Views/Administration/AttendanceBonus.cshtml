@@ -1,0 +1,1251 @@
+﻿@{
+    ViewData["Title"] = "Attendance Bonus Settings";
+}
+
+
+<div class="card p-3">
+    <div class="row mb-3">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>Attendance Bonus</span>
+        </div>
+    </div>
+
+    <!-- Attendance Bonus Lists Section -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Attendance Bonus Lists</h5>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-primary" id="assignBonusBtn" data-bs-toggle="offcanvas" data-bs-target="#assignBonusOffcanvas">
+                <i class="bi bi-person-plus me-1"></i> Assign to Employee
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="createBonusBtn">
+                <i class="bi bi-plus-lg me-1"></i> Create New
+            </button>
+        </div>
+    </div>
+    <div id="attendance-bonus-table" class="mb-4"></div>
+
+    <hr class="my-4" />
+
+    <!-- Employee Attendance Bonus Assignments Section -->
+    <div class="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-3">
+        <div class="d-flex flex-wrap gap-3 align-items-center">
+            <h5 class="mb-0">Employee Attendance Bonus Assignments</h5>
+            <div class="input-group input-group-merge" style="width: 350px;">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input type="text" 
+                       id="employeeBonusSimpleSearchInput" 
+                       class="form-control" 
+                       placeholder="Search..." 
+                       aria-label="Search..." 
+                       aria-describedby="basic-addon-search31" />
+            </div>
+        </div>
+        <div>
+            <button type="button" class="btn btn-outline-primary" id="refreshEmployeeAssignmentsBtn">
+                <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+            </button>
+        </div>
+    </div>
+    <div id="employee-bonus-table"></div>
+</div>
+
+<!-- Off-canvas form -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="bonusFormCanvas" aria-labelledby="bonusFormCanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="bonusFormCanvasLabel">Attendance Bonus Setting</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form id="bonusForm" class="needs-validation" novalidate>
+            <input type="hidden" id="bonusId" name="Id">
+
+            <div id="conditions-container">
+                <div class="mb-3 condition-group">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label for="condition1" class="form-label">Condition 1</label>
+                        <div class="d-flex">
+                            <button type="button" class="btn btn-sm btn-outline-primary add-condition-btn" title="Add condition">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-info hint-button ms-1" title="Click to see available status codes">
+                                <i class="bi bi-question-circle"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="condition-editor" data-condition-id="1">
+                        <textarea class="form-control condition-input" id="condition1" name="Condition1" rows="2" required placeholder="A+CL+EL+SL+ML=0"></textarea>
+                        <div class="invalid-feedback">Please provide a condition.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="bonusAmount" class="form-label">Bonus Amount</label>
+                <input type="number" class="form-control" id="bonusAmount" name="BonusAmount" step="0.01" required>
+                <div class="invalid-feedback">Please provide a valid bonus amount.</div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="submit" class="btn btn-outline-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Assign Bonus Offcanvas -->
+<div class="offcanvas offcanvas-end w-50" tabindex="-1" id="assignBonusOffcanvas" aria-labelledby="assignBonusOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="assignBonusOffcanvasLabel">Assign Attendance Bonus to Employees</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+
+        <div class="mb-4">
+            <h6 class="mb-3">Select Attendance Bonuses</h6>
+            <div id="bonusSelectionTableContainer"></div>
+        </div>
+
+        <div class="mb-4 text-center">
+            <button type="button" class="btn btn-primary" id="loadEmployeesBonusBtn">
+                <i class="bx bx-user-plus me-1"></i>
+                Load Employees
+            </button>
+        </div>
+
+        <!-- Dynamic filter for OFFCANVAS (kept) -->
+        <div id="bonusFilterContainer" class="filter-container mb-3 d-none"></div>
+
+        <div id="bonusEmployeeTableSection" class="d-none">
+            <div id="bonusEmployeeTableContainer"></div>
+
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <div id="effective" class="d-none">
+                        <label for="effectiveDate" class="form-label">Effective Date</label>
+                        <input type="date" class="form-control" id="effectiveDate">
+                        <div class="form-text">The date from which these bonus settings will be applied.</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div id="referenceFileSection" class="d-none">
+                        <label for="referenceFile" class="form-label">Reference File</label>
+                        <input type="file" class="form-control" id="referenceFile" name="referenceFile">
+                        <div class="form-text">Attach any relevant documentation for this bonus assignment.</div>
+                        <div id="referenceFileContainer" class="mt-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="offcanvas-footer d-flex justify-content-end gap-2 p-3 d-none">
+        <button type="button" class="btn btn-outline-dark" data-bs-dismiss="offcanvas">Cancel</button>
+        <button type="button" class="btn btn-outline-primary" id="AssignBonusBtn">Assign Bonus</button>
+    </div>
+</div>
+
+<!-- Edit Assignment Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="editAssignmentCanvas" aria-labelledby="editAssignmentCanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="editAssignmentCanvasLabel">Edit Employee Bonus Assignment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form id="editAssignmentForm" class="needs-validation" novalidate>
+            <input type="hidden" id="assignmentId" name="Id">
+
+            <div class="mb-3">
+                <label for="editEmployeeName" class="form-label">Employee</label>
+                <input type="text" class="form-control" id="editEmployeeName" readonly>
+                <input type="hidden" id="editEmployeeId" name="EmployeeId">
+            </div>
+
+            <div class="mb-3">
+                <label for="editBonusSelect" class="form-label">Attendance Bonus</label>
+                <select class="form-select" id="editBonusSelect" name="AttendanceBonusId" required>
+                    <option value="">Select a bonus</option>
+                </select>
+                <div class="invalid-feedback">Please select a bonus.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="editEffectiveDate" class="form-label">Effective Date</label>
+                <input type="date" class="form-control" id="editEffectiveDate" name="EffectiveDate" required>
+                <div class="invalid-feedback">Please provide an effective date.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="editReferenceFile" class="form-label">Reference File</label>
+                <input type="file" class="form-control" id="editReferenceFile" name="referenceFile">
+                <div id="currentReferenceContainer" class="mt-2"></div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="submit" class="btn btn-outline-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/filter.js"></script>
+    <script>
+        let attendanceStatusMap = [];
+        let tooltipsInitialized = false;
+
+        // Main tables
+        var employeeBonusTable;         // Main assignments table (simple search)
+        var bonusSelectionTable;        // Bonus selection inside offcanvas
+        var bonusEmployeeTable;         // Employee list inside offcanvas (tag filter)
+
+        // Debounce variable for simple search
+        let employeeBonusSearchTimeout = null;
+
+        $(document).ready(function () {
+
+            initEmployeeBonusTable();
+
+            // Simple search handlers
+            $('#employeeBonusSimpleSearchInput').on('input', function () {
+                const val = $(this).val().trim();
+                if (val) {
+                    $('#employeeBonusClearSearchBtn').show();
+                } else {
+                    $('#employeeBonusClearSearchBtn').hide();
+                }
+                clearTimeout(employeeBonusSearchTimeout);
+                employeeBonusSearchTimeout = setTimeout(() => {
+                    if (employeeBonusTable) {
+                        employeeBonusTable.setPage(1);
+                        employeeBonusTable.replaceData();
+                    }
+                }, 450);
+            });
+
+            $('#employeeBonusClearSearchBtn').on('click', function () {
+                $('#employeeBonusSimpleSearchInput').val('');
+                $(this).hide();
+                if (employeeBonusTable) {
+                    employeeBonusTable.setPage(1);
+                    employeeBonusTable.replaceData();
+                }
+            });
+
+            $('#refreshEmployeeAssignmentsBtn').click(function () {
+                $('#employeeBonusSimpleSearchInput').val('');
+                $('#employeeBonusClearSearchBtn').hide();
+                employeeBonusTable.setPage(1);
+                employeeBonusTable.replaceData();
+            });
+
+            // Edit form submit
+            $('#editAssignmentForm').submit(function (e) {
+                e.preventDefault();
+                if (!this.checkValidity()) {
+                    e.stopPropagation();
+                    $(this).addClass('was-validated');
+                    return;
+                }
+                updateEmployeeBonus();
+            });
+
+            // Popover click outside hide
+            $(document).on('click', function (e) {
+                if ($(e.target).closest('.popover').length === 0 &&
+                    $(e.target).closest('.hint-button').length === 0) {
+                    $('.hint-button').popover('hide');
+                }
+            });
+
+            loadAttendanceStatuses();
+            setupHintButtons();
+
+            // Status / operator insertion
+            $(document).on('click', '.status-code-tag, .operator-tag', function () {
+                const code = $(this).data('code') || $(this).text().trim();
+                if (!code) return;
+
+                const $activeHintBtn = $('.hint-button').filter(function () {
+                    return $(this).attr('aria-describedby') !== undefined;
+                });
+
+                if ($activeHintBtn.length) {
+                    const $textarea = $activeHintBtn.closest('.condition-group').find('textarea');
+                    const startPos = $textarea[0].selectionStart;
+                    const endPos = $textarea[0].selectionEnd;
+                    const currentVal = $textarea.val();
+                    const newValue = currentVal.substring(0, startPos) + code + currentVal.substring(endPos);
+                    $textarea.val(newValue);
+                    $textarea[0].setSelectionRange(startPos + code.length, startPos + code.length);
+                    $textarea.focus();
+                    $('.hint-button').popover('hide');
+                }
+            });
+
+            // Bonus table CRUD
+            initBonusDefinitionTable();
+
+            $('#createBonusBtn').click(function () {
+                resetForm();
+                $('#bonusFormCanvasLabel').text('Create Attendance Bonus');
+                new bootstrap.Offcanvas(document.getElementById('bonusFormCanvas')).show();
+            });
+
+            $('#bonusForm').submit(function (e) {
+                e.preventDefault();
+                if (!this.checkValidity()) {
+                    e.stopPropagation();
+                    $(this).addClass('was-validated');
+                    return;
+                }
+                submitBonusDefinition();
+            });
+
+            // Conditions add/remove
+            initConditionHandlers();
+
+            // Offcanvas show (assignment)
+            var assignBonusOffcanvas = document.getElementById('assignBonusOffcanvas');
+            assignBonusOffcanvas.addEventListener('show.bs.offcanvas', function () {
+                initBonusSelectionTable();
+            });
+
+            // Load Employees after selecting bonuses
+            $("#loadEmployeesBonusBtn").click(function () {
+                var selectedBonuses = bonusSelectionTable.getSelectedData();
+                if (selectedBonuses.length > 0) {
+                    $("#bonusFilterContainer").show();
+                    bonusEmployeeTable = loadBonusEmployeeTable();
+                    $("#effectiveDate").val(new Date().toISOString().split('T')[0]);
+                    $("#bonusEmployeeTableSection").show();
+                    $("#effective").show();
+                    $("#referenceFileSection").show();
+                    $(".offcanvas-footer").show();
+                } else {
+                    Swal.fire({
+                        title: 'Warning',
+                        text: 'Please select at least one bonus setting.',
+                        icon: 'warning'
+                    });
+                }
+            });
+
+            // File preview
+            $('#referenceFile').on('change', function (e) {
+                const file = e.target.files[0];
+                if (file) {
+                    let fileContainer = $('#referenceFileContainer');
+                    if (fileContainer.find('.file-preview').length === 0) {
+                        fileContainer.html(`
+                            <div class="d-flex align-items-center file-preview">
+                                <i class="fas fa-file me-2"></i>
+                                <span class="file-name"></span>
+                            </div>
+                        `);
+                    }
+                    fileContainer.find('.file-preview').removeClass('d-none')
+                        .find('.file-name').text(file.name);
+                }
+            });
+
+            // Assign bonuses
+            $("#AssignBonusBtn").click(function () {
+                assignBonusToEmployees();
+            });
+        });
+
+        function initEmployeeBonusTable() {
+            $("#employee-bonus-table").empty();
+
+            employeeBonusTable = new Tabulator("#employee-bonus-table", {
+                ajaxURL: "/Administration/GetEmployeeAttendanceBonuses",
+                layout: "fitColumns",
+                responsiveLayout: "collapse",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100, 500],
+                ajaxResponse: function (url, params, response) {
+                    return {
+                        data: response.data,
+                        last_page: response.last_page,
+                        total: response.total_count
+                    };
+                },
+                ajaxURLGenerator: function (url, config, params) {
+                    const term = ($('#employeeBonusSimpleSearchInput').val() || '').trim();
+                    const qp = new URLSearchParams({
+                        page: params.page,
+                        size: params.size
+                    });
+                    if (term) {
+                        qp.append('searchquery', term);
+                    }
+                    return `${url}?${qp.toString()}`;
+                },
+                columns: [
+                    { title: "SL", formatter: "rownum", hozAlign: "center", width: 60, headerSort: false },
+                    {
+                        title: "Employee",
+                        field: "employeeName",
+                        formatter: function (cell) {
+                            const data = cell.getRow().getData();
+                            return `<div class="d-flex align-items-center">
+                                        <div class="ms-2">
+                                            <div class="fw-bold">${data.employeeName || 'N/A'}</div>
+                                            <div class="small text-muted">${data.departmentName || ''} - ${data.designationName || ''}</div>
+                                        </div>
+                                    </div>`;
+                        }
+                    },
+                    {
+                        title: "Bonus",
+                        field: "bonusAmount",
+                        formatter: function (cell) {
+                            const data = cell.getRow().getData();
+                            let bonusDisplay = data.bonusAmount ? formatCurrency(data.bonusAmount) : 'N/A';
+                            let conditions = [];
+                            if (data.bonusCondition1) conditions.push(data.bonusCondition1);
+                            if (data.bonusCondition2) conditions.push(data.bonusCondition2);
+                            if (data.bonusCondition3) conditions.push(data.bonusCondition3);
+                            if (data.bonusCondition4) conditions.push(data.bonusCondition4);
+                            if (data.bonusCondition5) conditions.push(data.bonusCondition5);
+                            let conditionsText = conditions.join(' and ');
+                            return `<div>
+                                        <div class="fw-bold">${bonusDisplay}</div>
+                                        <div class="small text-muted">${conditionsText || 'No conditions specified'}</div>
+                                    </div>`;
+                        }
+                    },
+                    {
+                        title: "Department",
+                        field: "departmentName",
+                        formatter: cell => cell.getValue() || 'N/A'
+                    },
+                    {
+                        title: "Designation",
+                        field: "designationName",
+                        formatter: cell => cell.getValue() || 'N/A'
+                    },
+                    {
+                        title: "Reference",
+                        field: "reference",
+                        formatter: function (cell) {
+                            const value = cell.getValue();
+                            if (!value) return "N/A";
+                            const fileName = value.split('/').pop();
+                            return `<a href="${value}" target="_blank" class="text-primary">
+                                        <i class="bi bi-file-earmark me-1"></i>${fileName}
+                                    </a>`;
+                        }
+                    },
+                    {
+                        title: "Actions",
+                        formatter: function () {
+                            return `
+                                <button class="edit-assignment-btn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                                    <i class="hgi hgi-stroke hgi-edit-04 fs-5"></i>
+                                </button>
+                                <button class="delete-assignment-btn btn btn-outline-danger p-1" aria-label="Delete">
+                                    <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                </button>
+                            `;
+                        },
+                        headerSort: false,
+                        hozAlign: "center",
+                        width: 120,
+                        cellClick: function (e, cell) {
+                            const data = cell.getRow().getData();
+                            const element = $(e.target);
+                            if (element.hasClass('edit-assignment-btn') || element.parent().hasClass('edit-assignment-btn')) {
+                                openEditAssignmentForm(data);
+                            } else if (element.hasClass('delete-assignment-btn') || element.parent().hasClass('delete-assignment-btn')) {
+                                confirmDeleteAssignment(data);
+                            }
+                        }
+                    }
+                ]
+            });
+            // Removed tag filter for main table (simple search only)
+        }
+
+        function openEditAssignmentForm(data) {
+            $('#editAssignmentForm').removeClass('was-validated').trigger('reset');
+            $('#assignmentId').val(data.id);
+            $('#editEmployeeName').val(data.employeeName);
+            $('#editEmployeeId').val(data.employeeId);
+
+            let effectiveDate = '';
+            if (data.effectiveDate) {
+                const date = new Date(data.effectiveDate);
+                effectiveDate = date.toISOString().split('T')[0];
+            }
+            $('#editEffectiveDate').val(effectiveDate);
+            loadAvailableBonuses(data.attendanceBonusId);
+
+            if (data.reference) {
+                const fileName = data.reference.split('/').pop();
+                $('#currentReferenceContainer').html(`
+                    <div class="alert alert-info">
+                        <small>Current file:
+                            <a href="${data.reference}" target="_blank">${fileName}</a>
+                        </small>
+                    </div>
+                `);
+            } else {
+                $('#currentReferenceContainer').empty();
+            }
+
+            new bootstrap.Offcanvas(document.getElementById('editAssignmentCanvas')).show();
+        }
+
+        function loadAvailableBonuses(selectedBonusId) {
+            $.ajax({
+                url: '/Administration/GetAllAttendanceBonus',
+                type: 'GET',
+                success: function (data) {
+                    const selectElement = $('#editBonusSelect');
+                    selectElement.empty();
+                    selectElement.append('<option value="">Select a bonus</option>');
+                    data.forEach(function (bonus) {
+                        let conditions = [];
+                        if (bonus.condition1) conditions.push(bonus.condition1);
+                        if (bonus.condition2) conditions.push(bonus.condition2);
+                        if (bonus.condition3) conditions.push(bonus.condition3);
+                        if (bonus.condition4) conditions.push(bonus.condition4);
+                        if (bonus.condition5) conditions.push(bonus.condition5);
+                        let conditionsText = conditions.join(' and ');
+                        let optionText = `${formatCurrency(bonus.bonusAmount)} - ${conditionsText || 'No conditions'}`;
+                        const selected = bonus.id === selectedBonusId ? 'selected' : '';
+                        selectElement.append(`<option value="${bonus.id}" ${selected}>${optionText}</option>`);
+                    });
+                },
+                error: function () {
+                    Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to load attendance bonuses.' });
+                }
+            });
+        }
+
+        function updateEmployeeBonus() {
+            const formData = new FormData();
+            formData.append('id', $('#assignmentId').val());
+            formData.append('employeeId', $('#editEmployeeId').val());
+            formData.append('attendanceBonusId', $('#editBonusSelect').val());
+            formData.append('effectiveDate', $('#editEffectiveDate').val());
+            const referenceFile = $('#editReferenceFile')[0].files[0];
+            if (referenceFile) formData.append('referenceFile', referenceFile);
+
+            Swal.fire({
+                title: 'Processing...',
+                text: 'Updating employee bonus assignment',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            $.ajax({
+                url: '/Administration/UpdateEmployeeAttendanceBonus',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (response) {
+                    if (response.success) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message || 'Updated successfully.',
+                            icon: 'success'
+                        });
+                        bootstrap.Offcanvas.getInstance(document.getElementById('editAssignmentCanvas')).hide();
+                        employeeBonusTable.setPage(1);
+                        employeeBonusTable.replaceData();
+                    } else {
+                        Swal.fire({ title: 'Error!', text: response.message || 'Update failed.', icon: 'error' });
+                    }
+                },
+                error: function () {
+                    Swal.fire({ title: 'Error!', text: 'An error occurred while updating.', icon: 'error' });
+                }
+            });
+        }
+
+        function confirmDeleteAssignment(data) {
+            Swal.fire({
+                title: 'Are you sure?',
+                text: `Remove the attendance bonus from ${data.employeeName}? This cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) deleteEmployeeBonus(data.id);
+            });
+        }
+
+        function deleteEmployeeBonus(id) {
+            $.ajax({
+                url: '/Administration/DeleteEmployeeAttendanceBonus',
+                type: 'POST',
+                data: JSON.stringify({ id: id }),
+                contentType: 'application/json',
+                success: function (response) {
+                    if (response.success) {
+                        Swal.fire({ title: 'Deleted!', text: response.message || 'Deleted successfully.', icon: 'success' });
+                        employeeBonusTable.setPage(1);
+                        employeeBonusTable.replaceData();
+                    } else {
+                        Swal.fire({ title: 'Error!', text: response.message || 'Delete failed.', icon: 'error' });
+                    }
+                },
+                error: function () {
+                    Swal.fire({ title: 'Error!', text: 'An error occurred while deleting.', icon: 'error' });
+                }
+            });
+        }
+
+        function loadAttendanceStatuses() {
+            $.ajax({
+                url: '/Administration/GetAllAttendanceStatuses',
+                type: 'GET',
+                success: function (data) {
+                    attendanceStatusMap = data;
+                    updateStatusHints();
+                }
+            });
+        }
+
+        function setupHintButtons() {
+            if ($('#conditions-container .condition-group:first-child .hint-button').length === 0) {
+                $('#conditions-container .condition-group:first-child .d-flex').append(
+                    `<button type="button" class="btn btn-sm btn-outline-info hint-button ms-1"
+                        title="Click to see available status codes">
+                        <i class="bi bi-question-circle"></i>
+                    </button>`
+                );
+            }
+            initializeHintTooltips();
+        }
+
+        function initializeHintTooltips() {
+            $('.hint-button').popover('dispose');
+            $('.hint-button').popover({
+                trigger: 'click',
+                placement: 'top',
+                html: true,
+                title: 'Available Status Codes',
+                content: getStatusCodesContent(),
+                container: 'body'
+            });
+            tooltipsInitialized = true;
+        }
+
+        function updateStatusHints() {
+            if (tooltipsInitialized) {
+                $('.hint-button').attr('data-bs-content', getStatusCodesContent());
+                initializeHintTooltips();
+            }
+        }
+
+        function getStatusCodesContent() {
+            if (!attendanceStatusMap || attendanceStatusMap.length === 0) {
+                return '<div class="p-2">Loading status codes...</div>';
+            }
+            let content = '<div class="status-codes-container p-1">';
+            content += '<div class="mb-2"><small>Available status codes:</small></div>';
+            content += '<div class="d-flex flex-wrap">';
+            attendanceStatusMap.forEach(status => {
+                content += `<span class="badge bg-light text-dark me-1 mb-1 status-code-tag"
+                                data-code="${status.value}">${status.value}</span>`;
+            });
+            content += '</div>';
+
+            content += '<div class="mt-2"><small><strong>Operators:</strong></small></div>';
+            content += '<div class="d-flex flex-wrap">';
+            ['+', '-', '*', '/', '=', '>', '<', '>=', '<='].forEach(op => {
+                content += `<span class="badge bg-secondary text-white me-1 mb-1 operator-tag"
+                               data-code="${op}">${op}</span>`;
+            });
+            content += '</div>';
+
+            content += '<div class="mt-2"><small><strong>Examples:</strong></small>';
+            content += '<ul class="mb-0 ps-3"><li>A+CL+EL+SL+ML=0</li><li>P+W>=Working Days</li><li>L>5</li></ul></div>';
+            content += '</div>';
+            return content;
+        }
+
+        function transformConditions(conditions) {
+            if (!conditions || conditions.length === 0) return '';
+            return conditions.map(c => transformSingleCondition(c.trim())).join(' AND ');
+        }
+
+        function transformSingleCondition(condition) {
+            if (!condition) return '';
+            try {
+                attendanceStatusMap.forEach(status => {
+                    const regex = new RegExp('\\b' + status.value.toLowerCase() + '\\b', 'gi');
+                    condition = condition.replace(regex, status.col);
+                });
+                const workingDaysRegex = /\bworking\s+days\b/gi;
+                condition = condition.replace(workingDaysRegex, 'Working Days');
+                const ddayRegex = /\bdday\b/gi;
+                condition = condition.replace(ddayRegex, 'dday');
+                condition = condition.replace(/([+\-*\/=<>])/g, ' $1 ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                return condition;
+            } catch {
+                return condition;
+            }
+        }
+
+        function initBonusDefinitionTable() {
+            new Tabulator("#attendance-bonus-table", {
+                ajaxURL: "/Administration/GetAllAttendanceBonus",
+                layout: "fitColumns",
+                responsiveLayout: "collapse",
+                pagination: true,
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100],
+                columns: [
+                    { title: "SL", field: "serial", width: 80, headerSort: false },
+                    {
+                        title: "Conditions",
+                        headerSort: false,
+                        formatter: function (cell) {
+                            const data = cell.getRow().getData();
+                            let html = `<div>${data.condition1}</div>`;
+                            if (data.condition2) html += `<div class="mt-1">${data.condition2}</div>`;
+                            if (data.condition3) html += `<div class="mt-1">${data.condition3}</div>`;
+                            if (data.condition4) html += `<div class="mt-1">${data.condition4}</div>`;
+                            if (data.condition5) html += `<div class="mt-1">${data.condition5}</div>`;
+                            return html;
+                        }
+                    },
+                    { title: "Bonus Amount", field: "bonusAmount", formatter: "money", formatterParams: { precision: 2 } },
+                    {
+                        title: "Actions",
+                        formatter: function () {
+                            return `
+                                <button class="edit-btn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                                    <i class="hgi hgi-stroke hgi-edit-04 fs-5"></i>
+                                </button>
+                                <button class="delete-btn btn btn-outline-danger p-1" aria-label="Delete">
+                                    <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                </button>
+                            `;
+                        },
+                        headerSort: false,
+                        hozAlign: "center",
+                        width: 120,
+                        cellClick: function (e, cell) {
+                            const data = cell.getRow().getData();
+                            const element = $(e.target);
+                            if (element.hasClass('edit-btn') || element.parent().hasClass('edit-btn')) {
+                                openFormForEdit(data);
+                            } else if (element.hasClass('delete-btn') || element.parent().hasClass('delete-btn')) {
+                                confirmDeleteBonusDefinition(data);
+                            }
+                        }
+                    }
+                ]
+            });
+        }
+
+        function submitBonusDefinition() {
+            const conditions = [];
+            $('.condition-group').each(function (index) {
+                const cnum = index + 1;
+                const txt = $(`#condition${cnum}`).val();
+                if (txt && txt.trim() !== '') {
+                    conditions.push(txt.trim());
+                }
+            });
+            const transformedCondition = transformConditions(conditions);
+
+            const formData = {
+                Id: $('#bonusId').val(),
+                Condition1: $('#condition1').val(),
+                Condition2: $('#condition2').length ? $('#condition2').val() : null,
+                Condition3: $('#condition3').length ? $('#condition3').val() : null,
+                Condition4: $('#condition4').length ? $('#condition4').val() : null,
+                Condition5: $('#condition5').length ? $('#condition5').val() : null,
+                ConditionColumn: transformedCondition,
+                BonusAmount: parseFloat($('#bonusAmount').val())
+            };
+
+            const isEdit = formData.Id !== '';
+            const url = isEdit ? '/Administration/UpdateAttendanceBonus' : '/Administration/CreateAttendanceBonus';
+
+            $.ajax({
+                type: 'POST',
+                url: url,
+                data: JSON.stringify(formData),
+                contentType: 'application/json',
+                success: function (response) {
+                    if (response.success) {
+                        bootstrap.Offcanvas.getInstance(document.getElementById('bonusFormCanvas')).hide();
+                        location.reload();
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success',
+                            text: isEdit ? 'Bonus setting updated successfully!' : 'Bonus setting created successfully!',
+                            timer: 2000
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: response.message || 'Something went wrong!'
+                        });
+                    }
+                },
+                error: function () {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Failed to process your request. Please try again.'
+                    });
+                }
+            });
+        }
+
+        let conditionCount = 1;
+        const maxConditions = 5;
+
+        function initConditionHandlers() {
+            $(document).on('click', '.add-condition-btn', function () {
+                if (conditionCount >= maxConditions) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Maximum Reached',
+                        text: 'You can add up to 5 conditions only.',
+                        timer: 2000
+                    });
+                    return;
+                }
+
+                conditionCount++;
+
+                let placeholder;
+                switch (conditionCount) {
+                    case 2: placeholder = "P + W >= Working Days"; break;
+                    case 3: placeholder = "L<=3"; break;
+                    case 4: placeholder = "A=0"; break;
+                    case 5: placeholder = "L=0"; break;
+                    default: placeholder = "Enter your condition here";
+                }
+
+                const newCondition = `
+                    <div class="mb-3 condition-group">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="condition${conditionCount}" class="form-label">Condition ${conditionCount}</label>
+                            <div class="d-flex">
+                                <button type="button" class="btn btn-sm btn-outline-info hint-button me-1"
+                                    title="Click to see available status codes">
+                                    <i class="bi bi-question-circle"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-condition-btn" title="Remove condition">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <textarea class="form-control" id="condition${conditionCount}" name="Condition${conditionCount}" rows="2" placeholder="${placeholder}"></textarea>
+                        <div class="invalid-feedback">Please provide a condition.</div>
+                    </div>
+                `;
+
+                $('#conditions-container').append(newCondition);
+                initializeHintTooltips();
+
+                if (conditionCount >= maxConditions) {
+                    $('.add-condition-btn').hide();
+                }
+            });
+
+            $(document).on('click', '.remove-condition-btn', function () {
+                $(this).closest('.condition-group').remove();
+                conditionCount--;
+
+                $('.condition-group').each(function (index) {
+                    const conditionNum = index + 1;
+                    $(this).find('label').text(`Condition ${conditionNum}`);
+                    $(this).find('textarea').attr({
+                        'id': `condition${conditionNum}`,
+                        'name': `Condition${conditionNum}`
+                    });
+                });
+
+                if (conditionCount < maxConditions) {
+                    $('.add-condition-btn').show();
+                }
+            });
+        }
+
+        function resetForm() {
+            $('#bonusId').val('');
+            $('#bonusForm').removeClass('was-validated').trigger('reset');
+            $('.condition-group:not(:first)').remove();
+            conditionCount = 1;
+            $('.add-condition-btn').show();
+        }
+
+        function openFormForEdit(data) {
+            resetForm();
+            $('#bonusFormCanvasLabel').text('Edit Attendance Bonus');
+
+            $('#bonusId').val(data.id);
+            $('#condition1').val(data.condition1);
+            $('#bonusAmount').val(data.bonusAmount);
+
+            if (data.condition2) { $('.add-condition-btn').click(); $('#condition2').val(data.condition2); }
+            if (data.condition3) { $('.add-condition-btn').click(); $('#condition3').val(data.condition3); }
+            if (data.condition4) { $('.add-condition-btn').click(); $('#condition4').val(data.condition4); }
+            if (data.condition5) { $('.add-condition-btn').click(); $('#condition5').val(data.condition5); }
+
+            new bootstrap.Offcanvas(document.getElementById('bonusFormCanvas')).show();
+        }
+
+        function confirmDeleteBonusDefinition(data) {
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        type: 'POST',
+                        url: '/Administration/DeleteAttendanceBonus',
+                        data: JSON.stringify({ id: data.id }),
+                        contentType: 'application/json',
+                        success: function (response) {
+                            if (response.success) {
+                                location.reload();
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Deleted!',
+                                    text: 'Bonus setting has been deleted.',
+                                    timer: 2000
+                                });
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Error',
+                                    text: response.message || 'Failed to delete.'
+                                });
+                            }
+                        },
+                        error: function () {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: 'Failed to delete. Please try again.'
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        // Offcanvas Selection Table
+        function initBonusSelectionTable() {
+            $("#bonusSelectionTableContainer").empty();
+
+            bonusSelectionTable = new Tabulator("#bonusSelectionTableContainer", {
+                ajaxURL: "/Administration/GetAllAttendanceBonus",
+                layout: "fitColumns",
+                responsiveLayout: "collapse",
+                pagination: true,
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100],
+                selectable: true,
+                selectableRangeMode: "click",
+                columns: [
+                    {
+                        formatter: "rowSelection",
+                        titleFormatter: "rowSelection",
+                        titleFormatterParams: { selectAll: true },
+                        hozAlign: "center",
+                        headerSort: false,
+                        width: 60
+                    },
+                    { title: "SL", formatter: "rownum", hozAlign: "center", width: 60, headerSort: false },
+                    {
+                        title: "Conditions",
+                        headerSort: false,
+                        formatter: function (cell) {
+                            const data = cell.getRow().getData();
+                            let html = `<div>${data.condition1 || 'No conditions specified'}</div>`;
+                            if (data.condition2) html += `<div class="mt-1">${data.condition2}</div>`;
+                            if (data.condition3) html += `<div class="mt-1">${data.condition3}</div>`;
+                            if (data.condition4) html += `<div class="mt-1">${data.condition4}</div>`;
+                            if (data.condition5) html += `<div class="mt-1">${data.condition5}</div>`;
+                            return html;
+                        }
+                    },
+                    {
+                        title: "Bonus Amount",
+                        field: "bonusAmount",
+                        hozAlign: "right",
+                        formatter: "money",
+                        formatterParams: { precision: 2 }
+                    }
+                ]
+            });
+
+            bonusSelectionTable.on("rowSelectionChanged", function (data) {
+                $("#loadEmployeesBonusBtn").prop("disabled", data.length === 0);
+            });
+
+            $("#loadEmployeesBonusBtn").prop("disabled", true);
+        }
+
+        function loadBonusEmployeeTable() {
+            $("#bonusEmployeeTableContainer").empty();
+
+            let table = new Tabulator("#bonusEmployeeTableContainer", {
+                ajaxURL: '/EmployeeAdmin/GetEmployeeList',
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                layout: "fitColumns",
+                movableColumns: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                paginationCounter: function (pageSize, currentRow, currentPage, totalRows, totalPages) {
+                    const startRow = (currentPage - 1) * pageSize + 1;
+                    const endRow = Math.min(currentPage * pageSize, totalRows);
+                    return `Results: ${startRow}-${endRow} of ${totalRows}`;
+                },
+                filterMode: "remote",
+                ajaxURLGenerator: function (url, config, params) {
+                    const filterParams = window.bonusTagFilter ? {
+                        searchquery: window.bonusTagFilter.currentSearchTerm,
+                        filterData: Object.keys(window.bonusTagFilter.currentFilters).length > 0
+                            ? JSON.stringify(window.bonusTagFilter.currentFilters)
+                            : null
+                    } : {};
+
+                    return `${url}?${new URLSearchParams({
+                        page: params.page || 1,
+                        size: params.size || 10,
+                        isActive: true,
+                        ...filterParams
+                    })}`;
+                },
+                ajaxResponse: function (url, params, response) {
+                    const data = Array.isArray(response.data) ? response.data : [];
+                    const last_page = typeof response.last_page === 'number' ? response.last_page : 0;
+                    table.setMaxPage(last_page);
+                    return {
+                        data: data,
+                        last_page: last_page
+                    };
+                },
+                columns: [
+                    {
+                        formatter: "rowSelection",
+                        titleFormatter: "rowSelection",
+                        titleFormatterParams: { selectAll: true },
+                        hozAlign: "center",
+                        headerSort: false,
+                        width: 60
+                    },
+                    {
+                        title: "Employee",
+                        field: "employeeInfo",
+                        headerSort: false,
+                        widthGrow: 2,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        formatter: function (cell) {
+                            var data = cell.getRow().getData();
+                            var empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                            var designation = data.desigName || 'N/A';
+                            var department = data.deptName || 'N/A';
+                            var photoPath = data.photoPath;
+
+                            var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                            var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                            var initials = (firstLetter + lastLetter) || 'N/A';
+
+                            var imageElement = photoPath ?
+                                `<img src="${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;"
+                                    onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                                : '';
+
+                            var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                                background-color: #D4D4D4; display: ${photoPath ? 'none' : 'flex'}; align-items: center;
+                                justify-content: center; font-size: 20px; color: #414042; font-weight: bold;">
+                                ${initials}
+                            </div>`;
+
+                            return `
+                            <div class="employee-info d-flex align-items-center gap-10px" >
+                                <div class="position-relative">
+                                    ${imageElement}
+                                    ${letterAvatar}
+                                </div>
+                                <div class="employee-details d-flex flex-column" >
+                                    <span class="employee-name">${empName}</span>
+                                    <span class="employee-department">${department}</span>
+                                    <span class="employee-designation">${designation}</span>
+                                </div>
+                            </div>
+                            `;
+                        },
+                        cellClick: function (e, cell) {
+                            e.stopPropagation();
+                        }
+                    },
+                    {
+                        title: "Department",
+                        field: "deptName",
+                        hozAlign: "left",
+                        headerHozAlign: "center"
+                    },
+                    {
+                        title: "Designation",
+                        field: "desigName",
+                        hozAlign: "left",
+                        headerHozAlign: "center"
+                    }
+                ]
+            });
+
+            table.on("tableBuilt", function () {
+                try {
+                    if (window.bonusTagFilter && typeof window.bonusTagFilter.destroy === 'function') {
+                        window.bonusTagFilter.destroy();
+                    }
+
+                    window.bonusTagFilter = new TabulatorTagFilter(table, {
+                        container: document.getElementById('bonusFilterContainer'),
+                        excludeColumns: ['button', 'actions']
+                    });
+
+                    if (window.bonusTagFilter.onFilterChange) {
+                        window.bonusTagFilter.onFilterChange(function () {
+                            table.setPage(1);
+                            table.replaceData();
+                        });
+                    }
+                } catch (error) {
+                    console.error("Error initializing tag filter:", error);
+                }
+            });
+
+            return table;
+        }
+
+        function assignBonusToEmployees() {
+            const selectedBonuses = bonusSelectionTable.getSelectedData();
+            const effectiveDate = $("#effectiveDate").val();
+            const referenceFile = $('#referenceFile')[0].files[0];
+            const selectedEmployees = bonusEmployeeTable ? bonusEmployeeTable.getSelectedRows() : [];
+
+            if (selectedBonuses.length === 0) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Please select at least one bonus setting.',
+                    icon: 'error'
+                });
+                return;
+            }
+
+            if (!effectiveDate) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Please select an effective date.',
+                    icon: 'error'
+                });
+                return;
+            }
+
+            if (!bonusEmployeeTable) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Employee table is not properly initialized.',
+                    icon: 'error'
+                });
+                return;
+            }
+
+            if (selectedEmployees.length === 0) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Please select at least one employee.',
+                    icon: 'error'
+                });
+                return;
+            }
+
+            Swal.fire({
+                title: 'Processing...',
+                text: 'Assigning bonuses to selected employees',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            const formData = new FormData();
+            const bonusIdList = selectedBonuses.map(b => b.id);
+            const employeeIdList = selectedEmployees.map(r => r.getData().id);
+
+            formData.append('bonusIds', JSON.stringify(bonusIdList));
+            formData.append('employeeIds', JSON.stringify(employeeIdList));
+            formData.append('effectiveDate', effectiveDate);
+
+            if (referenceFile) {
+                formData.append('referenceFile', referenceFile);
+            }
+
+            $.ajax({
+                url: '/Administration/AssignMultipleAttendanceBonusToEmployees',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (response) {
+                    if (response.success) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message || 'Attendance bonuses assigned successfully.',
+                            icon: 'success'
+                        });
+
+                        var offcanvasInstance = bootstrap.Offcanvas.getInstance(document.getElementById('assignBonusOffcanvas'));
+                        offcanvasInstance.hide();
+                        location.reload();
+                    } else {
+                        Swal.fire({
+                            title: 'Error!',
+                            text: response.message || 'Failed to assign attendance bonuses.',
+                            icon: 'error'
+                        });
+                    }
+                },
+                error: function () {
+                    Swal.fire({
+                        title: 'Error!',
+                        text: 'An error occurred while assigning attendance bonuses.',
+                        icon: 'error'
+                    });
+                }
+            });
+        }
+
+        
+    </script>
+}

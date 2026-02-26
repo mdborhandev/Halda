@@ -1,0 +1,1732 @@
+﻿@{
+    ViewData["Title"] = "Share Template";
+}
+
+<script src="~/js/filter.js"></script>
+<!-- Add these in the header section -->
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.1/styles/default.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.1/highlight.min.js"></script>
+
+<style>
+
+    .sidebar-content {
+        padding: 20px;
+    }
+
+    /* Custom styling for input-group */
+    .custom-input-group {
+        display: flex;
+        align-items: center;
+        border: 1px solid #ced4da;
+        border-radius: 5px;
+        overflow: visible;
+        background: #fff;
+        flex-wrap: nowrap; /* Prevent wrapping */
+        gap: 5px; /* Add spacing between elements */
+        padding: 5px; /* Add internal spacing */
+        flex: 1; /* Allow it to grow */
+        position: relative;
+    }
+
+        .custom-input-group input {
+            border: none;
+            flex: 1;
+            padding: 8px 12px;
+            outline: none;
+            min-width: 0;
+        }
+
+        .custom-input-group select {
+            border: none;
+            background: #f8f9fa;
+            padding: 14px 12px;
+            outline: none;
+        }
+
+        .custom-input-group button {
+            white-space: nowrap;
+            min-width: 80px;
+            flex: 0 0 auto;
+        }
+
+    .filter-container {
+        border: none;
+        position: relative;
+        flex: 1;
+    }
+
+    /* Flex container for input group and button */
+    .search-container {
+        display: flex;
+        align-items: center;
+        gap: 10px; /* Space between input group and button */
+        width: 100%;
+    }
+
+    /* Make Invite button the same height as the input group */
+    .invite-btn {
+        height: 100%;
+        flex: 0 0 auto; /* Prevent stretching */
+        padding: 8px 20px;
+        border-radius: 5px;
+    }
+
+    /* Ensure the department container doesn't affect dropdown visibility */
+    .department-selection-container {
+        position: relative;
+        z-index: 1; /* Lower z-index than the permission menu */
+    }
+
+    /* Ensure Select2 dropdown doesn't overlap */
+    .select2-container--open {
+        z-index: 9998; /* Just below permission menu */
+    }
+
+    /* Update these CSS styles */
+    .select2-container--default .select2-selection--multiple .select2-selection__choice {
+        background-color: #198754 !important; /* Bootstrap success color */
+        border: none !important;
+        color: white !important;
+        padding: 4px 8px !important;
+        margin: 2px !important;
+        border-radius: 4px !important;
+    }
+
+    .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+        color: white !important;
+        margin-right: 5px !important;
+        border-right: none !important;
+        opacity: 0.8;
+    }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+            background-color: transparent !important;
+            color: white !important;
+            opacity: 1;
+        }
+
+    #selectedDepartments .badge {
+        margin: 3px;
+        padding: 6px 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background-color: #198754;
+        position: relative;
+    }
+
+        #selectedDepartments .badge i {
+            cursor: pointer;
+            font-size: 12px;
+            opacity: 0.8;
+            margin-right: 8px;
+            transition: opacity 0.2s;
+        }
+
+            #selectedDepartments .badge i:hover {
+                opacity: 1;
+            }
+
+
+    #teamMembersContainer {
+        position: relative;
+    }
+
+    .tabulator {
+        overflow: visible !important;
+    }
+
+    /* Add styles for the Tabulator cell containing the dropdown */
+    .tabulator-cell {
+        overflow: visible !important; /* Override Tabulator's overflow hidden */
+        position: relative !important; /* Change to static to allow dropdown to break out */
+    }
+
+    .permission-dropdown {
+        position: relative;
+        display: inline-block;
+        z-index:9999;
+    }
+
+    .permission-menu {
+        display: none;
+        position: fixed; /* Change to fixed positioning */
+        background-color: white;
+        min-width: 200px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        border-radius: 4px;
+        padding: 8px;
+        z-index: 10000; /* Increase z-index to ensure it's above everything */
+    }
+
+        .permission-menu.show {
+            display: block;
+        }
+
+    .permission-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px;
+        border-bottom: 1px solid #eee;
+    }
+
+        .permission-item:last-child {
+            border-bottom: none;
+        }
+
+
+    /* Ensure the button container doesn't get cut off */
+    .permission-dropdown button {
+        position: relative;
+    }
+    /* Toggle switch styles */
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 20px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 20px;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+    input:checked + .slider {
+        background-color: #198754;
+    }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+    /*show code*/
+    /* New styles for code view toggle */
+    .code-viewer-container {
+        margin: 20px 0;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .code-viewer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 15px;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .code-toggle-container {
+        display: flex;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .code-toggle-text {
+        margin-left: 10px;
+        font-weight: 500;
+    }
+
+    .code-tabs {
+        display: flex;
+        background-color: #f1f1f1;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .code-tab {
+        padding: 10px 20px;
+        cursor: pointer;
+        background-color: #f1f1f1;
+        border: none;
+        outline: none;
+        transition: 0.3s;
+    }
+
+        .code-tab.active {
+            background-color: #fff;
+            border-bottom: 2px solid #007bff;
+        }
+
+    .code-content {
+        display: none;
+        padding: 0;
+        max-height: 600px;
+        overflow: auto;
+    }
+
+        .code-content.active {
+            display: block;
+        }
+
+        .code-content pre {
+            margin: 0;
+            padding: 15px;
+        }
+
+    /* Updated code viewer styles */
+    .hljs {
+        background: #fff; /* White background */
+        color: #333; /* Dark text color for better readability */
+        border-radius: 0;
+        padding: 15px; /* Add padding for better spacing */
+        border: 1px solid #ddd; /* Add a border for better separation */
+    }
+
+    /* Ensure the code viewer container has a white background */
+    .code-content pre {
+        background: #fff;
+        margin: 0;
+        padding: 15px;
+    }
+</style>
+
+
+<!--Show Code-->
+<!-- Code View Toggle -->
+<div class="code-toggle-container">
+    <label class="switch">
+        <input type="checkbox" id="codeViewToggle">
+        <span class="slider"></span>
+    </label>
+    <span class="code-toggle-text">Show Code</span>
+</div>
+
+<!-- Code Viewer -->
+<div id="codeViewerContainer" class="code-viewer-container" style="display: none;">
+    <div class="code-tabs">
+        <button class="code-tab active" onclick="openCodeTab(event, 'indexCode')">Index.cshtml</button>
+        <button class="code-tab" onclick="openCodeTab(event, 'controllerCode')">ShareTemplateController.cs</button>
+    </div>
+
+    <div id="indexCode" class="code-content active">
+        <pre><code class="language-html">
+        &lt;!-- ViewData Title --&gt;
+                @{
+                    ViewData["Title"] = "Share Template";
+                }
+
+            &lt;!-- Script and Style Includes --&gt;
+            &lt;script src="~/js/filter.js"&gt;&lt;/script&gt;
+
+            &lt;!-- Custom Styles --&gt;
+            &lt;style&gt;
+                .sidebar-content {
+                    padding: 20px;
+                }
+
+                .custom-input-group {
+                    display: flex;
+                    align-items: center;
+                    border: 1px solid #ced4da;
+                    border-radius: 5px;
+                    overflow: visible;
+                    background: #fff;
+                    flex-wrap: nowrap;
+                    gap: 5px;
+                    padding: 5px;
+                    flex: 1;
+                    position: relative;
+                }
+
+                .custom-input-group input {
+                    border: none;
+                    flex: 1;
+                    padding: 8px 12px;
+                    outline: none;
+                    min-width: 0;
+                }
+
+                .custom-input-group select {
+                    border: none;
+                    background: #f8f9fa;
+                    padding: 14px 12px;
+                    outline: none;
+                }
+
+                .custom-input-group button {
+                    white-space: nowrap;
+                    min-width: 80px;
+                    flex: 0 0 auto;
+                }
+
+                .filter-container {
+                    border: none;
+                    position: relative;
+                    flex: 1;
+                }
+
+                .search-container {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    width: 100%;
+                }
+
+                .invite-btn {
+                    height: 100%;
+                    flex: 0 0 auto;
+                    padding: 8px 20px;
+                    border-radius: 5px;
+                }
+
+                .department-selection-container {
+                    position: relative;
+                    z-index: 1;
+                }
+
+                .select2-container--open {
+                    z-index: 9998;
+                }
+
+                .select2-container--default .select2-selection--multiple .select2-selection__choice {
+                    background-color: #198754 !important;
+                    border: none !important;
+                    color: white !important;
+                    padding: 4px 8px !important;
+                    margin: 2px !important;
+                    border-radius: 4px !important;
+                }
+
+                .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+                    color: white !important;
+                    margin-right: 5px !important;
+                    border-right: none !important;
+                    opacity: 0.8;
+                }
+
+                .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+                    background-color: transparent !important;
+                    color: white !important;
+                    opacity: 1;
+                }
+
+                #selectedDepartments .badge {
+                    margin: 3px;
+                    padding: 6px 12px;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    background-color: #198754;
+                    position: relative;
+                }
+
+                #selectedDepartments .badge i {
+                    cursor: pointer;
+                    font-size: 12px;
+                    opacity: 0.8;
+                    margin-right: 8px;
+                    transition: opacity 0.2s;
+                }
+
+                #selectedDepartments .badge i:hover {
+                    opacity: 1;
+                }
+
+                #teamMembersContainer {
+                    position: relative;
+                }
+
+                .tabulator {
+                    overflow: visible !important;
+                }
+
+                .tabulator-cell {
+                    overflow: visible !important;
+                    position: relative !important;
+                }
+
+                .permission-dropdown {
+                    position: relative;
+                    display: inline-block;
+                    z-index: 9999;
+                }
+
+                .permission-menu {
+                    display: none;
+                    position: fixed;
+                    background-color: white;
+                    min-width: 200px;
+                    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                    border-radius: 4px;
+                    padding: 8px;
+                    z-index: 10000;
+                }
+
+                .permission-menu.show {
+                    display: block;
+                }
+
+                .permission-item {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 8px;
+                    border-bottom: 1px solid #eee;
+                }
+
+                .permission-item:last-child {
+                    border-bottom: none;
+                }
+
+                .switch {
+                    position: relative;
+                    display: inline-block;
+                    width: 40px;
+                    height: 20px;
+                }
+
+                .switch input {
+                    opacity: 0;
+                    width: 0;
+                    height: 0;
+                }
+
+                .slider {
+                    position: absolute;
+                    cursor: pointer;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    background-color: #ccc;
+                    transition: .4s;
+                    border-radius: 20px;
+                }
+
+                .slider:before {
+                    position: absolute;
+                    content: "";
+                    height: 16px;
+                    width: 16px;
+                    left: 2px;
+                    bottom: 2px;
+                    background-color: white;
+                    transition: .4s;
+                    border-radius: 50%;
+                }
+
+                input:checked + .slider {
+                    background-color: #198754;
+                }
+
+                input:checked + .slider:before {
+                    transform: translateX(20px);
+                }
+            &lt;/style&gt;
+
+            &lt;!-- Sidebar Content --&gt;
+            &lt;div class="offcanvas offcanvas-end" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel" style="width: 800px;"&gt;
+                &lt;div class="offcanvas-header"&gt;
+                    &lt;h5 class="offcanvas-title" id="sidebarLabel"&gt;User Permission&lt;/h5&gt;
+                    &lt;button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"&gt;&lt;/button&gt;
+                &lt;/div&gt;
+                &lt;div class="offcanvas-body sidebar-content"&gt;
+                    &lt;!-- Search Bar + Role Dropdown + Invite Button --&gt;
+                    &lt;div class="search-container mb-3"&gt;
+                        &lt;div class="custom-input-group"&gt;
+                            &lt;div class="filter-container"&gt;&lt;/div&gt;
+                            &lt;select id="roleDropdown"&gt;
+                                &lt;option value="Admin"&gt;Admin&lt;/option&gt;
+                                &lt;option value="Admin &amp; HR"&gt;Admin &amp; HR&lt;/option&gt;
+                                &lt;option value="User"&gt;User&lt;/option&gt;
+                                &lt;option value="Guest"&gt;Guest&lt;/option&gt;
+                            &lt;/select&gt;
+                        &lt;/div&gt;
+                        &lt;button class="btn btn-success invite-btn"&gt;Invite&lt;/button&gt;
+                    &lt;/div&gt;
+
+                    &lt;!-- Share Link Button --&gt;
+                    &lt;div class="share-container mb-3"&gt;
+                        &lt;button class="btn btn-light share-btn" onclick="copyShareLink()"&gt;
+                            &lt;i class="fa-solid fa-link"&gt;&lt;/i&gt;
+                        &lt;/button&gt;
+                        &lt;span&gt;Copy Share Link&lt;/span&gt;
+                    &lt;/div&gt;
+
+                    &lt;!-- Project Name Input --&gt;
+                    &lt;div class="mb-3"&gt;
+                        &lt;input type="text" class="form-control" placeholder="Project Name"&gt;
+                    &lt;/div&gt;
+
+                    &lt;!-- Team Members List --&gt;
+                    &lt;div class="mb-3"&gt;
+                        &lt;label class="form-label"&gt;Members&lt;/label&gt;
+                        &lt;div id="teamMembersContainer"&gt;&lt;/div&gt;
+                    &lt;/div&gt;
+
+                    &lt;!-- Department Dropdown --&gt;
+                    &lt;div class="mb-3"&gt;
+                        &lt;label class="form-label"&gt;Select Department&lt;/label&gt;
+                        &lt;div class="department-selection-container"&gt;
+                            &lt;select id="departmentDropdown" class="form-select select2" multiple="multiple"&gt;
+                                &lt;option value=""&gt;Select a department&lt;/option&gt;
+                            &lt;/select&gt;
+                        &lt;/div&gt;
+                    &lt;/div&gt;
+
+                    &lt;!-- Project Description --&gt;
+                    &lt;div class="mb-3"&gt;
+                        &lt;label class="form-label"&gt;Project Description&lt;/label&gt;
+                        &lt;textarea class="form-control" rows="2" placeholder="Enter project description"&gt;&lt;/textarea&gt;
+                    &lt;/div&gt;
+
+                    &lt;!-- Buttons --&gt;
+                    &lt;div class="d-flex justify-content-end"&gt;
+                        &lt;button class="btn btn-secondary me-2" data-bs-dismiss="offcanvas"&gt;Cancel&lt;/button&gt;
+                        &lt;button class="btn btn-success"&gt;Create&lt;/button&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+
+            &lt;!-- Open Sidebar Button --&gt;
+            &lt;button class="btn btn-primary" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar"&gt;
+                Open Sidebar
+            &lt;/button&gt;
+
+        {{!-- JavaScript --}}
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                // Initialize Select2
+                $('#departmentDropdown').select2({
+                    placeholder: "Select a department",
+                    allowClear: true,
+                    tags: false,
+                    width: '100%',
+                    dropdownParent: $('.department-selection-container'),
+                    templateSelection: function(data) {
+                        if (!data.id) return data.text;
+                        return $('<span class="select2-selection__choice__text">' + data.text + '</span>');
+                    }
+                }).on('select2:select', function(e) {
+                    if (e.params.data.id) {
+                        addDepartmentTag();
+                    }
+                }).on('select2:unselect', function(e) {
+                    const departmentId = e.params.data.id;
+                    removeDepartmentTag(departmentId);
+                });
+
+                // Fetch departments from the backend
+                fetchDepartments();
+
+                // Initialize Tabulator with empty data
+                const memberTable = new Tabulator("#teamMembersContainer", {
+                    layout: "fitColumns",
+                    pagination: false,
+                    data: [],
+                    columns: [
+                        {
+                            title: "Member",
+                            field: "employeeName",
+                            width: 230,
+                            formatter: function(cell) {
+                                const data = cell.getData();
+                                const imageElement = data.photoPath ?
+                                    `<img src="/Home/GetPhoto?photoPath=${encodeURIComponent(data.photoPath)}"
+                                          alt=""
+                                          width="40"
+                                          height="40"
+                                          style="border-radius: 50%; margin-right: 15px;"
+                                          onerror="this.onerror=null; this.parentElement.innerHTML='<i class=\'bi bi-person-circle\' style=\'font-size: 40px; color: #414042; margin-right: 15px;\'></i>';">` :
+                                    `<i class="bi bi-person-circle" style="font-size: 40px; color: #414042; margin-right: 15px;"></i>`;
+
+                                return `
+                                    <div class="team-member-info d-flex align-items-center">
+                                        ${imageElement}
+                                        <div class="member-details d-flex flex-column">
+                                            <span class="fw-medium">${data.firstName} ${data.lastName}</span>
+                                            <span class="text-muted small">${data.primaryEmail || 'N/A'}</span>
+                                        </div>
+                                    </div>`;
+                            }
+                        },
+                        {
+                            title: "Role",
+                            field: "role",
+                            width: 200,
+                            formatter: function(cell) {
+                                return `<select class="role-select form-select" onchange="updateMemberRole('${cell.getData().id}', this.value)">
+                                    <option value="Admin" ${cell.getValue() === 'Admin' ? 'selected' : ''}>Admin</option>
+                                    <option value="Admin & HR" ${cell.getValue() === 'Admin & HR' ? 'selected' : ''}>Admin & HR</option>
+                                    <option value="User" ${cell.getValue() === 'User' ? 'selected' : ''}>User</option>
+                                    <option value="Guest" ${cell.getValue() === 'Guest' ? 'selected' : ''}>Guest</option>
+                                </select>`;
+                            }
+                        },
+                        {
+                            title: "Permissions",
+                            width: 180,
+                            formatter: function(cell) {
+                                const data = cell.getData();
+                                return `
+                                    <div class="permission-dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="togglePermissionMenu(event, '${data.id}')">
+                                            Permissions <i class="fas fa-chevron-down"></i>
+                                        </button>
+                                        <div class="permission-menu" id="menu-${data.id}">
+                                            <div class="permission-item">
+                                                <span>Delete</span>
+                                                <label class="switch">
+                                                    <input type="checkbox" onchange="updatePermission('${data.id}', 'isDelete', this.checked)">
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="permission-item">
+                                                <span>Edit</span>
+                                                <label class="switch">
+                                                    <input type="checkbox" onchange="updatePermission('${data.id}', 'isEdit', this.checked)">
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="permission-item">
+                                                <span>Create</span>
+                                                <label class="switch">
+                                                    <input type="checkbox" onchange="updatePermission('${data.id}', 'isCreate', this.checked)">
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="permission-item">
+                                                <span>Report</span>
+                                                <label class="switch">
+                                                    <input type="checkbox" onchange="updatePermission('${data.id}', 'isReport', this.checked)">
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                        },
+                        {
+                            title: "",
+                            width: 120,
+                            formatter: function(cell) {
+                                return '<button class="btn btn-sm btn-danger" onclick="removeMember(this)"><i class="fas fa-times"></i></button>';
+                            },
+                            hozAlign: "center"
+                        }
+                    ]
+                });
+
+                // Add these new functions
+                window.togglePermissionMenu = function(event, employeeId) {
+                    event.stopPropagation();
+
+                    // Close all other menus first
+                    document.querySelectorAll('.permission-menu').forEach(m => {
+                        m.classList.remove('show');
+                    });
+
+                    // Get the menu and button
+                    const menu = document.getElementById(`menu-${employeeId}`);
+                    const button = event.currentTarget;
+
+                    // If we're opening the menu, position it properly
+                    if (!menu.classList.contains('show')) {
+                        // Get the button's position relative to the viewport
+                        const buttonRect = button.getBoundingClientRect();
+
+                        // Position the menu below the button
+                        menu.style.top = `${buttonRect.bottom + 5}px`; // 5px gap below button
+                        menu.style.left = `${buttonRect.left}px`;
+
+                        // Check if menu would go off-screen to the right
+                        const menuWidth = 200; // or menu.offsetWidth if already visible
+                        if (buttonRect.left + menuWidth > window.innerWidth) {
+                            // Align to the right edge of the button instead
+                            menu.style.left = `${buttonRect.right - menuWidth}px`;
+                        }
+
+                        // Move the menu to the body to ensure it's outside all containers
+                        document.body.appendChild(menu);
+                    }
+
+                    // Toggle menu visibility
+                    menu.classList.toggle('show');
+                };
+
+                // Add this function to handle cleanup on page unload/navigation
+                window.addEventListener('beforeunload', function() {
+                    // Return menus to their original containers if needed
+                    document.querySelectorAll('.permission-menu').forEach(menu => {
+                        const id = menu.id.replace('menu-', '');
+                        const dropdown = document.querySelector(`.permission-dropdown button[onclick*="${id}"]`).closest('.permission-dropdown');
+                        if (dropdown && !dropdown.contains(menu)) {
+                            dropdown.appendChild(menu);
+                        }
+                    });
+                });
+
+                // Make sure clicking outside closes the menu
+                document.addEventListener('click', function(event) {
+                    if (!event.target.closest('.permission-dropdown') && !event.target.closest('.permission-menu')) {
+                        document.querySelectorAll('.permission-menu').forEach(menu => {
+                            menu.classList.remove('show');
+                        });
+                    }
+                });
+
+                window.updatePermission = function(employeeId, permission, value) {
+                    const row = memberTable.getRow(employeeId);
+                    if (row) {
+                        const data = row.getData();
+                        data[permission] = value;
+                        row.update(data);
+
+                        // You can also send this update to your backend
+                        console.log(`Updated ${permission} to ${value} for employee ${employeeId}`);
+                    }
+                };
+
+                // Store added members to prevent duplicates
+                const addedMembers = new Set();
+                let selectedEmployees = [];
+
+                // Create a proxy for the TabulatorTagFilter class
+                const originalTabulatorTagFilter = TabulatorTagFilter;
+                TabulatorTagFilter = function(table) {
+                    const instance = new originalTabulatorTagFilter(table);
+
+                    // Handle employee data fetching and processing
+                    instance.setData = async function(_, params) {
+                        try {
+                            // Parse the filter tags to handle multiple employee selections
+                            const filterTags = params.filterData ? JSON.parse(params.filterData) : [];
+
+                            // Create query parameters including all filter tags
+                            const queryParams = new URLSearchParams({
+                                page: 1,
+                                size: 10,
+                                searchquery: params.searchquery || '',
+                                filterData: JSON.stringify(filterTags)
+                            });
+
+                            const response = await fetch(`/ShareTemplate/get-employees?${queryParams}`);
+                            const data = await response.json();
+
+                            if (data.success && data.data) {
+                                // Merge new employees with existing ones, avoiding duplicates
+                                const newEmployees = data.data;
+                                selectedEmployees = mergeEmployees(selectedEmployees, newEmployees);
+                            }
+                        } catch (error) {
+                            console.error('Error fetching employees:', error);
+                        }
+                    };
+
+                    // Helper function to merge employee arrays and remove duplicates
+                    function mergeEmployees(existing, newEmployees) {
+                        const merged = [...existing];
+                        newEmployees.forEach(newEmp => {
+                            if (!merged.some(emp => emp.id === newEmp.id)) {
+                                merged.push(newEmp);
+                            }
+                        });
+                        return merged;
+                    }
+
+                    instance.getFieldSuggestions = function(input) {
+                        const fields = ['Email'];
+                        return fields.filter(field =>
+                            field.toLowerCase().includes(input.toLowerCase())
+                        );
+                    };
+
+                    return instance;
+                };
+
+                // Initialize the filter
+                const filterInstance = new TabulatorTagFilter({
+                    setData: function(_, params) {
+                        filterInstance.setData(_, params);
+                    }
+                });
+
+                // Handle Invite button click
+                document.querySelector('.invite-btn').addEventListener('click', function() {
+                    const selectedRole = document.getElementById('roleDropdown').value;
+
+                    // Add all selected employees to the table
+                    selectedEmployees.forEach(employee => {
+                        if (!addedMembers.has(employee.id)) {
+                            addedMembers.add(employee.id);
+                            const newData = {
+                                id: employee.id,
+                                firstName: employee.firstName || '',
+                                lastName: employee.lastName || '',
+                                primaryEmail: employee.primaryEmail,
+                                photoPath: employee.photoPath,
+                                role: selectedRole
+                            };
+                            memberTable.addData([newData]);
+                        }
+                    });
+
+                    // Clear the filter tags and selected employees after adding them
+                    if (filterInstance.clearTags) {
+                        filterInstance.clearTags();
+                    }
+                    selectedEmployees = [];
+                });
+
+                window.removeMember = function(button) {
+                    const row = button.closest('tr');
+                    const rowData = memberTable.getRow(row).getData();
+                    addedMembers.delete(rowData.id);
+                    memberTable.getRow(row).delete();
+                };
+
+                window.updateMemberRole = function(employeeId, newRole) {
+                    const row = memberTable.getRow(employeeId);
+                    if (row) {
+                        row.update({ role: newRole });
+                    }
+                };
+
+                window.getSelectedMembers = function() {
+                    return memberTable.getData().map(row => ({
+                        employeeId: row.id,
+                        role: row.role
+                    }));
+                };
+
+                // Fix the removeMember function
+                window.removeMember = function(button) {
+                    // Get the row element
+                    let row = button;
+
+                    // Traverse up to find the tabulator row
+                    while (row && !row.classList.contains('tabulator-row')) {
+                        row = row.parentElement;
+                    }
+
+                    if (row) {
+                        // Get the row ID from the button's onclick attribute
+                        const rowId = row.querySelector('.permission-dropdown button')
+                            .getAttribute('onclick')
+                            .match(/'([^']+)'/)[1];
+
+                        // Delete the row using Tabulator's API
+                        const memberTable = Tabulator.findTable('#teamMembersContainer')[0];
+                        if (memberTable) {
+                            const tabulatorRow = memberTable.getRow(rowId);
+                            if (tabulatorRow) {
+                                // Remove from tracking set
+                                addedMembers.delete(rowId);
+
+                                // Delete the row
+                                tabulatorRow.delete();
+                            }
+                        }
+                    } else {
+                        console.error('Could not find tabulator row');
+                    }
+                };
+            });
+
+            function copyShareLink() {
+                navigator.clipboard.writeText(window.location.href).then(() => {
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-success alert-dismissible fade show position-fixed';
+                    alertDiv.style.top = '10px';
+                    alertDiv.style.right = '10px';
+                    alertDiv.style.zIndex = '9999';
+                    alertDiv.innerHTML = `
+                        <strong>Success!</strong> Share link copied to clipboard.
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    `;
+                    document.body.appendChild(alertDiv);
+                });
+            }
+
+            function fetchDepartments() {
+                fetch('/ShareTemplate/get-departments')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (Array.isArray(data)) {
+                            populateDepartmentDropdown(data);
+                        } else {
+                            console.error('Invalid data structure received:', data);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching departments:', error);
+                    });
+            }
+
+            function populateDepartmentDropdown(departments) {
+                const dropdown = $('#departmentDropdown');
+                dropdown.empty();
+
+                // No need to add placeholder option - Select2 will handle it
+                departments.forEach(department => {
+                    const option = new Option(
+                        department.deptName || department.name,
+                        department.id,
+                        false,
+                        false
+                    );
+                    dropdown.append(option);
+                });
+
+                // Refresh Select2
+                dropdown.trigger('change.select2');
+            }
+
+            function addDepartmentTag() {
+                const selectedDepartments = $('#departmentDropdown').select2('data');
+                const tagsContainer = document.getElementById('selectedDepartments');
+
+                selectedDepartments.forEach(department => {
+                    if (department.id && department.id !== '') {  // Skip placeholder
+                        const selectedId = department.id;
+                        const selectedText = department.text;
+
+                        // Check if the tag already exists to prevent duplicates
+                        if (!document.querySelector(`#selectedDepartments .badge[data-id="${selectedId}"]`)) {
+                            const tag = document.createElement('span');
+                            tag.className = 'badge bg-success';  // Using Bootstrap's success color
+                            tag.setAttribute('data-id', selectedId);
+                            tag.innerHTML = `
+                                <i class="fas fa-times" onclick="removeDepartmentTag('${selectedId}')"></i>
+                                ${selectedText}
+                            `;
+                            tagsContainer.appendChild(tag);
+                        }
+                    }
+                });
+            }
+
+            function removeDepartmentTag(departmentId) {
+                const tag = document.querySelector(`#selectedDepartments .badge[data-id="${departmentId}"]`);
+                if (tag) {
+                    tag.remove();
+                }
+
+                const dropdown = $('#departmentDropdown');
+                const currentSelections = dropdown.val() || [];
+                const updatedSelections = currentSelections.filter(id => id !== departmentId);
+                dropdown.val(updatedSelections).trigger('change');
+            }
+            </script>
+    </code></pre>
+    </div>
+
+    <div id="controllerCode" class="code-content">
+        <pre><code class="language-csharp">
+            using DocumentFormat.OpenXml.Bibliography;
+            using Halda.Application.Handler;
+            using Halda.Core.DTO.Onboarding;
+            using Halda.Core.Models.Variable;
+            using Halda.DataAccess.Repositories;
+            using Halda.Utilities.FileUpload;
+            using Microsoft.AspNetCore.Mvc;
+            using System.Text.Json;
+            using static Halda.Core.DTO.FilterDTO.FilterDTO;
+
+            namespace Halda.Application.Controllers
+            {
+                public class ShareTemplateController : BaseController
+                {
+                    private readonly IUnitOfWork _unitOfWork;
+                    private readonly IFileService _fileService;
+
+                    public ShareTemplateController(IUnitOfWork unitOfWork, IFileService fileService)
+                    {
+                        _unitOfWork = unitOfWork;
+                        _fileService = fileService;
+                    }
+
+                    [HttpGet]
+                    public IActionResult Index()
+                    {
+                        var companyId = User.GetCompanyId();
+                        return View();
+                    }
+
+                    [HttpGet("ShareTemplate/available-filters")]
+                    public async Task<IActionResult> GetAvailableFilters()
+                    {
+                        try
+                        {
+                            var filters = await _unitOfWork.employeeRepository.GetAvailableFiltersAsync();
+                            return Ok(new { success = true, data = filters });
+                        }
+                        catch (Exception ex)
+                        {
+                            return StatusCode(500, new
+                            {
+                                success = false,
+                                message = "Error fetching available filters",
+                                error = ex.Message
+                            });
+                        }
+                    }
+
+                    [HttpGet("ShareTemplate/filter-suggestions")]
+                    public async Task<IActionResult> GetFilterSuggestions(string filterType)
+                    {
+                        try
+                        {
+                            var companyId = User.GetCompanyId();
+                            if (string.IsNullOrEmpty(companyId))
+                            {
+                                return BadRequest(new { success = false, message = "Company ID not found" });
+                            }
+
+                            var suggestions = await _unitOfWork.employeeRepository.GetFilterSuggestionsAsync(filterType, companyId);
+                            return Ok(new { success = true, data = suggestions });
+                        }
+                        catch (Exception ex)
+                        {
+                            return StatusCode(500, new
+                            {
+                                success = false,
+                                message = "Error fetching filter suggestions",
+                                error = ex.Message
+                            });
+                        }
+                    }
+
+                    [HttpGet("ShareTemplate/get-employees")]
+                    public async Task<IActionResult> GetEmployees(CancellationToken token, int page = 1, int size = 10, string searchquery = "", string filterData = null)
+                    {
+                        try
+                        {
+                            var companyId = User.GetCompanyId();
+                            if (string.IsNullOrEmpty(companyId))
+                            {
+                                return BadRequest(new { success = false, message = "Company ID not found" });
+                            }
+
+                            var filters = string.IsNullOrEmpty(filterData)
+                                ? new Dictionary<string, FilterCriteria>()
+                                : JsonSerializer.Deserialize<Dictionary<string, FilterCriteria>>(filterData);
+
+                            var employees = await _unitOfWork.employeeRepository.GetEmployeeListAsync(searchquery, companyId, token, page, size, filters);
+                            var totalCount = await _unitOfWork.employeeRepository.GetTotalRecordCountAsync(searchquery, companyId, token, filters);
+                            var totalPages = (int)Math.Ceiling((double)totalCount / size);
+
+                            return Ok(new
+                            {
+                                success = true,
+                                data = employees,
+                                page,
+                                totalPages,
+                                totalCount
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            return StatusCode(500, new
+                            {
+                                success = false,
+                                message = "Error fetching employees",
+                                error = ex.Message
+                            });
+                        }
+                    }
+
+                    [HttpGet("ShareTemplate/get-departments")]
+                    public async Task<IList<Halda.Core.Models.Variable.Department>> GetDepartments(CancellationToken token)
+                    {
+                        try
+                        {
+                            var companyId = User.GetCompanyId();
+                            var departments = await _unitOfWork.departmentRepository.GetAllForDropDownAsync(token);
+                            return departments; // Return the list directly
+                        }
+                        catch (Exception ex)
+                        {
+                            // Log the exception
+                            Console.WriteLine($"Error retrieving departments: {ex}");
+                            return new List<Halda.Core.Models.Variable.Department>(); // Return empty list
+                        }
+                    }
+                }
+            }
+</code></pre>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel" style="width: 800px;">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="sidebarLabel">User Permission</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body sidebar-content">
+
+        <!-- Search Bar + Role Dropdown + Invite Button -->
+        <div class="search-container mb-3">
+            <div class="custom-input-group">
+                <!-- <input type="text" id="searchUser" placeholder="Search user or select role..." /> -->
+                <div class="filter-container"></div>
+                <select id="roleDropdown">
+                    <option value="Admin">Admin</option>
+                    <option value="Admin & HR">Admin & HR</option>
+                    <option value="User">User</option>
+                    <option value="Guest">Guest</option>
+                </select>
+            </div>
+            <button class="btn btn-success invite-btn">Invite</button>
+        </div>
+
+
+        <div class="share-container mb-3">
+            <button class="btn btn-light share-btn" onclick="copyShareLink()">
+                <i class=" fa-solid fa-link"></i> <!-- FontAwesome Share Icon -->
+            </button>
+            <span>Copy Share Link</span>
+        </div>
+
+        <!-- Project Name Input -->
+        <div class="mb-3">
+            <input type="text" class="form-control" placeholder="Project Name">
+        </div>
+
+        <!-- Team Members List (To be dynamically added later) -->
+        <div class="mb-3">
+            <label class="form-label">Members</label>
+            <div id="teamMembersContainer">
+                <!-- Members will be dynamically added here -->
+            </div>
+        </div>
+
+
+        <!-- Department Dropdown -->
+        <div class="mb-3">
+            <label class="form-label">Select Department</label>
+            <div class="department-selection-container">
+                <select id="departmentDropdown" class="form-select select2" multiple="multiple">
+                    <option value="">Select a department</option>
+                </select>
+                @* <div id="selectedDepartments" class="mt-2"></div> *@
+            </div>
+        </div>
+
+
+        <!-- Project Description -->
+        <div class="mb-3">
+            <label class="form-label">Project Description</label>
+            <textarea class="form-control" rows="2" placeholder="Enter project description"></textarea>
+        </div>
+
+        <!-- Buttons -->
+        <div class="d-flex justify-content-end">
+            <button class="btn btn-secondary me-2" data-bs-dismiss="offcanvas">Cancel</button>
+            <button class="btn btn-success">Create</button>
+        </div>
+
+    </div>
+</div>
+
+<button class="btn btn-primary" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar">
+    Open Sidebar
+</button>
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        // Initialize code highlighting
+        hljs.highlightAll();
+
+        // Code view toggle functionality
+        const codeViewToggle = document.getElementById('codeViewToggle');
+        const codeViewerContainer = document.getElementById('codeViewerContainer');
+
+        codeViewToggle.addEventListener('change', function() {
+            if (this.checked) {
+                codeViewerContainer.style.display = 'block';
+                // Re-highlight code when displaying
+                setTimeout(() => {
+                    hljs.highlightAll();
+                }, 100);
+            } else {
+                codeViewerContainer.style.display = 'none';
+            }
+        });
+
+        // Initialize Select2
+            $('#departmentDropdown').select2({
+            placeholder: "Select a department",
+            allowClear: true,
+            tags: false,
+            width: '100%',
+            dropdownParent: $('.department-selection-container'),
+            templateSelection: function(data) {
+                if (!data.id) return data.text; // Return without styling for placeholder
+                return $('<span class="select2-selection__choice__text">' + data.text + '</span>');
+            }
+            }).on('select2:select', function(e) {
+                if (e.params.data.id) { // Only add tag if it's not the placeholder
+                    addDepartmentTag();
+                }
+            }).on('select2:unselect', function(e) {
+                const departmentId = e.params.data.id;
+                removeDepartmentTag(departmentId);
+            });
+
+        // Fetch departments from the backend
+        fetchDepartments();
+    
+
+
+        // Initialize Tabulator with empty data
+            const memberTable = new Tabulator("#teamMembersContainer", {
+                layout: "fitColumns",
+                pagination: false,
+                data: [],
+                columns: [
+                    {
+                        title: "Member",
+                        field: "employeeName",
+                        width: 230,
+                        formatter: function(cell) {
+                            const data = cell.getData();
+                            const imageElement = data.photoPath ?
+                                `<img src="/Home/GetPhoto?photoPath=${encodeURIComponent(data.photoPath)}"
+                                      alt=""
+                                      width="40"
+                                      height="40"
+                                      style="border-radius: 50%; margin-right: 15px;"
+                                      onerror="this.onerror=null; this.parentElement.innerHTML='<i class=\'bi bi-person-circle\' style=\'font-size: 40px; color: #414042; margin-right: 15px;\'></i>';">` :
+                                `<i class="bi bi-person-circle" style="font-size: 40px; color: #414042; margin-right: 15px;"></i>`;
+
+                            return `
+                                <div class="team-member-info d-flex align-items-center">
+                                    ${imageElement}
+                                    <div class="member-details d-flex flex-column">
+                                        <span class="fw-medium">${data.firstName} ${data.lastName}</span>
+                                        <span class="text-muted small">${data.primaryEmail || 'N/A'}</span>
+                                    </div>
+                                </div>`;
+                        }
+                    },
+                    {
+                        title: "Role",
+                        field: "role",
+                        width: 200,
+                        formatter: function(cell) {
+                            return `<select class="role-select form-select" onchange="updateMemberRole('${cell.getData().id}', this.value)">
+                                <option value="Admin" ${cell.getValue() === 'Admin' ? 'selected' : ''}>Admin</option>
+                                <option value="Admin & HR" ${cell.getValue() === 'Admin & HR' ? 'selected' : ''}>Admin & HR</option>
+                                <option value="User" ${cell.getValue() === 'User' ? 'selected' : ''}>User</option>
+                                <option value="Guest" ${cell.getValue() === 'Guest' ? 'selected' : ''}>Guest</option>
+                            </select>`;
+                        }
+                    },
+                    {
+                    title: "Permissions",
+                    width: 180,
+                    formatter: function(cell) {
+                        const data = cell.getData();
+                        return `
+                            <div class="permission-dropdown">
+                                <button class="btn btn-sm btn-outline-secondary" onclick="togglePermissionMenu(event, '${data.id}')">
+                                    Permissions <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="permission-menu" id="menu-${data.id}">
+                                    <div class="permission-item">
+                                        <span>Delete</span>
+                                        <label class="switch">
+                                            <input type="checkbox" onchange="updatePermission('${data.id}', 'isDelete', this.checked)">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+                                    <div class="permission-item">
+                                        <span>Edit</span>
+                                        <label class="switch">
+                                            <input type="checkbox" onchange="updatePermission('${data.id}', 'isEdit', this.checked)">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+                                    <div class="permission-item">
+                                        <span>Create</span>
+                                        <label class="switch">
+                                            <input type="checkbox" onchange="updatePermission('${data.id}', 'isCreate', this.checked)">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+                                    <div class="permission-item">
+                                        <span>Report</span>
+                                        <label class="switch">
+                                            <input type="checkbox" onchange="updatePermission('${data.id}', 'isReport', this.checked)">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                },
+                {
+                title: "Action",
+                width: 120,
+                formatter: function(cell) {
+                    const data = cell.getData();
+                    return `<button class="btn btn-sm btn-danger" onclick="removeMember(this)" data-id="${data.id}">
+                                <i class="fas fa-times"></i>
+                            </button>`;
+                },
+                hozAlign: "center"
+            }
+            ]
+        });
+
+        // Add these new functions
+                window.togglePermissionMenu = function(event, employeeId) {
+            event.stopPropagation();
+
+            // Close all other menus first
+            document.querySelectorAll('.permission-menu').forEach(m => {
+                m.classList.remove('show');
+            });
+
+            // Get the menu and button
+            const menu = document.getElementById(`menu-${employeeId}`);
+            const button = event.currentTarget;
+
+            // If we're opening the menu, position it properly
+            if (!menu.classList.contains('show')) {
+                // Get the button's position relative to the viewport
+                const buttonRect = button.getBoundingClientRect();
+
+                // Position the menu below the button
+                menu.style.top = `${buttonRect.bottom + 5}px`; // 5px gap below button
+                menu.style.left = `${buttonRect.left}px`;
+
+                // Check if menu would go off-screen to the right
+                const menuWidth = 200; // or menu.offsetWidth if already visible
+                if (buttonRect.left + menuWidth > window.innerWidth) {
+                    // Align to the right edge of the button instead
+                    menu.style.left = `${buttonRect.right - menuWidth}px`;
+                }
+
+                // Move the menu to the body to ensure it's outside all containers
+                document.body.appendChild(menu);
+            }
+
+            // Toggle menu visibility
+            menu.classList.toggle('show');
+        };
+
+        // Add this function to handle cleanup on page unload/navigation
+        window.addEventListener('beforeunload', function() {
+            // Return menus to their original containers if needed
+            document.querySelectorAll('.permission-menu').forEach(menu => {
+                const id = menu.id.replace('menu-', '');
+                const dropdown = document.querySelector(`.permission-dropdown button[onclick*="${id}"]`).closest('.permission-dropdown');
+                if (dropdown && !dropdown.contains(menu)) {
+                    dropdown.appendChild(menu);
+                }
+            });
+        });
+
+        // Make sure clicking outside closes the menu
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.permission-dropdown') && !event.target.closest('.permission-menu')) {
+                document.querySelectorAll('.permission-menu').forEach(menu => {
+                    menu.classList.remove('show');
+                });
+            }
+        });
+
+        window.updatePermission = function(employeeId, permission, value) {
+            const row = memberTable.getRow(employeeId);
+            if (row) {
+                const data = row.getData();
+                data[permission] = value;
+                row.update(data);
+
+                // You can also send this update to your backend
+                console.log(`Updated ${permission} to ${value} for employee ${employeeId}`);
+            }
+        };
+
+
+        // Store added members to prevent duplicates
+        const addedMembers = new Set();
+        let selectedEmployees = [];
+
+        // Create a proxy for the TabulatorTagFilter class
+        const originalTabulatorTagFilter = TabulatorTagFilter;
+        TabulatorTagFilter = function(table) {
+            const instance = new originalTabulatorTagFilter(table);
+
+            // Handle employee data fetching and processing
+            instance.setData = async function(_, params) {
+                try {
+                    // Parse the filter tags to handle multiple employee selections
+                    const filterTags = params.filterData ? JSON.parse(params.filterData) : [];
+
+                    // Create query parameters including all filter tags
+                    const queryParams = new URLSearchParams({
+                        page: 1,
+                        size: 10,
+                        searchquery: params.searchquery || '',
+                        filterData: JSON.stringify(filterTags)
+                    });
+
+                    const response = await fetch(`/ShareTemplate/get-employees?${queryParams}`);
+                    const data = await response.json();
+
+                    if (data.success && data.data) {
+                        // Merge new employees with existing ones, avoiding duplicates
+                        const newEmployees = data.data;
+                        selectedEmployees = mergeEmployees(selectedEmployees, newEmployees);
+                    }
+                } catch (error) {
+                    console.error('Error fetching employees:', error);
+                }
+            };
+
+            // Helper function to merge employee arrays and remove duplicates
+            function mergeEmployees(existing, newEmployees) {
+                const merged = [...existing];
+                newEmployees.forEach(newEmp => {
+                    if (!merged.some(emp => emp.id === newEmp.id)) {
+                        merged.push(newEmp);
+                    }
+                });
+                return merged;
+            }
+
+            instance.getFieldSuggestions = function(input) {
+                const fields = ['Email'];
+                return fields.filter(field =>
+                    field.toLowerCase().includes(input.toLowerCase())
+                );
+            };
+
+                return instance;
+        };
+
+
+                // Initialize the tag filter AFTER the table is fully loaded
+                employeeTable.on("dataLoaded", function() {
+                    if (!window.tagFilterInstance) {
+                        // Create a new instance of TabulatorTagFilter
+                        const tagFilter = new TabulatorTagFilter(employeeTable, {
+                            excludeColumns: ["CheckBox", "employeeInfo"]
+                        });
+
+                        // Monkey patch the getUniqueValuesForField method
+                        const originalGetUniqueValues = tagFilter.getUniqueValuesForField;
+                        tagFilter.getUniqueValuesForField = async function(field, prefix) {
+                            // Special handling for email field
+                            if (field === "primaryEmail") {
+                                const filteredEmails = allEmailsCache
+                                    .filter(email => !prefix || email.toLowerCase().includes(prefix.toLowerCase()))
+                                    .map(email => ({ text: email, display: email }));
+
+                                console.log(`Found ${filteredEmails.length} email suggestions for prefix: ${prefix}`);
+                                return filteredEmails;
+                            }
+
+                            // For other fields, use the original implementation
+                            return originalGetUniqueValues.call(this, field, prefix);
+                        };
+                    }
+                });
+
+        // Handle Invite button click
+        document.querySelector('.invite-btn').addEventListener('click', function() {
+            const selectedRole = document.getElementById('roleDropdown').value;
+
+            // Add all selected employees to the table
+            selectedEmployees.forEach(employee => {
+                if (!addedMembers.has(employee.id)) {
+                    addedMembers.add(employee.id);
+                    const newData = {
+                        id: employee.id,
+                        firstName: employee.firstName || '',
+                        lastName: employee.lastName || '',
+                        primaryEmail: employee.primaryEmail,
+                        photoPath: employee.photoPath,
+                        role: selectedRole
+                    };
+                    memberTable.addData([newData]);
+                }
+            });
+
+            // Clear the filter tags and selected employees after adding them
+            if (filterInstance.clearTags) {
+                filterInstance.clearTags();
+            }
+            selectedEmployees = [];
+        });
+
+            window.removeMember = function(button) {
+            const row = button.closest('tr');
+            const rowData = memberTable.getRow(row).getData();
+            addedMembers.delete(rowData.id);
+            memberTable.getRow(row).delete();
+        };
+
+        window.updateMemberRole = function(employeeId, newRole) {
+            const row = memberTable.getRow(employeeId);
+            if (row) {
+                row.update({ role: newRole });
+            }
+        };
+
+        window.getSelectedMembers = function() {
+            return memberTable.getData().map(row => ({
+                employeeId: row.id,
+                role: row.role
+            }));
+        };
+
+            // Fix the removeMember function
+            window.removeMember = function(button) {
+            const rowId = button.getAttribute('data-id');
+            if (rowId && memberTable) {
+                const row = memberTable.getRow(rowId);
+                if (row) {
+                    addedMembers.delete(rowId);
+                    row.delete();
+                }
+            }
+        };
+    });
+
+    // Tab switching functionality
+    function openCodeTab(evt, tabName) {
+        // Hide all code content
+        const codeContents = document.getElementsByClassName("code-content");
+        for (let i = 0; i < codeContents.length; i++) {
+            codeContents[i].classList.remove("active");
+        }
+
+        // Remove active class from all tab buttons
+        const codeTabs = document.getElementsByClassName("code-tab");
+        for (let i = 0; i < codeTabs.length; i++) {
+            codeTabs[i].classList.remove("active");
+        }
+
+        // Show the selected tab content and add active class to the button
+        document.getElementById(tabName).classList.add("active");
+        evt.currentTarget.classList.add("active");
+
+        // Rehighlight code
+        hljs.highlightAll();
+    }
+
+    function copyShareLink() {
+        navigator.clipboard.writeText(window.location.href).then(() => {
+           const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-success alert-dismissible fade show position-fixed';
+            alertDiv.style.top = '10px';
+            alertDiv.style.right = '10px';
+            alertDiv.style.zIndex = '9999';
+            alertDiv.innerHTML = `
+                <strong>Success!</strong> Share link copied to clipboard.
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            `;
+            document.body.appendChild(alertDiv);
+        });
+    }
+
+        function fetchDepartments() {
+        fetch('/ShareTemplate/get-departments')
+            .then(response => response.json())
+            .then(data => {
+                if (Array.isArray(data)) {
+                    populateDepartmentDropdown(data);
+                } else {
+                    console.error('Invalid data structure received:', data);
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching departments:', error);
+            });
+    }
+
+    function populateDepartmentDropdown(departments) {
+        const dropdown = $('#departmentDropdown');
+        dropdown.empty();
+
+        // No need to add placeholder option - Select2 will handle it
+        departments.forEach(department => {
+            const option = new Option(
+                department.deptName || department.name,
+                department.id,
+                false,
+                false
+            );
+            dropdown.append(option);
+        });
+
+        // Refresh Select2
+        dropdown.trigger('change.select2');
+    }
+
+    function addDepartmentTag() {
+        const selectedDepartments = $('#departmentDropdown').select2('data');
+        const tagsContainer = document.getElementById('selectedDepartments');
+
+        selectedDepartments.forEach(department => {
+            if (department.id && department.id !== '') {  // Skip placeholder
+                const selectedId = department.id;
+                const selectedText = department.text;
+
+                // Check if the tag already exists to prevent duplicates
+                if (!document.querySelector(`#selectedDepartments .badge[data-id="${selectedId}"]`)) {
+                    const tag = document.createElement('span');
+                    tag.className = 'badge bg-success';  // Using Bootstrap's success color
+                    tag.setAttribute('data-id', selectedId);
+                    tag.innerHTML = `
+                        <i class="fas fa-times" onclick="removeDepartmentTag('${selectedId}')"></i>
+                        ${selectedText}
+                    `;
+                    tagsContainer.appendChild(tag);
+                }
+            }
+        });
+    }
+
+    function removeDepartmentTag(departmentId) {
+        const tag = document.querySelector(`#selectedDepartments .badge[data-id="${departmentId}"]`);
+        if (tag) {
+            tag.remove();
+        }
+
+        const dropdown = $('#departmentDropdown');
+        const currentSelections = dropdown.val() || [];
+        const updatedSelections = currentSelections.filter(id => id !== departmentId);
+        dropdown.val(updatedSelections).trigger('change');
+    }
+
+</script>
+

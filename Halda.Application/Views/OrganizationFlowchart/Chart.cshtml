@@ -1,0 +1,1622 @@
+﻿@{
+ViewData["Title"] = "Chart";
+Layout = "_LayoutAdminHalda";
+}
+<style>
+    /* Scroll container style */
+    .ps-scroll-container {
+        width: 360px;
+        height: 390px;
+        overflow: hidden;
+        cursor: pointer;
+    }
+
+    /* Main card styles */
+    .ps-main-card {
+        background-color: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        padding: 20px;
+        text-align: center;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: center;
+        align-self: center;
+    }
+
+    .ps-main-card img {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-bottom: 10px;
+    }
+
+    .ps-main-card h5 {
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .ps-main-card .text-muted {
+        font-size: 0.85rem;
+    }
+
+    /* Sub card styles */
+    .ps-sub-card {
+        background-color: #fff;
+        border-radius: 12px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        margin-bottom: 10px;
+        position: relative;
+    }
+
+    .ps-sub-card::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 8px;
+        bottom: 8px;
+        width: 6px;
+        border-radius: 6px;
+        background-color: var(--border-color);
+    }
+
+    .ps-sub-card img {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        margin: 0 10px;
+        object-fit: cover;
+    }
+
+    .ps-sub-card .flex-grow-1 {
+        font-size: 0.85rem;
+    }
+
+    .ps-sub-card .flex-grow-1 .fw-semibold {
+        font-weight: 600;
+    }
+
+    .ps-sub-card .text-muted {
+        font-size: 0.75rem;
+    }
+
+    .ps-sub-card svg {
+        width: 18px;
+        height: 18px;
+        fill: #bbb;
+    }
+
+    a {
+        text-decoration-line: none !important;
+    }
+</style>
+<!-- Top Bar -->
+<div id="designation-toolbar" class="container-fluid p-3 border-bottom d-flex align-items-center gap-3">
+    <!-- Search Box with Icon -->
+    <div id="search-container" class="input-group w-auto">
+        <input id="search-input" type="text" class="form-control" placeholder="Search" />
+        <button id="search-button" class="btn btn-outline-success" type="button">
+            <i class="bi bi-search"></i>
+        </button>
+    </div>
+
+
+    <div class="input-group" style="width: 150px;">
+        <input type="number" id="design-view-input" class="form-control" placeholder="Depth" min="0" step="1" />
+        <button class="btn btn-outline-primary" type="button" id="apply-depth-btn">Apply</button>
+    </div>
+
+
+    <select id="summary-dropdown" class="form-select w-auto">
+        <option value="designation" selected>Designation Summery</option>
+        <option value="department">Department Summery</option>
+        <option value="vacancy">Vacancy</option>
+        <option value="performance">Performance</option>
+        <option value="retirement">Retirement</option>
+    </select>
+
+    <select id="standard-dropdown" class="form-select w-auto">
+        <option value="standard" selected>Standard</option>
+        <option value="details">Details</option>
+    </select>
+
+    <!-- Right Icons -->
+    <div id="toolbar-icons" class="ms-auto d-flex align-items-center gap-3">
+        <!-- White background, subtle border for download buttons -->
+        <button id="downloadBtn" class="btn btn-white border border-primary text-primary p-2" title="Download as JPG">
+            <i class="bi bi-image"></i>
+        </button>
+        <button id="downloadPDFBtn" class="btn btn-white border border-danger text-danger p-2" title="Download as PDF">
+            <i class="bi bi-file-earmark-pdf"></i>
+        </button>
+
+        <!-- Regular buttons -->
+        <button id="play-button" class="btn btn-outline-success rounded-circle p-2" title="Play">
+            <i class="bi bi-play-circle"></i>
+        </button>
+        <button id="info-button" class="btn btn-outline-success rounded-circle p-2" title="Info">
+            <i class="bi bi-info-circle"></i>
+        </button>
+    </div>
+
+</div>
+
+
+<!-- Header Section -->
+<div id="designation-header" class="container-fluid mt-3">
+    <h5 id="designation-title" class="fw-semibold">
+        <i class="bi bi-diagram-3 me-2 text-primary"></i>
+        <span id="designation-text">Designation Summary</span>
+    </h5>
+    <div id="chart-container"> </div>
+</div>
+
+<style>
+    .offcanvas-end {
+        width: 700px;
+        top: 50%;
+        transform: translateY(-50%);
+        /* Vertically center the panel */
+    }
+
+    .offcanvas-body {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        /* Ensure body takes full height */
+    }
+
+    .card {
+        flex-grow: 1;
+        /* Card takes full available space */
+        overflow-y: auto;
+        /* Allow scrolling if content overflows */
+    }
+</style>
+<!-- Side Panel -->
+<div class="offcanvas offcanvas-end border-0" id="employeePanel" aria-labelledby="employeePanelLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="employeePanelLabel">Employee List</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="card p-4 rounded-3">
+
+            @* <!-- Header -->
+            <h5 class="mb-3">Employee ID: E-1001</h5>
+
+            <!-- Profile Section -->
+            <div class="d-flex align-items-start mb-3">
+                <img src="https://i.pravatar.cc/100?img=11" class="rounded-3 me-3"
+                    style="width: 80px; height: 80px; object-fit: cover;" alt="Rubayet Faisal">
+                <div>
+                    <div class="d-flex align-items-center mb-1">
+                        <h6 class="mb-0 fw-bold">Rubayet Faisal</h6>
+                        <span class="badge bg-success-subtle text-success ms-2">Full time</span>
+                    </div>
+                    <div class="text-muted small">Chairman</div>
+                    <div class="mt-2 small"><i class="bi bi-telephone-fill me-2 text-muted"></i>01302803634</div>
+                    <div class="small"><i class="bi bi-envelope-fill me-2 text-muted"></i>social@gtrbd.com</div>
+                    <div class="small"><i class="bi bi-clock-fill me-2 text-muted"></i>Last active time is today - 1:37
+                        PM</div>
+                </div>
+
+            </div> *@
+
+            <!-- Sub Cards -->
+            <div class="bg-light rounded-3 p-3 mt-4">
+                <!-- Repeatable Card Item -->
+                <div class="card mb-2 p-3 d-flex flex-row align-items-center">
+                    <div class="bg-success rounded-2 me-3" style="width: 5px; height: 50px;"></div>
+                    <img src="https://i.pravatar.cc/100?img=11" class="rounded-circle me-3"
+                        style="width: 40px; height: 40px; object-fit: cover;" alt="Savannah">
+                    <div>
+                        <div class="fw-semibold small">Savannah Nguyen</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Business Operation<br>Sales Manager</div>
+                    </div>
+                </div>
+                <div class="card mb-2 p-3 d-flex flex-row align-items-center">
+                    <div class="bg-primary rounded-2 me-3" style="width: 5px; height: 50px;"></div>
+                    <img src="https://i.pravatar.cc/100?img=12" class="rounded-circle me-3"
+                        style="width: 40px; height: 40px; object-fit: cover;" alt="Kathryn">
+                    <div>
+                        <div class="fw-semibold small">Kathryn Murphy</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Business Operation<br>Dog Trainer</div>
+                    </div>
+                </div>
+                <div class="card mb-2 p-3 d-flex flex-row align-items-center">
+                    <div class="bg-success rounded-2 me-3" style="width: 5px; height: 50px;"></div>
+                    <img src="https://i.pravatar.cc/100?img=11" class="rounded-circle me-3"
+                        style="width: 40px; height: 40px; object-fit: cover;" alt="Savannah">
+                    <div>
+                        <div class="fw-semibold small">Savannah Nguyen</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Business Operation<br>Sales Manager</div>
+                    </div>
+                </div>
+                <div class="card mb-2 p-3 d-flex flex-row align-items-center">
+                    <div class="bg-primary rounded-2 me-3" style="width: 5px; height: 50px;"></div>
+                    <img src="https://i.pravatar.cc/100?img=12" class="rounded-circle me-3"
+                        style="width: 40px; height: 40px; object-fit: cover;" alt="Kathryn">
+                    <div>
+                        <div class="fw-semibold small">Kathryn Murphy</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Business Operation<br>Dog Trainer</div>
+                    </div>
+                </div>
+                <div class="card mb-2 p-3 d-flex flex-row align-items-center">
+                    <div class="bg-success rounded-2 me-3" style="width: 5px; height: 50px;"></div>
+                    <img src="https://i.pravatar.cc/100?img=11" class="rounded-circle me-3"
+                        style="width: 40px; height: 40px; object-fit: cover;" alt="Savannah">
+                    <div>
+                        <div class="fw-semibold small">Savannah Nguyen</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Business Operation<br>Sales Manager</div>
+                    </div>
+                </div>
+                <div class="card mb-2 p-3 d-flex flex-row align-items-center">
+                    <div class="bg-primary rounded-2 me-3" style="width: 5px; height: 50px;"></div>
+                    <img src="https://i.pravatar.cc/100?img=12" class="rounded-circle me-3"
+                        style="width: 40px; height: 40px; object-fit: cover;" alt="Kathryn">
+                    <div>
+                        <div class="fw-semibold small">Kathryn Murphy</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Business Operation<br>Dog Trainer</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+@section scripts {
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-org-chart@3.0.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-org-chart@3.0.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-3.0.1.min.js" charset="utf-8"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.0/font/bootstrap-icons.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- THEN your script: -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+
+    const urls = {
+        GetDesignationsWithEmployees: '/OrganizationFlowchart/GetDesignationsWithEmployees',
+        GetDesignationsWithEmployeesDetails: '/OrganizationFlowchart/GetDesignationsWithEmployeesDetails',
+        GetDepartmentsWithEmployees: '/OrganizationFlowchart/GetDepartmentsWithEmployees',
+        GetDepartmentsWithEmployeesDetails: '/OrganizationFlowchart/GetDepartmentsWithEmployeesDetails',
+        GetEmployeesByIds: '/OrganizationFlowchart/GetEmployeesByIds',
+        fetchGetEmployeeRetirementInfobyEmployee: '/OrganizationFlowchart/fetchGetEmployeeRetirementInfobyEmployee',
+        GetAllAttributeValues: (attribute) => `/OrganizationFlowchart/GetAllAttributeValues?attribute=${encodeURIComponent(attribute)}`,
+        GetDesignationVacancyHierarchy: (attribute) => `/OrganizationFlowchart/GetDesignationVacancyHierarchy?attribute=${encodeURIComponent(attribute)}`,
+        GetRetirementInfoByAttribute: (attribute) => `/OrganizationFlowchart/GetRetirementInfoByAttribute?attribute=${encodeURIComponent(attribute)}`,
+    }
+
+
+    // General Data
+
+    let DepartmentLookup = null;
+    let DesignationLookup = null;
+    let FloorLookup = null;
+    let SectionLookup = null;
+    let UnitLookup = null;
+
+    // Data Fetch
+    function loadDepartmentLookup() {
+        $.ajax({
+            url: urls.GetDepartmentsByCompany,
+            type: 'GET',
+            success: function (data) {
+                console.log("GetDepartmentsByCompany Dictionary:", data);
+                DepartmentLookup = data;
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            }
+        });
+    }
+
+    function loadDesignationLookup() {
+        $.ajax({
+            url: urls.GetDesignationsByCompany,
+            type: 'GET',
+            success: function (data) {
+                console.log("GetDesignationsByCompany Dictionary:", data);
+                DesignationLookup = data;
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            }
+        });
+    }
+
+    function loadFloorLookup() {
+        $.ajax({
+            url: urls.GetFloorByCompany,
+            type: 'GET',
+            success: function (data) {
+                console.log("GetFloorByCompany Dictionary:", data);
+                FloorLookup = data;
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            }
+        });
+    }
+
+    function loadSctionLookup() {
+        $.ajax({
+            url: urls.GetSectionByCompany,
+            type: 'GET',
+            success: function (data) {
+                console.log("GetSectionByCompany Dictionary:", data);
+                SectionLookup = data;
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            }
+        });
+    }
+
+    function loadUnitLookup() {
+        $.ajax({
+            url: urls.GetUnitByCompany,
+            type: 'GET',
+            success: function (data) {
+                console.log("GetUnitByCompany Dictionary:", data);
+                UnitLookup = data;
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            }
+        });
+    }
+
+    loadDepartmentLookup();
+    loadDesignationLookup();
+    loadFloorLookup();
+    loadSctionLookup();
+    loadUnitLookup();
+
+
+
+
+
+
+
+    //Data Fetch
+
+    function fetchDesignationsWithEmployees() {
+        $.ajax({
+            url: urls.GetDesignationsWithEmployees,
+            type: 'GET',
+            success: function (response) {
+                console.log('Designations with Employees:', response);
+                clearChart();
+                StandardDesignationChart(response);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error fetching designations:', error);
+            }
+        });
+    }
+
+
+
+        function fetchDesignationsWithEmployeesDetails() {
+        $.ajax({
+            url: urls.GetDesignationsWithEmployeesDetails,
+            type: 'GET',
+            success: function (response) {
+                console.log('Designations with Employees Details:', response);
+                clearChart();
+                DetailsDesignationChart(response);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error fetching designations with employee details:', error);
+            }
+        });
+    }
+
+
+
+        function fetchDepartmentsWithEmployees() {
+        $.ajax({
+            url: urls.GetDepartmentsWithEmployees,
+            type: 'GET',
+            success: function (response) {
+                console.log('Departments with Employees:', response);
+                clearChart();
+                StandardDepartmentChart(response);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error fetching departments:', error);
+            }
+        });
+    }
+
+
+        function fetchDepartmentsWithEmployeesDetails() {
+        $.ajax({
+            url: urls.GetDepartmentsWithEmployeesDetails,
+            type: 'GET',
+            success: function (response) {
+                console.log('Departments with Employees Details:', response);
+                clearChart();
+                DetailsDepartmentChart(response);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error fetching departments with employee details:', error);
+            }
+        });
+    }
+
+
+
+        function fetchDepartmentsWithEmployeesVacencyChart(attribute) {
+        $.ajax({
+            url: urls.GetDesignationVacancyHierarchy(attribute),
+            type: 'GET',
+            success: function (response) {
+                console.log('Departments with Employees:', response);
+                clearChart();
+                VacencyChart(response, attribute);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error fetching departments:', error);
+            }
+        });
+    }
+
+        function fetchDepartmentsWithEmployeesPerformanceChart() {
+        $.ajax({
+            url: urls.GetDepartmentsWithEmployees,
+            type: 'GET',
+            success: function (response) {
+                console.log('Departments with Employees:', response);
+                clearChart();
+                PerformanceChart(response);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error fetching departments:', error);
+            }
+        });
+    }
+
+        function fetchDepartmentsWithEmployeesRetirementChart() {
+        $.ajax({
+            url: urls.GetDepartmentsWithEmployees,
+            type: 'GET',
+            success: function (response) {
+                console.log('Departments with Employees:', response);
+                clearChart();
+                RetirementChart(response);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error fetching departments:', error);
+            }
+        });
+    }
+
+        function fetchGetEmployeeRetirementInfobyEmployee() {
+        $.ajax({
+            url: urls.fetchGetEmployeeRetirementInfobyEmployee,
+            type: 'GET',
+            success: function (response) {
+                console.log('GetEmployeeRetirementInfo:', response);
+                clearChart();
+                RetirementChartBYEmployee(response);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error fetching departments:', error);
+            }
+        });
+    }
+
+
+        function fetchAndSetEmployeesAjax(employeeIds) {
+        console.log("eee", employeeIds);
+        $.ajax({
+            url: urls.GetEmployeesByIds,
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(employeeIds),
+            success: function (employees) {
+                console.log("eee", employees);
+                setEmployeeList(employees);
+            },
+            error: function (xhr, status, error) {
+                console.error("Error fetching employee data:", error);
+            }
+        });
+    }
+
+
+
+
+    // Component
+
+    function updateDropdownOptions(selectId, newOptions) {
+        const select = document.getElementById(selectId);
+        const currentOptions = Array.from(select.options).map(opt => opt.value);
+        const newValues = newOptions.map(opt => opt.toLowerCase());
+        const isSame = currentOptions.length === newValues.length &&
+            currentOptions.every((val, index) => val === newValues[index]);
+
+        if (isSame) {
+            return;
+        }
+
+        select.innerHTML = '';
+
+        newOptions.forEach(text => {
+            const option = document.createElement('option');
+            option.value = text.toLowerCase();
+            option.textContent = text;
+            select.appendChild(option);
+        });
+    }
+
+    function setEmployeeList(employees) {
+        const container = document.querySelector('#employeePanel .offcanvas-body .bg-light');
+        container.innerHTML = ''; // Clear previous content
+
+        employees.forEach(emp => {
+            const card = document.createElement('div');
+            card.className = 'card mb-2 p-3 d-flex flex-row align-items-center';
+
+            const bar = document.createElement('div');
+            bar.className = 'rounded-2 me-3';
+            bar.style.width = '5px';
+            bar.style.height = '50px';
+            bar.style.backgroundColor = emp.isActive ? 'green' : 'blue';
+
+            const img = document.createElement('img');
+            const getPhotoBaseUrl = '@Url.Action("GetPhoto", "Home")';
+            // ⬇️ Generate the photo URL
+            const photoUrl = emp.photoPath && emp.photoPath.trim()
+                ? `${getPhotoBaseUrl}?photoPath=${encodeURIComponent(emp.photoPath)}`
+                : 'https://markwinitskytherapy.com/wp-content/uploads/2018/06/bio-portrait-placeholder.jpg';
+
+            img.src = photoUrl;
+            img.alt = emp.firstName || 'Employee';
+            img.className = 'rounded-circle me-3';
+            img.style.width = '40px';
+            img.style.height = '40px';
+            img.style.objectFit = 'cover';
+
+            const textDiv = document.createElement('div');
+
+            const name = document.createElement('div');
+            name.className = 'fw-semibold small';
+            name.textContent = emp.firstName || 'N/A';
+
+            const departmentName = DepartmentLookup?.[emp.departmentId] || 'N/A';
+            const designationName = DesignationLookup?.[emp.designationId] || emp.employeeType || 'N/A';
+
+            const role = document.createElement('div');
+            role.className = 'text-muted';
+            role.style.fontSize = '0.75rem';
+            role.innerHTML = `${departmentName}<br>${designationName}`;
+
+            textDiv.appendChild(name);
+            textDiv.appendChild(role);
+
+            card.appendChild(bar);
+            card.appendChild(img);
+            card.appendChild(textDiv);
+
+            container.appendChild(card);
+        });
+    }
+
+
+
+    function createProfileScrollComponent(containerId, people) {
+        const container = document.createElement("div");
+        container.className = "container d-flex justify-content-center";
+
+        const scrollContainer = document.createElement("div");
+        scrollContainer.className = "ps-scroll-container";
+        container.appendChild(scrollContainer);
+
+        const cardContainer = document.createElement("div");
+        cardContainer.id = `${containerId}-cardContainer`;
+        scrollContainer.appendChild(cardContainer);
+
+        let psPeople = [...(people || [])];
+
+        if (!psPeople || psPeople.length === 0) {
+            return `
+                      <div class="d-flex justify-content-center align-items-center border rounded-3 bg-white text-dark fw-medium fs-5"
+                           style="width: 360px; height: 280px;">
+                        No Employee
+                      </div>
+                    `;
+        }
+
+        const getPhotoBaseUrl = '@Url.Action("GetPhoto", "Home")';
+        function renderCards() {
+            cardContainer.innerHTML = "";
+            const visible = psPeople.slice(0, 3);
+
+            // Main card
+            const main = visible[0];
+            let department_name = '';
+            let designation_name = '';
+            if (main && main.department && main.department.deptName) {
+                department_name = main.department.deptName;
+            }
+            if (main && main.designation && main.designation.desigName) {
+                designation_name = main.designation.desigName;
+            }
+            const photoUrl = main.photoPath && main.photoPath.trim()
+                ? `${getPhotoBaseUrl}?photoPath=${encodeURIComponent(main.photoPath)}`
+                : 'https://markwinitskytherapy.com/wp-content/uploads/2018/06/bio-portrait-placeholder.jpg';
+            const mainCard = document.createElement("div");
+            mainCard.className = "ps-main-card";
+
+            if (psPeople.length === 1) {
+                mainCard.style.height = "290px";
+                mainCard.style.display = "flex";
+                mainCard.style.flexDirection = "column";
+                mainCard.style.alignItems = "center";
+                mainCard.style.justifyContent = "center";
+                mainCard.style.textAlign = "center";
+
+                mainCard.innerHTML = `
+                <img src="${photoUrl}" alt="${main.firstName} ${main.lastName}" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover;">
+                <h5 class="mb-1 fs-5 fw-semibold">${main.firstName} ${main.lastName}</h5>
+                <div class="text-muted">${department_name}</div>
+                <div class="text-muted">${designation_name}</div>
+            `;
+            } else {
+
+                mainCard.innerHTML = `
+           <img src="${photoUrl}" alt="${main.firstName} ${main.lastName}" style="margin-left: 30px;">
+                <div class="d-flex flex-column align-items-start" style="margin-left: 30px; max-width: 200px; padding-right:10px;">
+                  <h5 class="mb-1 text-truncate" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width:200px; margin-right: 30px;">
+                    ${main.firstName} ${main.lastName}
+                  </h5>
+                  <div class="text-muted mb-1">${department_name}</div>
+                  <div class="text-muted">${designation_name}</div>
+                </div>
+                            `;
+            }
+
+            cardContainer.appendChild(mainCard);
+
+            const borderColors = ['#FF5733', '#33A1FF', '#28A745', '#FFC107', '#6610f2', '#20c997'];
+
+            // Sub cards
+            for (let i = 1; i < visible.length; i++) {
+                const p = visible[i];
+
+                let department_name = '';
+                let designation_name = '';
+                if (p && p.department && p.department.deptName) {
+                    department_name = p.department.deptName;
+                }
+                if (p && p.designation && p.designation.desigName) {
+                    designation_name = p.designation.desigName;
+                }
+                const photoUrl = p.photoPath && p.photoPath.trim()
+                    ? `${getPhotoBaseUrl}?photoPath=${encodeURIComponent(p.photoPath)}`
+                    : 'https://markwinitskytherapy.com/wp-content/uploads/2018/06/bio-portrait-placeholder.jpg';
+                const mainCard = document.createElement("div");
+                const subCard = document.createElement("div");
+                subCard.className = "ps-sub-card";
+                const randomColor = borderColors[Math.floor(Math.random() * borderColors.length)];
+                subCard.style.setProperty('--border-color', randomColor);
+
+                subCard.innerHTML = `
+                            <img src="${photoUrl}" alt="${p.firstName} ${p.lastName}">
+                             <div class="flex-grow-1" style="max-width: 200px; "> <!-- Adjust max-width as needed -->
+          <div class="fw-semibold text-truncate" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            ${p.firstName} ${p.lastName}
+          </div>
+          <div class="text-muted">${department_name}</div>
+          <div class="text-muted">${designation_name}</div>
+        </div>
+
+                        <div class="text-end ms-2 d-flex align-items-center">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                            <path d="M9 16.2l-3.5-3.5L4 14.2l5 5L20 8.2l-1.5-1.5z" />
+                          </svg>
+                          <span class="ms-1 fw-semibold small">15</span>
+                        </div>
+                      `;
+                cardContainer.appendChild(subCard);
+            }
+        }
+
+        function scrollNext() {
+            const first = psPeople.shift();
+            psPeople.push(first);
+            renderCards();
+        }
+
+        renderCards();
+
+        scrollContainer.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            scrollNext();
+        }, { passive: false });
+
+        return container.outerHTML;
+    }
+
+
+    // Render Chart
+
+
+    function clearChart() {
+        d3.select('#chart-container').selectAll('*').remove();
+    }
+    let chart;
+    let currentChartType = 'designation_standard';
+
+
+        function filterChart() {
+          const input = document.getElementById('search-input').value.trim().toLowerCase();
+
+          if (!chart) return;
+
+          const data = chart.data();
+
+          let matchedId = null;
+
+          // Clear highlights first
+          data.forEach(d => {
+            d._highlighted = false;
+            d._expanded = false;
+          });
+
+          // Mark all matches, track first matched id
+          for (const d of data) {
+            if (input && d.designation && d.designation.desigName.toLowerCase().includes(input)) {
+              d._highlighted = true;
+              d._expanded = true;
+              if (!matchedId) {
+                matchedId = d.designation.id; // store first matched id
+              }
+            }
+          }
+
+          // Update chart data with all highlights
+          chart.data(data).render();
+
+          // Then highlight and zoom to first matched node
+          if (matchedId) {
+            chart.setHighlighted(matchedId).render();
+          }
+        }
+
+        function filterDetailsChart() {
+            const value = document.getElementById('search-input').value.trim().toLowerCase();
+            if (!chart) return;
+
+            const data = chart.data();
+            let matchedId = null;
+
+            // Reset highlights
+            data.forEach(d => {
+                d._highlighted = false;
+                d._expanded = false;
+            });
+
+            // Search for matches
+            for (const d of data) {
+                if (value) {
+                    const employees = d.employees || [];
+                    const match = employees.some(emp => {
+                        const fullName = `${emp.firstName} ${emp.lastName}`.toLowerCase();
+                        return fullName.includes(value);
+                    });
+
+                    if (match) {
+                        d._highlighted = true;
+                        d._expanded = true;
+                        if (!matchedId) {
+                            matchedId = d.designation?.id || d.department?.id || d.id; // safest way to grab node ID
+                        }
+                    }
+                }
+            }
+
+            // Update and render
+            chart.data(data).render();
+
+            // Zoom into the first matched node
+            if (matchedId) {
+                chart.setHighlighted(matchedId).render();
+            }
+        }
+
+
+
+
+            function filterDepartmentChart() {
+            const value = document.getElementById('search-input').value.trim().toLowerCase();
+            if (!chart) return;
+
+            const data = chart.data();
+            let matchedId = null;
+
+            data.forEach(d => {
+                d._highlighted = false;
+                d._expanded = false;
+
+                if (value && d.department?.deptName.toLowerCase().includes(value)) {
+                    d._highlighted = true;
+                    d._expanded = true;
+                    if (!matchedId) matchedId = d.department.id;
+                }
+            });
+
+            chart.data(data).render();
+            if (matchedId) chart.setHighlighted(matchedId).render();
+        }
+                function filterDepartmentDetailsChartByEmployeeName() {
+            const value = document.getElementById('search-input').value.trim().toLowerCase();
+            if (!chart) return;
+
+            const data = chart.data();
+            let matchedId = null;
+
+            data.forEach(d => {
+                d._highlighted = false;
+                d._expanded = false;
+
+                const employees = d.employees || [];
+                const match = employees.some(emp => {
+                    const fullName = `${emp.firstName} ${emp.lastName}`.toLowerCase();
+                    return fullName.includes(value);
+                });
+
+                if (match) {
+                    d._highlighted = true;
+                    d._expanded = true;
+                    if (!matchedId) matchedId = d.department?.id || d.id;
+                }
+            });
+
+            chart.data(data).render();
+            if (matchedId) chart.setHighlighted(matchedId).render();
+        }
+
+
+                function filterVacencyChart(attribute) {
+            const value = document.getElementById('search-input').value.trim().toLowerCase();
+            if (!chart) return;
+
+            const data = chart.data();
+            let matchedId = null;
+
+            data.forEach(d => {
+                d._highlighted = false;
+                d._expanded = false;
+
+                let match = false;
+
+                if (attribute === "employee") {
+                    const fullName = (d.entityObject?.fullName || '').toLowerCase();
+                    match = fullName.includes(value);
+                } else if (attribute === "department") {
+                    const deptName = (d.entityObject?.departmentName || '').toLowerCase();
+                    match = deptName.includes(value);
+                }
+
+                if (match) {
+                    d._highlighted = true;
+                    d._expanded = true;
+                    if (!matchedId) matchedId = d.entityObject?.id;
+                }
+            });
+
+            chart.data(data).render();
+            if (matchedId) chart.setHighlighted(matchedId).render();
+        }
+        function filterRetirementChartByFullName() {
+            const value = document.getElementById('search-input').value.trim().toLowerCase();
+            if (!chart) return;
+
+            const data = chart.data();
+            let matchedId = null;
+
+            data.forEach(d => {
+                d._highlighted = false;
+                d._expanded = false;
+
+                const fullName = (d.fullName || '').toLowerCase();
+                if (fullName.includes(value)) {
+                    d._highlighted = true;
+                    d._expanded = true;
+                    if (!matchedId) matchedId = d.employeeId || d.id;
+                }
+            });
+
+            chart.data(data).render();
+            if (matchedId) chart.setHighlighted(matchedId).render();
+        }
+
+
+    document.getElementById('search-button').addEventListener('click', () => {
+        if (currentChartType === 'designation_standard') {
+            filterChart();
+        } else if (currentChartType === 'designation_details') {
+            filterDetailsChart();
+        } else if (currentChartType === 'department_standard') {
+            filterDepartmentChart();
+        } else if (currentChartType === 'department_details') {
+            filterDepartmentDetailsChartByEmployeeName();
+        } else if (currentChartType === 'vacancy_department') {
+            filterVacencyChart("department");
+        } else if (currentChartType === 'vacancy_employee') {
+            filterVacencyChart("employee")
+        } else if (currentChartType === 'retirement_department') {
+
+        } else if (currentChartType === 'retirement_employee') {
+            filterRetirementChartByFullName();
+        }
+
+
+
+
+
+    });
+
+    function StandardDesignationChart(data) {
+         let   exp = $('#design-view-input').val().trim() || Infinity;
+        const levelColors = ['#2E8B57', '#3CB371', '#20B2AA', '#1E90FF', '#9370DB', '#FF8C00', '#DC143C'];
+        currentChartType = 'designation_standard';
+        chart = new d3.OrgChart()
+            .nodeId((d) => d.designation.id)
+            .parentNodeId((d) => d.designation.parentDesignationId)
+                .initialExpandLevel(exp)
+            .nodeWidth(() => 200)
+            .nodeHeight(() => 50)
+            .nodeContent((node) => {
+                const color = levelColors[node.depth % levelColors.length];
+
+                return `
+                        <div class="org-node-card" data-id="${node.data.designation.id}" style="
+                            background-color:${color};
+                            color:white;
+                            width:${node.width}px;
+                            height:${node.height}px;
+                            text-align:center;
+                            padding-top:15px;
+                            border-radius:5px;
+                            font-size:12px;
+                            font-weight:bold;
+                            cursor:pointer;
+                            ${node.data._highlighted ? 'box-shadow: 0 0 10px 3px yellow;' : ''}
+                        ">
+                            ${node.data.designation.desigName} (${node.data.employeeCount || 0})
+                        </div>
+                    `;
+            })
+            .container('#chart-container')
+            .data(data)
+            .render()
+            .onNodeClick((d) => {
+                const offcanvasEl = document.getElementById('employeePanel');
+                const bsOffcanvas = new bootstrap.Offcanvas(offcanvasEl);
+                bsOffcanvas.show();
+                fetchAndSetEmployeesAjax(d.data.employeeIds);
+            });
+    }
+
+
+
+                     function DetailsDesignationChart(data) {
+            currentChartType = 'designation_details';
+            let expInput = $('#design-view-input').val().trim();
+            let exp = /^\d+$/.test(expInput) ? parseInt(expInput) : Infinity;
+
+            chart = new d3.OrgChart()
+                .nodeId((dataItem) => dataItem.designation.id)
+                .parentNodeId((dataItem) => dataItem.designation.parentDesignationId)
+                .initialExpandLevel(exp)
+                .nodeWidth(() => 360)
+                .nodeHeight(() => 290)
+                .nodeContent((node) => {
+                    // Simply return the card without any highlight wrapper
+                    return createProfileScrollComponent(
+                        node.data.designation.desigName,
+                        node.data.employees
+                    );
+                })
+                .container('#chart-container')
+                .data(data)
+                .render()
+                .onNodeClick(d => {
+                    const offcanvasEl = document.getElementById('employeePanel');
+                    const bsOffcanvas = new bootstrap.Offcanvas(offcanvasEl);
+                    bsOffcanvas.show();
+                    setEmployeeList(d.data.employees);
+                });
+        }
+
+
+
+
+
+
+        function StandardDepartmentChart(data) {
+                 let   exp = $('#design-view-input').val().trim() || Infinity;
+        const levelColors = ['#4B0082', '#6A5ACD', '#4682B4', '#5F9EA0', '#66CDAA', '#8FBC8F', '#BDB76B'];
+        currentChartType = 'department_standard';
+        chart = new d3.OrgChart()
+            .nodeId(d => d.department.id)
+            .parentNodeId(d => d.department.parentDepartmentId)
+            .initialExpandLevel(exp)
+            .nodeWidth(() => 220)
+            .nodeHeight(() => 55)
+            .nodeContent((node) => {
+                const color = levelColors[node.depth % levelColors.length];
+                const highlightStyle = node.data._highlighted
+                    ? 'box-shadow: 0 0 10px 3px yellow; border: 2px solid #ffc107;'
+                    : '';
+
+                return `
+                        <div class="org-node-card" data-id="${node.data.department.id}"
+                            style="
+                                background-color:${color};
+                                color:white;
+                                width:${node.width}px;
+                                height:${node.height}px;
+                                text-align:center;
+                                padding-top:15px;
+                                border-radius:5px;
+                                font-size:13px;
+                                font-weight:bold;
+                                cursor:pointer;
+                                ${highlightStyle}
+                            ">
+                            ${node.data.department.deptName} (${node.data.employeeCount || 0})
+                        </div>
+                    `;
+            })
+            .container('#chart-container')
+            .data(data)
+            .render()
+            .onNodeClick((d) => {
+                const offcanvasEl = document.getElementById('employeePanel');
+                const bsOffcanvas = new bootstrap.Offcanvas(offcanvasEl);
+                bsOffcanvas.show();
+
+                fetchAndSetEmployeesAjax(d.data.employeeIds);
+            });
+    }
+
+
+
+        function DetailsDepartmentChart(data) {
+            let exp = $('#design-view-input').val().trim() || Infinity;
+            currentChartType = 'department_details';
+
+            chart = new d3.OrgChart()
+                .nodeId((dataItem) => dataItem.department.id)
+                .parentNodeId((dataItem) => dataItem.department.parentDepartmentId)
+                .initialExpandLevel(exp)
+                .nodeWidth(() => 360)
+                .nodeHeight(() => 290)
+                .nodeContent((node) => {
+                    // No highlight logic applied
+                    return createProfileScrollComponent(node.data.department.deptName, node.data.employees);
+                })
+                .container('#chart-container')
+                .data(data)
+                .render()
+                .onNodeClick(d => {
+                    const offcanvasEl = document.getElementById('employeePanel');
+                    const bsOffcanvas = new bootstrap.Offcanvas(offcanvasEl);
+                    bsOffcanvas.show();
+                    setEmployeeList(d.data.employees);
+                });
+        }
+
+
+
+
+
+        function VacencyChart(data, attribute) {
+            let exp = $('#design-view-input').val().trim() || Infinity;
+
+            currentChartType = attribute === "department" ? 'vacancy_department' : 'vacancy_employee';
+
+            chart = new d3.OrgChart()
+                .nodeId(dataItem => dataItem.entityObject.id)
+                .parentNodeId(dataItem => dataItem.entityObject.parentId)
+                .initialExpandLevel(exp)
+                .nodeWidth(() => 400)
+                .nodeHeight(() => 280)
+                .nodeContent((node) => {
+                    const getPhotoBaseUrl = '@Url.Action("GetPhoto", "Home")';
+                    const photoUrl = node.data.entityObject.photoPath?.trim()
+                        ? `${getPhotoBaseUrl}?photoPath=${encodeURIComponent(node.data.entityObject.photoPath)}`
+                        : 'https://markwinitskytherapy.com/wp-content/uploads/2018/06/bio-portrait-placeholder.jpg';
+
+                    const relatedDesignations = node.data.relatedDesignations || [];
+                    const sortedRoles = relatedDesignations
+                        .sort((a, b) => b.freePositions - a.freePositions)
+                        .slice(0, 3);
+
+                    const roleCardsHtml = sortedRoles.map((role, index) => {
+                        const colors = ["#34A853", "#4285F4", "#A142F4"];
+                        return `
+                            <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                                <div style="background-color: ${colors[index % colors.length]}; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                                <div class="ms-3 d-flex flex-column">
+                                    <div class="ms-3 fw-bold">${role.freePositions}</div>
+                                    <div class="ms-2 text-muted" style="word-break: break-word; white-space: normal;">${role.designationName}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+
+                    const wrapperClass = sortedRoles.length === 0 ? "d-flex justify-content-center" : "d-flex";
+
+                    const topSection = attribute === 'department'
+                        ? `
+                            <div class="d-flex justify-content-center align-items-center mb-4 text-success text-center">
+                                <i class="bi bi-building fs-1 me-3"></i>
+                                <div>
+                                    <h5 class="mb-0 fw-bold text-success" style="word-break: break-word; white-space: normal;">
+                                        ${node.data.entityObject.departmentName}
+                                    </h5>
+                                    <div class="text-muted small" style="word-break: break-word; white-space: normal;">
+                                        Dept ID: ${node.data.entityObject.deptCode}
+                                    </div>
+                                </div>
+                            </div>
+                        `
+                        : `
+                            <div class="d-flex align-items-center mb-4">
+                                <img src="${photoUrl}" class="rounded-circle me-3" width="80" height="80" alt="User Photo">
+                                <div class="w-100">
+                                    <h5 class="mb-0 fw-bold" style="word-break: break-word; white-space: normal;">
+                                        ${node.data.entityObject.fullName}
+                                    </h5>
+                                    <div class="text-muted" style="word-break: break-word; white-space: normal;">
+                                        ${node.data.entityObject.designation}
+                                    </div>
+                                    <div class="text-muted" style="word-break: break-word; white-space: normal;">
+                                        ${node.data.entityObject.department}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+
+                    return `
+                        <div class="card p-4 rounded-4 shadow-sm" style="width: 400px;">
+                            ${topSection}
+                            <div class="${wrapperClass}">
+                                <div class="text-center me-4" style="margin-top: 30px;">
+                                    <h1 class="display-4 fw-bold text-secondary mb-0">
+                                        ${relatedDesignations.reduce((sum, r) => sum + r.freePositions, 0)}
+                                    </h1>
+                                    <div class="text-muted">Vacant Positions</div>
+                                </div>
+                                ${sortedRoles.length > 0 ? `<div class="d-flex flex-column gap-2 flex-grow-1">${roleCardsHtml}</div>` : ""}
+                            </div>
+                        </div>
+                    `;
+                })
+                .container('#chart-container')
+                .data(data)
+                .render();
+        }
+
+
+
+
+
+        function PerformanceChart(data) {
+                 let   exp = $('#design-view-input').val().trim() || Infinity;
+        return new d3.OrgChart()
+            .nodeId((dataItem) => dataItem.department.id)
+            .parentNodeId((dataItem) => dataItem.department.parentDepartmentId)
+            .initialExpandLevel(exp)
+            .nodeWidth(() => 400)
+            .nodeHeight(() => 280)
+            .nodeContent((node) => {
+                return `
+                 <div class="card p-4 rounded-4 shadow-sm" style="width: 400px; height:280px;" onclick="window.location.href='@Url.Action("Performance", "OrganizationFlowchart")'">
+                  <!-- Top Row: Image + Name + Role -->
+                  <div class="d-flex align-items-center mb-4">
+                    <img src="https://randomuser.me/api/portraits/men/11.jpg" class="rounded-circle me-3" width="60" height="60" alt="Rubayet Faisal">
+                    <div>
+                      <h5 class="mb-0 fw-bold">Rubayet Faisal</h5>
+                      <div class="text-muted">Chairman</div>
+                      <div class="text-muted">Management</div>
+                    </div>
+                  </div>
+
+                  <!-- Bottom Row -->
+                  <div class="d-flex">
+                    <!-- Left: Count & Grid -->
+                    <div class="text-center me-4 d-flex flex-column align-items-center justify-content-between" style="margin-top: 30px;">
+                      <h1 class="display-5 fw-bold text-secondary mb-1">6</h1>
+                      <div class="text-muted mb-2 small"># Top Talents</div>
+                      <!-- Dynamic Grid -->
+                      <div class="d-grid" style="grid-template-columns: repeat(3, 10px); gap: 2px;">
+                        <!-- 9 cells, 1 green -->
+                        <div class="bg-success" style="width:10px; height:10px;"></div>
+                        <div class="border" style="width:10px; height:10px;"></div>
+                        <div class="border" style="width:10px; height:10px;"></div>
+                        <div class="border" style="width:10px; height:10px;"></div>
+                        <div class="border" style="width:10px; height:10px;"></div>
+                        <div class="border" style="width:10px; height:10px;"></div>
+                        <div class="border" style="width:10px; height:10px;"></div>
+                        <div class="border" style="width:10px; height:10px;"></div>
+                        <div class="border" style="width:10px; height:10px;"></div>
+                      </div>
+                    </div>
+
+                    <!-- Right: Talent Tags -->
+                    <div class="d-flex flex-column gap-2 flex-grow-1">
+                      <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                        <div style="background-color: #34A853; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                        <div class="ms-3 d-flex flex-column">
+                        <div class="ms-3 fw-bold">4</div>
+                        <div class="ms-2 text-muted">Accounts</div>
+                        </div>
+                      </div>
+                      <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                        <div style="background-color: #4285F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                        <div class="ms-3 d-flex flex-column">
+                        <div class="ms-3 fw-bold">3</div>
+                        <div class="ms-2 text-muted">HR</div>
+                        </div>
+                      </div>
+                      <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                        <div style="background-color: #A142F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                         <div class="ms-3 d-flex flex-column">
+                        <div class="ms-3 fw-bold">4</div>
+                        <div class="ms-2 text-muted">SD</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                                `;
+            })
+            .container('#chart-container')
+            .data(data)
+            .render();
+
+    }
+
+    function RetirementChart(data) {
+        return new d3.OrgChart()
+            .nodeId((dataItem) => dataItem.department.id)
+            .parentNodeId((dataItem) => dataItem.department.parentDepartmentId)
+            .initialExpandLevel(Infinity)
+            .nodeWidth(() => 400)
+            .nodeHeight(() => 280)
+            .nodeContent((node) => {
+                return `
+                                         <div class="card p-4 rounded-4 shadow-sm" style="width: 400px;">
+                  <!-- Top: Image and Details -->
+                  <div class="d-flex align-items-center mb-4">
+                    <img src="https://randomuser.me/api/portraits/men/9.jpg" class="rounded-circle me-3" width="80" height="80" alt="Theresa Webb">
+                    <div>
+                      <h5 class="mb-0 fw-bold">Theresa Webb</h5>
+                      <div class="text-muted">Design Lead</div>
+                      <div class="text-muted">Business Operation</div>
+                    </div>
+                  </div>
+
+                  <!-- Bottom: Vacant positions and roles -->
+                  <div class="d-flex">
+                    <!-- Left: Vacancy Count -->
+                    <div class="text-center me-4" style="margin-top: 30px;">
+                      <h1 class="display-4 fw-bold text-secondary mb-0">41 %</h1>
+                      <div class="text-muted">Eligeble within 5 years</div>
+                    </div>
+
+                    <!-- Right: Role Cards -->
+                    <div class="d-flex flex-column gap-2 flex-grow-1">
+                      <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                        <div style="background-color: #34A853; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                        <div class="ms-3 d-flex flex-column">
+                        <div class="ms-3 fw-bold">1</div>
+                        <div class="ms-2 text-muted">Now</div>
+                        </div>
+                      </div>
+                      <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                        <div style="background-color: #4285F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                        <div class="ms-3 d-flex flex-column">
+                        <div class="ms-3 fw-bold">1</div>
+                        <div class="ms-2 text-muted">Eligeble 1-2 years</div>
+                        </div>
+                      </div>
+                      <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                        <div style="background-color: #A142F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                        <div class="ms-3 d-flex flex-column">
+                        <div class="ms-3 fw-bold">1</div>
+                        <div class="ms-2 text-muted">Eligeble 2-5 years</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                                `;
+            })
+            .container('#chart-container')
+            .data(data)
+            .render();
+
+    }
+
+                function RetirementChartBYEmployee(data) {
+            let exp = $('#design-view-input').val().trim() || Infinity;
+            currentChartType = 'retirement_employee';
+
+            chart = new d3.OrgChart()
+                .nodeId((dataItem) => dataItem.employeeId)
+                .parentNodeId((dataItem) => dataItem.parentEmployeeId)
+                .initialExpandLevel(exp)
+                .nodeWidth(() => 400)
+                .nodeHeight(() => 280)
+                .nodeContent((node) => {
+                    const getPhotoBaseUrl = '@Url.Action("GetPhoto", "Home")';
+                    const photoUrl = node.data.photoPath && node.data.photoPath.trim()
+                        ? `${getPhotoBaseUrl}?photoPath=${encodeURIComponent(node.data.photoPath)}`
+                        : 'https://markwinitskytherapy.com/wp-content/uploads/2018/06/bio-portrait-placeholder.jpg';
+
+                    return `
+                        <div class="card p-4 rounded-4 shadow-sm" style="width: 400px;">
+                            <div class="d-flex align-items-center mb-4">
+                                <img src="${photoUrl}" class="rounded-circle me-3" width="80" height="80" alt="Photo">
+                                <div>
+                                    <h5 class="mb-0 fw-bold">${node.data.fullName}</h5>
+                                    <div class="text-muted">${node.data.designation}</div>
+                                    <div class="text-muted">${node.data.department}</div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex">
+                                <div class="text-center me-4" style="margin-top: 30px;">
+                                    <h1 class="display-4 fw-bold text-secondary mb-0">${node.data.percentageWillBe65In5Years} %</h1>
+                                    <div class="text-muted">Eligible within 5 years</div>
+                                </div>
+
+                                <div class="d-flex flex-column gap-2 flex-grow-1">
+                                    <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                                        <div style="background-color: #34A853; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                                        <div class="ms-3 d-flex flex-column">
+                                            <div class="ms-3 fw-bold">${node.data.countAge65}</div>
+                                            <div class="ms-2 text-muted">Now</div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                                        <div style="background-color: #4285F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                                        <div class="ms-3 d-flex flex-column">
+                                            <div class="ms-3 fw-bold">${node.data.countWillBe65In1To2Years}</div>
+                                            <div class="ms-2 text-muted">Eligible 1-2 years</div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center bg-white rounded-3 shadow-sm p-2 ps-0">
+                                        <div style="background-color: #A142F4; width: 8px; height: 100%; border-top-left-radius: 10px; border-bottom-left-radius: 10px;"></div>
+                                        <div class="ms-3 d-flex flex-column">
+                                            <div class="ms-3 fw-bold">${node.data.countWillBe65In3To5Years}</div>
+                                            <div class="ms-2 text-muted">Eligible 3-5 years</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                })
+                .container('#chart-container')
+                .data(data)
+                .render();
+        }
+
+
+
+
+    /////////////////////////////////////////// Ready /////////////////////////////////
+
+    $(document).ready(function () {
+        // fetchDepartmentsWithEmployeesVacencyChart();
+        fetchDesignationsWithEmployees();
+
+        // Basic event
+
+        document.getElementById('downloadBtn').addEventListener('click', function () {
+            html2canvas(document.querySelector("#chart-container")).then(canvas => {
+                const link = document.createElement("a");
+                link.download = 'orgchart.jpg';
+                link.href = canvas.toDataURL("image/jpeg", 1.0);
+                link.click();
+            });
+        });
+
+        document.getElementById('downloadPDFBtn').addEventListener('click', function () {
+            html2canvas(document.querySelector("#chart-container")).then(canvas => {
+                const imgData = canvas.toDataURL('image/jpeg', 1.0);
+                const pdf = new jspdf.jsPDF({
+                    orientation: 'landscape',
+                    unit: 'px',
+                    format: [canvas.width, canvas.height]
+                });
+                pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width, canvas.height);
+                pdf.save('orgchart.pdf');
+            });
+        });
+
+
+
+        $('#apply-depth-btn').on('click', function () {
+          const inputVal = $('#design-view-input').val().trim();
+                    if (inputVal == '') {inputVal=Infinity;}
+                        if (currentChartType === 'designation_standard') {
+                      fetchDesignationsWithEmployees();
+            } else if (currentChartType === 'designation_details') {
+                       fetchDesignationsWithEmployeesDetails();
+            } else if (currentChartType === 'department_standard') {
+                        fetchDepartmentsWithEmployees();
+            } else if (currentChartType === 'department_details') {
+                 fetchDepartmentsWithEmployeesDetails();
+            } else if (currentChartType === 'vacancy_department') {
+                  fetchDepartmentsWithEmployeesVacencyChart('department');
+            } else if (currentChartType === 'vacancy_employee') {
+                       fetchDepartmentsWithEmployeesVacencyChart('employee');
+            } else if (currentChartType === 'retirement_department') {
+
+            } else if (currentChartType === 'retirement_employee') {
+                  fetchGetEmployeeRetirementInfobyEmployee();
+            }
+                
+        });
+
+
+
+
+
+    });
+
+
+</script>
+
+}
+
+
+<script>
+
+    document.getElementById('summary-dropdown').addEventListener('change', function () {
+        const selectedValue1 = this.value;
+        const selectedValue2 = document.getElementById("standard-dropdown").value;
+
+        switch (selectedValue1) {
+
+            case 'designation':
+                $('#designation-text').text("Designation Summary");
+                updateDropdownOptions('standard-dropdown', ['Standard', 'Details']);
+                if (selectedValue2 == 'standard') {
+                    fetchDesignationsWithEmployees();
+                } else if (selectedValue2 == 'details') {
+                    fetchDesignationsWithEmployeesDetails();
+                }
+
+                break;
+            case 'department':
+                $('#designation-text').text("Department Summary");
+                updateDropdownOptions('standard-dropdown', ['Standard', 'Details']);
+                if (selectedValue2 == 'standard') {
+                    fetchDepartmentsWithEmployees();
+                } else if (selectedValue2 == 'details') {
+                    fetchDepartmentsWithEmployeesDetails();
+                }
+                break;
+
+            case 'vacancy':
+                $('#designation-text').text("Vacancy Summary");
+                updateDropdownOptions('standard-dropdown', ['Department', 'Employee']);
+
+                fetchDepartmentsWithEmployeesVacencyChart('department');
+
+
+
+
+
+
+                break;
+            case 'performance':
+                $('#designation-text').text("Performance Summary");
+                fetchDepartmentsWithEmployeesPerformanceChart();
+
+                break;
+            case 'retirement':
+                $('#designation-text').text("Retirement Summary");
+                updateDropdownOptions('standard-dropdown', ['Employee']);
+                fetchGetEmployeeRetirementInfobyEmployee();
+
+                break;
+        }
+    });
+
+    document.getElementById('standard-dropdown').addEventListener('change', function () {
+        const selectedValue2 = this.value;
+        const selectedValue1 = document.getElementById("summary-dropdown").value;
+
+
+        if (selectedValue2 == 'standard') {
+            switch (selectedValue1) {
+
+                case 'designation':
+                    fetchDesignationsWithEmployees();
+                    break;
+                case 'department':
+                    fetchDepartmentsWithEmployees();
+                    break;
+
+            }
+        } else if (selectedValue2 == 'details') {
+            switch (selectedValue1) {
+
+                case 'designation':
+                    fetchDesignationsWithEmployeesDetails();
+                    break;
+                case 'department':
+                    fetchDepartmentsWithEmployeesDetails();
+                    break;
+
+            }
+
+
+        } else if (selectedValue1 == 'vacancy') {
+
+
+            fetchDepartmentsWithEmployeesVacencyChart(selectedValue2);
+
+
+
+
+        }
+
+        @*
+        switch (selected) {
+
+            case 'designation':
+                fetchDesignationsWithEmployees();
+                handleDesignation();
+                break;
+            case 'department':
+                fetchDepartmentsWithEmployees();
+                handleDepartment();
+                break;
+
+            case 'vacancy':
+                fetchDepartmentsWithEmployeesVacencyChart();
+                handleVacancy();
+                break;
+            case 'performance':
+                fetchDepartmentsWithEmployeesPerformanceChart();
+                handlePerformance();
+                break;
+            case 'retirement':
+                fetchGetEmployeeRetirementInfobyEmployee();
+                handleRetirement();
+                break;
+        } 
+        *@
+    });
+</script>

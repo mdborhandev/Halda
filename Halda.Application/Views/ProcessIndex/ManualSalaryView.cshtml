@@ -1,0 +1,438 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@{
+    ViewData["Title"] = "Manual Salary View";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    /* Reusing Salary Sheet styles */
+    .card {
+        border-radius: 5px;
+        box-shadow: 0px 0px 10px 0px #0000000D;
+    }
+
+    .nav-tabs .nav-link.active {
+        font-weight: bold;
+    }
+
+    #salary-sheet-container {
+        overflow: hidden !important;
+        position: relative !important;
+        width: 100% !important;
+    }
+
+    #salary-sheet-table {
+        width: 100% !important;
+        table-layout: fixed !important;
+    }
+
+    #salary-sheet-filter .tag-display {
+        border-radius: 8px;
+        border: 0.56px solid #D4D4D4;
+        box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05);
+        padding: 8px;
+        min-height: 40px;
+    }
+
+    .edit-mode .tabulator-cell[tabulator-field]:not([tabulator-field="actions"]):not([tabulator-field="employeeCode"]):not([tabulator-field="fullName"]) {
+        background-color: #fffbe6 !important;
+    }
+
+    .btn-edit {
+        font-size: 0.8rem;
+    }
+
+    .net-payable-cell {
+        font-weight: bold;
+        background-color: #e6f7e6 !important;
+    }
+
+    .process-buttons {
+        margin-left: auto;
+        display: flex;
+        gap: 10px;
+    }
+</style>
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-2">
+            <a href="@Url.Action("ManualSalary", "ManualSalary")" class="d-flex align-items-center me-2 mt-1" style="text-decoration:none; color:black;">
+                <i class="bi bi-arrow-left-short" style="font-size: 30px; line-height: 1;"></i>
+            </a>
+            <h3 style="font-size: 18px; font-weight: 500;" class="mb-0">Manual Salary View</h3>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 mt-3">
+            <div class="tab-content mt-3">
+                <div class="tab-pane fade show active">
+                    <!-- Salary Sheet Section -->
+                    <div class="row mx-2">
+                        <div class="col-12 mb-3 d-flex justify-content-between align-items-center mt-3">
+                            <div class="d-flex gap-3">
+                                <select id="month-select" class="form-select" style="width: 200px; border: 0.8px solid #D0D5DD;">
+                                    <option value="" disabled selected>Select Month</option>
+                                    @for (int m = 1; m <= 12; m++)
+                                    {
+                                        <option value="@m">@(new DateTime(1, m, 1).ToString("MMMM"))</option>
+                                    }
+                                </select>
+                                <select id="year-select" class="form-select" style="width: 150px; border: 0.8px solid #D0D5DD;">
+                                    <option value="" disabled selected>Select Year</option>
+                                </select>
+                                <button id="load-salary-sheet" class="btn text-white" style="background-color: #28a745;">
+                                    Load
+                                </button>
+                            </div>
+
+                            <div id="export-buttons" style="display: none;">
+                                <button id="download-xlsx" class="btn btn-light border"><i class="bi bi-file-excel"></i> Excel</button>
+                                <button id="download-csv" class="btn btn-light border"><i class="bi bi-file-earmark-text"></i> CSV</button>
+                                <button id="print-data" class="btn btn-light border"><i class="bi bi-printer"></i> Print</button>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div id="salary-sheet-filter" class="filter-container mt-3"></div>
+                        </div>
+
+                        <!-- Placeholder -->
+                        <div id="salary-sheet-placeholder" class="col-12 mt-4 mb-4 text-center">
+                            <div class="p-5" style="border: 0.5px solid #D4D4D4; border-radius: 12px;">
+                                <i class="bi bi-table" style="font-size: 48px; color: #D0D5DD;"></i>
+                                <h5 class="mt-3">Select month and year, then click Load to view salary sheet</h5>
+                            </div>
+                        </div>
+
+                        <!-- Table Container -->
+                        <div id="salary-sheet-container" class="col-12 mt-2 mb-4" style="display: none;">
+                            <div class="p-3" style="border: 0.5px solid #D4D4D4; border-radius: 12px;">
+                                <div id="salary-sheet-table"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="~/js/filter.js"></script>
+    <script>
+        let salarySheetTable = null;
+        let originalData = {}; // Store original data to track changes
+
+        // Format currency
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(value || 0);
+        }
+
+        // Format date
+        function formatDate(dateString) {
+            if (!dateString) return "N/A";
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        // Sum nested field (e.g., earnings.basic)
+        function sumNested(data, parent, key) {
+            return data.reduce((sum, row) => sum + (row[parent]?.[key] || 0), 0);
+        }
+
+        $(document).ready(function () {
+            // Populate years (last 6 years)
+            const currentYear = new Date().getFullYear();
+            for (let i = 0; i < 6; i++) {
+                $('#year-select').append(`<option value="${currentYear - i}">${currentYear - i}</option>`);
+            }
+
+            // Load Salary Sheet
+            $('#load-salary-sheet').on('click', function () {
+                const month = $('#month-select').val();
+                const year = $('#year-select').val();
+                if (!month || !year) {
+                    toastr.warning("Please select month and year");
+                    return;
+                }
+                loadSalarySheet(month, year);
+            });
+
+            function loadSalarySheet(month, year) {
+                $('#salary-sheet-placeholder').hide();
+                $('#salary-sheet-container').show();
+                $('#export-buttons').show();
+                $('#salary-sheet-table').html('<div class="text-center my-5"><div class="spinner-border text-success"></div><p>Loading...</p></div>');
+
+                $.get(`/ManualSalary/GetManualSalarySheet?month=${month}&year=${year}`)
+                    .done(response => {
+                        console.log("Salary sheet response:", response);
+                        if (!response.success) {
+                            throw new Error(response.message);
+                        }
+                        renderSalarySheet(response, month, year);
+                    })
+                    .fail(function (xhr) {
+                        let errorMessage = "Failed to load data";
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        }
+                        $('#salary-sheet-table').html(`<div class="alert alert-danger">${errorMessage}</div>`);
+                        $('#salary-sheet-container').hide();
+                        $('#export-buttons').hide();
+                        $('#salary-sheet-placeholder').show();
+                    });
+            }
+
+            function renderSalarySheet(response, month, year) {
+                if (salarySheetTable) salarySheetTable.destroy();
+
+                // DO NOT override fullName — backend already provides it
+                const data = response.data.map(d => ({
+                    ...d,
+                    selected: false
+                }));
+
+                // Debug: Check first record
+                console.log("Sample employee data:", data[0]);
+
+                // Store original data for change tracking
+                originalData = {};
+                data.forEach(emp => {
+                    originalData[emp.employeeId] = JSON.parse(JSON.stringify(emp));
+                });
+
+                const columns = buildColumns(response.columns);
+
+                salarySheetTable = new Tabulator("#salary-sheet-table", {
+                    layout: "fitColumns",
+                    data: data,
+                    columns: columns,
+                    pagination: "local",
+                    paginationSize: 10,
+                    paginationSizeSelector: [10, 25, 50, 100],
+                    movableColumns: true,
+                    columnCalcs: "both",
+                    columnDefaults: {
+                        resizable: true,
+                        minWidth: 120
+                    },
+                    rowFormatter: function (row) {
+                        if (row.getData().employeeCode === "TOTAL") {
+                            row.getElement().style.backgroundColor = "#f8f9fa";
+                            row.getElement().style.fontWeight = "bold";
+                        }
+                    }
+                });
+
+                initializeFilter(salarySheetTable, data);
+                setupExportButtons(month, year);
+            }
+
+            function buildColumns(backendCols) {
+                const groups = [
+                    {
+                        title: "", columns: [
+                            {
+                                title: "",
+                                field: "selected",
+                                width: 50,
+                                hozAlign: "center",
+                                headerSort: false,
+                                formatter: function (cell) {
+                                    if (cell.getRow().getData().employeeCode === "TOTAL") return "";
+                                    const checked = cell.getValue() ? 'checked' : '';
+                                    return `<input type='checkbox' class='row-checkbox' ${checked}>`;
+                                },
+                                cellClick: function (e, cell) {
+                                    if (cell.getRow().getData().employeeCode === "TOTAL") return;
+                                    e.stopPropagation();
+                                    const checkbox = cell.getElement().querySelector('.row-checkbox');
+                                    const newVal = !checkbox.checked;
+                                    checkbox.checked = newVal;
+                                    cell.getRow().update({ selected: newVal });
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        title: "Employee Details", columns: [
+                            { title: "Emp Code", field: "employeeCode", width: 110, hozAlign: "center", bottomCalc: () => "TOTAL" },
+                            { title: "Name", field: "fullName", hozAlign: "left", headerFilter: true, formatter: cell => cell.getValue() || "N/A" },
+                            { title: "Department", field: "department", headerFilter: true, formatter: cell => cell.getValue() || "N/A" },
+                            { title: "Designation", field: "designation", headerFilter: true, formatter: cell => cell.getValue() || "N/A" },
+                            { title: "Joining Date", field: "joiningDate", formatter: cell => formatDate(cell.getValue()) },
+                            { title: "Account No", field: "accountNo", formatter: cell => cell.getValue() || "N/A" }
+                        ]
+                    }
+                ];
+
+                const moneyFormatter = cell => formatCurrency(cell.getValue());
+
+                // Earnings
+                const earnings = backendCols
+                    .filter(c => c.field.startsWith("earnings."))
+                    .map(c => {
+                        const key = c.field.split('.')[1];
+                        return {
+                            title: c.title,
+                            field: c.field,
+                            hozAlign: "right",
+                            formatter: moneyFormatter,
+                            bottomCalc: (values, data) => formatCurrency(sumNested(data, 'earnings', key))
+                        };
+                    });
+                if (earnings.length) groups.push({ title: "Earnings", columns: earnings });
+
+                // Additions
+                const additions = backendCols
+                    .filter(c => c.field.startsWith("additions.") || c.group === "Additions")
+                    .map(c => {
+                        const key = c.field.includes('.') ? c.field.split('.').pop() : c.field;
+                        return {
+                            title: c.title,
+                            field: c.field,
+                            hozAlign: "right",
+                            formatter: moneyFormatter,
+                            bottomCalc: (values, data) => {
+                                if (c.field.includes('.')) {
+                                    const [parent, child] = c.field.split('.');
+                                    return formatCurrency(sumNested(data, parent, child));
+                                } else {
+                                    return formatCurrency(data.reduce((s, r) => s + (r[c.field] || 0), 0));
+                                }
+                            }
+                        };
+                    });
+
+                // Add attendanceBonus if exists
+                if (backendCols.some(c => c.field === "attendanceBonus")) {
+                    additions.push({
+                        title: "Attendance Bonus",
+                        field: "attendanceBonus",
+                        hozAlign: "right",
+                        formatter: moneyFormatter,
+                        bottomCalc: (values, data) => formatCurrency(data.reduce((s, r) => s + (r.attendanceBonus || 0), 0))
+                    });
+                }
+
+                if (additions.length) groups.push({ title: "Additions", columns: additions });
+
+                // Deductions
+                const deductions = backendCols
+                    .filter(c => c.field.startsWith("deductions.") || c.group === "Deductions")
+                    .map(c => {
+                        const key = c.field.includes('.') ? c.field.split('.').pop() : c.field;
+                        return {
+                            title: c.title,
+                            field: c.field,
+                            hozAlign: "right",
+                            formatter: moneyFormatter,
+                            bottomCalc: (values, data) => {
+                                if (c.field.includes('.')) {
+                                    const [parent, child] = c.field.split('.');
+                                    return formatCurrency(sumNested(data, parent, child));
+                                } else {
+                                    return formatCurrency(data.reduce((s, r) => s + (r[c.field] || 0), 0));
+                                }
+                            }
+                        };
+                    });
+
+                ['lateDeduction', 'absentDeduction', 'loan'].forEach(f => {
+                    if (backendCols.some(c => c.field === f)) {
+                        deductions.push({
+                            title: f.replace(/([A-Z])/g, ' $1').trim(),
+                            field: f,
+                            hozAlign: "right",
+                            formatter: moneyFormatter,
+                            bottomCalc: (values, data) => formatCurrency(data.reduce((s, r) => s + (r[f] || 0), 0))
+                        });
+                    }
+                });
+
+                if (deductions.length) groups.push({ title: "Deductions", columns: deductions });
+
+                // Attendance
+                const attendanceCols = [
+                    { title: "Present", field: "attendance.present", hozAlign: "center", bottomCalc: "sum" },
+                    { title: "Absent", field: "attendance.absent", hozAlign: "center", bottomCalc: "sum" },
+                    { title: "Late", field: "attendance.late", hozAlign: "center", bottomCalc: "sum" }
+                ].filter(col => backendCols.some(c => c.field === col.field));
+
+                if (attendanceCols.length) groups.push({ title: "Attendance", columns: attendanceCols });
+
+                // OT
+                const otCols = [];
+                if (backendCols.some(c => c.field === "totalOtHours")) {
+                    otCols.push({
+                        title: "Total OT Hours",
+                        field: "totalOtHours",
+                        hozAlign: "right",
+                        formatter: cell => (cell.getValue() || 0).toFixed(2),
+                        bottomCalc: "sum",
+                        bottomCalcFormatter: cell => (cell.getValue() || 0).toFixed(2)
+                    });
+                }
+                if (backendCols.some(c => c.field === "totalOTAmount")) {
+                    otCols.push({
+                        title: "Total OT Amount",
+                        field: "totalOTAmount",
+                        hozAlign: "right",
+                        formatter: moneyFormatter,
+                        bottomCalc: (values, data) => formatCurrency(data.reduce((s, r) => s + (r.totalOTAmount || 0), 0))
+                    });
+                }
+                if (otCols.length) groups.push({ title: "OT", columns: otCols });
+
+                // Summary
+                const summaryCols = [];
+                ['totalAdditions', 'totalDeductions', 'netPayable'].forEach(f => {
+                    if (backendCols.some(c => c.field === f)) {
+                        const col = {
+                            title: f.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()),
+                            field: f,
+                            hozAlign: "right",
+                            formatter: moneyFormatter,
+                            bottomCalc: (values, data) => formatCurrency(data.reduce((s, r) => s + (r[f] || 0), 0))
+                        };
+                        if (f === 'netPayable') {
+                            col.cssClass = "net-payable-cell";
+                        }
+                        summaryCols.push(col);
+                    }
+                });
+                if (summaryCols.length) groups.push({ title: "Summary", columns: summaryCols });
+
+                return groups;
+            }
+
+            function initializeFilter(table, data) {
+                $('#salary-sheet-filter').empty();
+                window.salaryFilter = new TabulatorTagFilter(table, {
+                    containerSelector: "#salary-sheet-filter",
+                    useRemoteFiltering: false
+                });
+                $('#salary-sheet-filter').show();
+            }
+
+            function setupExportButtons(month, year) {
+                const monthName = new Date(2000, month - 1, 1).toLocaleString('default', { month: 'long' });
+                const fileName = `manual-salary-view-${monthName}-${year}`;
+
+                $('#download-xlsx').off().on('click', () => salarySheetTable.download("xlsx", `${fileName}.xlsx`, { title: `Manual Salary View - ${monthName} ${year}` }));
+                $('#download-csv').off().on('click', () => salarySheetTable.download("csv", `${fileName}.csv`));
+                $('#print-data').off().on('click', () => salarySheetTable.print(false, true));
+            }
+        });
+    </script>
+}

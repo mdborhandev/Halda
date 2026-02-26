@@ -1,0 +1,1086 @@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+<script src="~/js/filter.js"></script>
+@{
+    ViewData["Title"] = "Project Performance Setup";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<!-- Styles -->
+<style>
+    .select2-container--open .select2-dropdown {
+        z-index: 2050 !important;
+    }
+    .custom-container-box {
+        border: 1px solid #D0D5DD;
+        border-radius: 8px;
+        padding: 1rem;
+    }
+
+    .custom-input, .form-control {
+        border: 1px solid #D0D5DD;
+        border-radius: 8px;
+        padding: 8px;
+    }
+
+
+
+    .tabulator-tableholder {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+
+
+    .add-contributor-btn {
+        background-color: transparent;
+        border: 2px dashed #0066cc;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 10px;
+    }
+
+        .add-contributor-btn:hover {
+            background-color: transparent;
+            border-color: #0052a3;
+        }
+
+        .add-contributor-btn i {
+            font-size: 24px;
+            color: #0066cc;
+            margin-bottom: 5px;
+        }
+
+    .contributor-preview {
+        margin-top: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .contributor-tag {
+        border: 1px solid #d0d5dd;
+        border-radius: 16px;
+        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 14px;
+    }
+
+        .contributor-tag .remove-btn {
+            cursor: pointer;
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .section-title {
+        font-size: 16px;
+        font-weight: 500;
+        margin: 0;
+    }
+
+    .contributor-count {
+        background-color: #4AA147;
+        color: white;
+        border-radius: 12px;
+        padding: 2px 8px;
+        font-size: 14px;
+    }
+
+    .custom-modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 90%;
+        max-width: 900px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        z-index: 1051;
+        max-height: 90vh;
+        flex-direction: column;
+        display: none; /* kept as fallback */
+    }
+
+        .custom-modal.show {
+            display: flex !important; /* override d-none when .show is present */
+        }
+
+    .custom-modal-backdrop.show {
+        display: block !important;
+    }
+
+    .custom-modal-header {
+        padding: 1rem;
+        border-bottom: 1px solid #D0D5DD;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .custom-modal-body {
+        padding: 1rem;
+        overflow-y: auto; /* Allow body to scroll */
+        flex-grow: 1;
+    }
+
+    .custom-modal-footer {
+        padding: 1rem;
+        border-top: 1px solid #D0D5DD;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .custom-modal-backdrop {
+        display: none;
+        position: fixed; /* Changed from absolute */
+        top: 0;
+        left: 0;
+        width: 100vw; /* Full screen width */
+        height: 100vh; /* Full screen height */
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1050; /* Below modal, above offcanvas */
+    }
+
+</style>
+
+<!-- HTML -->
+<div class="card p-3">
+    <div class="d-flex align-items-center justify-content-between my-3 flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4"></i>
+                <span>Back</span>
+            </div>
+            <span>Project List</span>
+            <div class="input-group input-group-merge flex-grow-1" style="min-width: 220px;">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input id="ProjectSearchInput" type="text" class="form-control" placeholder="Search..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <div class="dropdown">
+                <button class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2"
+                        data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="hgi hgi-stroke hgi-cloud-download fs-5"></i>
+                    <span class="d-none d-sm-inline">Export</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow">
+                    <li><a class="dropdown-item d-flex align-items-center gap-3" id="download-xlsx" href="javascript:void(0)"><i class="hgi hgi-stroke hgi-google-sheet fs-5"></i><span>Download Excel</span></a></li>
+                    <li><a class="dropdown-item d-flex align-items-center gap-3" id="download-pdf" href="javascript:void(0)"><i class="hgi hgi-stroke hgi-pdf-02 fs-5"></i><span>Download PDF</span></a></li>
+                    <li><a class="dropdown-item d-flex align-items-center gap-3" id="print-data" href="javascript:void(0)"><i class="hgi hgi-stroke hgi-printer fs-5"></i><span>Print Data</span></a></li>
+                </ul>
+            </div>
+            <button class="btn btn-outline-primary px-4 d-flex align-items-center" data-bs-toggle="offcanvas" data-bs-target="#createOffcanvas">
+                <i class="hgi hgi-stroke hgi-plus-sign me-1"></i>
+                Create Project
+            </button>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-12">
+            <div id="projectTable"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Create/Edit Offcanvas -->
+<div class="offcanvas offcanvas-top scrollTop" tabindex="-1" id="createOffcanvas" aria-labelledby="createOffcanvasLabel" style="height: 100vh;">
+    <div class="offcanvas-header">
+        <h5 id="createOffcanvasLabel" class="fw-bold">Create Project</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body scrollb">
+        <div class="card mx-auto" style="max-width: 1200px;">
+            <div class="p-4">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label for="CycleName" class="form-label">Cycle Name <span class="text-danger">*</span></label>
+                        <select id="CycleName" class="form-control" name="CycleName" data-placeholder="Select a cycle"></select>
+                    </div>
+                    <div class="col-6">
+                        <label for="ProjectName" class="form-label">Project Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="ProjectName" name="ProjectName" placeholder="Enter project name" />
+                    </div>
+                    <div class="col-6">
+                        <label for="StartPeriod" class="form-label">Start Period <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="StartPeriod" name="StartPeriod" />
+                    </div>
+                    <div class="col-6">
+                        <label for="EndPeriod" class="form-label">End Period <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="EndPeriod" name="EndPeriod" />
+                    </div>
+                    <div class="col-12">
+                        <label for="ProjectDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="ProjectDescription" name="ProjectDescription" placeholder="Enter project description" rows="4"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <div class="section-header">
+                            <h5 class="section-title">Contributors</h5>
+                            <span class="contributor-count" id="contributorCount">0</span>
+                        </div>
+                        <div class="add-contributor-btn" onclick="openContributorModal()">
+                            <i class="hgi hgi-stroke hgi-plus-sign"></i>
+                            <div>Add Contributors</div>
+                            <small class="text-muted">Click to select contributors</small>
+                        </div>
+                        <div class="contributor-preview" id="contributorPreview"></div>
+                    </div>
+                    <input type="hidden" id="ProjectId" name="ProjectId" />
+                </div>
+                <div class="d-flex justify-content-end my-3">
+                    <button type="button" class="btn btn-outline-dark me-2" data-bs-dismiss="offcanvas">Close</button>
+                    <button id="btnSave" class="btn btn-outline-primary"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Contributor Modal -->
+        <div class="custom-modal card d-none" id="contributorModal">
+            <div class="custom-modal-header">
+                <h5 class="modal-title">Select Contributors</h5>
+                <button type="button" class="btn-close" onclick="closeContributorModal()"></button>
+            </div>
+            <div class="custom-modal-body">
+                <div class="d-flex justify-content-end align-items-center mb-3">
+                     <button type="button" class="btn btn-outline-primary me-auto" id="assignAllBtn"><i class="hgi hgi-stroke hgi-plus-sign me-1"></i> Assign All Filtered Contributors</button>
+                </div>
+                <div id="contributor-tag-preview" class="mb-3"></div>
+                <div class="filter-container mb-3"></div>
+                <div id="contributorTable"></div>
+            </div>
+            <div class="custom-modal-footer">
+                <button type="button" class="btn btn-outline-secondary" onclick="closeContributorModal(true)">Cancel</button>
+                <button type="button" class="btn btn-outline-primary" id="saveSelectedContributors"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save Selection</button>
+            </div>
+        </div>
+        <div class="custom-modal-backdrop d-none" id="contributorModalBackdrop"></div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        const comid = '@ViewBag.CompanyId';
+        const pageSize = 10;
+        const mediaServerPath = '@path';
+        let selectedContributors = [];
+        let backupSelectedContributors = [];
+        let isContributorTagsExpanded = false;
+        let contributorTable;
+        let isEditMode = false;
+        let projectSearchQuery = '';
+        let projectTable;
+
+        $(document).ready(function () {
+            initializeSelect2();
+        });
+        function initializeSelect2() {
+            select2Initializer("#CycleName", '@Url.Action("SearchAppraisalCycle", "Performance")', "", "#createOffcanvas");
+        }
+
+        // Reset form function
+        function resetForm() {
+            $("#ProjectId").val("");
+            $("#CycleName").val("").trigger("change");
+            $("#ProjectName").val("");
+            $("#StartPeriod").val("");
+            $("#EndPeriod").val("");
+            $("#ProjectDescription").val("");
+            selectedContributors = [];
+            updateContributorPreview();
+            $("#btnSave").html('<i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save'); // Ensure button text is "Save" for create mode
+            $("#createOffcanvasLabel").text("Create Project");
+            isEditMode = false;
+
+            // Reset Flatpickr date inputs
+            const startPicker = flatpickr("#StartPeriod", {
+                dateFormat: "Y-m-d",
+                altInput: true,
+                altFormat: "d M Y",
+                allowInput: true
+            });
+            const endPicker = flatpickr("#EndPeriod", {
+                dateFormat: "Y-m-d",
+                altInput: true,
+                altFormat: "d M Y",
+                allowInput: true
+            });
+            startPicker.clear();
+            endPicker.clear();
+        }
+
+        // Employee info formatter with proper case and null checks
+        function employeeInfoFormatter(cell) {
+            try {
+                const data = cell.getRow().getData();
+                const empName = `${data.firstName || ''} ${data.lastName || ''}`.trim() || 'N/A';
+                const department = data.deptName || 'N/A';
+                const designation = data.desigName || 'N/A';
+                const photoPath = data.photoPath || '';
+                const initials = (data.firstName?.charAt(0)?.toUpperCase() || '') + (data.lastName?.charAt(0)?.toUpperCase() || '') || 'N/A';
+                const colorPalette = ['#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7', '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'];
+                const nameHash = empName === 'N/A' ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                const selectedColor = colorPalette[nameHash % colorPalette.length];
+                const imageElement = photoPath ? `<img src="${mediaServerPath}${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">` : '';
+                const letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%; background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center; justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">${initials}</div>`;
+
+                return `
+                    <div class="employee-info" style="display: flex; align-items: center; gap: 10px;">
+                        <div style="position: relative;">${imageElement}${letterAvatar}</div>
+                        <div class="employee-details">
+                            <span class="employee-name">${empName}</span>
+                            <span class="employee-department">${department}</span>
+                            <span class="employee-designation">${designation}</span>
+                        </div>
+                    </div>`;
+            } catch (error) {
+                console.error("Error in employeeInfo formatter:", error);
+                return '<div>Error rendering employee info</div>';
+            }
+        }
+
+        // Update Contributor Preview
+        function updateContributorPreview() {
+            try {
+                const preview = document.getElementById('contributorPreview');
+                const count = document.getElementById('contributorCount');
+                if (!preview || !count) throw new Error("Contributor preview or count element not found");
+                preview.innerHTML = '';
+                count.textContent = selectedContributors.length;
+
+                selectedContributors.forEach(contributor => {
+                    const tag = document.createElement('div');
+                    tag.className = 'contributor-tag';
+                    tag.innerHTML = `
+                        <span>${contributor.employeeCode} - ${contributor.firstName} ${contributor.lastName}</span>
+                        <span class="remove-btn" onclick="removeContributor('${contributor.id}')">&times;</span>
+                    `;
+                    preview.appendChild(tag);
+                });
+            } catch (error) {
+                console.error("Error updating contributor preview:", error);
+                toastr.error("Failed to update contributor preview.");
+            }
+        }
+
+        function renderContributorTagsInModal() {
+            const tagArea = document.getElementById('contributor-tag-preview');
+            const TAG_LIMIT = 20;
+
+            tagArea.innerHTML = ''; // Clear previous tags
+
+            const header = document.createElement('div');
+            header.className = 'section-header';
+            header.innerHTML = `
+                <h6 class="section-title">Selected Contributors</h6>
+                <span class="contributor-count">${selectedContributors.length}</span>
+            `;
+            tagArea.appendChild(header);
+
+            if (selectedContributors.length > 0) {
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.className = 'form-control my-2';
+                searchInput.placeholder = 'Search selected contributors...';
+                tagArea.appendChild(searchInput);
+
+                const tagWrapper = document.createElement('div');
+                tagWrapper.className = 'contributor-preview p-2 border rounded';
+                tagArea.appendChild(tagWrapper);
+
+                const moreTag = document.createElement('div');
+                moreTag.className = 'more-tag mt-2';
+                moreTag.style.cursor = 'pointer';
+                moreTag.style.display = 'none';
+                moreTag.addEventListener('click', () => {
+                    isContributorTagsExpanded = true;
+                    renderContributorTagsInModal();
+                });
+                tagArea.appendChild(moreTag);
+
+                const restoreViewState = () => {
+                    const searchTerm = searchInput.value.toLowerCase();
+                    tagWrapper.innerHTML = '';
+
+                    const filteredContributors = selectedContributors.filter(emp =>
+                        `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(searchTerm)
+                    );
+
+                    const isCollapsed = filteredContributors.length > TAG_LIMIT && !isContributorTagsExpanded;
+                    const limit = isCollapsed ? TAG_LIMIT : filteredContributors.length;
+
+                    for (let i = 0; i < limit; i++) {
+                        const emp = filteredContributors[i];
+                        const tag = document.createElement('div');
+                        tag.className = 'contributor-tag';
+                        tag.style.display = 'flex';
+                        tag.innerHTML = `
+                            ${emp.firstName} ${emp.lastName}
+                            <span class="remove-btn" data-id="${emp.id}" style="cursor: pointer;">&times;</span>
+                        `;
+                        tag.querySelector('.remove-btn').addEventListener('click', function () {
+                            const empId = this.getAttribute('data-id');
+                            removeContributor(empId, true); // Pass flag to avoid recursion
+                        });
+                        tagWrapper.appendChild(tag);
+                    }
+
+                    if (isCollapsed) {
+                        moreTag.style.display = 'inline-block';
+                        moreTag.textContent = `+ ${filteredContributors.length - TAG_LIMIT} more`;
+                    } else {
+                        moreTag.style.display = 'none';
+                    }
+                };
+
+                searchInput.addEventListener('input', restoreViewState);
+                restoreViewState();
+            } else {
+                const noSelection = document.createElement('p');
+                noSelection.className = 'text-muted text-center mt-2';
+                noSelection.textContent = 'No contributors selected.';
+                tagArea.appendChild(noSelection);
+            }
+        }
+
+
+        // Open Contributor Modal
+        function openContributorModal() {
+            try {
+                isContributorTagsExpanded = false;
+                backupSelectedContributors = JSON.parse(JSON.stringify(selectedContributors));
+
+                const $modal = $('#contributorModal');
+                const $backdrop = $('#contributorModalBackdrop');
+
+                $modal.removeClass('d-none').addClass('show');
+                $backdrop.removeClass('d-none').addClass('show');
+
+                if (!contributorTable) {
+                    initializeContributorTable();
+                } else {
+                    contributorTable.setData(); 
+                }
+                renderContributorTagsInModal();
+            } catch (error) {
+                console.error("Error opening contributor modal:", error);
+                toastr.error("Failed to open contributor modal.");
+            }
+        }
+
+        // Close Contributor Modal
+        function closeContributorModal(isCancel = false) {
+            try {
+                if (isCancel) {
+                    selectedContributors = backupSelectedContributors;
+                    updateContributorPreview();
+                }
+
+                const $modal = $('#contributorModal');
+                const $backdrop = $('#contributorModalBackdrop');
+
+                $modal.removeClass('show').addClass('d-none');
+                $backdrop.removeClass('show').addClass('d-none');
+            } catch (error) {
+                console.error("Error closing contributor modal:", error);
+                toastr.error("Failed to close contributor modal.");
+            }
+        }
+
+        // Remove Contributor
+        function removeContributor(id, fromModal = false) {
+            try {
+                selectedContributors = selectedContributors.filter(c => c.id !== id);
+
+                if (fromModal) {
+                    renderContributorTagsInModal();
+                    if (contributorTable) {
+                         const row = contributorTable.getRow(id);
+                         if (row) {
+                             const data = row.getData();
+                             data.CheckBox = false;
+                             row.update(data);
+                         }
+                    }
+                } else {
+                    updateContributorPreview();
+                }
+
+            } catch (error) {
+                console.error("Error removing contributor:", error);
+                toastr.error("Failed to remove contributor.");
+            }
+        }
+
+        // Custom checkbox formatter for contributor selection
+        function customContributorCheckBoxFormatter(cell, formatterParams, onRendered) {
+            const value = cell.getValue();
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "form-check-input";
+            checkbox.checked = value || false;
+
+            checkbox.addEventListener("click", function (e) {
+                e.stopPropagation();
+            });
+
+            checkbox.addEventListener("change", function (e) {
+                e.stopPropagation();
+                const row = cell.getRow();
+                const data = row.getData();
+                data.CheckBox = checkbox.checked;
+                row.update(data);
+
+                if (data.CheckBox) {
+                    if (!selectedContributors.some(emp => emp.id === data.id)) {
+                        selectedContributors.push({
+                            id: data.id,
+                            employeeCode: data.employeeCode || '',
+                            firstName: data.firstName || '',
+                            lastName: data.lastName || ''
+                        });
+                    }
+                } else {
+                    selectedContributors = selectedContributors.filter(emp => emp.id !== data.id);
+                }
+                renderContributorTagsInModal();
+            });
+
+            return checkbox;
+        }
+
+        // Initialize Contributor Table
+        function initializeContributorTable() {
+            if (contributorTable) {
+                contributorTable.destroy();
+            }
+            contributorTable = new Tabulator("#contributorTable", {
+                layout: "fitColumns",
+                selectable: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: pageSize,
+                paginationSizeSelector: [5, 10, 20, 50, 100, true],
+                ajaxURL: '@Url.Action("GetActiveEmployeeList", "EmployeeAdmin")',
+                ajaxConfig: "GET",
+                ajaxParams: { size: pageSize },
+                ajaxResponse: (url, params, response) => ({
+                    data: response.success ? response.data || [] : [],
+                    last_page: response.last_page || 1,
+                    total: response.totalRecordCount || 0
+                }),
+                ajaxURLGenerator: function(url, config, params) {
+                    const filterParams = window.contributorModalFilterInstance ? {
+                        searchquery: window.contributorModalFilterInstance.currentSearchTerm || '',
+                        filterData: window.contributorModalFilterInstance.currentFilters &&
+                                    Object.keys(window.contributorModalFilterInstance.currentFilters).length > 0
+                                    ? JSON.stringify(window.contributorModalFilterInstance.currentFilters)
+                                    : null
+                    } : {};
+
+                    const actualSize = params.size === true ? 999999 : params.size;
+
+                    return `${url}?${new URLSearchParams({
+                        page: params.page || 1,
+                        size: actualSize,
+                        ...filterParams
+                    })}`;
+                },
+                columns: [
+                    {
+                        title: "<input type='checkbox' class='form-check-input' id='headerCheckBox'>",
+                        field: "CheckBox",
+                        headerHozAlign: "center",
+                        hozAlign: "center",
+                        vertAlign: "middle",
+                        headerSort: false,
+                        formatter: customContributorCheckBoxFormatter,
+                        visible: true,
+                        width: 50,
+                    },
+                    {
+                        title: "Employee Info",
+                        field: "employeeInfo",
+                        formatter: employeeInfoFormatter,
+                        headerSort: true,
+                        widthGrow: 7,
+                        hozAlign: "left",
+                        headerHozAlign: "left"
+                    },
+                    { title: "Employee Code", field: "employeeCode", visible: false },
+                    { title: "Employee Type", field: "employeeType", visible: false },
+                    { title: "Email", field: "primaryEmail", visible: false },
+                    { title: "ID", field: "id", visible: false },
+                    { title: "Department", field: "deptName", visible: false },
+                    { title: "Designation", field: "desigName", visible: false },
+                    { title: "Shift", field: "shiftName", visible: false },
+                    { title: "First Name", field: "firstName", visible: false },
+                    { title: "Last Name", field: "lastName", visible: false },
+                    { title: "Section", field: "secName", visible: false },
+                    { title: "Join Date", field: "joiningDate", visible: false },
+                    { title: "Finger ID", field: "fingerId", visible: false },
+                    { title: "Line", field: "lineName", visible: false },
+                    { title: "Floor", field: "floorName", visible: false },
+                    { title: "Unit Name", field: "unitName", visible: false },
+                    { title: "Emergency Contact", field: "emergencyContact", visible: false  },
+                    { title: "Old Finger ID", field: "oldFingerId", visible: false  },
+                    { title: "Job Title", field: "jobTitle",visible: false },
+                    { title: "Location", field: "location",visible: false },
+                    { title: "NID", field: "nid", width: 200,visible: false },
+                    { title: "Nationality", field: "nationality", visible: false },
+                    { title: "Marital Status", field: "meritalStatus",visible: false  },
+                    { title: "Emp Status", field: "empStatus", visible: false },
+                    { title: "Religion", field: "religion", visible: false },
+                    { title: "Gender", field: "gender", visible: false  },
+                    { title: "Date of Birth", field: "dob", visible: false  },
+                    { title: "Father's Name", field: "fatherName", visible: false  },
+                    { title: "Mother's Name", field: "motherName", visible: false  },
+                    { title: "Card No", field: "cardNo",visible: false  },
+                    { title: "Confirmation Date", field: "confirmationDate", visible: false  },
+                    { title: "Promotion Date", field: "promotionDate", visible: false },
+                    { title: "Release Date", field: "releaseDate",visible: false  },
+                    { title: "Increment Date", field: "incrementDate",visible: false  },
+                    { title: "Skill Rate", field: "rate", visible: false },
+                    { title: "Primary Mobile No", field: "primaryMNo", visible: false  },
+                    { title: "Sub Section Name", field: "subSectionName",visible: false  },
+                    { title: "Secondary Mobile No", field: "secMNo",visible: false  },
+                    { title: "Blood Group", field: "bloodGroup", visible: false  },
+                    { title: "Passport Number", field: "passportNumber", visible: false },
+                    { title: "Passport Issue Date", field: "passportIssueDate",visible: false }
+                ]
+            });
+
+             contributorTable.on("rowClick", function(e, row) {
+                if (e.target.closest('input[type="checkbox"]')) return;
+                const rowData = row.getData();
+                rowData.CheckBox = !rowData.CheckBox;
+                row.update(rowData);
+            });
+
+            contributorTable.on("tableBuilt", function() {
+                window.contributorModalFilterInstance = new TabulatorTagFilter(contributorTable, {
+                    containerSelector: '.custom-modal-body .filter-container',
+                    useRemoteFiltering: true,
+                    excludeColumns: [],
+                    singletonMode: true,
+                    singletonKey: 'contributorModalFilter'
+                });
+            });
+
+            contributorTable.on("dataLoaded", function () {
+                let allChecked = true;
+                let hasSelection = false;
+
+                contributorTable.getRows().forEach(row => {
+                    const rowData = row.getData();
+                    if (rowData.CheckBox === undefined) {
+                        rowData.CheckBox = false;
+                    }
+                    if (selectedContributors.some(e => e.id === rowData.id)) {
+                        rowData.CheckBox = true;
+                        hasSelection = true;
+                    } else {
+                        allChecked = false;
+                    }
+                    row.update(rowData);
+                });
+
+                setTimeout(function() {
+                    const headerCheckbox = document.getElementById('headerCheckBox');
+                    if (headerCheckbox) {
+                        headerCheckbox.checked = allChecked && hasSelection;
+                    }
+                }, 50);
+            });
+
+            contributorTable.on("tableBuilt", function() {
+                setTimeout(function() {
+                    const headerCheckbox = document.getElementById('headerCheckBox');
+                    if (headerCheckbox) {
+                        headerCheckbox.addEventListener('change', function(e) {
+                            const isChecked = this.checked;
+                            contributorTable.getRows().forEach(row => {
+                                const data = row.getData();
+                                data.CheckBox = isChecked;
+                                row.update(data);
+                            });
+                            if (isChecked) {
+                                contributorTable.getData().forEach(emp => {
+                                    if (!selectedContributors.some(e => e.id === emp.id)) {
+                                        selectedContributors.push({
+                                            id: emp.id,
+                                            employeeCode: emp.employeeCode || '',
+                                            firstName: emp.firstName || '',
+                                            lastName: emp.lastName || ''
+                                        });
+                                    }
+                                });
+                            } else {
+                                const currentIds = new Set(contributorTable.getData().map(emp => emp.id));
+                                selectedContributors = selectedContributors.filter(emp => !currentIds.has(emp.id));
+                            }
+                            renderContributorTagsInModal();
+                        });
+                    }
+                }, 50);
+            });
+        }
+
+        // Initialize on DOM Load
+        document.addEventListener("DOMContentLoaded", function () {
+            // Initialize Flatpickr for date inputs
+            document.querySelectorAll('input[type="date"]').forEach(input => {
+                input.type = "text";
+                flatpickr(input, {
+                    dateFormat: "Y-m-d",
+                    altInput: true,
+                    altFormat: "d M Y",
+                    allowInput: true
+                });
+            });
+
+            // Initialize Project Table
+            projectTable = new Tabulator("#projectTable", {
+                layout: "fitColumns",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: pageSize,
+                paginationSizeSelector: [5, 10, 20, 50, 100, true],
+                ajaxURL: '@Url.Action("GetProjectList", "Performance")',
+                ajaxConfig: "GET",
+                ajaxParams: () => ({
+                    companyId: comid,
+                    size: pageSize
+                }),
+                ajaxResponse: (url, params, response) => {
+                    return {
+                        data: response.success ? response.data || [] : [],
+                        last_page: response.pageCount || 1, 
+                        last_row: response.totalRecordCount || 0
+                    };
+                },
+                ajaxURLGenerator: (url, config, params) => {
+                    const actualSize = params.size === true ? 999999 : params.size;
+                    const urlParams = new URLSearchParams({
+                        page: params.page || 1,
+                        size: actualSize,
+                        companyId: comid
+                    });
+                    if (projectSearchQuery) {
+                        urlParams.append('searchquery', projectSearchQuery);
+                    }
+                    return `${url}?${urlParams.toString()}`;
+                },
+                columns: [
+                    { title: "Project Name", field: "projectName", widthGrow: 3, formatter: cell => cell.getValue() || "No project name" },
+                    { title: "Cycle Name", field: "cycleName", widthGrow: 3, formatter: cell => cell.getValue() || "N/A" },
+                    { title: "Start Date", field: "startDate", widthGrow: 2 },
+                    { title: "End Date", field: "endDate", widthGrow: 2 },
+                    {
+                        title: "Actions",
+                        field: "actions",
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        hozAlign: "center",
+                        frozen: true,
+                        width: 100,
+                        download: false,
+                        formatter: function(cell) {
+                            const rowdata = cell.getRow().getData();
+                            return `
+                                <button class="editProjectBtn btn btn-outline-primary p-1 me-2" aria-label="Edit" data-id="${rowdata.id}">
+                                    <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                                </button>
+                                <button class="deleteProjectBtn btn btn-outline-danger p-1" data-id="${rowdata.id}">
+                                    <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                </button>
+                            `;
+                        }
+                    }
+                ],
+                autoResize: false,
+                width: "100%"
+            });
+
+            $("#ProjectSearchInput").on("input", function() {
+                clearTimeout(window.projectSearchDebounce);
+                window.projectSearchDebounce = setTimeout(() => {
+                    projectSearchQuery = $(this).val().trim();
+                    projectTable.setData();
+                }, 300);
+            });
+
+            // Handle Create Button Click
+            $('[data-bs-target="#createOffcanvas"]').on("click", function () {
+                resetForm(); // Reset the form when opening the create offcanvas
+            });
+
+            $("#saveSelectedContributors").on("click", function () {
+                updateContributorPreview();
+                closeContributorModal();
+                toastr.success(`${selectedContributors.length} contributor${selectedContributors.length === 1 ? '' : 's'} selected.`);
+            });
+
+             $("#assignAllBtn").on("click", function () {
+                const filterParams = window.contributorModalFilterInstance ? {
+                    searchquery: window.contributorModalFilterInstance.currentSearchTerm || '',
+                    filterData: Object.keys(window.contributorModalFilterInstance.currentFilters || {}).length > 0
+                        ? JSON.stringify(window.contributorModalFilterInstance.currentFilters)
+                        : null
+                } : {};
+
+                const allParams = { page: 1, size: 999999, ...filterParams };
+                Object.keys(allParams).forEach(key => {
+                    if (allParams[key] === null || allParams[key] === undefined || allParams[key] === '') delete allParams[key];
+                });
+
+                const url = `@Url.Action("GetActiveEmployeeList", "EmployeeAdmin")?${new URLSearchParams(allParams)}`;
+
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success && Array.isArray(data.data)) {
+                            const existingIds = new Set(selectedContributors.map(e => e.id));
+                            data.data.forEach(emp => {
+                                if (!existingIds.has(emp.id)) {
+                                    selectedContributors.push({
+                                        id: emp.id,
+                                        employeeCode: emp.employeeCode || '',
+                                        firstName: emp.firstName || '',
+                                        lastName: emp.lastName || ''
+                                    });
+                                }
+                            });
+                            renderContributorTagsInModal();
+                            if (contributorTable) {
+                                contributorTable.getRows().forEach(row => {
+                                    if (selectedContributors.some(e => e.id === row.getData().id)) {
+                                        const data = row.getData();
+                                        data.CheckBox = true;
+                                        row.update(data);
+                                    }
+                                });
+                            }
+                            toastr.success(`All ${data.data.length} filtered contributors have been selected.`);
+                        } else {
+                            toastr.error('Failed to load all contributors.');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error assigning all contributors:', error);
+                        toastr.error('An error occurred while assigning all contributors.');
+                    });
+            });
+
+            // Edit Project
+            $("#projectTable").on("click", ".editProjectBtn", function() {
+                const projectId = $(this).data("id");
+                if (projectId) {
+                    $.ajax({
+                        url: '@Url.Action("GetProjectDetails", "Performance")',
+                        type: "GET",
+                        data: { projectId: projectId },
+                        success: function(response) {
+                            if (response.success) {
+                                const project = response.data;
+                                isEditMode = true;
+                                $("#createOffcanvasLabel").text("Edit Project");
+                                $("#btnSave").html('<i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Update'); // Change Save button to Update
+                                $("#ProjectId").val(project.id);
+                                $("#CycleName").val(project.appraisalCycleId).trigger("change");
+                                DefaultSelected("#CycleName", project.appraisalCycleId || "", project.appraisalCycle.cycleName || "Select Department");
+
+                                $("#ProjectName").val(project.projectName);
+
+                                // Parse into JS Date objects
+                                const startDate = new Date(project.startDate);
+                                const endDate = new Date(project.endDate);
+
+                                // Init Flatpickr with correct format
+                                const startPicker = flatpickr("#StartPeriod", {
+                                    dateFormat: "Y-m-d",
+                                    altInput: true,
+                                    altFormat: "d M Y",
+                                    allowInput: true
+                                });
+                                const endPicker = flatpickr("#EndPeriod", {
+                                    dateFormat: "Y-m-d",
+                                    altInput: true,
+                                    altFormat: "d M Y",
+                                    allowInput: true
+                                });
+
+                                startPicker.setDate(startDate, true);
+                                endPicker.setDate(endDate, true);
+
+                                $("#ProjectDescription").val(project.description || "");
+
+                                // Load contributors without clearing existing ones
+                                selectedContributors = project.contributors.map(c => ({
+                                    id: c.contributorId,
+                                    employeeCode: c.employeeCode,
+                                    firstName: c.firstName,
+                                    lastName: c.lastName
+                                }));
+                                updateContributorPreview();
+                                bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('createOffcanvas')).show();
+                            } else {
+                                toastr.error(response.message || "Failed to load project details.");
+                            }
+                        },
+                        error: () => toastr.error("Error loading project details.")
+                    });
+                } else {
+                    toastr.warning("No project found to edit.");
+                }
+            });
+
+            // Delete Project
+            $("#projectTable").on("click", ".deleteProjectBtn", function() {
+                const projectId = $(this).data("id");
+                const row = projectTable.getRow(this.closest(".tabulator-row"));
+                if (projectId) {
+                    Swal.fire({
+                        title: 'Are you sure?',
+                        text: "Do you really want to delete this project?",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#4AA147',
+                        cancelButtonColor: '#d33',
+                        cancelButtonText: 'Cancel',
+                        confirmButtonText: 'Yes, delete it!'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.ajax({
+                                url: '@Url.Action("DeleteProject", "Performance")',
+                                type: 'GET',
+                                data: { projectId: projectId },
+                                success: function(response) {
+                                    if (response.success === "1") {
+                                        toastr.success(response.msg);
+                                        row.delete();
+                                    } else {
+                                        toastr.error("Error: " + response.msg);
+                                    }
+                                },
+                                error: function(xhr, status, error) {
+                                    console.error('Error:', error);
+                                    toastr.error("An error occurred while deleting the project.");
+                                }
+                            });
+                        }
+                    });
+                } else {
+                    toastr.warning("No project found to delete.");
+                }
+            });
+
+            // Save Project (Create or Update)
+            $("#btnSave").on("click", function () {
+                const projectId = $("#ProjectId").val();
+                const cycleId = $("#CycleName").val();
+                const startPeriod = $("#StartPeriod").val();
+                const endPeriod = $("#EndPeriod").val();
+                const projectName = $("#ProjectName").val().trim();
+                const projectDescription = $("#ProjectDescription").val().trim();
+
+                if (!cycleId) return toastr.error("Please select an appraisal cycle.");
+                if (!startPeriod) return toastr.error("Please select a start period.");
+                if (!endPeriod) return toastr.error("Please select an end period.");
+                if (new Date(endPeriod) < new Date(startPeriod)) return toastr.error("End period cannot be before start period.");
+                if (!projectName) return toastr.error("Please enter a project name.");
+                if (projectName.length > 100) return toastr.error("Project name cannot exceed 100 characters.");
+                if (projectDescription.length > 500) return toastr.error("Project description cannot exceed 500 characters.");
+                if (!selectedContributors.length) return toastr.error("Please add at least one contributor.");
+
+                const saveData = {
+                    Id: projectId || null,
+                    ProjectName: projectName,
+                    StartDate: startPeriod,
+                    EndDate: endPeriod,
+                    Description: projectDescription || null,
+                    AppraisalCycleId: cycleId,
+                    Contributors: selectedContributors.map(c => ({
+                        ContributorId: c.id
+                    }))
+                };
+
+                $.ajax({
+                    url: '@Url.Action("SaveProjectPerformance", "Performance")',
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(saveData),
+                    success: response => {
+                        if (response.success) {
+                            toastr.success(isEditMode ? "Project updated successfully!" : "Project saved successfully!");
+                            bootstrap.Offcanvas.getInstance(document.getElementById('createOffcanvas')).hide();
+                            resetForm(); // Reset form after save/update
+                            projectTable.setData();
+                        } else {
+                            toastr.error(response.message || "Failed to save project.");
+                        }
+                    },
+                    error: () => toastr.error("Error saving project.")
+                });
+            });
+
+            // Export handlers
+            document.getElementById("download-xlsx").addEventListener("click", function () {
+                if (!projectTable) return toastr.warning("Table not loaded yet.");
+                const today = new Date().toISOString().split('T')[0];
+                projectTable.download("xlsx", `Project List - ${today}.xlsx`, { sheetName: "Projects" });
+            });
+
+            document.getElementById("download-pdf").addEventListener("click", function () {
+                if (!projectTable) return toastr.warning("Table not loaded yet.");
+                if (!window.jspdf) return toastr.error("jsPDF not loaded.");
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('l', 'mm', 'a4');
+                const today = new Date();
+                const title = "Project List";
+
+                doc.setFontSize(16);
+                doc.text(title, 14, 15);
+                doc.setFontSize(10);
+                doc.text(`Generated: ${today.toLocaleDateString('en-GB')} ${today.toLocaleTimeString()}`, 14, 22);
+
+                const headers = ["Project Name", "Cycle Name", "Start Date", "End Date"];
+                const body = projectTable.getData().map(row => [
+                    row.projectName || "N/A",
+                    row.cycleName || "N/A",
+                    row.startDate ? new Date(row.startDate).toLocaleDateString('en-GB') : "N/A",
+                    row.endDate ? new Date(row.endDate).toLocaleDateString('en-GB') : "N/A"
+                ]);
+
+                doc.autoTable({
+                    head: [headers],
+                    body: body,
+                    startY: 30,
+                    theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 3 },
+                    headStyles: { fillColor: [74, 161, 71], textColor: 255, halign: 'center' },
+                    margin: { top: 30 }
+                });
+
+                doc.save(`Project List - ${today.toISOString().split('T')[0]}.pdf`);
+            });
+
+            document.getElementById("print-data").addEventListener("click", function () {
+                if (!projectTable) return toastr.warning("Table not loaded yet.");
+                projectTable.print(false, true);
+            });
+        });
+    </script>
+}

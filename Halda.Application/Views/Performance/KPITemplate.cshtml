@@ -1,0 +1,916 @@
+﻿@{
+    ViewData["Title"] = "KPI Templates";
+}
+<style>
+ 
+</style>
+
+<div class="card p-3">
+    <!-- Page Header -->
+    <!-- Page Header -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4"></i>
+                <span>Back</span>
+            </div>
+            <span>KPI Templates</span>
+        </div>
+
+        <!-- Search + Buttons -->
+        <div class="d-flex align-items-center gap-2">
+            <!-- Search Input -->
+            <div class="input-group input-group-merge" style="width: 250px;">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input id="searchInput" type="text" class="form-control" placeholder="Search..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+            </div>
+
+            <!-- Add KRA Template Button -->
+            <button type="button" class="btn btn-outline-primary px-4 d-flex align-items-center" onclick="openKPIOffcanvas('create')">
+                <i class="hgi hgi-stroke hgi-plus-sign fs-5 me-1"></i>
+                Add KPI Template
+            </button>
+
+            <!-- Quick Menu Dropdown -->
+            <div class="dropdown">
+                <button class="btn btn-outline-primary border rounded-circle d-flex align-items-center justify-content-center"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                        style="width: 40px; height: 40px;">
+                    <i class="hgi hgi-stroke hgi-menu-circle fs-4"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center" data-bs-toggle="modal" data-bs-target="#kpiModal">
+                            <i class="hgi hgi-stroke hgi-plus-sign me-1"></i> Create KPI Master
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center" data-bs-toggle="modal" data-bs-target="#kraModal">
+                            <i class="hgi hgi-stroke hgi-plus-sign me-1"></i> Create KRA Master
+                        </button>
+                    </li>
+                    <li>
+                        <a href="@Url.Action("ExcelUploadKPITemplate", "Performance")" class="dropdown-item d-flex align-items-center">
+                            <i class="hgi hgi-stroke hgi-google-sheet me-1"></i> Upload Excel Template
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Modals (KPI and KRA Master) -->
+    <div class="modal fade" id="kpiModal" tabindex="-1" aria-labelledby="kpiModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="kpiModalLabel">KPI Master</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <div class="mb-3">
+                            <label for="kpiMasterNameinpt" class="form-label">KPI Name<span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="kpiMasterNameinpt" placeholder="Enter KPI Name">
+                        </div>
+                        <div class="mb-3">
+                            <label for="descriptioninpt" class="form-label">Description</label>
+                            <textarea class="form-control" id="descriptioninpt" placeholder="Enter Description"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="isActiveinpt" class="form-label">Is Active</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="isActiveinpt" checked>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-primary" id="saveKPIMaster"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="kraModal" tabindex="-1" aria-labelledby="kraModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="kraModalLabel">KRA Master</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <div class="mb-3">
+                            <label for="kraMasterNameinpt" class="form-label">KRA Master Name<span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="kraMasterNameinpt" placeholder="Enter KRA Master Name">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-primary" id="SaveKRAMaster"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Templates Container -->
+    <div id="kpi-container" class="row"></div>
+    <ul id="pagination" class="pagination-container pagination justify-content-center"></ul>
+    <div id="messageBox" class="text-center mt-3 text-muted"></div>
+</div>
+
+<!-- Offcanvas for Create/Edit KPI Template -->
+<div class="offcanvas offcanvas-top scrollTop"
+     tabindex="-1"
+     id="kpiOffcanvas"
+     aria-labelledby="kpiOffcanvasLabel"
+     style="height: 100vh;">
+
+    <div class="offcanvas-header">
+        <h5 id="kpiOffcanvasLabel">Create KPI Template</h5>
+        <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+
+    <div class="offcanvas-body scrollb">
+        <div class="card mx-auto" style="width: 90%; max-width: 1200px; margin-top: 2px; border-radius: 12px;">
+            <div class="p-4">
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <label for="DesigName" class="form-label">
+                            Select Designation <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select" id="DesigName">
+                            <option value="" disabled selected>Please Select</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h5 class="mt-4">KPI Templates:</h5>
+                <div id="kpi-table-offcanvas"></div>
+
+                <div class="form-group mb-3 total-weightage-container mt-4">
+                    <label>
+                        <strong>Total Weightage: </strong>
+                        <span id="totalWeightage" class="total-weightage">0</span>%
+                    </label>
+                </div>
+
+                <div class="text-end mt-4">
+                    <button id="addKpiBtn" type="button" class="btn btn-outline-primary me-2">
+                        <i class="hgi hgi-stroke hgi-plus-sign me-1"></i> Add KPI
+                    </button>
+                    <button id="saveKpiBtn" type="button" class="btn btn-outline-primary">
+                        <i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save Templates
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const comid = '@ViewBag.CompanyId';
+        const userid = '@ViewBag.UserId';
+        let kpiTableOffcanvas = null;
+        let currentMode = 'create'; // 'create' or 'edit'
+        let currentDesignationId = null;
+
+        // ===================== MAIN PAGE APP =====================
+        const kpiApp = {
+            container: document.getElementById('kpi-container'),
+            currentPage: 1,
+            pageSize: 4,
+            currentSearch: "",
+
+            init: function () {
+                this.loadKPITemplates();
+                let debounceTimeout;
+                document.getElementById('searchInput').addEventListener('input', () => {
+                    clearTimeout(debounceTimeout);
+                    debounceTimeout = setTimeout(() => {
+                        this.currentSearch = document.getElementById('searchInput').value.trim();
+                        this.currentPage = 1;
+                        this.loadKPITemplates();
+                    }, 300);
+                });
+            },
+
+            loadKPITemplates: function () {
+                const searchquery = this.currentSearch;
+                const page = this.currentPage;
+                const size = this.pageSize;
+
+                $.ajax({
+                    url: '@Url.Action("GetKPITemplatesByDesignation", "Performance")',
+                    method: 'GET',
+                    data: { searchquery, page, size, companyId: comid },
+                    success: (response) => {
+                        $("#kpi-container, #pagination, #messageBox").empty();
+                        if (response.success && response.data?.length > 0) {
+                            this.renderKPITemplates(response.data);
+                            const pageCount = response.pageCount || 1;
+                            for (let i = 1; i <= pageCount; i++) {
+                                const activeClass = i === page ? 'active' : '';
+                                $("#pagination").append(
+                                    `<li class="page-item ${activeClass}">
+                                        <a class="page-link" href="javascript:void(0)" onclick="kpiApp.currentPage=${i};kpiApp.loadKPITemplates()">${i}</a>
+                                    </li>`
+                                );
+                            }
+                        } else {
+                            this.showNoTemplates(response.message || 'No KPI templates found.');
+                        }
+                    },
+                    error: (xhr) => this.showNoTemplates('Error: ' + (xhr.responseJSON?.message || 'Server error'))
+                });
+            },
+
+            renderKPITemplates: function (data) {
+                const html = data.map(this.createDesignationCard.bind(this)).join('');
+                this.container.innerHTML = html;
+                data.forEach(d => {
+                    if (d.kpiTemplates?.length > 0) {
+                        this.createKPITable(d.kpiTemplates.map(this.formatKPITemplateData), d.designationId);
+                    }
+                });
+            },
+
+        createDesignationCard: function (designation) {
+            const kpis = (designation.kpiTemplates || []).map(k => ({
+                kpiName: k.kpi?.name || 'N/A',
+                kraName: k.kra?.name || 'N/A',
+                weightage: parseFloat(k.weightage) || 0,
+                defaultTarget: k.defaultTarget || 0,
+                unit: k.unit || 'N/A',
+                appraisalCycleName: k.appraisalCycle?.cycleName || 'N/A'
+            }));
+
+            // Total weightage calculate
+            const totalWeightage = kpis.reduce((sum, item) => sum + item.weightage, 0);
+            const isValid = Math.abs(totalWeightage - 100) < 0.01;
+            const weightageClass = isValid ? 'text-success fw-bold' : 'text-danger fw-bold';
+
+            const tableContainerId = `table-${designation.designationId}-${Math.random().toString(36).substr(2, 9)}`;
+
+            return `
+            <div class="col-lg-6 mb-4">
+                <div class="card border shadow-sm h-100 rounded-3 overflow-hidden">
+                    <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-semibold">
+                            ${designation.designationName || 'Unknown Designation'}
+                        </h5>
+                        <div class="d-flex gap-3">
+                            <i class="hgi hgi-stroke hgi-edit-02 text-primary fs-5 icon-hover"
+                               role="button" title="Edit"
+                               onclick="editKPITemplate(event, '${designation.designationId}')"></i>
+                            <i class="hgi hgi-stroke hgi-delete-02 text-danger fs-5 icon-hover"
+                               role="button" title="Delete"
+                               onclick="deleteKPITemplate(event, '${designation.designationId}', '${designation.designationName || 'Unknown'}')"></i>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div id="${tableContainerId}" class="tabulator" style="min-height:180px;"></div>
+                        <div class="mt-4 pt-3 border-top text-end">
+                            <small class="text-muted">
+                                Total Weightage:
+                                <strong class="${isValid ? 'text-success' : 'text-danger'}">
+                                    ${totalWeightage.toFixed(2)}%
+                                </strong>
+                                ${isValid
+                                    ? '<i class="bi bi-check-circle-fill text-success ms-2"></i>'
+                                    : '<i class="bi bi-exclamation-triangle-fill text-danger ms-2"></i>'
+                                }
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        },
+
+            formatKPITemplateData: function (kpiTemplate) {
+                return {
+                    kpiName: kpiTemplate.kpi?.name || 'N/A',
+                    kraName: kpiTemplate.kra?.name || 'N/A',
+                    weightage: kpiTemplate.weightage != null ? parseFloat(kpiTemplate.weightage) : 0,
+                    defaultTarget: kpiTemplate.defaultTarget != null ? kpiTemplate.defaultTarget : 0,
+                    unit: kpiTemplate.unit || 'N/A',
+                    appraisalCycleName: kpiTemplate.appraisalCycle?.cycleName || 'N/A'
+                };
+            },
+
+            createKPITable: function (kpiTemplates, designationId) {
+                const tableId = document.querySelector(`[id^="table-${designationId}"]`).id;
+                setTimeout(() => {
+                    new Tabulator(`#${tableId}`, {
+                        data: kpiTemplates, layout: "fitColumns", height: "250px",
+                        columns: [
+                            { title: "KPI Name", field: "kpiName", widthGrow: 5 },
+                            { title: "KRA", field: "kraName", widthGrow: 5 },
+                            { title: "Weightage", field: "weightage", hozAlign: "center", widthGrow: 5, formatter: c => c.getValue() != null ? `${c.getValue()}%` : 'N/A' },
+                            { title: "Set Target", field: "defaultTarget", hozAlign: "center", widthGrow: 3, formatter: c => c.getValue() > 0 ? c.getValue() : 'N/A' },
+                            { title: "Matrix", field: "unit", hozAlign: "center", widthGrow: 3 },
+                            { title: "Appraisal Cycle", field: "appraisalCycleName", widthGrow: 5 }
+                        ]
+                    });
+                }, 0);
+            },
+
+            showNoTemplates: function (message) {
+                this.container.innerHTML = `<div class="text-center p-4"><h5>${message}</h5></div>`;
+            }
+        };
+
+        // ===================== OFFCANVAS FUNCTIONS =====================
+        function openKPIOffcanvas(mode, designationId = null) {
+            currentMode = mode;
+            currentDesignationId = designationId;
+
+            $("#DesigName").val(null).trigger('change');
+            if (kpiTableOffcanvas) kpiTableOffcanvas.clearData();
+
+            if (mode === 'create') {
+                $("#kpiOffcanvasLabel").text('Create KPI Template');
+                $("#DesigName").prop('disabled', false);
+            } else {
+                $("#kpiOffcanvasLabel").text('Edit KPI Template');
+                $("#DesigName").prop('disabled', true);
+                loadKPITemplateForEdit(designationId);
+            }
+            new bootstrap.Offcanvas(document.getElementById('kpiOffcanvas')).show();
+            updateTotalWeightage();
+        }
+
+        function loadKPITemplateForEdit(designationId) {
+            $.ajax({
+                url: `@Url.Action("GetKPITemplates", "Performance")?designationId=${encodeURIComponent(designationId)}`,
+                type: "GET",
+                success: function (response) {
+                    if (response.success && response.data.length > 0) {
+                        const firstItem = response.data[0];
+                        DefaultSelected("#DesigName", firstItem.designationId, firstItem.designationName);
+                        kpiTableOffcanvas.setData(response.data.map(item => ({
+                            id: item.id,
+                            KPIId: item.kpiId, KPIName: item.name || "",
+                            KRAId: item.kraId || "", KRAName: item.kraName || "",
+                            Unit: item.unit || "",
+                            weightage: item.weightage || 0,
+                            DefaultTarget: item.defaultTarget || "",
+                            AdminComments: item.adminComments || "",
+                            AdminDocuments: item.adminDocuments || item.filePath || "",
+                            DocumentFile: null,
+                            DesignationId: item.designationId
+                        })));
+                        updateTotalWeightage();
+                    }
+                }
+            });
+        }
+
+        // ===================== HELPER FUNCTIONS (FROM CREATE/EDIT PAGES) =====================
+        function documentFormatter(cell, field) {
+            const filePath = cell.getValue();
+            const row = cell.getRow();
+            const data = row.getData();
+            const fileField = 'DocumentFile'; // আমাদের ক্ষেত্রে সবসময় DocumentFile
+            const fileExtension = filePath ? filePath.split('.').pop().toLowerCase() : '';
+
+            const container = document.createElement('div');
+            container.style.display = 'flex';
+            container.style.alignItems = 'center';
+            container.style.justifyContent = 'center';
+            container.style.gap = '8px';
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = "application/pdf,image/jpeg,image/png,image/gif," +
+                                "application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation," +
+                                "application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet," +
+                                "application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            fileInput.style.display = 'none';
+
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files[0];
+                if (file) {
+                    const allowedTypes = [
+                        'application/pdf', 'image/jpeg', 'image/png', 'image/gif',
+                        'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                        'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    ];
+                    if (!allowedTypes.includes(file.type)) {
+                        toastr.error('Invalid file type. Allowed: PDF, JPG, PNG, GIF, PPT/PPTX, XLS/XLSX, DOC/DOCX');
+                        fileInput.value = '';
+                        return;
+                    }
+                    if (file.size > 10 * 1024 * 1024) {
+                        toastr.error('File size exceeds 10MB limit');
+                        fileInput.value = '';
+                        return;
+                    }
+
+                    data[fileField] = file;
+                    cell.setValue(file.name, true);
+                    row.update({ [field]: file.name, [fileField]: file });
+                    toastr.success(`"${file.name}" selected successfully`);
+                }
+            });
+
+            if (filePath) {
+                let icon = '';
+                switch (fileExtension) {
+                    case 'pdf':  icon = `<i class="hgi hgi-stroke hgi-pdf-02 fs-4"></i>`; break;
+                    case 'jpg': case 'jpeg': case 'png': case 'gif':
+                        icon = `<i class="hgi hgi-stroke hgi-jpg-02 fs-4 "></i>`; break;
+                    case 'ppt': case 'pptx':
+                        icon = `<i class="hgi hgi-stroke hgi-ppt-02 fs-4 "></i>`; break;
+                    case 'xls': case 'xlsx':
+                        icon = `<i class="hgi hgi-stroke hgi-xls-02 fs-4 "></i>`; break;
+                    case 'doc': case 'docx':
+                        icon = `<i class="hgi hgi-stroke hgi-doc-02 fs-4 "></i>`; break;
+                    default:
+                        icon = `<i class="hgi hgi-stroke hgi-file-02 fs-4 "></i>`; break;
+                }
+
+                const iconWrapper = document.createElement('div');
+                iconWrapper.innerHTML = icon;
+                iconWrapper.style.cursor = 'pointer';
+                iconWrapper.title = 'View File';
+                iconWrapper.onclick = () => {
+                    if (data[fileField] instanceof File) {
+                        const url = URL.createObjectURL(data[fileField]);
+                        window.open(url, '_blank');
+                        setTimeout(() => URL.revokeObjectURL(url), 100);
+                    } else if (filePath) {
+                        downloadFile(filePath);
+                    }
+                };
+
+                const downloadIcon = document.createElement('div');
+                downloadIcon.innerHTML = `<i class="hgi hgi-stroke hgi-download-circle-01 fs-4"></i>`;
+                downloadIcon.style.cursor = 'pointer';
+                downloadIcon.title = 'Download File';
+                downloadIcon.onclick = () => {
+                    if (data[fileField] instanceof File) {
+                        const url = URL.createObjectURL(data[fileField]);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = filePath || data[fileField].name;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                    } else if (filePath) {
+                        downloadFile(filePath);
+                    }
+                };
+
+                const reuploadBtn = document.createElement('button');
+                reuploadBtn.className = 'btn btn-outline-primary btn-sm';
+                reuploadBtn.textContent = 'Re-upload';
+                reuploadBtn.onclick = () => fileInput.click();
+
+                container.appendChild(iconWrapper);
+                container.appendChild(downloadIcon);
+                container.appendChild(reuploadBtn);
+                container.appendChild(fileInput);
+            } else {
+                const uploadBtn = document.createElement('button');
+                uploadBtn.className = 'btn btn-outline-primary btn-sm';
+                uploadBtn.textContent = 'Upload File';
+                uploadBtn.onclick = () => fileInput.click();
+                container.appendChild(uploadBtn);
+                container.appendChild(fileInput);
+            }
+
+            return container;
+        }
+
+        function downloadFile(filePath) {
+            fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`)
+                .then(r => r.ok ? r.blob() : Promise.reject('File not found'))
+                .then(blob => {
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = filePath.split('/').pop();
+                    a.click();
+                    URL.revokeObjectURL(a.href);
+                }).catch(() => toastr.error('Download failed'));
+        }
+
+        function select2Editor(url, placeholder, fieldName, textField) {
+            return function (cell, onRendered, success, cancel) {
+                const editor = document.createElement("select");
+                onRendered(() => {
+                    $(editor).select2({
+                        dropdownParent: $('#kpiOffcanvas'),
+                        placeholder: placeholder,
+                        allowClear: true,
+                        ajax: {
+                            delay: 500,
+                            url: url,
+                            dataType: 'json',
+                            data: p => ({ searchTerm: p.term, pageNo: p.page || 1, pageSize: 20 }),
+                            processResults: d => ({ results: d.map(i => ({ id: i.id, text: i.text })) }),
+                        }
+                    }).select2('open');
+                });
+                $(editor).on("select2:select", e => {
+                    cell.getRow().update({ [fieldName]: e.params.data.id, [textField]: e.params.data.text });
+                    success(e.params.data.id);
+                });
+                $(editor).on("select2:close", () => cancel());
+                return editor;
+            };
+        }
+        const kpiEditor = select2Editor('@Url.Action("SearchKPIMasterList", "Performance")', 'Search KPI', 'KPIId', 'KPIName');
+        const kraEditor = select2Editor('@Url.Action("SearchKRAMasterList", "Performance")', 'Search KRA', 'KRAId', 'KRAName');
+
+                 function modernWeightageProgress(min = 0, max = 100, color = "#4AA147") {
+                       const formatter = function(cell) {
+                   let value = Number(cell.getValue()) || 0;
+                   value = Math.max(min, Math.min(max, Math.round(value)));
+                   const percent = ((value - min) / (max - min)) * 100;
+
+                   return `
+                       <div class="weightage-cell" style="
+                           width: 100%;
+                           height: 100%;
+                           display: flex;
+                           align-items: center;
+                           justify-content: space-between;
+                           padding: 0 10px;
+                           gap: 12px;
+                           font-family: system-ui, sans-serif;
+                       ">
+                           <div class="progress-track" style="
+                               flex: 1;
+                               height: 8px;
+                               background: #e3e6ec;
+                               border-radius: 4px;
+                               overflow: hidden;
+                               position: relative;
+                           ">
+                               <div class="progress-fill" style="
+                                   position: absolute;
+                                   inset: 0;
+                                   width: ${percent}%;
+                                   background: ${color};
+                                   border-radius: 4px;
+                                   transition: width 0.18s ease;
+                               "></div>
+                           </div>
+                           <div class="value-box" style="
+                               min-width: 54px;
+                               padding: 4px 8px;
+                               background: #f8f9fa;
+                               border-radius: 6px;
+                               font-weight: 600;
+                               font-size: 13.5px;
+                               color: #1f1f1f;
+                               text-align: center;
+                               border: 1px solid #dadce0;
+                           ">
+                               ${value}%
+                           </div>
+                       </div>
+                   `;
+               };
+
+               const editor = function(cell, onRendered, success, cancel) {
+                   let value = Number(cell.getValue()) || 0;
+                   value = Math.max(min, Math.min(max, Math.round(value)));
+
+                   const percent = ((value - min) / (max - min)) * 100;
+                   const cellEl = cell.getElement();
+                   const originalHTML = cellEl.innerHTML;
+
+                   cellEl.innerHTML = `
+                       <div class="weightage-editor" style="
+                           display: flex;
+                           align-items: center;
+                           gap: 12px;
+                           padding: 0 8px;
+                           height: 100%;
+                           background: #fff;
+                           position: relative;
+                       ">
+                           <input type="range" min="${min}" max="${max}" value="${value}" step="1"
+                               style="
+                                   flex: 1;
+                                   height: 8px;
+                                   -webkit-appearance: none;
+                                   background: #e3e6ec;
+                                   border-radius: 4px;
+                                   outline: none;
+                                   margin: 0;
+                               "
+                           />
+                           <style>
+                               .weightage-editor input[type="range"]::-webkit-slider-thumb {
+                                   -webkit-appearance: none;
+                                   width: 20px;
+                                   height: 20px;
+                                   background: white;
+                                   border: 2.5px solid ${color};
+                                   border-radius: 50%;
+                                   box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+                                   cursor: grab;
+                               }
+                               .weightage-editor input[type="range"]::-webkit-slider-thumb:active {
+                                   cursor: grabbing;
+                                   transform: scale(1.15);
+                               }
+                               .weightage-editor input[type="range"]::-moz-range-thumb {
+                                   width: 20px;
+                                   height: 20px;
+                                   background: white;
+                                   border: 2.5px solid ${color};
+                                   border-radius: 50%;
+                                   box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+                                   cursor: grab;
+                               }
+                           </style>
+
+                           <input type="number" min="${min}" max="${max}" value="${value}"
+                               style="
+                                   width: 64px;
+                                   padding: 6px 8px;
+                                   font-size: 14px;
+                                   font-weight: 600;
+                                   text-align: center;
+                                   border: 1.5px solid ${color};
+                                   border-radius: 6px;
+                                   outline: none;
+                                   transition: all 0.15s;
+                               "
+                           />
+
+                           <div class="suffix" style="
+                               font-weight: 500;
+                               color: #5f6368;
+                               font-size: 13px;
+                           ">%</div>
+                       </div>
+                   `;
+
+                   const range = cellEl.querySelector('input[type="range"]');
+                   const numberInput = cellEl.querySelector('input[type="number"]');
+
+                   // Sync both controls
+                   const update = (newVal) => {
+                       const clamped = Math.max(min, Math.min(max, Math.round(newVal)));
+                       range.value = clamped;
+                       numberInput.value = clamped;
+                   };
+
+                   range.addEventListener('input', () => update(range.value));
+                   numberInput.addEventListener('input', () => {
+                       let v = numberInput.value === '' ? min : Number(numberInput.value);
+                       update(v);
+                   });
+
+                   // Commit on...
+                   const commit = () => {
+                       const finalValue = Math.round(Number(range.value));
+                       success(finalValue);
+                   };
+
+                   const cancelEdit = () => {
+                       cellEl.innerHTML = originalHTML;
+                       cancel();
+                   };
+
+                   range.addEventListener('change', commit);
+                   numberInput.addEventListener('change', commit);
+                   numberInput.addEventListener('blur', commit);
+                   numberInput.addEventListener('keydown', e => {
+                       if (e.key === 'Enter') {
+                           e.preventDefault();
+                           commit();
+                       }
+                       if (e.key === 'Escape') {
+                           e.preventDefault();
+                           cancelEdit();
+                       }
+                   });
+
+                   // Auto focus number input (most people prefer typing)
+                   onRendered(() => {
+                       numberInput.focus();
+                       numberInput.select();
+                   });
+
+                   return cancelEdit; // cleanup function
+               };
+
+               return { formatter, editor };
+           }
+
+
+        // ===================== OFFCANVAS TABLE & ACTIONS =====================
+        function initializeKPITableOffcanvas() {
+            kpiTableOffcanvas = new Tabulator("#kpi-table-offcanvas", {
+                layout: "fitColumns", 
+                data: [],
+                columns: [
+                    { title: "KPI Name", field: "KPIId", editor: kpiEditor, formatter: c => c.getData().KPIName || "Select KPI", validator: "required", width: 250, },
+                    { title: "KRA Name", field: "KRAId", editor: kraEditor, formatter: c => c.getData().KRAName || "Select KRA", width: 250, },
+                    { title: "Matrix", field: "Unit", editor: "input", validator: ["maxLength:50"], formatter: c => c.getValue() || "N/A", width: 150, },
+                    { title: "Weightage", field: "weightage", hozAlign: "center", editor: "number", ...modernWeightageProgress(0, 100, "#4AA147"), validator: ["required", "min:0", "max:100"], cellEdited: updateTotalWeightage,width: 250, },
+                    { title: "Set Target", field: "DefaultTarget", editor: "number", formatter: c => (parseFloat(c.getValue()) || 0) > 0 ? c.getValue() : "N/A", validator: ["required", "min:1"],width: 100, },
+                    { title: "Admin Comments", field: "AdminComments", editor: "textarea", formatter: c => c.getValue() || "Enter comments", width: 150, },
+                    { title: "Document", field: "AdminDocuments", formatter: c => documentFormatter(c, 'AdminDocuments') ,width: 150,},
+                    { title: "Action", width: 100, formatter: () => '<button class="btn btn-sm btn-outline-primary"><i class="hgi hgi-stroke hgi-delete-02"></i></button>', cellClick: (e, cell) => { cell.getRow().delete(); updateTotalWeightage(); } }
+                ]
+            });
+        }
+
+        $("#addKpiBtn").on("click", () => {
+            const desigId = $("#DesigName").val();
+            // if (!desigId) {
+            // $("#DesigName").select2('open'); 
+            // return; 
+            // }
+            kpiTableOffcanvas.addRow({ weightage: 0, DesignationId: desigId });
+        });
+
+        function updateTotalWeightage() {
+            if (!kpiTableOffcanvas) return;
+            const total = kpiTableOffcanvas.getData().reduce((s, r) => s + (parseFloat(r.weightage) || 0), 0);
+            const el = $("#totalWeightage");
+            el.text(total.toFixed(2));
+            const isValid = total === 0 || Math.abs(total - 100) < 0.01;
+            el.toggleClass("valid", isValid).toggleClass("invalid", !isValid);
+        }
+
+        $("#saveKpiBtn").off("click").on("click", () => {
+            const desigId = $("#DesigName").val();
+            if (!desigId) {
+                $("#DesigName").select2('open');
+                return;
+            }
+
+            const data = kpiTableOffcanvas.getData();
+            if (!data.length) {
+                toastr.error("Add at least one KPI");
+                return;
+            }
+
+ 
+            let totalW = 0;
+            const errors = [];
+            const seenKPIs = new Set();
+            data.forEach((r, i) => {
+                if (!r.KPIId) errors.push(`Row ${i + 1}: KPI is required`);
+                if (seenKPIs.has(r.KPIId)) errors.push(`Row ${i + 1}: Duplicate KPI`);
+                else if (r.KPIId) seenKPIs.add(r.KPIId);
+                const w = parseFloat(r.weightage) || 0;
+                if (w < 0 || w > 100) errors.push(`Row ${i + 1}: Weightage must be 0-100`);
+                totalW += w;
+                const target = parseFloat(r.DefaultTarget);
+                if (isNaN(target) || target <= 0) {
+                    errors.push(`Row ${i + 1}: Target is required and must be greater than 0.`);
+                }
+            });
+            if (totalW !== 0 && Math.abs(totalW - 100) > 0.1) {
+                errors.push(`Total weightage must be exactly 100%. Current: ${totalW.toFixed(2)}%`);
+            }
+            if (errors.length) {
+                errors.forEach(e => toastr.error(e));
+                return;
+            }
+
+            const fd = new FormData();
+            fd.append("mode", currentMode === 'create' ? "Create" : "Edit");
+            fd.append("DesignationId", desigId);
+            fd.append("CompanyId", comid);
+            fd.append("UserId", userid);
+
+            data.forEach((r, i) => {
+                if (currentMode === 'edit' && r.id) fd.append(`kpiTemplates[${i}].Id`, r.id);
+                fd.append(`kpiTemplates[${i}].KPIId`, r.KPIId || "");
+                fd.append(`kpiTemplates[${i}].KRAId`, r.KRAId || "");
+                fd.append(`kpiTemplates[${i}].Unit`, r.Unit || "");
+                fd.append(`kpiTemplates[${i}].Weightage`, r.weightage || 0);
+                fd.append(`kpiTemplates[${i}].DefaultTarget`, r.DefaultTarget || 0);
+                fd.append(`kpiTemplates[${i}].AdminComments`, r.AdminComments || "");
+                fd.append(`kpiTemplates[${i}].AdminDocuments`, r.AdminDocuments || "");
+                if (r.DocumentFile) fd.append(`kpiTemplates[${i}].DocumentFile`, r.DocumentFile);
+                fd.append(`kpiTemplates[${i}].DesignationId`, desigId);
+            });
+
+            toastr.info("Saving KPI Templates...");
+
+            $.ajax({
+                url: '@Url.Action("SaveKPITemplates", "Performance")',
+                type: 'POST',
+                data: fd,
+                processData: false,
+                contentType: false,
+                success: res => {
+                    if (res && !res.error) {
+                        Swal.fire('Success!', res.message || "KPI Templates saved successfully!", 'success').then(() => {
+                            bootstrap.Offcanvas.getInstance('#kpiOffcanvas').hide();
+                            kpiApp.loadKPITemplates(); // রিফ্রেশ লিস্ট
+                        });
+                    } else {
+                        // এখানেই আসল ফিক্স – BadRequest-এর মেসেজ দেখাবে
+                        const msg = res?.message || "Save failed";
+                        toastr.error(msg);
+                        Swal.fire("Oops!", msg, "error");
+                    }
+                },
+                error: xhr => {
+                    // এখানেও BadRequest (400) এর মেসেজ দেখাবে
+                    let errorMsg = "Server error";
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMsg = xhr.responseJSON.message;
+                    } else if (xhr.responseText) {
+                        try {
+                            const parsed = JSON.parse(xhr.responseText);
+                            errorMsg = parsed.message || errorMsg;
+                        } catch { }
+                    }
+                    toastr.error(errorMsg);
+                    Swal.fire("Error!", errorMsg, "error");
+                }
+            });
+        });
+        // ===================== PAGE ACTIONS =====================
+        function editKPITemplate(event, designationId) {
+            event.stopPropagation();
+            openKPIOffcanvas('edit', designationId);
+        }
+
+        function deleteKPITemplate(event, designationId, designationName) {
+            event.stopPropagation();
+            Swal.fire({
+                title: 'Are you sure?', text: `Delete template for "${designationName}"?`, icon: 'warning',
+                showCancelButton: true, confirmButtonText: 'Yes, delete!',
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("DeleteKPITemplatesByDesignationId", "Performance")', type: 'GET', data: { designationId },
+                        success: (res) => {
+                            if (res.success) {
+                                Swal.fire('Deleted!', 'KPI template deleted.', 'success');
+                                kpiApp.loadKPITemplates();
+                            } else { Swal.fire('Error!', res.message || 'Delete failed.', 'error'); }
+                        },
+                        error: () => Swal.fire('Error!', 'Server error.', 'error')
+                    });
+                }
+            });
+        }
+
+        // ===================== MASTER SAVES =====================
+        $("#saveKPIMaster").on("click", function () {
+            const model = {Id: null, Name: $("#kpiMasterNameinpt").val().trim(), Description: $("#descriptioninpt").val().trim(), IsActive: $("#isActiveinpt").is(":checked"), CompanyId: comid, UserId: userid };
+            if (!model.Name) { toastr.error("KPI Name is required"); return; }
+            $.ajax({
+                url: '@Url.Action("SaveKPIMaster", "Performance")', type: "POST", contentType: "application/json", data: JSON.stringify(model),
+                success: r => {
+                    if (r.error) Swal.fire("Error!", r.message, "error");
+                    else {
+                        Swal.fire("Saved!", "KPI Master saved successfully.", "success");
+                        $('#kpiModal').modal('hide').find('input, textarea').val('');
+                    }
+                },
+                error: xhr => Swal.fire("Error!", xhr.responseJSON?.message || "Save failed", "error")
+            });
+        });
+
+        $("#SaveKRAMaster").on("click", function () {
+            const model = { Name: $("#kraMasterNameinpt").val().trim(), CompanyId: comid, UserId: userid };
+            if (!model.Name) { toastr.error("KRA Name is required"); return; }
+            $.ajax({
+                url: '@Url.Action("SaveKRAMaster", "Performance")', type: "POST", contentType: "application/json", data: JSON.stringify(model),
+                success: r => {
+                    if (r.error) Swal.fire("Error!", r.message, "error");
+                    else {
+                        Swal.fire("Saved!", "KRA Master saved successfully.", "success");
+                        $('#kraModal').modal('hide').find('input').val('');
+                    }
+                },
+                error: xhr => Swal.fire("Error!", xhr.responseJSON?.message || "Save failed", "error")
+            });
+        });
+
+        // ===================== INITIALIZE =====================
+        $(document).ready(() => {
+            kpiApp.init();
+            initializeKPITableOffcanvas();
+            select2Initializer("#DesigName", '@Url.Action("GetDesignations", "Designation")', "Select Designation", "#kpiOffcanvas");
+            document.getElementById('kpiOffcanvas').addEventListener('hidden.bs.offcanvas', () => {
+                $("#DesigName").val(null).trigger('change');
+                if (kpiTableOffcanvas) kpiTableOffcanvas.clearData();
+                updateTotalWeightage();
+            });
+        });
+    </script>
+}

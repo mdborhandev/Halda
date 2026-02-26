@@ -1,0 +1,961 @@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@{
+    ViewData["Title"] = "Salary Tax Setup";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    .config-section {
+        margin-top: 30px;
+        padding: 25px;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+    }
+
+    .config-header {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 25px;
+        color: #333;
+        padding-bottom: 15px;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-label {
+        font-weight: 500;
+        margin-bottom: 8px;
+        color: #495057;
+        font-size: 14px;
+    }
+
+    .form-control, .select2-container {
+        width: 100%;
+    }
+
+    .slab-container {
+        background-color: #ffffff;
+        padding: 20px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        border: 1px solid #dee2e6;
+    }
+
+    .slab-header {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #495057;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .slab-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 600;
+        background-color: #e9ecef;
+        color: #495057;
+    }
+
+    .slab-row {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 15px;
+        align-items: end;
+    }
+
+    .slab-input-group {
+        flex: 1;
+    }
+
+    .slab-input-group label {
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 5px;
+        color: #6c757d;
+    }
+
+    .slab-input-group input {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        font-size: 14px;
+        height: 38px;
+    }
+
+    .btn-add-slab {
+        border: 1px solid #ced4da;
+        color: #0d6efd;
+        background: none;
+        padding: 0 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 24px;
+        height: 38px;
+        line-height: 38px;
+        transition: border-color 0.3s, color 0.3s;
+    }
+
+    .btn-add-slab:hover {
+        border-color: #0b5ed7;
+        color: #0b5ed7;
+    }
+
+    .btn-remove-slab {
+        background-color: #dc3545;
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        height: 38px;
+        transition: background-color 0.3s;
+    }
+
+    .btn-remove-slab:hover {
+        background-color: #bb2d3b;
+    }
+
+    .gender-slabs-container {
+        margin-top: 20px;
+    }
+
+    .min-tax-container {
+        background-color: #fff3cd;
+        padding: 15px;
+        border-radius: 6px;
+        margin-top: 20px;
+    }
+
+    .checkbox-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.checkbox-wrapper input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: #4AA147;
+}
+
+.checkbox-wrapper label {
+    margin: 0;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+
+    .config-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 30px;
+        padding-top: 20px;
+    }
+
+    .btn-save-config {
+        background-color: #4AA147;
+        border-color: #4AA147;
+        color: white;
+        padding: 10px 24px;
+        font-size: 15px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+
+    .btn-save-config:hover {
+        background-color: #3d8c3a;
+        border-color: #3d8c3a;
+    }
+
+    .form-control.error, .select2-container.error .select2-selection {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+    }
+
+    .exemption-inputs, .investment-input {
+        background-color: #e8f4fd;
+        padding: 20px;
+        border-radius: 6px;
+        margin-top: 15px;
+        border: 1px solid #b3d7ff;
+    }
+
+    .info-note {
+    font-size: 12px;
+    color: #6c757d;
+    margin-top: 0;
+    font-style: italic;
+}
+
+    @@media (max-width: 768px) {
+        .config-section {
+            padding: 15px;
+        }
+
+        .slab-row {
+            flex-direction: column;
+        }
+    }
+</style>
+
+<!-- Select2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="col-md-6 col-6 d-flex align-items-center justify-content-start">
+            <h3 style="font-size: 22px; font-weight: 500;">
+                Salary Tax Setup Configuration
+            </h3>
+        </div>
+        <div>
+            <a href="@Url.Action("SalaryTax", "SalaryTax")" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left" style="margin-right:6px;"></i> Back to Process
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 mt-3">
+            <div class="container config-section">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="config-header">Salary Tax Configuration</h4>
+                    <span id="setupDate" class="text-muted" style="font-size: 14px;"></span>
+                </div>
+
+                <form id="taxConfigForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Salary Type <span class="text-danger">*</span></label>
+                                <select id="salaryType" class="form-control select2" required>
+                                    <option value="">Select Salary Type</option>
+                                    <option value="basic">Basic</option>
+                                    <option value="gross">Gross</option>
+                                    <option value="net">Net Amount</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <div class="checkbox-wrapper">
+                                    <input type="checkbox" id="includeFestivalBonus" name="includeFestivalBonus">
+                                    <label for="includeFestivalBonus">Include Festival Bonus</label>
+                                </div>
+                            </div>
+                            <small class="text-muted d-block info-note">
+                                <i class="bi bi-info-circle"></i> Enable this to include festival bonus in tax calculations
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- EXEMPTION SECTION -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <div class="checkbox-wrapper">
+                                    <input type="checkbox" id="includeExemption" name="includeExemption">
+                                    <label for="includeExemption">Include Exemption</label>
+                                </div>
+                            </div>
+                            <small class="text-muted d-block info-note">
+                                <i class="bi bi-info-circle"></i> Deduct a fraction of income (e.g., 1/3), capped at a limit
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Exemption Inputs -->
+                    <div class="exemption-inputs" id="exemptionInputs" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="slab-input-group">
+                                    <label>Fraction of Income <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="exemptionFraction" placeholder="e.g. 1/3" required>
+                                    <small class="info-note">Use format: 1/3, 1/5, 1/4, etc.</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="slab-input-group">
+                                    <label>Maximum Limit (Cap) <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" name="exemptionCap" placeholder="e.g. 500000" min="0" step="1" required>
+                                    <small class="info-note">Maximum amount that can be exempted</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INVESTMENT ALLOWANCE SECTION -->
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <div class="checkbox-wrapper">
+                                    <input type="checkbox" id="includeInvestmentAllowance" name="includeInvestmentAllowance">
+                                    <label for="includeInvestmentAllowance">Enable Investment Rebate</label>
+                                </div>
+                            </div>
+                            <small class="text-muted d-block info-note">
+                                <i class="bi bi-info-circle"></i> Allow employees to reduce tax by investing (e.g., 3% of taxable income)
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Investment Percentage Input -->
+                    <div class="investment-input" id="investmentInput" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="slab-input-group">
+                                    <label>Rebate Percentage (%) <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" name="investmentRebatePercent" placeholder="e.g. 3" min="0" max="100" step="0.01" required>
+                                    <small class="info-note">Max % of taxable income eligible for full tax rebate</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Apply Tax For <span class="text-danger">*</span></label>
+                                <select id="genderSelection" class="form-control select2" multiple="multiple" required>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="gender-slabs-container" id="genderSlabsContainer">
+                    </div>
+
+                    <div class="min-tax-container">
+                        <div class="checkbox-wrapper">
+                            <input type="checkbox" id="includeMinTax" name="includeMinTax">
+                            <label for="includeMinTax">Include Minimum Tax</label>
+                        </div>
+                        <div id="minTaxInput" style="display: none; margin-top: 15px;">
+                            <div class="slab-input-group">
+                                <label>Minimum Tax Amount</label>
+                                <input type="number" class="form-control" name="minTaxAmount" placeholder="0.00" min="0" step="0.01">
+                            </div>
+                        </div>
+                        <small class="text-muted d-block mt-2 info-note">
+                            <i class="bi bi-info-circle"></i> Enable this option if you want to apply minimum tax requirements
+                        </small>
+                    </div>
+
+                    <div class="config-actions">
+                        <button type="button" class="btn-save-config" onclick="saveConfiguration()">
+                            <i class="bi bi-save" style="margin-right:6px;"></i> Save Configuration
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        let slabCounts = {};
+        const colorPalette = [
+            '#cfe2ff', '#f8d7da', '#d4edda', '#fff3cd', '#e1bee7',
+            '#ffccbc', '#b2ebf2', '#f8bbd0', '#d7ccc8', '#dcedc8'
+        ];
+
+        // Helper function to format date
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+            return date.toLocaleDateString('en-GB', options).replace(/ /g, ' ');
+        }
+
+        // Remove error highlighting
+        function removeErrorHighlight(element) {
+            $(element).removeClass('error');
+            if ($(element).hasClass('select2')) {
+                $(element).next('.select2-container').removeClass('error');
+            }
+        }
+
+        // Add error highlighting
+        function addErrorHighlight(element) {
+            $(element).addClass('error');
+            if ($(element).hasClass('select2')) {
+                $(element).next('.select2-container').addClass('error');
+            }
+            $('html, body').animate({
+                scrollTop: $(element).offset().top - 150
+            }, 500);
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function () {
+            initializeSelect2();
+            initializeMinTaxInput();
+            initializeFormInputs();
+            initializeExemptionInput();
+            initializeInvestmentInput();
+            loadGenderTypes();
+            loadTaxConfiguration();
+        });
+
+        // Initialize form inputs
+        function initializeFormInputs() {
+            $('#includeMinTax').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#minTaxInput').slideDown(300);
+                } else {
+                    $('#minTaxInput').slideUp(300);
+                    $('input[name="minTaxAmount"]').val('').removeClass('error');
+                }
+            });
+
+            $('input[name="minTaxAmount"]').on('input', function() {
+                removeErrorHighlight(this);
+            });
+
+            $('#includeFestivalBonus').on('change', function() {
+                removeErrorHighlight(this);
+            });
+        }
+
+        function initializeExemptionInput() {
+            $('#includeExemption').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#exemptionInputs').slideDown(300);
+                } else {
+                    $('#exemptionInputs').slideUp(300);
+                    $('input[name="exemptionFraction"], input[name="exemptionCap"]').val('').removeClass('error');
+                }
+            });
+
+            $('input[name="exemptionFraction"], input[name="exemptionCap"]').on('input', function() {
+                removeErrorHighlight(this);
+            });
+        }
+
+        function initializeInvestmentInput() {
+            $('#includeInvestmentAllowance').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#investmentInput').slideDown(300);
+                } else {
+                    $('#investmentInput').slideUp(300);
+                    $('input[name="investmentRebatePercent"]').val('').removeClass('error');
+                }
+            });
+
+            $('input[name="investmentRebatePercent"]').on('input', function() {
+                removeErrorHighlight(this);
+            });
+        }
+
+        // Initialize Select2
+        function initializeSelect2() {
+            $('#salaryType').select2({
+                placeholder: 'Select Salary Type',
+                allowClear: true,
+                width: '100%'
+            }).on('change', function() {
+                removeErrorHighlight(this);
+            });
+
+            $('#genderSelection').select2({
+                placeholder: 'Select Gender(s)',
+                allowClear: true,
+                width: '100%'
+            }).on('change', function() {
+                removeErrorHighlight(this);
+                const selectedGenders = $(this).val() || [];
+                handleGenderSelection(selectedGenders);
+            });
+        }
+
+        // Initialize Minimum Tax Input
+        function initializeMinTaxInput() {
+            $('#includeMinTax').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#minTaxInput').slideDown(300);
+                } else {
+                    $('#minTaxInput').slideUp(300);
+                    $('input[name="minTaxAmount"]').val('').removeClass('error');
+                }
+            });
+
+            $('input[name="minTaxAmount"]').on('input', function() {
+                removeErrorHighlight(this);
+            });
+        }
+
+        // Load gender types from API
+        function loadGenderTypes() {
+            $.ajax({
+                url: '@Url.Action("GetGenderTypes", "SalaryTax")',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success && response.data) {
+                        populateGenderDropdown(response.data);
+                    } else {
+                        toastr.error(response.message || 'Failed to load gender types.', 'Error');
+                    }
+                },
+                error: function(xhr) {
+                    const errorResponse = xhr.responseJSON || {};
+                    toastr.error(errorResponse.message || 'Failed to load gender types.', 'Error');
+                }
+            });
+        }
+
+        // Populate gender dropdown
+        function populateGenderDropdown(genderList) {
+            const $genderSelect = $('#genderSelection');
+            $genderSelect.empty();
+            $genderSelect.append('<option value="">Select Gender(s)</option>');
+
+            genderList.forEach(gender => {
+                $genderSelect.append(`<option value="${gender.id}">${gender.text}</option>`);
+            });
+
+            $genderSelect.trigger('change');
+        }
+
+        // Handle gender selection
+        function handleGenderSelection(selectedGenders) {
+            const currentSlabData = {};
+            Object.keys(slabCounts).forEach(genderKey => {
+                currentSlabData[genderKey] = collectSlabData(genderKey);
+            });
+
+            $('#genderSlabsContainer').empty();
+            slabCounts = {};
+
+            selectedGenders.forEach(genderId => {
+                const genderText = $('#genderSelection option[value="' + genderId + '"]').text();
+                const genderKey = genderId.toLowerCase().replace(/\s+/g, '_');
+                slabCounts[genderKey] = slabCounts[genderKey] || 0;
+
+                // Create slab container
+                const containerId = `${genderKey}SlabContainer`;
+                const contentId = `${genderKey}SlabsContent`;
+                const colorIndex = selectedGenders.indexOf(genderId) % colorPalette.length;
+                const slabContainerHtml = `
+                    <div class="slab-container" id="${containerId}">
+                        <div class="slab-header">
+                            <span class="slab-icon" style="background-color: ${colorPalette[colorIndex]};">
+                                ${genderText.charAt(0).toUpperCase()}
+                            </span>
+                            <span>${genderText} Tax Slabs</span>
+                        </div>
+                        <div id="${contentId}"></div>
+                    </div>
+                `;
+                $('#genderSlabsContainer').append(slabContainerHtml);
+
+                // Add one initial empty slab for the gender
+                addSlab(genderKey, genderText);
+            });
+        }
+
+        // Add slab
+        function addSlab(genderKey, genderText, slabData = null) {
+            const containerId = `#${genderKey}SlabsContent`;
+            slabCounts[genderKey] = (slabCounts[genderKey] || 0) + 1;
+            const count = slabCounts[genderKey];
+            const slabId = `${genderKey}Slab${count}`;
+
+            const fromAmount = slabData ? slabData.fromAmount : '';
+            const toAmount = slabData ? slabData.toAmount : '';
+            const percentage = slabData ? slabData.percentage : '';
+
+            const showAddButton = count === 1 ? `
+                <button type="button" class="btn-add-slab" onclick="addSlab('${genderKey}', '${genderText}')">+</button>
+            ` : '';
+
+            const slabHtml = `
+                <div class="slab-row" id="${slabId}">
+                    <div class="slab-input-group">
+                        <label>From Amount</label>
+                        <input type="number" class="form-control" name="${genderKey}_from_${count}"
+                               placeholder="0.00" min="0" step="0.01" value="${fromAmount}" required
+                               oninput="removeErrorHighlight(this)">
+                    </div>
+                    <div class="slab-input-group">
+                        <label>To Amount</label>
+                        <input type="number" class="form-control" name="${genderKey}_to_${count}"
+                               placeholder="0.00" min="0" step="0.01" value="${toAmount}" required
+                               oninput="removeErrorHighlight(this)">
+                    </div>
+                    <div class="slab-input-group">
+                        <label>Tax Percentage (%)</label>
+                        <input type="number" class="form-control" name="${genderKey}_percentage_${count}"
+                               placeholder="0.00" min="0" max="100" step="0.01" value="${percentage}" required
+                               oninput="removeErrorHighlight(this)">
+                    </div>
+                    <div style="display: flex; gap: 5px;">
+                        ${showAddButton}
+                        ${count > 1 ? `
+                            <button type="button" class="btn-remove-slab" onclick="removeSlab('${slabId}', '${genderKey}')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+
+            $(containerId).append(slabHtml);
+        }
+
+        // Remove slab
+        function removeSlab(slabId, genderKey) {
+            $(`#${slabId}`).remove();
+            slabCounts[genderKey]--;
+        }
+
+        // Reset configuration form
+        function resetConfigurationForm() {
+            $('#taxConfigForm')[0].reset();
+            $('#salaryType').val('').trigger('change');
+            $('#genderSelection').val([]).trigger('change');
+            $('#genderSlabsContainer').empty();
+            $('#includeMinTax').prop('checked', false);
+            $('#includeFestivalBonus').prop('checked', false);
+            $('#includeExemption').prop('checked', false);
+            $('#includeInvestmentAllowance').prop('checked', false);
+            $('#minTaxInput').hide();
+            $('#exemptionInputs').hide();
+            $('#investmentInput').hide();
+            $('input[name="minTaxAmount"]').val('');
+            $('input[name="exemptionFraction"]').val('');
+            $('input[name="exemptionCap"]').val('');
+            $('input[name="investmentRebatePercent"]').val('');
+            slabCounts = {};
+            $('.form-control, .select2, input[type="checkbox"]').removeClass('error');
+            $('.select2-container').removeClass('error');
+        }
+
+        // Validate configuration
+        function validateConfiguration() {
+            $('.form-control, .select2').removeClass('error');
+            $('.select2-container').removeClass('error');
+
+            const salaryType = $('#salaryType').val();
+            if (!salaryType) { addErrorHighlight('#salaryType'); toastr.warning('Please select a "Salary Type".', 'Missing'); return false; }
+
+            const selectedGenders = $('#genderSelection').val() || [];
+            if (selectedGenders.length === 0) { addErrorHighlight('#genderSelection'); toastr.warning('Please select at least one gender.', 'Missing'); return false; }
+
+            for (const genderId of selectedGenders) {
+                const genderKey = genderId.toLowerCase().replace(/\s+/g, '_');
+                const slabs = collectSlabData(genderKey);
+                if (slabs.length === 0) { toastr.warning(`Add at least one slab for ${$('#genderSelection option[value="' + genderId + '"]').text()}.`); return false; }
+                if (!validateSlabs(slabs, genderKey, $('#genderSelection option[value="' + genderId + '"]').text())) return false;
+            }
+
+            if ($('#includeMinTax').is(':checked')) {
+                const minTax = $('input[name="minTaxAmount"]').val();
+                if (!minTax || parseFloat(minTax) < 0) { addErrorHighlight('input[name="minTaxAmount"]'); toastr.warning('Enter valid minimum tax.'); return false; }
+            }
+
+            // Validate Exemption
+            if ($('#includeExemption').is(':checked')) {
+                const fraction = $('input[name="exemptionFraction"]').val().trim();
+                const cap = $('input[name="exemptionCap"]').val();
+
+                if (!fraction || !/^\d+\/\d+$/.test(fraction)) {
+                    addErrorHighlight('input[name="exemptionFraction"]');
+                    toastr.warning('Enter valid fraction (e.g., 1/3).', 'Invalid');
+                    return false;
+                }
+
+                if (!cap || parseFloat(cap) <= 0) {
+                    addErrorHighlight('input[name="exemptionCap"]');
+                    toastr.warning('Enter valid cap (e.g., 500000).', 'Invalid');
+                    return false;
+                }
+            }
+
+            // Validate Investment Allowance
+            if ($('#includeInvestmentAllowance').is(':checked')) {
+                const rebatePercent = $('input[name="investmentRebatePercent"]').val();
+                if (!rebatePercent || parseFloat(rebatePercent) <= 0 || parseFloat(rebatePercent) > 100) {
+                    addErrorHighlight('input[name="investmentRebatePercent"]');
+                    toastr.warning('Enter a valid rebate percentage (0.01 - 100).', 'Invalid');
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Collect slab data
+        function collectSlabData(genderKey) {
+            const slabs = [];
+            const count = slabCounts[genderKey] || 0;
+
+            for (let i = 1; i <= count; i++) {
+                const fromAmount = $(`input[name="${genderKey}_from_${i}"]`).val();
+                const toAmount = $(`input[name="${genderKey}_to_${i}"]`).val();
+                const percentage = $(`input[name="${genderKey}_percentage_${i}"]`).val();
+
+                if (fromAmount || toAmount || percentage) {
+                    slabs.push({
+                        fromAmount: parseFloat(fromAmount) || 0,
+                        toAmount: parseFloat(toAmount) || 0,
+                        percentage: parseFloat(percentage) || 0,
+                        slabIndex: i
+                    });
+                }
+            }
+
+            return slabs;
+        }
+
+        // Validate slabs
+        function validateSlabs(slabs, genderKey, genderText) {
+            slabs.sort((a, b) => a.fromAmount - b.fromAmount);
+
+            for (let i = 0; i < slabs.length; i++) {
+                const slab = slabs[i];
+                const slabNumber = slab.slabIndex;
+
+                if (!slab.fromAmount && slab.fromAmount !== 0) {
+                    const inputElement = $(`input[name="${genderKey}_from_${slabNumber}"]`);
+                    addErrorHighlight(inputElement);
+                    toastr.warning(`${genderText} Slab ${slabNumber}: Please enter "From Amount" to proceed.`, 'Missing Information');
+                    return false;
+                }
+
+                if (!slab.toAmount && slab.toAmount !== 0) {
+                    const inputElement = $(`input[name="${genderKey}_to_${slabNumber}"]`);
+                    addErrorHighlight(inputElement);
+                    toastr.warning(`${genderText} Slab ${slabNumber}: Please enter "To Amount" to proceed.`, 'Missing Information');
+                    return false;
+                }
+
+                if (!slab.percentage && slab.percentage !== 0) {
+                    const inputElement = $(`input[name="${genderKey}_percentage_${slabNumber}"]`);
+                    addErrorHighlight(inputElement);
+                    toastr.warning(`${genderText} Slab ${slabNumber}: Please enter "Tax Percentage" to proceed.`, 'Missing Information');
+                    return false;
+                }
+
+                if (slab.toAmount <= slab.fromAmount) {
+                    const toInput = $(`input[name="${genderKey}_to_${slabNumber}"]`);
+                    const fromInput = $(`input[name="${genderKey}_from_${slabNumber}"]`);
+                    addErrorHighlight(toInput);
+                    addErrorHighlight(fromInput);
+                    toastr.warning(`${genderText} Slab ${slabNumber}: "To Amount" must be greater than "From Amount" to proceed.`, 'Invalid Range');
+                    return false;
+                }
+
+                if (slab.percentage < 0 || slab.percentage > 100) {
+                    const inputElement = $(`input[name="${genderKey}_percentage_${slabNumber}"]`);
+                    addErrorHighlight(inputElement);
+                    toastr.warning(`${genderText} Slab ${slabNumber}: "Tax Percentage" must be between 0 and 100 to proceed.`, 'Invalid Percentage');
+                    return false;
+                }
+
+                if (i < slabs.length - 1) {
+                    const nextSlab = slabs[i + 1];
+                    if (slab.toAmount >= nextSlab.fromAmount) {
+                        const currentToInput = $(`input[name="${genderKey}_to_${slabNumber}"]`);
+                        const nextFromInput = $(`input[name="${genderKey}_from_${nextSlab.slabIndex}"]`);
+                        addErrorHighlight(currentToInput);
+                        addErrorHighlight(nextFromInput);
+                        toastr.warning(
+                            `${genderText}: Slab ${slabNumber} "To Amount" (${slab.toAmount}) must be less than Slab ${nextSlab.slabIndex} "From Amount" (${nextSlab.fromAmount}). The next slab must start from at least ${slab.toAmount + 1}.`,
+                            'Invalid Sequential Range'
+                        );
+                        return false;
+                    }
+                }
+
+                for (let j = i + 1; j < slabs.length; j++) {
+                    const nextSlab = slabs[j];
+                    if (slab.toAmount > nextSlab.fromAmount && slab.fromAmount < nextSlab.toAmount) {
+                        const slab1FromInput = $(`input[name="${genderKey}_from_${slabNumber}"]`);
+                        const slab1ToInput = $(`input[name="${genderKey}_to_${slabNumber}"]`);
+                        const slab2FromInput = $(`input[name="${genderKey}_from_${nextSlab.slabIndex}"]`);
+                        const slab2ToInput = $(`input[name="${genderKey}_to_${nextSlab.slabIndex}"]`);
+
+                        addErrorHighlight(slab1FromInput);
+                        addErrorHighlight(slab1ToInput);
+                        addErrorHighlight(slab2FromInput);
+                        addErrorHighlight(slab2ToInput);
+
+                        toastr.warning(`${genderText}: Slab ${slabNumber} and Slab ${nextSlab.slabIndex} have overlapping ranges. Please correct to proceed.`, 'Overlapping Ranges');
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        // Load tax configuration from database
+        function loadTaxConfiguration() {
+            $.ajax({
+                url: '@Url.Action("GetConfiguration", "SalaryTax")',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success && response.data) {
+                        populateConfiguration(response.data);
+                    } else {
+                        console.log('No tax configuration found.');
+                    }
+                },
+                error: function(xhr) {
+                    const errorResponse = xhr.responseJSON || {};
+                    console.log('Configuration load error:', errorResponse);
+                }
+            });
+        }
+
+        // Populate configuration form with data
+        function populateConfiguration(data) {
+            console.log('Loading configuration data:', data);
+            resetConfigurationForm();
+
+            // SALARY TYPE
+            if (data.salaryType) {
+                $('#salaryType').val(data.salaryType).trigger('change');
+            }
+
+            // FESTIVAL BONUS
+            $('#includeFestivalBonus').prop('checked', data.includeFestivalBonus === true);
+
+            // MINIMUM TAX
+            $('#includeMinTax').prop('checked', data.includeMinTax === true);
+            if (data.includeMinTax === true) {
+                $('#minTaxInput').show();
+                $('input[name="minTaxAmount"]').val(data.minTaxAmount || 0);
+            }
+
+            // EXEMPTION
+            $('#includeExemption').prop('checked', data.includeExemption === true);
+            if (data.includeExemption === true) {
+                $('#exemptionInputs').show();
+                const fraction = data.exemptionFraction && /^\d+\/\d+$/.test(data.exemptionFraction.trim())
+                    ? data.exemptionFraction.trim()
+                    : '1/3';
+                $('input[name="exemptionFraction"]').val(fraction);
+
+                const cap = (data.exemptionCap && data.exemptionCap > 0) ? data.exemptionCap : 500000;
+                $('input[name="exemptionCap"]').val(cap);
+            }
+
+            // INVESTMENT ALLOWANCE
+            $('#includeInvestmentAllowance').prop('checked', data.includeInvestmentAllowance === true);
+            if (data.includeInvestmentAllowance === true) {
+                $('#investmentInput').show();
+                const percent = (data.investmentRebatePercent && data.investmentRebatePercent > 0) ? data.investmentRebatePercent : 3;
+                $('input[name="investmentRebatePercent"]').val(percent);
+            }
+
+            // SETUP DATE
+            if (data.setupDate) {
+                $('#setupDate').text(`Setup on: ${formatDate(data.setupDate)}`);
+            }
+
+            // GENDERS & SLABS
+            if (data.genders && Array.isArray(data.genders) && data.genders.length > 0) {
+                $('#genderSelection').val(data.genders).trigger('change');
+
+                // Add slabs for each gender
+                setTimeout(() => {
+                    if (data.genderSlabs && Array.isArray(data.genderSlabs)) {
+                        data.genderSlabs.forEach(genderSlab => {
+                            const genderId = genderSlab.genderId;
+                            const genderText = genderSlab.genderName || $('#genderSelection option[value="' + genderId + '"]').text();
+                            const genderKey = genderId.toString().toLowerCase().replace(/\s+/g, '_');
+
+                            if (genderSlab.slabs && Array.isArray(genderSlab.slabs)) {
+                                // Clear existing slabs first
+                                $(`#${genderKey}SlabsContent`).empty();
+                                slabCounts[genderKey] = 0;
+
+                                // Add each slab
+                                genderSlab.slabs.forEach((slab, index) => {
+                                    addSlab(genderKey, genderText, {
+                                        fromAmount: slab.fromAmount || 0,
+                                        toAmount: slab.toAmount || 0,
+                                        percentage: slab.percentage || 0,
+                                        slabIndex: index + 1
+                                    });
+                                });
+                            }
+                        });
+                    }
+                }, 100);
+            }
+        }
+
+        // Save configuration
+        function saveConfiguration() {
+            if (!validateConfiguration()) return;
+
+            const selectedGenders = $('#genderSelection').val() || [];
+            const configData = {
+                salaryType: $('#salaryType').val(),
+                includeFestivalBonus: $('#includeFestivalBonus').is(':checked'),
+                genders: selectedGenders,
+                genderSlabs: [],
+                includeMinTax: $('#includeMinTax').is(':checked'),
+                minTaxAmount: $('#includeMinTax').is(':checked') ? parseFloat($('input[name="minTaxAmount"]').val()) || 0 : 0,
+                includeExemption: $('#includeExemption').is(':checked'),
+                exemptionFraction: $('#includeExemption').is(':checked') ? $('input[name="exemptionFraction"]').val().trim() : null,
+                exemptionCap: $('#includeExemption').is(':checked') ? parseFloat($('input[name="exemptionCap"]').val()) || 0 : 0,
+                includeInvestmentAllowance: $('#includeInvestmentAllowance').is(':checked'),
+                investmentRebatePercent: $('#includeInvestmentAllowance').is(':checked') ? parseFloat($('input[name="investmentRebatePercent"]').val()) || 0 : 0
+            };
+
+            selectedGenders.forEach(genderId => {
+                const genderKey = genderId.toLowerCase().replace(/\s+/g, '_');
+                const slabs = collectSlabData(genderKey);
+                configData.genderSlabs.push({
+                    genderId: genderId,
+                    genderName: $('#genderSelection option[value="' + genderId + '"]').text(),
+                    slabs: slabs
+                });
+            });
+
+            $.ajax({
+                url: '@Url.Action("SaveConfiguration", "SalaryTax")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(configData),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success(response.message || 'Configuration saved!', 'Success');
+                        // Update setup date
+                        $('#setupDate').text(`Setup on: ${formatDate(new Date())}`);
+                    } else {
+                        toastr.error(response.message || 'Save failed.', 'Error');
+                    }
+                },
+                error: function() { 
+                    toastr.error('Failed to save.', 'Error'); 
+                }
+            });
+        }
+    </script>
+}

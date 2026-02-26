@@ -1,0 +1,650 @@
+﻿@model List<Halda.Core.Models.Performance.SummaryTemplateDto>
+
+@{
+    ViewData["Title"] = "Edit Summary Templates";
+}
+
+<!-- Include Dependencies -->
+<link href="https://unpkg.com/tabulator-tables@5.5.2/dist/css/tabulator.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet" />
+
+<style>
+    .custom-pills .custom-nav-link {
+        color: #414042;
+        font-weight: 400;
+        font-size: 16px;
+        padding: 6px 12px;
+        background-color: transparent !important;
+    }
+
+    .task-item {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+        .task-item input,
+        .task-item select {
+            flex: 1;
+            min-width: 160px;
+            border: none;
+            outline: none;
+            padding: 5px;
+        }
+
+    .tabulator {
+        border: 1px solid #ddd;
+        margin-bottom: 10px;
+    }
+
+    .tabulator-header {
+        background-color: #f2f2f2;
+        font-weight: 500;
+    }
+
+    .tabulator-cell {
+        padding: 8px;
+        border: 1px solid #ddd;
+    }
+
+    .select2-container {
+        width: 100% !important;
+    }
+
+    .select2-selection--single {
+        border: none !important;
+        height: 30px !important;
+        display: flex;
+        align-items: center;
+    }
+
+    .select2-selection__rendered {
+        line-height: 28px !important;
+        padding-left: 5px !important;
+    }
+
+    .select2-selection__arrow {
+        height: 28px !important;
+    }
+</style>
+
+<div class="custom-container-box mt-2 p-2">
+    <!-- Page Header -->
+    <div class="mb-2 d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <div class="d-flex justify-content-start me-2">
+                <a href="@Url.Action("SummaryQuestionnaireTemplateList", "Performance")" class="text-decoration-none d-flex align-items-center">
+                    <i style="font-weight: 600; font-size: 20px;" class="hgi hgi-stroke hgi-arrow-left-double me-2"></i>
+                    <span style="font-weight: 600; font-size: 20px;">Summary Template</span>
+                </a>
+            </div>
+            <span style="font-weight: 600; font-size: 20px;"></span>
+        </div>
+        <div>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <div class="card p-4">
+            <div class="mb-2 d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">Edit Summary Templates</h4>
+            </div>
+
+            <!-- Designation and Appraisal Cycle Dropdowns -->
+            <div class="mb-4 row">
+                <label for="DesigName" class="col-md-2 d-flex align-items-center">Select Designation (Optional)</label>
+                <div class="col-md-4">
+                    <select class="form-select" id="DesigName" name="DesignationId">
+                        <option value="" selected>None</option>
+                    </select>
+                </div>
+                <label for="AppraisalCycle" class="col-md-2 d-flex align-items-center">Select Appraisal Cycle</label>
+                <div class="col-md-4">
+                    <select class="form-select" id="AppraisalCycle" name="AppraisalCycleId" disabled>
+                        <option value="" disabled selected>Please Select</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Table for displaying and editing Summary templates -->
+            <div id="summary-table"></div>
+
+            <!-- Action Buttons -->
+            <div class="text-end mt-4">
+                <button id="addSummaryBtn" type="button" class="btn btn-light me-2">
+                    <i class="bi bi-plus-circle me-1"></i>Add
+                </button>
+                <button id="saveSummaryBtn" type="button" class="btn btn-success">
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Include jQuery and Other Dependencies -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://unpkg.com/tabulator-tables@5.5.2/dist/js/tabulator.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var questionnaireList = [];
+        var appraisalCycleList = [];
+        var mode = "Edit";
+
+        console.log("Company ID:", comid); // Debug company ID
+
+        // Function to get URL parameters
+        function getQueryParam(param) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(param);
+        }
+
+        // Extract appraisalCycleId and companyId from URL
+        const appraisalCycleId = getQueryParam("appraisalCycleId");
+        const companyId = getQueryParam("companyId");
+
+        if (!appraisalCycleId || !companyId) {
+            toastr.error("Missing Appraisal Cycle ID or Company ID in URL.");
+        } else {
+            $.when(fetchQuestionnaireData(), fetchAppraisalCycleData()).done(function() {
+                initializeSelect2();
+                loadSummaryTemplates(appraisalCycleId, companyId);
+            });
+        }
+
+        // Initialize Select2 for Designation and Appraisal Cycle
+        function select2Initializer(selector, url, placeholder, defaultValue, staticData) {
+            console.log(`Initializing Select2 for ${selector} with URL: ${url} and companyId: ${comid}`);
+            $(selector).select2({
+                ajax: staticData ? null : {
+                    url: url,
+                    dataType: 'json',
+                    delay: 500,
+                    data: function (params) {
+                        const data = {
+                            searchquery: params.term || "",
+                            page: params.page || 1,
+                            size: 20,
+                            companyId: comid
+                        };
+                        console.log(`AJAX request data for ${selector}:`, data);
+                        return data;
+                    },
+                    processResults: function (response) {
+                        console.log(`Select2 response for ${selector}:`, response);
+                        if (response && (response.success === true || response.success === "true") && Array.isArray(response.data)) {
+                            return {
+                                results: response.data.map(function (item) {
+                                    return { id: item.id, text: item.desigName || item.name || item.desig_name || item.title };
+                                })
+                            };
+                        } else {
+                            toastr.error(`Failed to load options for ${placeholder}: ${response?.message || 'No valid data returned'}`);
+                            return { results: [] };
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error(`Select2 AJAX error for ${selector}:`, { status, error, responseText: xhr.responseText });
+                        toastr.error(`Failed to load options for ${placeholder}: ${xhr.responseJSON?.message || error || 'Network error'}`);
+                        return { results: [] };
+                    },
+                    cache: false
+                },
+                data: staticData || null,
+                placeholder: placeholder || "Select",
+                allowClear: true,
+                minimumResultsForSearch: 1
+            });
+
+            if (defaultValue && defaultValue.id && defaultValue.name) {
+                console.log(`Setting default value for ${selector}:`, defaultValue);
+                const option = new Option(defaultValue.name, defaultValue.id, true, true);
+                $(selector).append(option).trigger('change');
+            }
+        }
+
+        function initializeSelect2() {
+            select2Initializer("#DesigName", '@Url.Action("SearchDesignation", "Designation")', "Select Designation", null, null);
+            select2Initializer("#AppraisalCycle", null, "Select Appraisal Cycle", null, appraisalCycleList.map(item => ({ id: item.id, text: item.name })));
+        }
+
+        // Fetch Summary Questionnaire list
+        function fetchQuestionnaireData() {
+            return $.ajax({
+                url: '@Url.Action("SearchSummaryQuestions", "Performance")',
+                type: 'GET',
+                async: false,
+                data: { searchTerm: "", companyId: comid },
+                success: function (response) {
+                    if (response && Array.isArray(response)) {
+                        questionnaireList = response.map(function (questionnaire) {
+                            return { id: questionnaire.id, name: questionnaire.text };
+                        });
+                        console.log("Fetched Questionnaire List (Detailed):", JSON.stringify(questionnaireList, null, 2));
+                    } else {
+                        toastr.error("Failed to load Questionnaire list: " + (response?.message || "No data returned"));
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Fetch Questionnaire Data Error:", { status, error, responseText: xhr.responseText });
+                    toastr.error("Failed to load Questionnaire list: " + (xhr.responseJSON?.message || error));
+                }
+            });
+        }
+
+        // Fetch Appraisal Cycle list
+        function fetchAppraisalCycleData() {
+            return $.ajax({
+                url: '@Url.Action("GetAppraisalCycleList", "Performance")',
+                type: 'GET',
+                async: false,
+                data: { companyId: comid },
+                success: function (response) {
+                    if (response.success && response.data) {
+                        appraisalCycleList = response.data.map(function (cycle) {
+                            return { id: cycle.id, name: cycle.cycleName };
+                        });
+                        console.log("Fetched Appraisal Cycle List (Detailed):", JSON.stringify(appraisalCycleList, null, 2));
+                    } else {
+                        toastr.error("Failed to load Appraisal Cycle list: " + (response.message || "No data returned"));
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Fetch Appraisal Cycle Data Error:", { status, error, responseText: xhr.responseText });
+                    toastr.error("Failed to load Appraisal Cycle list: " + (xhr.responseJSON?.message || error));
+                }
+            });
+        }
+
+        // Load Summary templates into Tabulator
+        function loadSummaryTemplates(appraisalCycleId, companyId) {
+            let url = `/Performance/GetSummaryTemplates?appraisalCycleId=${encodeURIComponent(appraisalCycleId)}&companyId=${encodeURIComponent(companyId)}`;
+
+            console.log("Fetching Summary Templates from:", url);
+            $.ajax({
+                url: url,
+                type: "GET",
+                success: function (response) {
+                    console.log("GetSummaryTemplates Raw Response:", JSON.stringify(response, null, 2));
+                    if (response.success && response.data) {
+                        const tableData = response.data.map(item => {
+                            return {
+                                id: item.id || null,
+                                questionID: item.questionID || "",
+                                displayOrder: item.displayOrder || 0,
+                                isMandatory: item.isMandatory || false,
+                                designationId: item.designationId || "",
+                                appraisalCycleID: item.appraisalCycleID || appraisalCycleId
+                            };
+                        });
+                        console.log("Loaded Summary Templates (Detailed):", JSON.stringify(tableData, null, 2));
+                        table.setData(tableData);
+
+                        if (response.data.length > 0 && response.data[0].appraisalCycleName && response.data[0].appraisalCycleId) {
+                            console.log("Setting Appraisal Cycle:", { id: response.data[0].appraisalCycleId, name: response.data[0].appraisalCycleName });
+                            const appraisalCycleOption = new Option(response.data[0].appraisalCycleName, response.data[0].appraisalCycleId, true, true);
+                            $("#AppraisalCycle").append(appraisalCycleOption).trigger('change');
+                        }
+                        if (response.data.length > 0 && response.data[0].designationName && response.data[0].designationId) {
+                            console.log("Setting Designation:", { id: response.data[0].designationId, name: response.data[0].designationName });
+                            const designationOption = new Option(response.data[0].designationName, response.data[0].designationId, true, true);
+                            $("#DesigName").append(designationOption).trigger('change');
+                        }
+                    } else {
+                        toastr.error(response.message || "Failed to load Summary templates.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Load Summary Templates Error:", { status, error, responseText: xhr.responseText });
+                    toastr.error("Failed to load Summary templates: " + (xhr.responseJSON?.message || error));
+                }
+            });
+        }
+
+        // Initialize Tabulator table
+        var table = new Tabulator("#summary-table", {
+            layout: "fitColumns",
+            columns: [
+                { title: "Id", field: "id", visible: false },
+                {
+                    title: "Question",
+                    field: "questionID",
+                    editor: questionEditor,
+                    formatter: function (cell) {
+                        var id = String(cell.getValue());
+                        console.log("Question Formatter - questionID:", id, "questionnaireList IDs:", questionnaireList.map(opt => opt.id));
+                        var selectedOption = questionnaireList.find(opt => String(opt.id) === id);
+                        console.log("Question Formatter - Selected Option:", selectedOption);
+                        return selectedOption ? selectedOption.name : "Select";
+                    },
+                    validator: "required",
+                    widthGrow: 2
+                },
+                {
+                    title: "Display Order",
+                    field: "displayOrder",
+                    editor: "number",
+                    validator: ["integer", "min:0"],
+                    widthGrow: 1,
+                    cellEdited: function(cell) {
+                        var value = parseInt(cell.getValue());
+                        if (isNaN(value) || value < 0) {
+                            toastr.error("Display Order must be a non-negative integer.");
+                            cell.setValue(0);
+                        }
+                    }
+                },
+                {
+                    title: "Is Mandatory",
+                    field: "isMandatory",
+                    editor: "tickCross",
+                    formatter: "tickCross",
+                    validator: "boolean",
+                    widthGrow: 1
+                },
+                {
+                    title: "Action",
+                    formatter: function() {
+                        return '<button class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>';
+                    },
+                    align: "center",
+                    widthGrow: 1,
+                    cellClick: function(e, cell) {
+                        Swal.fire({
+                            title: 'Are you sure?',
+                            text: "You are about to delete this Summary template.",
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonText: 'Yes, delete it!',
+                            cancelButtonText: 'Cancel'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                const rowData = cell.getRow().getData();
+                                if (rowData.id) {
+                                    $.ajax({
+                                        url: '@Url.Action("DeleteSummaryTemplate", "Performance")',
+                                        type: 'DELETE',
+                                        headers: {
+                                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                                        },
+                                        data: { id: rowData.id },
+                                        success: function (response) {
+                                            if (response.success) {
+                                                cell.getRow().delete();
+                                                toastr.success("Summary template deleted successfully.");
+                                            } else {
+                                                toastr.error(response.message || "Failed to delete Summary template.");
+                                            }
+                                        },
+                                        error: function (xhr, status, error) {
+                                            console.error("Delete Summary Template Error:", { status, error, responseText: xhr.responseText });
+                                            toastr.error("Error deleting Summary template: " + (xhr.responseJSON?.message || error));
+                                        }
+                                    });
+                                } else {
+                                    cell.getRow().delete();
+                                    toastr.success("Summary template removed from table.");
+                                }
+                            }
+                        });
+                    }
+                }
+            ],
+            dataChanged: function(data) {
+                console.log("Table Data Changed:", JSON.stringify(data, null, 2));
+            },
+            tableBuilt: function() {
+                console.log("Tabulator Table Built Successfully");
+            }
+        });
+
+        // Custom editor for Question field
+        function questionEditor(cell, onRendered, success, cancel, editorParams) {
+            var editor = document.createElement("select");
+            editor.setAttribute("class", "select2");
+            editor.setAttribute("id", "question-" + cell.getRow().getPosition());
+            editor.style.width = "100%";
+
+            var rowData = cell.getRow().getData();
+            var currentQuestionId = rowData.questionID || "";
+            var currentQuestionName = questionnaireList.find(question => String(question.id) === String(currentQuestionId))?.name || "Select";
+
+            if (currentQuestionId && currentQuestionName !== "Select") {
+                var option = new Option(currentQuestionName, currentQuestionId, true, true);
+                editor.appendChild(option);
+            }
+
+            onRendered(function () {
+                $(editor).select2({
+                    closeOnSelect: true,
+                    ajax: {
+                        delay: 500,
+                        url: '@Url.Action("SearchSummaryQuestions", "Performance")',
+                        dataType: 'json',
+                        data: function (params) {
+                            return {
+                                searchTerm: params.term || "",
+                                selectedValue: currentQuestionId,
+                                companyId: comid
+                            };
+                        },
+                        processResults: function (response) {
+                            console.log("Question Editor AJAX Response:", response);
+                            if (response && Array.isArray(response)) {
+                                return {
+                                    results: response.map(function (item) {
+                                        return {
+                                            id: item.id,
+                                            text: item.text
+                                        };
+                                    })
+                                };
+                            }
+                            toastr.error("Failed to load Question options: " + (response?.message || "No data returned"));
+                            return { results: [] };
+                        },
+                        error: function (xhr, status, error) {
+                            console.error("Question Editor AJAX Error:", { status, error, responseText: xhr.responseText });
+                            toastr.error("Failed to load Question options: " + (xhr.responseJSON?.message || error));
+                            return { results: [] };
+                        },
+                        cache: false
+                    },
+                    placeholder: currentQuestionName || "Select Question",
+                    allowClear: true
+                });
+                editor.style.width = "100%";
+                $(editor).select2('open');
+                var ll = $("[aria-controls='select2-question-" + cell.getRow().getPosition() + "-results']");
+                ll[0].focus();
+            });
+
+            function successFunc(e) {
+                var data = e.params.data;
+                const row = cell.getRow();
+                row.update({ questionID: data.id });
+                success(data.id);
+                $(editor).select2('close');
+            }
+
+            $(editor).on("select2:select", successFunc);
+            $(editor).on("select2:unselect", function () {
+                const row = cell.getRow();
+                row.update({ questionID: "" });
+                success("");
+                $(editor).select2('close');
+            });
+            $(editor).on("select2:close", function () {
+                if (!editor.value) {
+                    const row = cell.getRow();
+                    row.update({ questionID: currentQuestionId });
+                    success(currentQuestionId);
+                }
+                cancel();
+            });
+
+            return editor;
+        }
+
+        // Add new row
+        document.getElementById("addSummaryBtn").addEventListener("click", function () {
+            const selectedAppraisalCycleId = $("#AppraisalCycle").val() || appraisalCycleId;
+            const selectedDesignationId = $("#DesigName").val() || "";
+            if (!selectedAppraisalCycleId) {
+                toastr.error("Please select an Appraisal Cycle before adding a Summary template.");
+                return;
+            }
+            table.addRow({
+                id: null,
+                questionID: "",
+                displayOrder: 0,
+                isMandatory: false,
+                designationId: selectedDesignationId,
+                appraisalCycleID: selectedAppraisalCycleId
+            });
+        });
+
+        // Save Summary templates
+        document.getElementById("saveSummaryBtn").addEventListener("click", function () {
+            const summaryTemplates = [];
+            const appraisalCycleId = $("#AppraisalCycle").val() || getQueryParam("appraisalCycleId");
+            const designationId = $("#DesigName").val() || "";
+            const companyId = comid;
+            const userId = userid;
+            const mode = "Edit";
+            const errors = [];
+
+            if (!appraisalCycleId) {
+                toastr.error("Please select an Appraisal Cycle.");
+                return;
+            }
+
+            const tableData = table.getData();
+            if (tableData.length === 0) {
+                toastr.error("Please add at least one Summary template with valid data.");
+                return;
+            }
+
+            const questionIds = new Set();
+            tableData.forEach((row, index) => {
+                if (!row.questionID || row.questionID.trim() === "") {
+                    errors.push(`Row ${index + 1}: Question is required.`);
+                } else if (questionIds.has(row.questionID)) {
+                    const questionName = questionnaireList.find(question => question.id === row.questionID)?.name || "Unknown Question";
+                    errors.push(`Row ${index + 1}: Duplicate Question "${questionName}" found.`);
+                } else {
+                    questionIds.add(row.questionID);
+                }
+                if (!row.displayOrder || isNaN(row.displayOrder) || parseInt(row.displayOrder) < 0) {
+                    errors.push(`Row ${index + 1}: Valid Display Order (0 or greater) is required.`);
+                }
+            });
+
+            if (errors.length > 0) {
+                errors.forEach(error => toastr.error(error));
+                return;
+            }
+
+            tableData.forEach(function (row) {
+                const rowData = {
+                    Id: row.id || "",
+                    QuestionID: row.questionID,
+                    DisplayOrder: parseInt(row.displayOrder) || 0,
+                    IsMandatory: row.isMandatory || false,
+                    AppraisalCycleID: appraisalCycleId,
+                    DesignationId: designationId || null,
+                    CompanyId: companyId,
+                    UserId: userId
+                };
+                summaryTemplates.push(rowData);
+            });
+
+            // Prepare FormData
+            const formData = new FormData();
+            formData.append("mode", mode);
+            summaryTemplates.forEach((template, index) => {
+                formData.append(`summaryTemplates[${index}].Id`, template.Id || "");
+                formData.append(`summaryTemplates[${index}].QuestionID`, template.QuestionID);
+                formData.append(`summaryTemplates[${index}].DisplayOrder`, template.DisplayOrder);
+                formData.append(`summaryTemplates[${index}].IsMandatory`, template.IsMandatory);
+                formData.append(`summaryTemplates[${index}].AppraisalCycleID`, template.AppraisalCycleID);
+                formData.append(`summaryTemplates[${index}].DesignationId`, template.DesignationId || "");
+                formData.append(`summaryTemplates[${index}].CompanyId`, template.CompanyId);
+                formData.append(`summaryTemplates[${index}].UserId`, template.UserId);
+            });
+
+            console.log("FormData to Save:", Array.from(formData.entries()));
+
+            $.ajax({
+                url: '@Url.Action("SaveSummaryTemplates", "Performance")',
+                type: 'POST',
+                contentType: false,
+                processData: false,
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                data: formData,
+                success: function (response) {
+                    console.log("Save Summary Templates Response:", response);
+                    if (!response.error) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message || "Summary Template saved successfully!",
+                            icon: 'success',
+                            showCancelButton: true,
+                            confirmButtonText: 'Create New',
+                            cancelButtonText: 'Back to Template Page'
+                        }).then((result) => {
+                            if (!result.isConfirmed) {
+                                window.location.href = '@Url.Action("SummaryTemplateList", "Performance")';
+                            } else {
+                                table.setData([]);
+                                $("#DesigName").val("").trigger('change');
+                                $("#AppraisalCycle").val("").trigger('change');
+                                $("#AppraisalCycle").prop("disabled", false);
+                                $("#DesigName").prop("disabled", false);
+                            }
+                        });
+                    } else {
+                        let errorMessage = response.message || "Failed to save Summary templates.";
+                        if (errorMessage.includes("Duplicate Question")) {
+                            const questionIdMatch = errorMessage.match(/'([0-9a-fA-F-]+)'/g);
+                            if (questionIdMatch && questionIdMatch.length >= 2) {
+                                const questionId = questionIdMatch[0].replace(/'/g, '');
+                                const appraisalCycleId = questionIdMatch[1].replace(/'/g, '');
+                                const questionName = questionnaireList.find(question => question.id === questionId)?.name || questionId;
+                                const appraisalCycleName = $("#AppraisalCycle option[value='" + appraisalCycleId + "']").text() || appraisalCycleId;
+                                errorMessage = `Duplicate Question "${questionName}" found under appraisal cycle "${appraisalCycleName}".`;
+                            }
+                        }
+                        toastr.error(errorMessage);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Save Summary Templates Error:", { status, error, responseText: xhr.responseText });
+                    let errorMessage = xhr.responseJSON?.message || error || "Unknown error";
+                    if (errorMessage.includes("Duplicate Question")) {
+                        const questionIdMatch = errorMessage.match(/'([0-9a-fA-F-]+)'/g);
+                        if (questionIdMatch && questionIdMatch.length >= 2) {
+                            const questionId = questionIdMatch[0].replace(/'/g, '');
+                            const appraisalCycleId = questionIdMatch[1].replace(/'/g, '');
+                            const questionName = questionnaireList.find(question => question.id === questionId)?.name || questionId;
+                            const appraisalCycleName = $("#AppraisalCycle option[value='" + appraisalCycleId + "']").text() || appraisalCycleId;
+                            errorMessage = `Duplicate Question "${questionName}" found under appraisal cycle "${appraisalCycleName}".`;
+                        }
+                    }
+                    toastr.error("Error saving Summary templates: " + errorMessage);
+                }
+            });
+        });
+    </script>
+}

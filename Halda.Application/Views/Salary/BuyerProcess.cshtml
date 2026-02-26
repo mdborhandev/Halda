@@ -1,0 +1,582 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@{
+    ViewData["Title"] = "Buyer";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+
+<div class="card shadow-sm">
+    <div class="row mx-0 rounded">
+        <h5 class="py-2 mb-1">Payroll & Finance</h5>
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("Index", "Payroll")">Payroll</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("Index", "LoanManagement")">Loan Management</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("Index", "Salary")">Salary</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("Index", "Increment")">Increment</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("Index", "SalaryHold")">Salary Hold</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link active" href="@Url.Action("BuyerProcess", "Salary")">Buyer</a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="tab-content">
+        <!-- Buyer Content -->
+        <div class="tab-pane fade show active" id="buyer-content">
+            <ul class="nav nav-tabs" role="tablist" id="buyerTabs">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link active" href="#buyer-process-tab" data-bs-toggle="tab" role="tab" aria-controls="buyer-process-tab" aria-selected="true">Buyer Salary Process</a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" href="@Url.Action("SalarySheetBuyer", "Salary")">Salary Sheet Buyer</a>
+                </li>
+            </ul>
+
+            <div class="mt-2 border border-secondary-subtle rounded-3">
+                <div class="tab-content mt-3">
+                    <!-- Salary Process Content -->
+                    <div class="tab-pane fade show active" id="salary-process-tab" role="tabpanel">
+                        <div class="container mt-4 d-flex flex-column" style="min-height: 100vh;">
+                            <h5 class="fw-bold">Salary Pre Process Checklist</h5>
+                            <div class="row" id="checklistContainer">
+                                <!-- Cards will be loaded here dynamically -->
+                            </div>
+
+                            <!-- The Save button will be at the bottom right -->
+                            <div class="d-flex justify-content-end mt-auto">
+                                <button type="button" id="skipAll" class="btn btn-outline-primary d-none me-2" onclick="skipAllGlobalMilestones()">
+                                    Skip All
+                                </button>
+                                <button type="button" id="saveChecklist" class="btn btn-outline-primary" onclick="saveMilestoneStatuses()">
+                                    Save
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="processTab" class="container mt-4 d-flex flex-column d-none">
+                            <h5 class="fw-bold">Buyer Salary Process</h5>
+
+                            <div class="d-flex align-items-center gap-2 rounded-lg p-2 border border-secondary-subtle pe-0">
+                                <img src="/User/img/calendar-04.svg" class="p-1 border border-secondary-subtle rounded" style="width: 1.25rem; height: 1.25rem;">
+                                <input id="monthRange" type="text" class="text-center bg-transparent flex-grow-1 border-0 outline-none" style="width: 200px;" readonly>
+                                <button id="prevMonth" class="text-secondary hover-text-black border border-secondary-subtle rounded px-2 py-1 bg-transparent">−</button>
+                                <button id="nextMonth" class="text-secondary hover-text-black border-0 rounded px-2 py-1 bg-transparent">+</button>
+                            </div>
+
+                            <!-- The Save button will be at the bottom right -->
+                            <div class="d-flex justify-content-end mt-auto">
+                                <button type="button" onclick="salaryProcess()" id="process" class="btn btn-outline-primary">Process</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const selectedIconUrl = "/User/img/checkmark_updated.svg"; // Tick icon
+          const defaultIconUrl = "/User/img/Ellipse 21740.svg"; // Default circle
+          let checklistCategories = []; // Will store all available options
+          let checklistStatuses = null; // Will store status information
+          let checklistExists = false;
+
+           $(document).ready(function () {
+               initialize();
+           });
+
+          // Function to initialize the page
+          function initialize() {
+            $.ajax({
+              url: "/Variable/GetPreProcessChecklistVar?type=Salary",
+              method: "GET",
+              success: function (response) {
+                checklistCategories = response.data;
+                checklistExists = response.checklistExists;
+                renderChecklist();
+                $("#saveChecklist").prop("disabled", false);
+                $("#processTab").addClass("d-none");
+                if (checklistExists == true) {
+                  $("#skipAll").removeClass("d-none");
+                }
+              },
+              error: function (xhr, status, error) {
+                console.error("Error fetching checklist options data:", error);
+                $("#checklistContainer").html(
+                  '<div class="alert alert-danger">Failed to load checklist data. Please try again later.</div>'
+                );
+              },
+            });
+          }
+
+          function getMilestoneStatus(categoryName, milestoneId) {
+            if (!checklistStatuses) return null;
+
+            const categoryStatus = checklistStatuses.find(
+              (s) => s.categoryName === categoryName
+            );
+            if (!categoryStatus) return null;
+
+            const milestoneStatus = categoryStatus.milestones.find(
+              (m) => m.milestoneId === milestoneId
+            );
+            return milestoneStatus ? milestoneStatus.status : null;
+          }
+
+          function updateMilestoneStatus(index, milestoneIndex, status) {
+            const categoryName = checklistCategories[index].name;
+            const milestoneName =
+              checklistCategories[index].milestones[milestoneIndex].name;
+            const milestoneId = checklistCategories[index].milestones[milestoneIndex].id;
+
+            if (checklistStatuses === null) {
+              checklistStatuses = [];
+            }
+
+            let categoryStatus = checklistStatuses.find(
+              (s) => s.categoryName === categoryName
+            );
+            if (!categoryStatus) {
+              categoryStatus = {
+                categoryName: categoryName,
+                milestones: [],
+              };
+              checklistStatuses.push(categoryStatus);
+            }
+
+            const milestoneStatus = categoryStatus.milestones.find(
+              (m) => m.milestoneId === milestoneId
+            );
+            if (milestoneStatus) {
+              milestoneStatus.status = status;
+            } else {
+              categoryStatus.milestones.push({
+                milestoneName: milestoneName,
+                milestoneId: milestoneId,
+                status: status,
+              });
+            }
+
+            renderChecklist();
+          }
+
+          function renderChecklist() {
+            const cardsHtml = checklistCategories
+              .map((item, index) => renderChecklistCard(item, index))
+              .join("");
+            $("#checklistContainer").html(cardsHtml);
+          }
+
+          function renderChecklistCard(item, index) {
+            const milestones = item.milestones
+              .map((milestone, i) => {
+                const status = getMilestoneStatus(item.name, milestone.id);
+                const currentIcon = status === 4 ? selectedIconUrl : defaultIconUrl;
+
+                return `
+                              <div class="milestone border align-items-center"
+                                   data-index="${index}"
+                                   data-milestone="${i}">
+                                  <div class="status-icon me-2">
+                                      <img src="${currentIcon}"
+                                           class="status-img">
+                                  </div>
+                                  <span class="milestone-name flex-grow-1"
+                                        style="cursor: pointer;"
+                                        onclick="selectMilestone(${index}, ${i})">
+                                      ${milestone.name}
+                                  </span>
+                                  ${
+                                    checklistExists
+                                      ? `
+                                      <div class="milestone-actions">
+                                          <button class="status-button skip-button
+                                                 ${status === 5 ? "active-button" : ""}"
+                                                 onclick="skipMilestone(${index}, ${i})">
+                                              ${status === 5 ? "Skipped" : "Skip"}
+                                          </button>
+                                      </div>
+                                  `
+                                      : ""
+                                  }
+                              </div>
+                          `;
+              })
+              .join("");
+
+            return `
+                          <div class="col-md-6 mb-4">
+                              <div class="candidate-card">
+                                  <div class="candidate-header d-flex justify-content-between align-items-center">
+                                      <div class="candidate-info-inner d-flex align-items-center">
+                                          <div class="candidate-avatar">
+                                              <img src="/User/img/${
+                                                item.avatarUrl
+                                              }" class="avatar-img">
+                                          </div>
+                                          <div class="candidate-name-role">
+                                              <div class="candidate-name">${
+                                                item.name
+                                              }</div>
+                                          </div>
+                                      </div>
+                  <div style="display: flex; gap: 10px;">
+                      <button class="status-button skip-all-button"
+                              onclick="selectAllMilestones(${index})">
+                          Select All
+                      </button>
+
+                      ${
+                        checklistExists
+                          ? `
+                          <button class="status-button skip-all-button"
+                                  onclick="skipAllMilestones(${index})">
+                              Skip All
+                          </button>
+                      `
+                          : ""
+                      }
+                  </div>
+
+                                  </div>
+                                  <div class="milestones">
+                                      ${milestones}
+                                  </div>
+                              </div>
+                          </div>
+                      `;
+          }
+
+          function saveMilestoneStatuses() {
+            if (checklistExists) {
+              // Check if all milestones are either selected (4) or skipped (5)
+              const allValid = checklistCategories.every((category) =>
+                category.milestones.every((milestone) => {
+                  const status = getMilestoneStatus(category.name, milestone.id);
+                  return status === 4 || status === 5; // Must be selected or skipped
+                })
+              );
+
+              if (allValid) {
+                $("#processTab").removeClass("d-none");
+                $("#saveChecklist").prop("disabled", true);
+              } else {
+                toastr.info(
+                  "Please ensure all checklists are either selected or skipped."
+                );
+              }
+            } else {
+              // Check if all milestones are selected (4)
+              const allSelected = checklistCategories.every((category) =>
+                category.milestones.every((milestone) => {
+                  const status = getMilestoneStatus(category.name, milestone.id);
+                  return status === 4; // Must be selected
+                })
+              );
+
+              if (allSelected) {
+                $("#processTab").removeClass("d-none");
+                $("#saveChecklist").prop("disabled", true);
+              } else {
+                toastr.info("Please select all checklists before proceeding.");
+              }
+            }
+          }
+
+          function selectMilestone(index, milestoneIndex) {
+            updateMilestoneStatus(index, milestoneIndex, 4);
+          }
+
+          function selectAllMilestones(index) {
+            checklistCategories[index].milestones.forEach((_, i) => {
+              updateMilestoneStatus(index, i, 4);
+            });
+          }
+
+          function skipMilestone(index, milestoneIndex) {
+            updateMilestoneStatus(index, milestoneIndex, 5);
+          }
+
+          function skipAllMilestones(index) {
+            checklistCategories[index].milestones.forEach((_, i) => {
+              updateMilestoneStatus(index, i, 5);
+            });
+          }
+
+          function skipAllGlobalMilestones() {
+            checklistCategories.forEach((category, index) => {
+              category.milestones.forEach((_, i) => {
+                updateMilestoneStatus(index, i, 5);
+              });
+            });
+            // Optional: Re-render the checklist to reflect changes
+            renderChecklist(); // Assuming you have a function to re-render the checklist
+          }
+
+          const monthRangeInput = document.getElementById("monthRange");
+          const prevBtn = document.getElementById("prevMonth");
+          const nextBtn = document.getElementById("nextMonth");
+
+          let currentDate = new Date();
+          let viewType = "monthly";
+          let todayDate = new Date();
+          let startDayFromAPI = 1; // fallback to Monday
+
+          function updateDisplay() {
+            $.ajax({
+              url: "/Salary/GetSalarySetup",
+              method: "GET",
+              dataType: "json",
+              success: function (data) {
+                viewType = data.salaryType.toLowerCase(); // "monthly" or "weekly"
+                startDayFromAPI = parseInt(data.startDay ?? 1); // Fallback to Monday
+
+                // Set currentDate only once on initial load
+                if (!updateDisplay.initialized) {
+                  if (viewType === "monthly") {
+                    currentDate = new Date(
+                      todayDate.getFullYear(),
+                      todayDate.getMonth() - 1,
+                      1
+                    );
+                  } else if (viewType === "weekly") {
+                    const temp = new Date(todayDate);
+                    temp.setDate(todayDate.getDate() - 7); // Previous week
+                    currentDate = temp;
+                  }
+                  updateDisplay.initialized = true;
+                }
+
+                const year = currentDate.getFullYear();
+                const month = currentDate.getMonth();
+
+                if (viewType === "monthly") {
+                  const startDay = data.startDay || 1;
+                  const startDate = new Date(year, month, startDay);
+                  let endDate;
+
+                  if (data.isEndDayLastDay === false) {
+                    endDate = new Date(year, month + 1, data.endDay);
+                  } else {
+                    endDate = new Date(year, month + 1, 0);
+                  }
+
+                  const options = { day: "2-digit", month: "short", year: "numeric" };
+                  monthRangeInput.value = `${startDate.toLocaleDateString(
+                    "en-GB",
+                    options
+                  )} to ${endDate.toLocaleDateString("en-GB", options)}`;
+                } else if (viewType === "weekly") {
+                  const weekStart = getStartOfWeek(
+                    new Date(currentDate),
+                    startDayFromAPI
+                  );
+                  const weekEnd = new Date(weekStart);
+                  weekEnd.setDate(weekEnd.getDate() + 6);
+
+                  const options = { day: "2-digit", month: "short", year: "numeric" };
+                  monthRangeInput.value = `${weekStart.toLocaleDateString(
+                    "en-GB",
+                    options
+                  )} to ${weekEnd.toLocaleDateString("en-GB", options)}`;
+                }
+              },
+              error: function (xhr, status, error) {
+                console.error("Error fetching data:", error);
+              },
+            });
+          }
+          updateDisplay.initialized = false;
+
+          // Utility function to get start of week based on custom start day (0=Sun, 1=Mon, ..., 6=Sat)
+          function getStartOfWeek(date, startDay) {
+            const day = date.getDay();
+            const diff = day < startDay ? day + 7 - startDay : day - startDay;
+            const start = new Date(date);
+            start.setDate(date.getDate() - diff);
+            return start;
+          }
+
+          // Prev / Next button handlers
+          prevBtn.addEventListener("click", () => {
+            if (viewType === "monthly") {
+              currentDate.setMonth(currentDate.getMonth() - 1);
+            } else if (viewType === "weekly") {
+              currentDate.setDate(currentDate.getDate() - 7);
+            }
+            updateDisplay();
+          });
+
+          nextBtn.addEventListener("click", () => {
+            if (viewType === "monthly") {
+              currentDate.setMonth(currentDate.getMonth() + 1);
+            } else if (viewType === "weekly") {
+              currentDate.setDate(currentDate.getDate() + 7);
+            }
+            updateDisplay();
+          });
+
+          updateDisplay();
+
+          function salaryProcess() {
+            var monthRange = $("#monthRange").val(); // Get the selected month range
+            if (!monthRange) {
+              console.error("Month range is empty.");
+              return;
+            }
+            var dates = monthRange.split(" to ");
+            if (dates.length !== 2) {
+              console.error("Invalid date range format.");
+              return;
+            }
+            var fromDate = dates[0].trim();
+            var toDate = dates[1].trim();
+
+            // Prepare checklistStatuses data for the API
+            const checklistData = checklistStatuses
+              ? checklistStatuses.map((category) => ({
+                  categoryName: category.categoryName,
+                  milestones: category.milestones.map((milestone) => ({
+                    milestoneName: milestone.milestoneName,
+                    milestoneId: milestone.milestoneId,
+                    status: milestone.status, // Sending the numeric status (4 for selected, 5 for skipped)
+                  })),
+                }))
+              : [];
+
+            // Show loading screen
+            showLoadingScreen();
+
+            // Disable the button and change its text to "Processing..."
+            $("#process").prop("disabled", true).text("Processing...");
+
+            // console.log(
+            //   JSON.stringify({
+            //     fromDate: formatDateForApi(fromDate),
+            //     toDate: formatDateForApi(toDate),
+            //     checklistStatuses: checklistData,
+            //   })
+            // );
+
+            $.ajax({
+              url: "/Salary/SalaryProcessBuyer",
+              method: "POST", // Changed to POST to match the API
+              contentType: "application/json", // Specify JSON content type
+              data: JSON.stringify({
+                fromDate: formatDateForApi(fromDate),
+                toDate: formatDateForApi(toDate),
+                checklistStatuses: checklistData,
+              }),
+              success: function (response) {
+                // console.log("Salary process executed successfully:", response);
+
+                // Hide loading screen
+                hideLoadingScreen();
+
+                // Re-enable button
+                $("#process").prop("disabled", false).text("Process");
+
+                Swal.fire({
+                  title: "Success!",
+                  text: "Salary Processed For Buyers Successfully!",
+                  icon: "success",
+                  confirmButtonText: "OK",
+                });
+              },
+              error: function (xhr, status, error) {
+                console.error("Error executing salary process:", error);
+
+                // Hide loading screen
+                hideLoadingScreen();
+
+                // Re-enable button
+                $("#process").prop("disabled", false).text("Process");
+
+                Swal.fire({
+                  title: "Error!",
+                  text: "Error executing salary process: " + error,
+                  icon: "error",
+                  confirmButtonText: "OK",
+                });
+              },
+            });
+          }
+
+          function showLoadingScreen() {
+            // Create loading overlay if it doesn't exist
+            if ($("#loadingOverlay").length === 0) {
+              $("body").append(`
+                              <div id="loadingOverlay" style="
+                                  position: fixed;
+                                  top: 0;
+                                  left: 0;
+                                  width: 100%;
+                                  height: 100%;
+                                  background-color: rgba(0, 0, 0, 0.7);
+                                  display: flex;
+                                  justify-content: center;
+                                  align-items: center;
+                                  z-index: 9999;
+                                  font-family: Arial, sans-serif;
+                              ">
+                                  <div style="
+                                      background: white;
+                                      padding: 30px;
+                                      border-radius: 10px;
+                                      text-align: center;
+                                      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+                                  ">
+                                      <div class="spinner" style="
+                                          border: 4px solid #f3f3f3;
+                                          border-top: 4px solid #4AA147;
+                                          border-radius: 50%;
+                                          width: 50px;
+                                          height: 50px;
+                                          animation: spin 1s linear infinite;
+                                          margin: 0 auto 20px;
+                                      "></div>
+                                      <h3 style="margin: 0; color: #333;">Processing Buyer Salary...</h3>
+                                      <p style="margin: 10px 0 0; color: #666;">Please wait while we process your request.</p>
+                                  </div>
+                              </div>
+                              <style>
+                                  @@keyframes spin {
+                                      0% { transform: rotate(0deg); }
+                                      100% { transform: rotate(360deg); }
+                                  }
+                              </style>
+                          `);
+            }
+            $("#loadingOverlay").show();
+          }
+
+          // Function to hide loading screen
+          function hideLoadingScreen() {
+            $("#loadingOverlay").hide();
+          }
+
+          function formatDateForApi(dateStr) {
+            const date = new Date(dateStr);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, "0");
+            const day = String(date.getDate()).padStart(2, "0");
+            return `${year}-${month}-${day}`; // e.g., "2025-01-10"
+          }
+
+
+    </script>
+}

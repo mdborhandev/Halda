@@ -1,0 +1,1060 @@
+﻿<!-- Assessment Modal -->
+<div class="modal fade" id="assessmentModal" tabindex="-1" aria-labelledby="assessmentModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <!-- Header -->
+            <div class="modal-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <h5 class="modal-title m-0" id="assessmentModalLabel">Add Assessment</h5>
+                <div class="d-flex align-items-center gap-2">
+                    <label for="pass-mark" class="fw-bold mb-0">Pass Mark:</label>
+                    <input type="number" id="pass-mark" class="form-control form-control-sm text-center" value="70" min="0" max="100" step="1" style="width: 70px;">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+
+            <!-- Body -->
+            <div class="modal-body">
+                <!-- Question Template -->
+                <div class="question border-top pt-4" id="question-1">
+                    <!-- MAIN ROW: All inline -->
+                    <div class="d-flex align-items-center gap-2 flex-nowrap form-group mb-3">
+                        <!-- Index -->
+                        <span class="fw-bold fs-5 text-primary question-index flex-shrink-0" id="index-1">1</span>
+
+                        <!-- Question Text -->
+                        <input type="text" class="form-control flex-grow-1" value="What services does Gbegbe offer?" placeholder="Enter question" />
+
+                        <!-- Type -->
+                        <select class="form-select dropdown-btn question-type-select flex-shrink-0" style="min-width: 130px; width: 130px;" onchange="updateAnswerArea(this)">
+                            <option value="MCQ">MCQ</option>
+                            <option value="Checkbox">Checkbox</option>
+                            <option value="Short">Short Q.</option>
+                            <option value="Descriptive">Descriptive Q.</option>
+                        </select>
+
+                        <!-- Upload -->
+                        <label class="btn btn-outline-secondary upload-btn d-flex align-items-center gap-1 px-3 flex-shrink-0">
+                            <i class="fas fa-upload"></i>
+                            <input type="file" accept=".jpg,.jpeg,.png" class="d-none question-file-input" onchange="handleQuestionFileUpload(this)" />
+                        </label>
+
+                        <!-- Delete -->
+                        <button type="button" class="btn btn-outline-danger action-btn delete-btn p-2 flex-shrink-0">
+                            <i class="fas fa-trash"></i>
+                        </button>
+
+                        <!-- Marks -->
+                        <select class="form-select dropdown-btn question-mark flex-shrink-0" style="min-width: 70px; width: 70px;">
+                            <option selected>1</option>
+                            <option>2</option>
+                            <option>3</option>
+                            <option>4</option>
+                            <option>5</option>
+                            <option>6</option>
+                            <option>7</option>
+                            <option>8</option>
+                            <option>9</option>
+                            <option>10</option>
+                        </select>
+                    </div>
+
+                    <!-- Question Image Preview -->
+                    <div class="question-file-preview ms-5 mb-3"></div>
+
+                    <!-- Answer Area (Indented) -->
+                    <div class="answer-area ms-5"></div>
+                </div>
+
+                <!-- Add Question Button -->
+                <div class="mt-4">
+                    <button type="button" class="btn btn-secondary btn-add-question px-4" id="addQuestionBtn">
+                        <i class="fas fa-plus me-1"></i> Add Question
+                    </button>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="modal-footer justify-content-end gap-2">
+                <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success px-4" id="saveQuizBtn">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    let questionCount = 1;
+    let passedModuleGuid = null;
+    let passedQuizGuid = null;
+    let existingData = null;
+    // Function to reset the modal content (keeps the first question and clears the rest)
+    function clearModal() {
+        document.getElementById('assessmentModal').innerHTML = '';
+    }
+    function resetModal() {
+        // Clear all questions except the first one
+        const allQuestions = document.querySelectorAll('.question');
+        if (allQuestions.length > 1) {
+            // Remove all questions except the first one
+            allQuestions.forEach((question, index) => {
+                if (index > 0) {
+                    question.remove();
+                }
+            });
+        }
+
+
+        console.log("Reset");
+        // Reset the first question's fields to default
+        const firstQuestion = document.querySelector('#question-1');
+        firstQuestion.querySelector('input[type="text"]').value = "What services does Gbegbe offer?";
+        firstQuestion.querySelector('.question-type-select').value = "MCQ";
+        firstQuestion.querySelector('.question-mark').value = "1";
+        firstQuestion.querySelector('.answer-area').innerHTML = '';
+        firstQuestion.querySelector('.question-file-input').value = '';
+        document.getElementById('pass-mark').value=70;
+        const filePreview = firstQuestion.querySelector('.question-file-preview');
+        if (filePreview) {
+            filePreview.innerHTML = '';
+            filePreview.removeAttribute('data-file-name');
+            filePreview.removeAttribute('data-file-path');
+        }
+
+
+        const modal = document.getElementById("assessmentModal");
+
+        modal.removeAttribute("data-module-guid");
+        modal.removeAttribute("data-quiz-guid");
+        // Rebuild the answer options for the first question
+        updateAnswerArea(firstQuestion.querySelector('.question-type-select'));
+
+        console.log("Reset Done");
+    }
+
+    document.getElementById('assessmentModal').addEventListener('hidden.bs.modal', function () {
+        existingData = null;
+        resetModal();
+        console.log("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+        console.log(document.getElementById('assessmentModal'));
+
+    });
+
+    // Function to load the existing assessment data into the modal
+    function loadExistingAssessmentData(assessmentData) {
+        console.log(assessmentData);
+        // Set the pass mark value
+        document.getElementById('pass-mark').value=assessmentData.passMark;
+
+        // Loop through each question in the assessment data and populate the modal
+        assessmentData.questions.forEach((question, index) => {
+            if (index === 0) {
+                console.log("Index 0");
+                // Set the first question manually as it's already available in the modal template
+                const firstQuestion = document.querySelector('#question-1');
+                firstQuestion.querySelector('input[type="text"]').value = question.text;
+                firstQuestion.querySelector('.question-type-select').value = question.type;
+                firstQuestion.querySelector('.question-mark').value = question.marks;
+
+                // Handle the question image
+                // const questionFileInput = firstQuestion.querySelector('.question-file-input');
+                // const questionFilePreview = firstQuestion.querySelector('.question-file-preview');
+                // if (question.file) {
+                //   console.log("File Found Upp");
+                //   const file = question.file;
+                //   console.log("file");
+                //   console.log(question);
+                //   console.log(typeof file);
+                //   if (file.startsWith('blob:')) {
+                //     const img = document.createElement('img');
+                //     img.src = file;
+                //     img.onload = () => URL.revokeObjectURL(img.src);
+                //     questionFilePreview.appendChild(img);
+                //     questionFileInput.setAttribute("data-file", file); // Store file for later
+                //   }
+                // }
+
+                if (question.file != "None") {
+                    $.ajax({
+                        url: `/LearningAdmin/DisplayFile?fileName=${encodeURIComponent(question.file)}`, // Replace with actual controller name
+                        type: "GET",
+                        xhrFields: {
+                            responseType: "blob" // Treat response as a file
+                        },
+                        success: function (response) {
+                            let fileURL = URL.createObjectURL(response);
+                            let fileExtension = question.file.split('.').pop().toLowerCase();
+
+                            const questionFileInput = firstQuestion.querySelector('.question-file-input');
+                            const questionFilePreview = firstQuestion.querySelector('.question-file-preview');
+                            questionFilePreview.setAttribute('data-file-path', question.file);
+                            if (["jpg", "jpeg", "png"].includes(fileExtension)) {
+                                console.log("Image File Found");
+                                const img = document.createElement('img');
+                                img.src = fileURL;
+                                img.onload = () => URL.revokeObjectURL(img.src);
+                                questionFilePreview.appendChild(img);
+                                questionFileInput.setAttribute("data-file", fileURL); // Store file for later
+                            } else if (fileExtension === "pdf") {
+                                console.log("PDF File Found");
+                                const embed = document.createElement('embed');
+                                embed.src = fileURL;
+                                embed.type = "application/pdf";
+                                embed.width = "100%";
+                                embed.height = "500px";
+                                questionFilePreview.appendChild(embed);
+                                questionFileInput.setAttribute("data-file", fileURL); // Store file for later
+                            }
+                        },
+                        error: function (xhr) {
+                            console.error("Error fetching file:", xhr.responseText);
+                            $("#fileContainer").html(`<p style="color:red;">File not found.</p>`);
+                        }
+                    });
+                }
+
+
+                // Update the answer area based on the question type
+                updateAnswerArea(firstQuestion.querySelector('.question-type-select'), question);
+
+                // Bind delete button event for the first question
+                // bindDeleteButton(firstQuestion);
+
+            } else {
+                console.log("Elseeeeeeee");
+                // For all subsequent questions, clone the template and add it to the modal
+                const template = document.getElementById('question-1');
+
+
+
+                const clone = template.cloneNode(true);
+                clone.querySelector('.question-file-preview').innerHTML = '';
+                clone.querySelector('.question-file-input').removeAttribute("data-file");
+                clone.querySelector('.question-file-input').value = '';
+
+                clone.querySelector('.question-file-preview').removeAttribute("data-file-name");
+                clone.querySelector('.question-file-preview').removeAttribute("data-file-path");
+                console.log(clone);
+                questionCount++;
+                clone.id = 'question-' + questionCount;
+
+                // Set the question content
+                clone.querySelector('.question-index').textContent = questionCount;
+                clone.querySelector('input[type="text"]').value = question.text;
+                clone.querySelector('.question-type-select').value = question.type;
+                clone.querySelector('.question-mark').value = question.marks;
+                console.log(clone);
+                // Handle the question image
+                // const questionFileInput = clone.querySelector('.question-file-input');
+                // const questionFilePreview = clone.querySelector('.question-file-preview');
+                // if (question.file) {
+                //   console.log("File Found Down");
+                //   const file = question.file;
+                //   if (file.startsWith('blob:')) {
+                //     const img = document.createElement('img');
+                //     img.src = file;
+                //     img.onload = () => URL.revokeObjectURL(img.src);
+                //     questionFilePreview.appendChild(img);
+                //     questionFileInput.setAttribute("data-file", file);
+                //   }
+                // }
+
+                if (question.file != "None") {
+                    console.log("Not equal to none")
+                    $.ajax({
+                        url: `/LearningAdmin/DisplayFile?fileName=${encodeURIComponent(question.file)}`, // Replace with actual controller name
+                        type: "GET",
+                        xhrFields: {
+                            responseType: "blob" // Treat response as a file
+                        },
+                        success: function (response) {
+                            let fileURL = URL.createObjectURL(response);
+                            let fileExtension = question.file.split('.').pop().toLowerCase();
+
+                            const questionFileInput = clone.querySelector('.question-file-input');
+                            const questionFilePreview = clone.querySelector('.question-file-preview');
+                            questionFilePreview.setAttribute('data-file-path', question.file);
+                            if (["jpg", "jpeg", "png"].includes(fileExtension)) {
+                                console.log("Image File Found");
+                                const img = document.createElement('img');
+                                img.src = fileURL;
+                                img.onload = () => URL.revokeObjectURL(img.src);
+                                questionFilePreview.appendChild(img);
+                                questionFileInput.setAttribute("data-file", fileURL); // Store file for later
+                            } else if (fileExtension === "pdf") {
+                                console.log("PDF File Found");
+                                const embed = document.createElement('embed');
+                                embed.src = fileURL;
+                                embed.type = "application/pdf";
+                                embed.width = "100%";
+                                embed.height = "500px";
+                                questionFilePreview.appendChild(embed);
+
+                                questionFileInput.setAttribute("data-file", fileURL); // Store file for later
+                            }
+                            const reuploadIcon = document.createElement('i');
+                            reuploadIcon.className = 'fas fa-upload reupload-icon';
+                            reuploadIcon.style.cursor = 'pointer';
+                            reuploadIcon.onclick = function () {
+                                const fileInput = document.createElement('input');
+                                fileInput.type = 'file';
+                                fileInput.className = 'hidden-file-input';
+                                fileInput.onchange = function () {
+                                    handleOptionFileUpload(this, targetContainer);
+                                };
+                                fileInput.click();
+                            };
+                            questionFilePreview.appendChild(reuploadIcon);
+                        },
+                        error: function (xhr) {
+                            console.error("Error fetching file:", xhr.responseText);
+                            $("#fileContainer").html(`<p style="color:red;">File not found.</p>`);
+                        }
+                    });
+                }
+
+                // Update the answer area based on the question type
+                updateAnswerArea(clone.querySelector('.question-type-select'), question);
+
+                // Bind delete button event for the new question
+                bindDeleteButton(clone);
+
+                // Insert the cloned question into the modal
+                const addQuestionBtn = document.getElementById('addQuestionBtn');
+                addQuestionBtn.parentElement.insertBefore(clone, addQuestionBtn);
+            }
+        });
+        const allQuestions = document.querySelectorAll('.question');
+        allQuestions.forEach((question, index) => {
+            const indexBox = question.querySelector('.question-index');
+            indexBox.textContent = index + 1; // Set index to be the current position in the list
+        });
+    }
+
+    // Function to bind delete button event
+    function bindDeleteButton(questionBlock) {
+        const deleteBtn = questionBlock.querySelector('.delete-btn');
+        deleteBtn.addEventListener('click', function () {
+            // Confirm deletion
+            Swal.fire({
+                title: 'Are you sure?',
+                text: 'Do you want to delete this question?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    questionBlock.remove();
+
+                    // Reset indices for remaining questions
+                    const allQuestions = document.querySelectorAll('.question');
+                    allQuestions.forEach((question, index) => {
+                        const indexBox = question.querySelector('.question-index');
+                        indexBox.textContent = index + 1;
+                    });
+
+
+                }
+            });
+        });
+    }
+
+    // Function to add a new question
+    function addQuestion() {
+        const template = document.getElementById('question-1');
+        const clone = template.cloneNode(true);
+
+        questionCount++;
+        clone.id = 'question-' + questionCount;
+        console.log(`colning ${questionCount}`);
+
+
+        // Update index box for new question
+        const indexBox = clone.querySelector('.question-index');
+        indexBox.textContent = questionCount;
+
+        clone.querySelectorAll('input[type="file"]').forEach(input => {
+            input.value = '';
+        });
+
+        const qPreview = clone.querySelector('.question-file-preview');
+        console.log(qPreview);
+        qPreview.removeAttribute("data-file-name");
+        qPreview.removeAttribute("data-file-path");
+        console.log(qPreview);
+        if (qPreview) {
+            qPreview.innerHTML = '';
+        }
+
+        clone.querySelectorAll('.question-type-select').forEach(select => {
+            updateAnswerArea(select);
+            // select.addEventListener('change', function () {
+            //     updateAnswerArea(this);
+            // });
+        });
+
+        clone.querySelectorAll('.question-file-input').forEach(input => {
+            // input.addEventListener('change', function () {
+            //     handleQuestionFileUpload(this);
+            // });
+        });
+
+        // Bind delete button event for the new question
+        bindDeleteButton(clone);
+
+        const addQuestionBtn = document.getElementById('addQuestionBtn');
+        addQuestionBtn.parentElement.insertBefore(clone, addQuestionBtn);
+        const allQuestions = document.querySelectorAll('.question');
+        allQuestions.forEach((question, index) => {
+            const indexBox = question.querySelector('.question-index');
+            indexBox.textContent = index + 1; // Set index to be the current position in the list
+        });
+    }
+
+
+    // Function to update the answer area based on the question type
+    function updateAnswerArea(selectElem, questionData = null) {
+        const qBlock = selectElem.closest('.question');
+        const answerArea = qBlock.querySelector('.answer-area');
+        const qType = selectElem.value;
+        answerArea.innerHTML = '';
+
+        if (qType === 'MCQ' || qType === 'Checkbox') {
+            let defaultCount = 2;
+            let inputType = (qType === 'MCQ') ? 'radio' : 'checkbox';
+
+            // If question data exists, use the options from the existing question
+            if (questionData) {
+                defaultCount = questionData.options.length;
+            }
+
+            for (let i = 0; i < defaultCount; i++) {
+                const div = document.createElement('div');
+                div.className = 'answer-item d-flex align-items-center gap-2 mb-2';
+                const optionSelect = document.createElement('input');
+                optionSelect.type = inputType;
+                optionSelect.checked = questionData ? questionData.options[i].isCorrect : false;
+                optionSelect.className = 'form-check-input';
+                if (inputType === 'radio') {
+                    optionSelect.name = qBlock.id + '-option';
+                }
+                const inputText = document.createElement('input');
+                inputText.type = 'text';
+                inputText.className = 'form-control';
+                inputText.style.maxWidth = '200px';
+                inputText.value = questionData ? questionData.options[i].optionText : 'Option ' + (i + 1);
+
+                const addIcon = document.createElement('i');
+                addIcon.className = 'fas fa-image add-icon';
+                addIcon.onclick = function () {
+                    const fileInput = document.createElement('input');
+                    fileInput.type = 'file';
+                    fileInput.accept=".jpg,.jpeg,.png";
+                    fileInput.className = 'hidden-file-input';
+                    fileInput.onchange = function () {
+                        handleOptionFileUpload(this, div);
+                    };
+                    fileInput.click();
+
+                };
+
+                const deleteIcon = document.createElement('i');
+                deleteIcon.className = 'fas fa-trash delete-option-icon';
+                deleteIcon.onclick = function () {
+                    div.remove();
+                    // Re-enable the "Add Option" button if there are fewer than 4 options
+                    const remainingOptions = answerArea.querySelectorAll('.answer-item').length;
+                    if (remainingOptions < 4) {
+                        addOptBtn.classList.remove('hidden');
+    addOptBtn.classList.add('visible');
+                    }
+                };
+
+                // const filePreview = document.createElement('div');
+                // filePreview.className = 'option-file-preview';
+                // if (questionData && questionData.options[i].file) {
+                //   const file = questionData.options[i].file;
+                //   if (file.startsWith('blob:')) {
+                //     const img = document.createElement('img');
+                //     img.src = file;
+                //     img.onload = () => URL.revokeObjectURL(img.src);
+                //     filePreview.appendChild(img);
+                //   } else {
+                //     const link = document.createElement('a');
+                //     link.href = file;
+                //     link.download = file;
+                //     link.innerText = 'Download File';
+                //     filePreview.appendChild(link);
+                //   }
+
+
+
+    const filePreview = document.createElement('div');
+    filePreview.className = 'option-file-preview';
+
+    if (questionData && questionData.options[i].file) {
+        // Use 'let' to ensure block scoping
+        let fileName = questionData.options[i].file;
+        console.log("fileName", fileName);
+
+        if (fileName !== "None") {
+            $.ajax({
+                url: `/LearningAdmin/DisplayFile?fileName=${encodeURIComponent(fileName)}`,
+                type: "GET",
+                xhrFields: { responseType: "blob" },
+                success: function (response) {
+                    const fileURL = URL.createObjectURL(response);
+                    const fileExtension = fileName.split('.').pop().toLowerCase();
+
+                    if (["jpg", "jpeg", "png"].includes(fileExtension)) {
+                        const img = document.createElement('img');
+                        img.src = fileURL;
+                        img.onload = () => URL.revokeObjectURL(img.src); // Free memory after image loads
+                        filePreview.appendChild(img);
+                    } else {
+                        const link = document.createElement('a');
+                        link.href = fileURL;
+                        link.download = fileName;
+                        link.innerText = 'Download File';
+                        filePreview.appendChild(link);
+                    }
+                    console.log("fileNameaaaaaaaaaaaaaaaa", fileName);
+                    filePreview.setAttribute("data-file-path", fileName);
+                    const reuploadIcon = document.createElement('i');
+                    reuploadIcon.className = 'fas fa-upload reupload-icon';
+                    reuploadIcon.style.cursor = 'pointer';
+                    reuploadIcon.onclick = function () {
+                        const fileInput = document.createElement('input');
+                        fileInput.type = 'file';
+                        fileInput.className = 'hidden-file-input';
+                        fileInput.onchange = function () {
+                            handleOptionFileUpload(this, targetContainer);
+                        };
+                        fileInput.click();
+                    };
+                    filePreview.appendChild(reuploadIcon);
+                },
+                error: function (xhr) {
+                    console.error("Error fetching file:", xhr.responseText);
+                    filePreview.innerHTML = `<p style="color:red;">Error fetching file</p>`;
+                }
+            });
+        }
+    }
+
+                div.appendChild(optionSelect);
+                div.appendChild(inputText);
+                div.appendChild(addIcon);
+                div.appendChild(deleteIcon);
+                div.appendChild(filePreview);
+                answerArea.appendChild(div);
+            }
+
+            if (answerArea.querySelectorAll('.answer-item').length < 4) {
+                const addOptBtn = document.createElement('button');
+                addOptBtn.className = 'btn btn-add-option btn-sm mt-2';
+                addOptBtn.innerHTML = '<i class="fas fa-plus"></i> Add';
+                addOptBtn.onclick = function () {
+                    const currentCount = answerArea.querySelectorAll('.answer-item').length + 1;
+                    if (currentCount <= 4) {
+                        const div = document.createElement('div');
+                        div.className = 'answer-item d-flex align-items-center gap-2 mb-2';
+                        const optionSelect = document.createElement('input');
+                        optionSelect.type = inputType;
+                        optionSelect.className = 'form-check-input';
+                        if (inputType === 'radio') {
+                            optionSelect.name = qBlock.id + '-option';
+                        }
+                        const inputText = document.createElement('input');
+                        inputText.type = 'text';
+                        inputText.className = 'form-control';
+                        inputText.style.maxWidth = '200px';
+                        inputText.value = 'Option ' + currentCount;
+                        const addIcon = document.createElement('i');
+                        addIcon.className = 'fas fa-image add-icon';
+                        addIcon.onclick = function () {
+                            const fileInput = document.createElement('input');
+                            fileInput.type = 'file';
+                            fileInput.accept=".jpg,.jpeg,.png";
+                            fileInput.className = 'hidden-file-input';
+                            fileInput.onchange = function () {
+                                handleOptionFileUpload(this, div);
+                            };
+                            fileInput.click();
+                        };
+
+                        const deleteIcon = document.createElement('i');
+                        deleteIcon.className = 'fas fa-trash delete-option-icon';
+                        deleteIcon.onclick = function () {
+                            div.remove();
+                            // Re-enable the "Add Option" button if there are fewer than 4 options
+                            const remainingOptions = answerArea.querySelectorAll('.answer-item').length;
+                            if (remainingOptions < 4) {
+                                console.log("Eeeeeddddddddddde");
+                                addOptBtn.classList.remove('hidden');
+                                addOptBtn.classList.add('visible');
+                            }
+                        };
+
+                        div.appendChild(optionSelect);
+                        div.appendChild(inputText);
+                        div.appendChild(addIcon);
+                        div.appendChild(deleteIcon);
+                        answerArea.insertBefore(div, addOptBtn);
+                        if (answerArea.querySelectorAll('.answer-item').length >= 4) {
+                         console.log("Eeeeee");
+                            addOptBtn.classList.add('hidden');
+                            addOptBtn.classList.remove('visible');
+
+                        }
+                    }
+                };
+                answerArea.appendChild(addOptBtn);
+            }
+        } else if (qType === 'Short') {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'form-control anstxt';
+            input.placeholder = 'Your Answer';
+            input.value = questionData ? questionData.answer : '';
+            answerArea.appendChild(input);
+        } else if (qType === 'Descriptive') {
+            const textarea = document.createElement('textarea');
+            textarea.className = 'form-control descriptive anstxt';
+            textarea.placeholder = 'Your detailed answer...';
+            textarea.value = questionData ? questionData.answer : '';
+            answerArea.appendChild(textarea);
+        }
+    }
+
+
+    function Edit(icon) {
+
+        console.log("Eddddddddddddddddiiiiiiiiiiiiiiiiiittttttttttttttttttttttt");
+        console.log(passedModuleGuid);
+        console.log(passedQuizGuid);
+
+        const modalElement = document.getElementById("assessmentModal");
+        // Retrieve quiz and module IDs
+        const quizId = icon.getAttribute("data-quiz-guid");
+        console.log("Quiz ID:", quizId);
+        modalElement.setAttribute("data-quiz-guid", quizId);
+
+
+        if (quizId) {
+            console.log('Editing Quiz');
+            const moduleContainer = icon.closest('.module-entry');
+            moduleIdInput = moduleContainer.querySelector('.module-guid');
+            const moduleId = moduleIdInput.value;
+            modalElement.setAttribute("data-module-guid", moduleId);
+            console.log("Module ID:", moduleId);
+            let storedData = sessionStorage.getItem("AssesmentAddData");
+            let assessments = storedData ? JSON.parse(storedData) : {};
+            existingData = assessments[quizId] || null;
+        } else {
+            console.log('Editing Assessment');
+            let AssData = sessionStorage.getItem("FinalAssesmentAddData");
+            existingData = AssData ? JSON.parse(AssData) : null;
+
+        }
+
+        console.log(existingData);
+        // Show the assessment modal
+        $("#assessmentModal").modal("show");
+    }
+
+
+    // Event listener to load existing data when the modal is opened
+    document.getElementById('assessmentModal').addEventListener('shown.bs.modal', function () {
+
+        const modalElement = document.getElementById("assessmentModal");
+        passedModuleGuid = modalElement.getAttribute("data-module-guid");
+        passedQuizGuid = modalElement.getAttribute("data-quiz-guid");
+        console.log(passedModuleGuid);
+        console.log(passedQuizGuid);
+        if (existingData) {
+            loadExistingAssessmentData(existingData);
+        } else {
+            resetModal();
+        }
+    });
+
+    // Save button event listener
+    document.getElementById('saveQuizBtn').addEventListener('click', collectData);
+
+
+    // Function to collect and log data
+    function collectData() {
+        //Previous Code Here
+        let isvalid=true;
+        console.log(passedModuleGuid);
+        console.log(passedQuizGuid);
+        const questionsData = [];
+        const passMark = document.getElementById('pass-mark').value;
+
+        // Loop through each question to collect its data
+        document.querySelectorAll('.question').forEach((questionBlock) => {
+            const questionData = {};
+            const questionType = questionBlock.querySelector('.question-type-select').value;
+            const questionText = questionBlock.querySelector('input[type="text"]').value;
+
+            // Get the mark for this question using the class .question-mark
+            const marks = questionBlock.querySelector('.question-mark').value; // Mark for this question
+
+            // Collect options for MCQ/Checkbox questions
+            if (questionType === 'MCQ' || questionType === 'Checkbox') {
+                const options = [];
+                let isAnyOptionCorrect = false; // Flag to track if any option is correct
+
+                questionBlock.querySelectorAll('.answer-item').forEach((answerItem) => {
+                    const optionText = answerItem.querySelector('input[type="text"]').value;
+                    const isCorrect = answerItem.querySelector('input[type="checkbox"]:checked, input[type="radio"]:checked') ? true : false;
+
+                    // Handle option files (e.g., images or PDFs)
+                    const optionFilePreview = answerItem.querySelector('.option-file-preview');
+                    let fileData = null;
+                    if (optionFilePreview) {
+                        const fileInfo = optionFilePreview.getAttribute('data-file-path');
+                        console.log("fileInfoxxxxxxxxxxxxxxxxxx");
+                        console.log(fileInfo);
+                        if (fileInfo) {
+                            fileData = fileInfo;
+                        } else {
+                            fileData = "None";
+                        }
+                    }
+
+                    options.push({
+                        optionText: optionText,
+                        isCorrect: isCorrect,
+                        file: fileData // Store the file data
+                    });
+
+                    // Check if any option is marked as correct
+                    if (isCorrect) {
+                        isAnyOptionCorrect = true;
+                    }
+                });
+
+                // If no options are marked as correct, alert the user
+                if (!isAnyOptionCorrect) {
+                 isvalid=false;
+                }
+
+                questionData.options = options;
+                questionData.answer = null; // Add further handling for answers if needed
+            }
+
+            // Collect answer for Short and Descriptive questions
+            else if (questionType === 'Short' || questionType === 'Descriptive') {
+                // const answerText = questionBlock.querySelector('textarea, input[type="text"]').value;
+                const answerText = questionBlock.querySelector('.anstxt')?.value || '';
+
+                if (answerText == '') {
+                    isvalid=false;
+
+                }
+                questionData.answer = answerText;
+                questionData.options = null;
+            }
+
+
+            // Handle the question file (image or PDF)
+            const questionFilePreview = questionBlock.querySelector('.question-file-preview');
+            let questionFileData = null;
+            if (questionFilePreview) {
+                const fileInfo = questionFilePreview.getAttribute('data-file-path');
+                console.log("fileInfozzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz");
+                console.log(fileInfo);
+                if (fileInfo) {
+                    questionFileData = fileInfo;
+                } else {
+                    questionFileData = "None";
+                }
+
+                // const fileElement = questionFilePreview.querySelector('img') || questionFilePreview.querySelector('a');
+                // if (fileElement) {
+                //   if (fileElement.tagName.toLowerCase() === 'img') {
+                //     questionFileData = fileElement.src;
+                //   } else if (fileElement.tagName.toLowerCase() === 'a') {
+                //     questionFileData = fileElement.href;
+                //   }
+                // }
+            }
+
+            questionData.type = questionType;
+            questionData.text = questionText;
+            questionData.marks = marks; // Assign the mark value to the question data
+            questionData.file = questionFileData; // Add the question file to the collected data
+            questionsData.push(questionData);
+        });
+
+        const result = {
+            passMark: passMark,
+            questions: questionsData
+        };
+
+        // Log the result object
+        console.log(result);
+
+
+            if(isvalid){
+                if (passedModuleGuid) {
+            result.passedModuleGuid = passedModuleGuid;
+
+            let existingData = sessionStorage.getItem("AssesmentAddData");
+            let assessments = existingData ? JSON.parse(existingData) : {};
+
+            if (!passedQuizGuid) {
+                passedQuizGuid = crypto.randomUUID();
+                modalElement.setAttribute("data-quiz-guid", passedQuizGuid);
+            }
+
+            if (assessments[passedQuizGuid]) {
+                assessments[passedQuizGuid] = result;
+                console.log("Updated existing quiz data:", assessments);
+            } else {
+                assessments[passedQuizGuid] = result
+                console.log("Added NEW quiz data:", assessments);
+            }
+
+            sessionStorage.setItem("AssesmentAddData", JSON.stringify(assessments));
+            console.log("Quiz Added");
+
+        } else {
+            sessionStorage.setItem("FinalAssesmentAddData", JSON.stringify(result));
+            console.log("Final Assessment Added");
+        }
+
+        if (window.currentAssessmentCell) {
+            window.currentAssessmentCell.innerHTML = `<span class="quiz-name">Quiz Added <i class="fas fa-edit" onclick="Edit(this)" data-quiz-guid="${passedQuizGuid}"></i></span>`;
+            window.currentAssessmentCell = null;
+        } else if (window.currentAssignmentItem) {
+            var newItem = document.createElement("div");
+            newItem.classList.add("assessment-item");
+            newItem.innerHTML = 'Assignment Added <i class="fas fa-edit" onclick="Edit(this)"></i>';
+            window.currentAssignmentItem.container.appendChild(newItem);
+            window.currentAssignmentItem.addBtn.remove();
+            window.currentAssignmentItem = null;
+        }
+
+        $("#assessmentModal").modal("hide");
+            }else{
+                Swal.fire({
+                        icon: 'warning',
+                        title: 'Error',
+                        text: 'Please fill the correct answers for all the Quesrions.',
+                        confirmButtonText: 'OK'
+                    });
+            }
+
+
+
+
+
+    }
+
+    // Function to handle file uploads for the question files
+    function handleQuestionFileUpload(input) {
+        console.log("Handling File");
+        const file = input.files[0];
+
+            const fileType = file.type;
+    const validImageTypes = ["image/jpeg", "image/png","image/jpg"];
+        if (file) {
+                if (!validImageTypes.includes(fileType)) {
+        Swal.fire({
+      icon: 'error',
+      title: 'Invalid File Type',
+      text: 'Only JPG, JPEG, and PNG files are allowed.'
+    });
+    input.value = ""; // Reset the input
+    return;
+
+    }
+            console.log('zxxxxxxxxxxxxxxxxxxxxxxxx');
+            const ext = file.name.split('.').pop().toLowerCase();
+            console.log(ext);
+            const formData = new FormData();
+            formData.append('file', file);
+
+            if (ext === '.pdf') {
+
+                $.ajax({
+                    url: `/upload-pdf`, // Adjust the API endpoint accordingly
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        console.log('File uploaded successfully:', response);
+                        filepath = response;
+                        // Handle the response, e.g., show a preview or save the path
+                    },
+                    error: function (xhr, status, error) {
+                        console.log('Error uploading file:', error);
+                    }
+                });
+            } else if (['jpg', 'jpeg', 'png'].includes(ext)) {
+
+                $.ajax({
+                    url: `/upload-image`, // Adjust the API endpoint accordingly
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        console.log('File uploaded successfully:', response);
+                        filepath = response;
+                        // Print the local path (limited to the filename in browser context)
+                        console.log("File path: " + filepath);
+
+                        const qBlock = input.closest('.question');
+                        const previewContainer = qBlock.querySelector('.question-file-preview');
+                        previewContainer.innerHTML = '';
+
+                        previewContainer.setAttribute('data-file-name', file.name);
+                        previewContainer.setAttribute('data-file-path', filepath);
+
+                        if (file.type.startsWith('image/')) {
+                            const img = document.createElement('img');
+                            img.src = URL.createObjectURL(file);
+                            img.onload = () => URL.revokeObjectURL(img.src);
+                            previewContainer.appendChild(img);
+                        } else if (file.type === 'application/pdf') {
+                            const link = document.createElement('a');
+                            link.href = URL.createObjectURL(file);
+                            link.download = file.name;
+                            link.innerText = file.name;
+                            previewContainer.appendChild(link);
+                        }
+                        // Handle the response, e.g., show a preview or save the path
+                    },
+                    error: function (xhr, status, error) {
+                        console.log('Error uploading file:', error);
+                    }
+                });
+            } else {
+                console.log('Unsupported file type');
+            }
+
+        }
+    }
+
+
+    // Function to handle file uploads for the option files
+    function handleOptionFileUpload(input, targetContainer) {
+        const file = input.files[0];
+            if (file) {
+    const fileType = file.type;
+    const validImageTypes = ["image/jpeg", "image/png", "image/jpg"]; // JPG, JPEG, and PNG
+
+    // Check if the selected file's type is in the valid list
+    if (!validImageTypes.includes(fileType)) {
+      // Display SweetAlert error message
+      Swal.fire({
+        icon: 'error',
+        title: 'Invalid File Type',
+        text: 'Only JPG, JPEG, and PNG files are allowed.'
+      });
+
+      input.value = ""; // Reset the input
+      return;
+    }
+            var filepath = null;
+            console.log('zxxxxxxxxxxxxxxxxxxxxxxxx');
+            const ext = file.name.split('.').pop().toLowerCase();
+            console.log(ext);
+            const formData = new FormData();
+            formData.append('file', file);
+
+            if (ext === '.pdf') {
+
+                $.ajax({
+                    url: `/upload-pdf`, // Adjust the API endpoint accordingly
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        console.log('File uploaded successfully:', response);
+                        filepath = response;
+                        // Handle the response, e.g., show a preview or save the path
+                    },
+                    error: function (xhr, status, error) {
+                        console.log('Error uploading file:', error);
+                    }
+                });
+            } else if (['jpg', 'jpeg', 'png'].includes(ext)) {
+
+                $.ajax({
+                    url: `/upload-image`, // Adjust the API endpoint accordingly
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        console.log('File uploaded successfully:', response);
+                        filepath = response;
+                        // Handle the response, e.g., show a preview or save the path
+                        console.log("File path: " + filepath);
+                        const existingIcon = targetContainer.querySelector('.add-icon');
+                        if (existingIcon) existingIcon.remove();
+
+                        let preview = targetContainer.querySelector('.option-file-preview');
+                        console.log("prevuwwwwwwww");
+                        console.log(preview);
+                        if (!preview) {
+                            preview = document.createElement('div');
+                            preview.className = 'option-file-preview';
+                            targetContainer.appendChild(preview);
+                        }
+                        preview.innerHTML = '';
+
+                        preview.setAttribute('data-file-path', filepath);
+                        if (file.type.startsWith('image/')) {
+                            const img = document.createElement('img');
+                            img.src = URL.createObjectURL(file);
+                            img.onload = () => URL.revokeObjectURL(img.src);
+                            preview.appendChild(img);
+                        } else if (file.type === 'application/pdf') {
+                            const link = document.createElement('a');
+                            link.href = URL.createObjectURL(file);
+                            link.download = file.name;
+                            link.innerText = 'Download PDF';
+                            preview.appendChild(link);
+                        }
+                        const reuploadIcon = document.createElement('i');
+                        reuploadIcon.className = 'fas fa-upload reupload-icon';
+                        reuploadIcon.style.cursor = 'pointer';
+                        reuploadIcon.onclick = function () {
+                            const fileInput = document.createElement('input');
+                            fileInput.type = 'file';
+                            fileInput.className = 'hidden-file-input';
+                            fileInput.onchange = function () {
+                                handleOptionFileUpload(this, targetContainer);
+                            };
+                            fileInput.click();
+                        };
+                        preview.appendChild(reuploadIcon);
+                    },
+                    error: function (xhr, status, error) {
+                        console.log('Error uploading file:', error);
+                    }
+                });
+            } else {
+                console.log('Unsupported file type');
+            }
+            // Print the local path (limited to the filename in browser context)
+
+        }
+    }
+
+
+    // Add event listener to the "Add Question" button
+    document.getElementById('addQuestionBtn').addEventListener('click', addQuestion);
+
+</script>

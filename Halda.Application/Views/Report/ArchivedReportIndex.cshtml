@@ -1,0 +1,342 @@
+﻿@using Halda.Core.DTO.Report
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@model ReportRequestDTO
+
+@{
+    ViewData["Title"] = "Archived Reports";
+    //   Layout = "_LayoutAdmin";
+}
+
+<div class="card p-2">
+    <div class="row">
+        <div class="col-6 d-flex align-items-center">
+            <div class="d-flex justify-content-start">
+                <div class="d-flex align-items-center gap-4" style="cursor: pointer;" onclick="window.history.back();">
+                    <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                    @* <span class="fw-bold fs-3">Report</span> *@
+
+                </div>
+                <span>Archived Reports</span>
+            </div>
+        </div>
+@*         <div class="col-6 mt-2 d-flex justify-content-end">
+            <div class="input-group">
+                <input id="Searchinput" type="text" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search">
+                <span class="input-group-text bg-transparent border-0">
+                    <i class="hgi hgi-stroke hgi-search-01"></i>
+                </span>
+            </div>
+        </div> *@
+        <div class="col-12 mt-2">
+            <div id="Data-Table"></div>
+        </div>
+    </div>
+    <!-- Custom Report Date Selection Modal (Archived পেজেও যোগ করো) -->
+    <div class="modal fade" id="customReportDateModal" tabindex="-1" aria-labelledby="customReportDateModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="customReportDateModalLabel">Update Date Range</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="modalStartDate" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="modalStartDate">
+                    </div>
+                    <div class="mb-3">
+                        <label for="modalEndDate" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="modalEndDate" required>
+                    </div>
+                    <div class="text-danger small" id="dateError" style="display:none;">
+                        End Date cannot be before Start Date
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="confirmCustomDates">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var moduleType = "@Model.ModuleType";
+        var groupid = "@Model.GroupId";
+        var reportid = "@Model.ReportId";
+
+        var TableFields = [
+            {
+                title: "Report Name",
+                field: "reportName",
+                headerHozAlign: "center",
+                widthGrow: 2,
+                vertAlign: "middle",
+                hozAlign: "center"
+            },
+            {
+                title: "Expired Date",
+                field: "expiredDate",
+                headerHozAlign: "center",
+                widthGrow: 2,
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function(cell) {
+                    const data = cell.getRow().getData();
+                    const start = data.startDate;
+                    const end   = data.endDate;
+
+                    if (!start || !end) {
+                        return "<span class='text-muted'>N/A</span>";
+                    }
+
+                    
+                    const formatDate = (dateStr) => {
+                        if (!dateStr) return '';
+                        const date = new Date(dateStr);
+                        return date.toLocaleDateString('en-GB', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric'
+                        });
+                    };
+
+                    const startFormatted = formatDate(start);
+                    const endFormatted   = formatDate(end);
+
+                    return `${startFormatted} to ${endFormatted}`;
+                }
+            },
+            {
+                title: "Actions",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                widthGrow: 0.5,
+                formatter: function (cell) {
+                    return `
+                        <button class="viewBtn halda-view-btn p-0 me-2" aria-label="View Report">
+                            <i class='hgi hgi-stroke hgi-view fs-5 halda-view-icon'></i>
+                        </button>
+                        <button class="editBtn halda-edit-btn p-0 me-2" aria-label="Edit Date">
+                            <i class="hgi hgi-stroke hgi-edit-04 halda-edit-icon fs-5"></i>
+                        </button>
+                        <button class="deleteBtn halda-delete-btn p-0" aria-label="Delete Report">
+                           <i class="hgi hgi-stroke hgi-delete-02 halda-delete-icon"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var Table;
+
+        function DataList() {
+            var Datalisturl = '@Url.Action("GetArchivedReportList", "Report")';
+            Table = new Tabulator("#Data-Table", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000, true],
+                paginationCounter: function (pageSize, currentRow, currentPage, totalRows, totalPages) {
+                    const startRow = (currentPage - 1) * pageSize + 1;
+                    const endRow = Math.min(currentPage * pageSize, totalRows);
+                    return `Results: ${startRow}-${endRow} of ${totalRows}`;
+                },
+                langs: {
+                    "default": {
+                        pagination: {
+                            prev: "<i class='bx bx-chevron-left'></i>",
+                            prev_title: "Previous Page",
+                            next: "<i class='bx bx-chevron-right'></i>",
+                            next_title: "Next Page",
+                        },
+                    },
+                },
+                ajaxURLGenerator: function(url, config, params) {
+                    const sizeParam = params.size === true ? 999999 : params.size;
+                    return `${url}?${new URLSearchParams({
+                        page: params.page,
+                        size: sizeParam
+                    })}`;
+                },
+                ajaxURL: Datalisturl,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+
+                ajaxResponse: function(url, params, response) {
+                    console.log("Custom Report Data:", response);
+                    return {
+                        data: response.data,
+                        last_page: response.pageCount,
+                        last_row: response.totalRecordCount
+                    };
+                },
+
+                columns: TableFields
+            });
+        }
+
+        DataList();
+
+        $("#Searchinput").on("input", function () {
+            var input = $(this).val();
+            var url = '@Url.Action("GetArchivedReportList", "Report")?searchquery=' + encodeURIComponent(input);
+            Table.setData(url);
+        });
+
+        function navigateToReport(data) {
+            if (data.reportLink) {
+                // Append reportId as customreportid query parameter
+                const url = new URL(data.reportLink, window.location.origin);
+                url.searchParams.append('ArchivedReportId', data.id);
+                window.location.href = url.toString();
+            } else {
+                toastr.warning("No report link available.");
+            }
+        }
+
+        $("#Data-Table").on("rowDblClick", function (e, row) {
+            if (!$(e.target).closest('.deleteBtn, .viewBtn').length) {
+                var data = row.getData();
+                navigateToReport(data);
+            }
+        });
+
+        $("#Data-Table").on("click", ".viewBtn", function (e) {
+            e.stopPropagation();
+            var row = Table.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+            navigateToReport(data);
+        });
+
+        $("#Data-Table").on("click", ".deleteBtn", function (e) {
+            e.stopPropagation();
+            var row = Table.getRow(this.closest(".tabulator-row"));
+            var reportId = row.getData().id;
+
+            if (reportId) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this report?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/Report/DeleteArchivedReport',
+                            type: 'POST',
+                            data: { reportId: reportId },
+                            success: function (response) {
+                                if (response.success) {
+                                    toastr.success("Report deleted successfully.");
+                                    row.delete();
+                                } else {
+                                    toastr.error("Error: " + response.message);
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the report.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No report found to delete.");
+            }
+        });
+
+        $("#Data-Table").on("click", ".editBtn", function (e) {
+            e.stopPropagation();
+            var row = Table.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+
+            const extendModal = new bootstrap.Modal(document.getElementById('customReportDateModal'));
+
+            const startDateStr = data.startDate;
+            const endDateStr = data.endDate;
+            let endDate;
+            let startDate;
+            if (endDateStr && endDateStr.includes('T')) {
+                endDate = endDateStr.split('T')[0];
+            }
+
+            if (startDateStr && startDateStr.includes('T')) {
+                startDate = startDateStr.split('T')[0];
+            }
+            // মোডাল ওপেন করার পর প্রি-ফিল করো (shown.bs.modal ইভেন্টে)
+            extendModal.show();
+
+            $('#customReportDateModal').one('shown.bs.modal', function () {
+                // মোডাল পুরোপুরি দেখা যাওয়ার পর প্রি-ফিল
+
+
+
+
+                $('#modalStartDate').val(startDate || '');
+                $('#modalEndDate').val(endDate || '');
+
+                // optional: Start Date disabled রাখো (যদি না থাকে)
+               // $('#modalStartDate').prop('disabled', true);
+            });
+
+            $("#confirmCustomDates").off("click").on("click", function () {
+                const newStart = $('#modalStartDate').val();
+                const newEnd = $('#modalEndDate').val();
+
+                if (!newStart || !newEnd) {
+                    $("#dateError").text("Both dates required").show();
+                    return;
+                }
+                if (new Date(newStart) > new Date(newEnd)) {
+                    $("#dateError").text("End Date cannot be before Start Date").show();
+                    return;
+                }
+
+                extendModal.hide();
+
+                $.ajax({
+                    url: '@Url.Action("UnarchiveAndUpdateDates", "Report")',
+                    type: 'POST',
+                    data: {
+                        reportId: data.id,
+                        startDate: newStart,
+                        endDate: newEnd
+                    },
+                    success: function (res) {
+                        if (res.success) {
+                            toastr.success("Report unarchived and dates updated.");
+                            row.delete();
+                            Table.refreshData();  // টেবিল রিফ্রেশ
+                        } else {
+                            toastr.error(res.message || "Failed to unarchive/update.");
+                        }
+                    },
+                    error: function () {
+                        toastr.error("Server error.");
+                    }
+                });
+            });
+        });
+
+
+
+
+    </script>
+}

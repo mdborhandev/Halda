@@ -1,0 +1,618 @@
+﻿@{
+    ViewData["Title"] = "Absent Deduction";
+}
+<div class="card p-2">
+    <div class="row mb-3">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>Absent/Late Deduction Setup</span>
+        </div>
+    </div>
+
+
+    <!-- Deduction Settings Section -->
+    <div class="card p-3">
+        <!-- Absent Deduction -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Absent Deduction Settings</h5>
+            <div>
+                <button type="button" class="btn btn-outline-primary" id="createAbsentDeductionBtn">
+                    <i class="bi bi-plus-lg me-1"></i> Create New
+                </button>
+            </div>
+        </div>
+        <div id="absent-deduction-table" class="mb-4"></div>
+
+        <hr class="my-4" />
+
+        <!-- Late Deduction -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Late Deduction Settings</h5>
+            <div>
+                <button type="button" class="btn btn-outline-primary" id="createLateDeductionBtn">
+                    <i class="bi bi-plus-lg me-1"></i> Create/Edit
+                </button>
+            </div>
+        </div>
+        <div id="late-deduction-table"></div>
+    </div>
+</div>
+
+<!-- Off-canvas form for Absent Deduction -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="absentDeductionFormCanvas" aria-labelledby="absentDeductionFormCanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="absentDeductionFormCanvasLabel">Absent Deduction Setting</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form id="absentDeductionForm" class="needs-validation" novalidate>
+            <input type="hidden" id="absentDeductionId" name="Id">
+
+            <div class="mb-3">
+                <label for="empStatus" class="form-label">Employee Status</label>
+                <select class="form-select" id="empStatus" name="EmpStatus" required>
+                    <option value="" selected disabled>Select Status</option>
+                    <option value="Current">Current</option>
+                    <option value="New">New Joined</option>
+                    <option value="Released">Released</option>
+                </select>
+                <div class="invalid-feedback">Please select an employee status.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="deductionBasedon" class="form-label">Deduction Based On</label>
+                <select class="form-select" id="deductionBasedon" name="DeductionBasedon" required>
+                    <option value="" selected disabled>Select Option</option>
+                    @* <option value="1">Option 1</option> *@
+                    @* <option value="2">Option 2</option> *@
+                </select>
+                <div class="invalid-feedback">Please select a deduction basis.</div>
+            </div>
+
+            <div class="mb-3" hidden>
+                <label for="deductionBasedonColumn" class="form-label">Deduction Based On Column</label>
+                <input type="text" class="form-control" id="deductionBasedonColumn" name="DeductionBasedonColumn">
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="submit" class="btn btn-outline-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Off-canvas form for Late Deduction -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="lateDeductionFormCanvas" aria-labelledby="lateDeductionFormCanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="lateDeductionFormCanvasLabel">Late Deduction Setting</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form id="lateDeductionForm" class="needs-validation" novalidate>
+            <input type="hidden" id="lateDeductionId" name="Id">
+
+            <div class="mb-3 form-check">
+                <input type="checkbox" class="form-check-input" id="isLateDeduct" name="IsLateDeduct">
+                <label class="form-check-label" for="isLateDeduct">Enable Late Deduction Policy</label>
+            </div>
+
+            <div id="lateCountSection" class="mb-3 d-none">
+                <label for="lateCountAsAbsent" class="form-label">Number of Late Arrivals Counted as One Absent</label>
+                <input type="number" class="form-control" id="lateCountAsAbsent" name="LateCountAsAbsent" min="1">
+                <div class="invalid-feedback">Please enter a valid number.</div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="submit" class="btn btn-outline-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+
+                       $(document).ready(function() {
+                // Check if Tabulator is loaded
+                if (typeof Tabulator === 'undefined') {
+                    console.error('ERROR: Tabulator library is not loaded!');
+                    return;
+                }
+                console.log('Tabulator library found, version:', Tabulator.version);
+
+                // Load data first
+                loadDeductionBasedOnOptions();
+
+                // Then initialize UI components
+                initializeAbsentDeductionTable();
+                initializeLateDeductionTable();
+
+                // Set up event listeners
+                setupEventListeners();
+            });
+
+            // Global variables to store data
+            let absentDeductions = [];
+            let lateDeduction = { isLateDeduct: false, lateCountAsAbsent: 3 };
+            let salaryComponents = [];
+            let configuredStatuses = []; // Track which employee statuses are already configured
+            let absentDeductionTable; // Store table instance
+            let lateDeductionTable; // Store table instance
+
+            // Load dropdown options from API
+            function loadDeductionBasedOnOptions() {
+                $.ajax({
+                    url: '/Salary/GetSalaryComponents',
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function(data) {
+                        console.log("Salary components data:", data);
+                        salaryComponents = data;
+
+                        // Populate dropdown
+                        const dropdown = $('#deductionBasedon');
+                        dropdown.empty();
+                        dropdown.append('<option value="" selected disabled>Select Option</option>');
+
+                        // Add options from API data - using salaryComponentName as value as requested
+                        salaryComponents.forEach(component => {
+                            dropdown.append(`<option value="${component.salaryComponentName}">${component.salaryComponentName}</option>`);
+                        });
+
+                        // Set up change event for the dropdown
+                        dropdown.on('change', function() {
+                            const selectedName = $(this).val();
+                            const selected = salaryComponents.find(c => c.salaryComponentName === selectedName);
+                            if (selected) {
+                                $('#deductionBasedonColumn').val(selected.columnName);
+                            }
+                        });
+                    },
+                    error: function(error) {
+                        console.error('Failed to load salary components:', error);
+                    }
+                });
+            }
+
+            // Absent Deduction Table using Tabulator
+            function initializeAbsentDeductionTable() {
+                console.log('Starting initializeAbsentDeductionTable');
+                // First, fetch the data from server
+                $.ajax({
+                    url: '/Administration/GetAllAbsentDeductions',
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function(data) {
+                        console.log('Absent deduction data received:', data);
+                        absentDeductions = data || [];
+                        // Extract configured statuses
+                        configuredStatuses = absentDeductions.map(item => item.empStatus);
+                        console.log('Configured statuses:', configuredStatuses);
+                        renderAbsentDeductionTable();
+                        updateCreateButtonState();
+                    },
+                    error: function(error) {
+                        console.error('Failed to load absent deductions:', error);
+                        // Use mock data as fallback
+                        absentDeductions = [
+                            { id: "1", empStatus: "Current", deductionBasedon: "Basic Salary", deductionBasedonColumn: "bas_amt" },
+                            { id: "2", empStatus: "New", deductionBasedon: "Gross Salary", deductionBasedonColumn: "grs_amt" }
+                        ];
+                        configuredStatuses = absentDeductions.map(item => item.empStatus);
+                        console.log('Using mock data, configured statuses:', configuredStatuses);
+                        renderAbsentDeductionTable();
+                        updateCreateButtonState();
+                    }
+                });
+            }
+
+            // Update the state of the Create New button based on available statuses
+            function updateCreateButtonState() {
+                const allStatuses = ["Current", "New", "Released"];
+                const availableStatuses = allStatuses.filter(status => !configuredStatuses.includes(status));
+
+                console.log('Updating create button state, available statuses:', availableStatuses);
+
+                if (availableStatuses.length === 0) {
+                    // If all statuses are configured, disable the create button
+                    $('#createAbsentDeductionBtn').prop('disabled', true);
+                    $('#createAbsentDeductionBtn').attr('title', 'All employee statuses are already configured. Delete one to create a new entry.');
+                } else {
+                    // Otherwise, enable it
+                    $('#createAbsentDeductionBtn').prop('disabled', false);
+                    $('#createAbsentDeductionBtn').attr('title', 'Create a new absent deduction setting');
+                }
+            }
+
+            function renderAbsentDeductionTable() {
+                try {
+                    console.log('Starting renderAbsentDeductionTable with', absentDeductions.length, 'records');
+
+                    // If table already exists, destroy it first
+                    if (absentDeductionTable) {
+                        try {
+                            absentDeductionTable.destroy();
+                            console.log('Destroyed existing absent deduction table');
+                        } catch (e) {
+                            console.warn('Error destroying existing table:', e);
+                        }
+                    }
+
+                    // Define Tabulator
+                    absentDeductionTable = new Tabulator("#absent-deduction-table", {
+                        data: absentDeductions,
+                        layout: "fitColumns",
+                        pagination: "local",
+                        paginationSize: 10,
+                        columns: [
+                            { title: "Employee Status", field: "empStatus", sorter: "string" },
+                            { title: "Deduction Based On", field: "deductionBasedon", sorter: "string" },
+                            { title: "Deduction Column", field: "deductionBasedonColumn", sorter: "string",visible: false },
+                            {
+                                title: "Actions",
+                                formatter: function(cell, formatterParams, onRendered) {
+                                    const row = cell.getRow();
+                                    const id = row.getData().id;
+                                    return `
+                                        <button class="edit-absent-btn btn btn-outline-primary p-1" data-id="${id}">
+                                        <i class="hgi hgi-stroke hgi-edit-04"></i>
+                                        </button>
+                                        <button class="delete-absent-btn btn btn-outline-danger p-1" data-id="${id}">
+                                        <i class="hgi hgi-stroke hgi-delete-02"></i>
+                                        </button>
+                                    `;
+                                },
+                                cellClick: function(e, cell) {
+                                    const target = $(e.target);
+                                    const id = cell.getRow().getData().id;
+
+                                    if (target.hasClass('edit-absent-btn') || target.parent().hasClass('edit-absent-btn')) {
+                                        loadAbsentDeductionForm(id);
+                                        $('#absentDeductionFormCanvas').offcanvas('show');
+                                    } else if (target.hasClass('delete-absent-btn') || target.parent().hasClass('delete-absent-btn')) {
+                                        if (confirm('Are you sure you want to delete this absent deduction setting?')) {
+                                            deleteAbsentDeduction(id);
+                                        }
+                                    }
+                                },
+                                width: 120,
+                                hozAlign: "center"
+                            }
+                        ]
+                    });
+                    console.log('Absent deduction table rendered successfully');
+                } catch (e) {
+                    console.error('Error in renderAbsentDeductionTable:', e);
+                }
+            }
+
+            // Late Deduction Table using Tabulator
+            function initializeLateDeductionTable() {
+                console.log('Starting initializeLateDeductionTable');
+                // Fetch late deduction settings from server
+                $.ajax({
+                    url: '/Administration/GetAllLateDeduction',
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function(data) {
+                        console.log('Late deduction data received:', data);
+                        // Check if data is empty array or null/undefined
+                        if (!data || (Array.isArray(data) && data.length === 0)) {
+                            console.log('No late deduction data found');
+                            lateDeduction = { isLateDeduct: false, lateCountAsAbsent: 3 };
+                            $('#createLateDeductionBtn').text('Create New');
+                        } else {
+                            // Handle both cases: when API returns an array or a single object
+                            if (Array.isArray(data)) {
+                                lateDeduction = data[0] || { isLateDeduct: false, lateCountAsAbsent: 3 };
+                            } else {
+                                lateDeduction = data;
+                            }
+                            $('#createLateDeductionBtn').text('Edit Settings');
+                        }
+                        console.log('Late deduction object prepared:', lateDeduction);
+                        renderLateDeductionTable();
+                    },
+                    error: function(error) {
+                        console.error('Failed to load late deduction:', error);
+                        // Use default as fallback
+                        lateDeduction = { isLateDeduct: false, lateCountAsAbsent: 3 };
+                        $('#createLateDeductionBtn').text('Create New');
+                        renderLateDeductionTable();
+                    }
+                });
+            }
+
+            function renderLateDeductionTable() {
+                console.log('Starting renderLateDeductionTable with:', lateDeduction);
+                try {
+                    // Process data for display
+                    const data = [{
+                        id: lateDeduction.id || "",
+                        statusText: lateDeduction.isLateDeduct ? "Enabled" : "Disabled",
+                        countText: lateDeduction.isLateDeduct ? `${lateDeduction.lateCountAsAbsent} Late = 1 Absent` : "N/A"
+                    }];
+
+                    console.log('Prepared table data:', data);
+
+                    // Check if the container exists
+                    if (!$('#late-deduction-table').length) {
+                        console.error('Table container #late-deduction-table not found!');
+                        return;
+                    }
+
+                    // If table already exists, destroy it first
+                    if (lateDeductionTable) {
+                        try {
+                            lateDeductionTable.destroy();
+                            console.log('Destroyed existing late deduction table');
+                        } catch (e) {
+                            console.warn('Error destroying existing table:', e);
+                        }
+                    }
+
+                    // Define Tabulator
+                    lateDeductionTable = new Tabulator("#late-deduction-table", {
+                        data: data,
+                        layout: "fitColumns",
+                        columns: [
+                            {
+                                title: "Late Deduction Policy",
+                                field: "statusText",
+                                sorter: "string"
+                            },
+                            {
+                                title: "Late Count as Absent",
+                                field: "countText",
+                                sorter: "string"
+                            }
+                        ]
+                    });
+
+                    console.log('Late deduction table rendered successfully');
+                } catch (e) {
+                    console.error('Error in renderLateDeductionTable:', e);
+                }
+            }
+
+            function setupEventListeners() {
+                // Absent Deduction Form
+                $('#createAbsentDeductionBtn').on('click', function() {
+                    console.log('Create absent deduction button clicked');
+                    resetAbsentDeductionForm();
+                    updateStatusDropdown(); // Update status dropdown with available options
+                    $('#absentDeductionFormCanvas').offcanvas('show');
+                });
+
+                $('#absentDeductionForm').on('submit', function(e) {
+                    e.preventDefault();
+                    if (!this.checkValidity()) {
+                        e.stopPropagation();
+                        $(this).addClass('was-validated');
+                        return;
+                    }
+
+                    // Form is valid, save the data
+                    console.log('Submitting absent deduction form');
+                    saveAbsentDeduction();
+                    $('#absentDeductionFormCanvas').offcanvas('hide');
+                });
+
+                // Late Deduction Form
+                $('#createLateDeductionBtn').on('click', function() {
+                    console.log('Create/edit late deduction button clicked');
+                    loadLateDeductionForm();
+                    $('#lateDeductionFormCanvas').offcanvas('show');
+                });
+
+                $('#lateDeductionForm').on('submit', function(e) {
+                    e.preventDefault();
+                    if (!this.checkValidity()) {
+                        e.stopPropagation();
+                        $(this).addClass('was-validated');
+                        return;
+                    }
+
+                    // Form is valid, save the data
+                    console.log('Submitting late deduction form');
+                    saveLateDeduction();
+                    $('#lateDeductionFormCanvas').offcanvas('hide');
+                });
+
+                // Show/Hide Late Count field based on checkbox
+                $('#isLateDeduct').on('change', function() {
+                    if ($(this).is(':checked')) {
+                        $('#lateCountSection').removeClass('d-none');
+                        $('#lateCountAsAbsent').attr('required', 'required');
+                    } else {
+                        $('#lateCountSection').addClass('d-none');
+                        $('#lateCountAsAbsent').removeAttr('required');
+                    }
+                });
+            }
+
+            // Update the status dropdown to only show available statuses
+            function updateStatusDropdown() {
+                const dropdown = $('#empStatus');
+                dropdown.empty();
+                dropdown.append('<option value="" selected disabled>Select Status</option>');
+
+                const allStatuses = ["Current", "New", "Released"];
+                const editingId = $('#absentDeductionId').val();
+
+                // If we're editing, we need to include the current status in the dropdown
+                const editingStatus = editingId ? absentDeductions.find(item => item.id === editingId)?.empStatus : null;
+
+                console.log('Updating status dropdown. Editing ID:', editingId, 'Editing status:', editingStatus);
+
+                allStatuses.forEach(status => {
+                    // Include status if it's not configured or if it's the one being edited
+                    if (!configuredStatuses.includes(status) || status === editingStatus) {
+                        dropdown.append(`<option value="${status}">${status}</option>`);
+                    }
+                });
+            }
+
+            function resetAbsentDeductionForm() {
+                const form = $('#absentDeductionForm');
+                form[0].reset();
+                form.removeClass('was-validated');
+                $('#absentDeductionId').val('');
+                console.log('Reset absent deduction form');
+            }
+
+            function loadAbsentDeductionForm(id) {
+                resetAbsentDeductionForm();
+
+                if (!id) return;
+
+                const deduction = absentDeductions.find(item => item.id === id);
+                if (!deduction) {
+                    console.error('Could not find deduction with ID:', id);
+                    return;
+                }
+
+                console.log('Loading absent deduction form with data:', deduction);
+                $('#absentDeductionId').val(deduction.id);
+
+                // Update dropdown to include all statuses when editing
+                updateStatusDropdown();
+
+                $('#empStatus').val(deduction.empStatus);
+                $('#deductionBasedon').val(deduction.deductionBasedon);
+                $('#deductionBasedonColumn').val(deduction.deductionBasedonColumn);
+            }
+
+            function saveAbsentDeduction() {
+                // Get form data
+                const formData = {
+                    id: $('#absentDeductionId').val(),
+                    empStatus: $('#empStatus').val(),
+                    deductionBasedon: $('#deductionBasedon').val(),
+                    deductionBasedonColumn: $('#deductionBasedonColumn').val()
+                };
+
+                console.log('Saving absent deduction data:', formData);
+
+                // Send data to server
+                $.ajax({
+                    url: '/Administration/SaveAbsentDeduction',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(formData),
+                    success: function(result) {
+                        console.log('Absent deduction saved successfully:', result);
+                        // Refresh the table
+                        initializeAbsentDeductionTable();
+                    },
+                    error: function(error) {
+                        console.error('Failed to save absent deduction:', error);
+                        alert('Failed to save absent deduction. Please try again.');
+                    }
+                });
+            }
+
+            function deleteAbsentDeduction(id) {
+                console.log("Deleting ID:", id);
+
+                // Get the status being deleted for updating the configuredStatuses array
+                const deletedItem = absentDeductions.find(item => item.id === id);
+                const deletedStatus = deletedItem ? deletedItem.empStatus : null;
+                console.log('Deleting status:', deletedStatus);
+
+                // Send delete request to server
+                $.ajax({
+                    url: '/Administration/DeleteAbsentDeduction',
+                    type: 'POST',
+                    data: { id: id },
+                    success: function(result) {
+                        console.log('Absent deduction deleted successfully:', result);
+
+                        // Remove the status from configuredStatuses
+                        if (deletedStatus) {
+                            const index = configuredStatuses.indexOf(deletedStatus);
+                            if (index > -1) {
+                                configuredStatuses.splice(index, 1);
+                                console.log('Updated configured statuses after deletion:', configuredStatuses);
+                            }
+                        }
+
+                        // Refresh the table
+                        initializeAbsentDeductionTable();
+                    },
+                    error: function(error) {
+                        console.error('Failed to delete absent deduction:', error);
+                        alert('Failed to delete absent deduction. Please try again.');
+                    }
+                });
+            }
+
+            function loadLateDeductionForm() {
+                const form = $('#lateDeductionForm');
+                form[0].reset();
+                form.removeClass('was-validated');
+
+                // Convert to explicit boolean value to avoid issues with null/undefined
+                const isLateDeduct = lateDeduction.isLateDeduct === true;
+
+                console.log('Loading form with late deduction:', lateDeduction);
+                console.log('isLateDeduct value:', isLateDeduct);
+
+                $('#lateDeductionId').val(lateDeduction.id || "");
+                $('#isLateDeduct').prop('checked', isLateDeduct);
+
+                if (isLateDeduct) {
+                    $('#lateCountSection').removeClass('d-none');
+                    $('#lateCountAsAbsent').attr('required', 'required');
+                    $('#lateCountAsAbsent').val(lateDeduction.lateCountAsAbsent);
+                } else {
+                    $('#lateCountSection').addClass('d-none');
+                    $('#lateCountAsAbsent').removeAttr('required');
+                }
+            }
+
+            function saveLateDeduction() {
+                // Get form data
+                const isLateDeduct = $('#isLateDeduct').is(':checked');
+                const formData = {
+                    id: $('#lateDeductionId').val() || "", // Use empty string instead of null
+                    isLateDeduct: isLateDeduct,
+                    lateCountAsAbsent: isLateDeduct ? parseInt($('#lateCountAsAbsent').val()) : null
+                };
+
+                console.log('Saving late deduction data:', formData);
+
+                // Send data to server
+                $.ajax({
+                    url: '/Administration/SaveLateDeduction',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(formData),
+                    success: function(result) {
+                        console.log('Late deduction saved successfully:', result);
+                        if (result && result.data) {
+                            lateDeduction = result.data;
+                        } else {
+                            lateDeduction = formData;
+                        }
+
+                        // Update button text after creating/editing
+                        $('#createLateDeductionBtn').text('Edit Settings');
+
+                        // Refresh the table
+                        renderLateDeductionTable();
+                    },
+                    error: function(error) {
+                        console.error('Failed to save late deduction:', error);
+                        alert('Failed to save late deduction. Please try again.');
+                    }
+                });
+            }
+
+    </script>
+}   

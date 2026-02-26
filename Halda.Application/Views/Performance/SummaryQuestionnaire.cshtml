@@ -1,0 +1,592 @@
+﻿@{
+    ViewData["Title"] = "SummaryQuestionnaire";
+}
+
+
+    <div class="card p-2">
+    <div class="row">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>Summary Questionnaire</span>
+        </div>
+        <div class="col-6 d-flex justify-content-end">
+            <button class="action-btn btn btn-outline-primary" data-bs-toggle="offcanvas" data-bs-target="#editSummaryQuestionnaireOffcanvas" aria-controls="editSummaryQuestionnaireOffcanvas" onclick="resetSummaryQuestionnaireForm();">
+                <i class="hgi hgi-stroke hgi-add-square me-1"></i> Create New
+            </button>
+        </div>
+        <div class="col-12 mt-2">
+            <div class="row align-items-center">
+                <div class="col-4">
+                    <div class="input-group input-group-merge">
+                        <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                        <input id="SearchSummaryQuestionnaireinpt" type="text" class="form-control" placeholder="Search..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+                    </div>
+                </div>
+                <div class="col-3"></div>
+                <div class="col-5">
+                    <div class="d-flex justify-content-end gap-2">
+                        <div class="dropdown1 custom-grid d-inline-block">
+                            <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                            </button>
+                            <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton1">
+                                <div class="row p-4 main-dropdown-size overflow-hidden">
+                                    <div class="col">
+                                        <span class="fw-bold ms-3">Columns</span>
+                                        <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                        <ul class="list-unstyled">
+                                            <li>
+                                                <div id="SummaryQuestionnaireColumnList" class="custom-grid"></div>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="d-flex">
+                                    <div class="p-4">
+                                        <button id="saveSummaryQuestionnaireFilter" class="btn btn-outline-primary"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save Filter</button>
+                                    </div>
+                                    <div class="p-4">
+                                        <button id="deleteSummaryQuestionnaireFilter" class="btn btn-outline-danger" onclick="DeleteFilter_SummaryQuestionnaire('SummaryQuestionnaire')">Remove Filter</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-primary" onclick="window.location.href='/Performance/ExcelUploadSummaryQuestionnaireData';" title="Excel Upload">
+                                <i class="hgi hgi-stroke hgi-cloud-upload fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="PDF">
+                                <i id="PDF" class="hgi hgi-stroke hgi-pdf-02 fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="Excel">
+                                <i id="EXEL" class="hgi hgi-stroke hgi-google-sheet fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="Print">
+                                <i id="PRINT" class="hgi hgi-stroke hgi-printer fs-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 mt-2">
+            <div id="summaryQuestionnaire-table"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="editSummaryQuestionnaireOffcanvas" aria-labelledby="editSummaryQuestionnaireOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 id="editSummaryQuestionnaireOffcanvasLabel" class="offcanvas-title">Summary Questionnaire Data Entry</h5>
+        <button type="button" class="btn-close text-reset" id="closeSummaryQuestionnaireButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body mx-0 flex-grow-0">
+        <form>
+            <div class="mb-4">
+                <label for="questionTextinpt" class="form-label">Question Text<span class="text-danger ms-1">*</span></label>
+                <input type="text" class="form-control" id="questionTextinpt" placeholder="Enter Question Text">
+            </div>
+            <div class="mb-4">
+                <label for="isActiveinpt" class="form-label">Is Active</label>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="isActiveinpt" checked>
+                </div>
+            </div>
+            <div class="demo-inline-spacing d-flex justify-content-end">
+                <button type="button" class="btn btn-outline-primary" id="SaveSummaryQuestionnaire">Save</button>
+                <button type="button" class="btn btn-outline-primary d-none" id="EditSummaryQuestionnaire">Update</button>
+                <button type="button" class="btn btn-outline-dark" id="cancelSummaryQuestionnaireButton" data-bs-dismiss="offcanvas">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var editingSummaryQuestionnaireId = null;
+
+        $(document).ready(function () {
+            SummaryQuestionnaireGear();
+        });
+
+        var SummaryQuestionnaireFields = [
+            { title: "Question Text", field: "questionText", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            { title: "Is Active", field: "isActive", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true, formatter: "tickCross" },
+            { title: "Created By", field: "createdBy", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: false }, // Hidden
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                widthGrow: 1,
+                visible: true,
+                formatter: function(cell) {
+                    return `
+                        <button class="editSummaryQuestionnaireBtn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                        </button>
+                        <button class="deleteSummaryQuestionnaireBtn btn btn-outline-danger p-1">
+                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var SummaryQuestionnaireTable;
+
+        function SummaryQuestionnaireGear() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'SummaryQuestionnaire' },
+                success: function(response) {
+                    if (response.success == 1 && response.data.keyValue) {
+                        SummaryQuestionnaireFields = JSON.parse(response.data.keyValue).colDefs;
+                        SummaryQuestionnaireFields = [
+                            { title: "Question Text", field: "questionText", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                            ...SummaryQuestionnaireFields.filter(col => !['questionText', 'isActive', 'createdBy', 'actions'].includes(col.field)),
+                            { title: "Is Active", field: "isActive", headerHozAlign: "center", width: 100, vertAlign: "middle", hozAlign: "center", visible: true, formatter: "tickCross" },
+                            { title: "Created By", field: "createdBy", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", visible: false }, // Hidden
+                            {
+                                title: "Actions",
+                                field: "actions",
+                                headerHozAlign: "center",
+                                vertAlign: "middle",
+                                hozAlign: "center",
+                                frozen: true,
+                                width: 100,
+                                visible: true,
+                                formatter: function(cell) {
+                                    return `
+                                        <button class="editSummaryQuestionnaireBtn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                                        </button>
+                                        <button class="deleteSummaryQuestionnaireBtn btn btn-outline-danger p-1">
+                                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                        </button>
+                                    `;
+                                }
+                            }
+                        ];
+                    }
+                    populateCheckbox();
+                    SummaryQuestionnaireList();
+                },
+                error: function(error) {
+                    console.error("Error fetching column settings:", error);
+                    populateCheckbox();
+                    SummaryQuestionnaireList();
+                }
+            });
+        }
+
+        function populateCheckbox() {
+            let items = SummaryQuestionnaireFields
+                .filter(x => !['questionText', 'actions', 'createdBy'].includes(x.field)) // Exclude 'createdBy'
+                .map(x => {
+                    return `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                            <span class="d-flex align-items-center" style="cursor: pointer;">
+                                <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                            </span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-column summaryQuestionnaire-column" type="checkbox" role="switch"
+                                       id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                       onclick="showHideColumn('${x.field}')">
+                            </div>
+                        </li>`;
+                });
+
+            const columnList = document.getElementById('SummaryQuestionnaireColumnList');
+            columnList.innerHTML = items.join('');
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            new Sortable(document.getElementById('SummaryQuestionnaireColumnList'), {
+                animation: 200,
+                handle: '.handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: true,
+                fallbackTolerance: 5,
+                scroll: true,
+                scrollSensitivity: 30,
+                scrollSpeed: 10,
+                onEnd: function(evt) {
+                    updateColumnOrder();
+                }
+            });
+        }
+
+        function updateColumnOrder() {
+            let newOrder = [];
+            document.querySelectorAll('#SummaryQuestionnaireColumnList .draggable-item').forEach(item => {
+                const field = item.getAttribute('data-field');
+                const title = item.querySelector('span').innerText.trim();
+                const visible = item.querySelector('input').checked;
+                newOrder.push({ field: field, title: title, visible: visible });
+            });
+
+            let allColumns = SummaryQuestionnaireTable.getColumns().map(col => col.getDefinition());
+            let fixedColumns = allColumns.filter(col => ['questionText', 'actions'].includes(col.field));
+            let newColumns = newOrder.map(col => {
+                let existingColumn = SummaryQuestionnaireTable.getColumn(col.field);
+                return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+            });
+
+            newColumns = [
+                fixedColumns.find(col => col.field === 'questionText'),
+                ...newColumns,
+                fixedColumns.find(col => col.field === 'actions')
+            ];
+
+            // Ensure 'createdBy' remains hidden
+            newColumns.push({ title: "Created By", field: "createdBy", headerHozAlign: "center", width: 150, vertAlign: "middle", hozAlign: "center", visible: false });
+
+            SummaryQuestionnaireTable.setColumns(newColumns);
+
+            const columnList = document.getElementById('SummaryQuestionnaireColumnList');
+            columnList.innerHTML = newOrder.map(x => `
+                <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item"
+                    data-field="${x.field}">
+                    <span class="d-flex align-items-center">
+                        <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                    </span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input toggle-column summaryQuestionnaire-column" type="checkbox" role="switch"
+                               id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                               onclick="showHideColumn('${x.field}')">
+                    </div>
+                </li>
+            `).join('');
+            enableDragAndDrop();
+        }
+
+        function showHideColumn(colName) {
+            SummaryQuestionnaireTable.toggleColumn(colName);
+        }
+
+        $("#saveSummaryQuestionnaireFilter").on("click", function() {
+            var columnData = [];
+            var colDefs = SummaryQuestionnaireTable.getColumnDefinitions();
+
+            $(".summaryQuestionnaire-column").each(function() {
+                var field = $(this).val();
+                var isVisible = $(this).is(":checked");
+
+                colDefs.forEach(function(colDef) {
+                    if (colDef.field === field) {
+                        colDef.visible = isVisible;
+                    }
+                });
+            });
+
+            var filteredColDefs = colDefs.filter(colDef => !['questionText', 'actions', 'createdBy'].includes(colDef.field));
+            var finaldata = { colDefs: filteredColDefs };
+
+            var jsonData = JSON.stringify(finaldata);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'SummaryQuestionnaire' }),
+                success: function(response) {
+                    toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                    SummaryQuestionnaireGear();
+                },
+                error: function(error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        function DeleteFilter_SummaryQuestionnaire(data) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: data },
+                success: function(response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                        SummaryQuestionnaireGear();
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error(xhr.responseText);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        }
+
+        document.addEventListener("click", function(event) {
+            let dropdown = document.querySelector(".gear-dropdown1");
+            let button = document.getElementById("dropdownMenuButton1");
+            if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                dropdown.classList.remove("show");
+            }
+        });
+
+        document.querySelector(".gear-dropdown1").addEventListener("click", function(event) {
+            event.stopPropagation();
+        });
+
+        function SummaryQuestionnaireList() {
+            var summaryQuestionnaireListUrl = '@Url.Action("GetSummaryQuestionnaireList", "Performance")';
+            SummaryQuestionnaireTable = new Tabulator("#summaryQuestionnaire-table", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                placeholder: "No Summary Questionnaire Available",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                paginationCounter: "rows",
+                ajaxURL: summaryQuestionnaireListUrl,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                ajaxResponse: function(url, params, response) {
+                    console.log("Data from server:", response.data);
+                    return {
+                        data: response.data,
+                        last_page: response.pageCount,
+                        last_row: response.totalRecordCount
+                    };
+                },
+                columns: SummaryQuestionnaireFields
+            });
+        }
+
+        $("#SearchSummaryQuestionnaireinpt").on("input", function() {
+            var input = $(this).val();
+            var url = '@Url.Action("GetSummaryQuestionnaireList", "Performance")?searchquery=' + encodeURIComponent(input);
+            SummaryQuestionnaireTable.setData(url);
+        });
+
+        $("#SaveSummaryQuestionnaire").on("click", function() {
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+
+            const model = {
+                Id: null,
+                CompanyId: comid,
+                UserId: userid,
+                QuestionText: $("#questionTextinpt").val().trim(),
+                IsActive: $("#isActiveinpt").is(":checked")
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.QuestionText) {
+                isValid = addErrorMessage("questionTextinpt", "Question Text is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: "/Performance/SaveSummaryQuestionnaire",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function(response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Saved!",
+                                text: "Summary Questionnaire saved successfully."
+                            });
+                            toastr.success("Summary Questionnaire saved successfully.");
+                            $('#editSummaryQuestionnaireOffcanvas').offcanvas('hide');
+                            resetSummaryQuestionnaireForm();
+                            SummaryQuestionnaireList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        });
+
+        function resetSummaryQuestionnaireForm() {
+            $("#questionTextinpt").val("");
+            $("#isActiveinpt").prop("checked", true);
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+            document.getElementById("SaveSummaryQuestionnaire").classList.remove("d-none");
+            document.getElementById("EditSummaryQuestionnaire").classList.add("d-none");
+            editingSummaryQuestionnaireId = null;
+        }
+
+        $("#summaryQuestionnaire-table").on("click", ".editSummaryQuestionnaireBtn", function() {
+            var row = SummaryQuestionnaireTable.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+
+            editingSummaryQuestionnaireId = data.id;
+
+            $("#questionTextinpt").val(data.questionText || "");
+            $("#isActiveinpt").prop("checked", data.isActive);
+
+            var offcanvas = new bootstrap.Offcanvas(document.getElementById('editSummaryQuestionnaireOffcanvas'));
+            offcanvas.show();
+
+            document.getElementById("SaveSummaryQuestionnaire").classList.add("d-none");
+            document.getElementById("EditSummaryQuestionnaire").classList.remove("d-none");
+        });
+
+        $("#EditSummaryQuestionnaire").on("click", function() {
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+
+            const model = {
+                Id: editingSummaryQuestionnaireId,
+                CompanyId: comid,
+                UserId: userid,
+                QuestionText: $("#questionTextinpt").val().trim(),
+                IsActive: $("#isActiveinpt").is(":checked")
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.QuestionText) {
+                isValid = addErrorMessage("questionTextinpt", "Question Text is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: "/Performance/SaveSummaryQuestionnaire",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function(response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Updated!",
+                                text: "Summary Questionnaire updated successfully."
+                            });
+                            toastr.success("Summary Questionnaire updated successfully.");
+                            $('#editSummaryQuestionnaireOffcanvas').offcanvas('hide');
+                            resetSummaryQuestionnaireForm();
+                            SummaryQuestionnaireList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        });
+
+        $("#cancelSummaryQuestionnaireButton, #closeSummaryQuestionnaireButton").on("click", function() {
+            resetSummaryQuestionnaireForm();
+        });
+
+        $("#summaryQuestionnaire-table").on("click", ".deleteSummaryQuestionnaireBtn", function() {
+            var row = SummaryQuestionnaireTable.getRow(this.closest(".tabulator-row"));
+            var summaryQuestionnaireId = row.getData().id;
+
+            if (summaryQuestionnaireId) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this Summary Questionnaire?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/Performance/DeleteSummaryQuestionnaire',
+                            type: 'GET',
+                            data: { summaryQuestionnaireId: summaryQuestionnaireId },
+                            success: function(response) {
+                                if (response.success === "1") {
+                                    toastr.success(response.msg);
+                                    row.delete();
+                                } else {
+                                    toastr.error("Error: " + response.msg);
+                                }
+                            },
+                            error: function(xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the Summary Questionnaire.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No Summary Questionnaire found to delete.");
+            }
+        });
+
+        document.getElementById("PDF").addEventListener("click", function() {
+            SummaryQuestionnaireTable.download("pdf", "SummaryQuestionnaire.pdf", { title: "Summary Questionnaire List" });
+        });
+
+        document.getElementById("EXEL").addEventListener("click", function() {
+            SummaryQuestionnaireTable.download("xlsx", "SummaryQuestionnaire.xlsx", {
+                sheetName: "SummaryQuestionnaire",
+                columnGroups: true,
+                rowGroups: true
+            });
+        });
+
+        document.getElementById("PRINT").addEventListener("click", function() {
+            SummaryQuestionnaireTable.print(false, true);
+        });
+    </script>
+}

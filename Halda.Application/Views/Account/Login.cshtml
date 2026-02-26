@@ -1,0 +1,315 @@
+﻿@model LoginRequest
+
+@{
+    ViewData["Title"] = "Login";
+    Layout = "_LayoutLogin";
+    var postId = ViewBag.PostId;
+    ViewData["returnurl"] = postId;
+}
+
+
+<style>
+    .loading-spinner {
+        width: 24px;
+        height: 24px;
+        border: 4px solid rgba(0, 0, 0, 0.1);
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin: 0 auto;
+        display: none;
+    }
+
+
+
+    .btn-loading {
+        position: relative !important;
+        pointer-events: none !important;
+    }
+
+        .btn-loading::after {
+            content: "";
+            position: absolute;
+            right: 12px;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+</style>
+
+
+<div class="d-flex align-items-center justify-content-center">
+    <div class="col-md-4 col-12 pt-5">
+        <div class="card log-bg-box border-0 mx-auto">
+            <div class="card-body login-card-body px-3">
+                <div class="login-logo d-flex justify-content-center">
+                    <h3 class="log-title" id="log-title">Log in</h3>
+                </div>
+                <div class="log-sub-text">
+                    Enter your details to log in<br />to your account
+                </div>
+                <div id="error-message" class="alert alert-danger d-none"></div>
+                <!-- Tabs for Email and Phone -->
+                <div class="login-tab-container" id="login-tab-container">
+                    <div id="email-tab" class="tab active" onclick="switchTab('email')">Email</div>
+                    <div id="phone-tab" class="tab" onclick="switchTab('phone')">Phone</div>
+                </div>
+
+                <div id="login-form" class="login-form" >
+
+                    <input type="hidden" name="PostId" value="@postId" />
+                    <!-- Username Input -->
+
+                    <div id="username-container" class="login-input-container">
+                        <i id="input-icon" class="bi bi-envelope loginIcon fs-5" style="padding-bottom: 5px;"></i>
+
+                        <input type="text" id="username" class="font-Montserrat" placeholder="Enter your email or phone" required>
+
+                    </div>
+                    <span id="username-error" class="text-danger font-Montserrat"></span>
+                    <!-- Password Input -->
+                    <div id="password-container" class="login-input-container d-none">
+                        <div class="saved-username font-Montserrat"></div>
+                        <i class="bi bi-lock loginIcon icon fs-5" style="padding-top: 10px;" onclick="togglePasswordVisibility()"></i>
+                        <input type="password" id="password" name="password" class="font-Montserrat" placeholder="Enter your password" required>
+                        <span id="password-error" class="text-danger font-Montserrat"></span>
+                        <div class="forgot-password mt-2">
+
+                            @if (!string.IsNullOrEmpty(postId))
+                            {
+                                <a href="/Account/Forget?postid=@postId" class="font-Montserrat">Forgot Password?</a>
+
+                            }
+                            else
+                            {
+                                <a href="/Account/Forget" class="font-Montserrat">Forgot Password?</a>
+                            }
+                        </div>
+                    </div>
+                    <!-- Action Button -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <button type="button" onclick="handleLogin()" id="action-button" class="btn btn-success w-100 font-Montserrat">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @{
+            var PostId = ViewBag.PostId ?? string.Empty;
+        }
+        <input type="hidden" name="PostId" value="@PostId" />
+
+        <!-- For Sign Up Link -->
+        @* <div class="col-12 mt-3 text-center">
+            <h6 class="font-Montserrat">
+                Don't have an account? <a href="/Account/Register" class="font-Montserrat">Sign up</a>
+            </h6>
+        </div> *@
+        <div class="col-12 mt-3 text-center">
+            <h6 class="font-Montserrat">
+                Don't have an account?
+                @if (!string.IsNullOrEmpty(PostId))
+                {
+                    <a id="signup-link" href="/Account/Register?postid=@PostId" class="font-Montserrat"><span>Sign up</span></a>
+                }
+                else
+                {
+                    <a id="signup-link" href="/Account/Register" class="font-Montserrat"><span>Sign up</span></a>
+                }
+            </h6>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let isUsernameValidated = false;
+        let savedUsername = "";
+
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById("password");
+            const toggleIcon = document.querySelector(".icon");
+            if (passwordInput.type === "password") {
+                passwordInput.type = "text";
+                toggleIcon.classList.remove("bi-lock");
+                toggleIcon.classList.add("bi-unlock");
+            } else {
+                passwordInput.type = "password";
+                toggleIcon.classList.remove("bi-unlock");
+                toggleIcon.classList.add("bi-lock");
+            }
+        }
+
+        function switchTab(tab) {
+            const emailTab = document.getElementById("email-tab");
+            const phoneTab = document.getElementById("phone-tab");
+            const usernameInput = document.getElementById("username");
+            const inputIcon = document.getElementById("input-icon");
+
+
+            if (tab === "email") {
+                emailTab.classList.add("active");
+                phoneTab.classList.remove("active");
+                usernameInput.placeholder = "Enter your email";
+                inputIcon.className = "bi bi-envelope loginIcon";
+                usernameInput.type = "email";
+                usernameInput.removeAttribute("pattern");
+                usernameInput.value = "";
+                usernameInput.oninput = null;
+                usernameInput.focus();
+            } else {
+                emailTab.classList.remove("active");
+                phoneTab.classList.add("active");
+                usernameInput.placeholder = "Enter your phone";
+                inputIcon.className = "bi bi-telephone loginIcon";
+                usernameInput.type = "tel";
+                usernameInput.pattern = "^[0-9]{10,15}$"; // Allow 10-15 digits only
+                usernameInput.value = "";
+                usernameInput.oninput = function () {
+                    usernameInput.value = usernameInput.value.replace(/[^0-9]/g, "");
+                };
+                usernameInput.focus();
+            }
+        }
+
+        // Function to get cookie by name
+        function getCookie(name) {
+            const cookies = document.cookie.split("; ");
+            for (let cookie of cookies) {
+                const [key, value] = cookie.split("=");
+                if (key === name) return decodeURIComponent(value);
+            }
+            return null;
+        }
+
+        // Update signup link dynamically
+        function updateSignupLink() {
+            const signupLink = document.getElementById("signup-link");
+            const postId = "@ViewBag.PostId"; // Razor will render this server-side
+
+            if (postId) {
+                // Directly assign postId to the URL without encoding
+                signupLink.href = `/Account/Register?postid=${postId}`;
+            }
+        }
+
+        async function handleLogin() {
+           // event.preventDefault(); // Prevent form submission
+            const usernameField = document.getElementById("username");
+            const passwordField = document.getElementById("password");
+            const usernameError = document.getElementById("username-error");
+            const passwordError = document.getElementById("password-error");
+            const errorMessage = document.getElementById("error-message");
+            const actionButton = document.getElementById("action-button");
+
+            // Clear errors
+            usernameError.textContent = "";
+            passwordError.textContent = "";
+            errorMessage.classList.add("d-none");
+
+            // Get PostId from ViewBag
+            const postId = "@ViewBag.PostId";
+
+
+            if (!isUsernameValidated) {
+                const username = usernameField.value.trim();
+
+                if (!username) {
+                    usernameError.textContent = "Username is required.";
+                    return;
+                }
+
+                // Show loading icon
+                actionButton.classList.add("btn-loading");
+
+                try {
+                    const response = await fetch(`/Account/ValidateUserName?username=${encodeURIComponent(username)}`);
+                    if (!response.ok) throw new Error("Network response was not ok");
+                    const result = await response.json();
+
+                    if (result.success) {
+                        savedUsername = username;
+                        isUsernameValidated = true;
+
+                        // Transition to password field
+                        document.getElementById("username-container").classList.add("d-none");
+                        document.getElementById("password-container").classList.remove("d-none");
+                        document.querySelector(".saved-username").textContent = savedUsername;
+                        document.getElementById("action-button").textContent = "Log In";
+                        document.getElementById("login-tab-container").classList.add("d-none");
+                        document.getElementById("log-title").textContent = "Enter your Password";
+                    } else {
+                        usernameError.textContent = result.message || "Invalid username.";
+                    }
+                } catch (error) {
+                    console.error("Validation error:", error);
+                    errorMessage.textContent = "An error occurred while validating the username.";
+                    errorMessage.classList.remove("d-none");
+                } finally {
+                    // Hide loading icon
+                    actionButton.classList.remove("btn-loading");
+                }
+            } else {
+                const password = passwordField.value.trim();
+
+                if (!password) {
+                    passwordError.textContent = "Password is required.";
+                    return;
+                }
+
+                // Show loading icon
+                actionButton.classList.add("btn-loading");
+
+                try {
+                    // Include PostId in loginData
+                    const loginData = { UserName: savedUsername, Password: password, PostId: postId };
+                    const response = await fetch("/Account/Login", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(loginData),
+                    });
+                    if (!response.ok) throw new Error("Network response was not ok");
+                    const result = await response.json();
+
+                    if (result.success) {
+                        // Redirect to the specified URL or default
+                        window.location.href = result.redirectUrl || "/";
+                    } else {
+                        if (result.redirectUrl) {
+                            // Redirect if redirectUrl is provided in the error response
+                            window.location.href = result.redirectUrl;
+                        } else {
+                            // Show error message if no redirectUrl is provided
+                            errorMessage.textContent = result.message || "Invalid credentials.";
+                            errorMessage.classList.remove("d-none");
+                        }
+                    }
+                } catch (error) {
+                    console.error("Login error:", error);
+                    errorMessage.textContent = "An error occurred during login.";
+                    errorMessage.classList.remove("d-none");
+                } finally {
+                    // Hide loading icon
+                    actionButton.classList.remove("btn-loading");
+                }
+            }
+        }
+
+
+        // Run updateSignupLink on page load
+        document.addEventListener("DOMContentLoaded", updateSignupLink);
+
+        // Enable enter key to submit form
+        document.getElementById("login-form").addEventListener("keydown", function(event) {
+            if (event.key === "Enter") {
+                handleLogin();
+            }
+        });
+    </script>
+}

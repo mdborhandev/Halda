@@ -1,0 +1,392 @@
+﻿@section Styles {
+    <style>
+        .form-control-file {
+            border: 2px solid #007bff;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .btn-info {
+            padding: 10px 16px;
+            font-size: 16px;
+            color: white;
+            background-color: #17a2b8;
+            border-radius: 5px;
+        }
+
+            .btn-info:hover {
+                background-color: #138496;
+            }
+
+        .custom-border-file-upload {
+            border-radius: 8px;
+            border: 1px solid #D0D5DD;
+            background: #FFF;
+        }
+
+        .form-control {
+            padding: .543rem .9375rem !important;
+        }
+
+        .custom-border-right {
+            border-right: 1px solid #D0D5DD;
+        }
+
+        .custom-select {
+            width: 80% !important;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #fff;
+            font-size: 14px;
+            color: #646e78;
+        }
+
+            .custom-select option {
+                padding: 10px;
+                background-color: #fff;
+                color: #646e78;
+            }
+
+                .custom-select option:hover {
+                    background-color: #e9e9e9;
+                }
+
+        #questionnaire-table {
+            width: 100%;
+            overflow-x: auto;
+        }
+    </style>
+}
+
+<div class="card">
+    <div class="row p-2">
+        <div class="col-6 d-flex align-items-center">
+            <div class="d-flex justify-content-start me-2">
+                <a href="@Url.Action("PerformanceTemplates", "Performance")" class="text-decoration-none d-flex align-items-center">
+                    <i style="font-weight: 600; font-size: 20px;" class="hgi hgi-stroke hgi-arrow-left-double me-2"></i>
+                    <span style="font-weight: 600; font-size: 20px;">Home</span>
+                </a>
+            </div><span style="font-weight: 600; font-size: 20px;">Upload Summary Questionnaire Data</span>
+        </div>
+        <div class="col-6 d-flex align-items-center justify-content-end gap-2">
+            <button id="generate-questionnaire-excel" class="btn btn-primary">Download Sample</button>
+            <input type="file" id="questionnaire-excel-file" class="form-control w-auto" style="background: #FFFFFF !important;" accept=".xlsx, .xls" />
+        </div>
+    </div>
+
+    <!-- Modal for Column Mapping -->
+    <div class="modal fade" tabindex="-1" id="questionnaire-mapping-modal">
+        <div class="modal-dialog">
+            <div class="modal-content" style="background: #FFFFFF">
+                <div class="modal-header">
+                    <h5 class="modal-title">Map Excel Columns to Table Fields</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body mx-3">
+                    <div class="row custom-border-file-upload justify-content-center mb-1">
+                        <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-2">
+                            <span>Table Fields</span>
+                        </div>
+                        <div class="col-7 d-flex align-items-center justify-content-center p-2">
+                            <span>Your Excel Columns</span>
+                        </div>
+                    </div>
+                    <div id="questionnaire-mapping-body"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-success" id="save-questionnaire-mapping">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabulator table -->
+    <div class="col-12 my-2 px-1">
+        <div id="questionnaire-table"></div>
+    </div>
+
+    <!-- Save / Cancel -->
+    <div class="d-flex justify-content-end my-2 d-none" id="questionnaire-action-buttons">
+        <button type="button" class="btn btn-secondary me-2" id="cancel-questionnaire-upload" onclick="window.location.href='@Url.Action("PerformanceTemplates", "Performance")';">Cancel</button>
+        <button type="button" class="btn btn-success" id="save-questionnaire-table">Save</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.1/xlsx.full.min.js"></script>
+    <script>
+        let questionnaireData = [];
+        let questionnaireColumnMapping = {};
+        let questionnaireTable;
+
+        const mandatoryFields = ["QuestionText"];
+
+        const questionnaireColumns = [
+            {
+                title: "Select",
+                field: "isSelected",
+                headerHozAlign: "center",
+                width: 80,
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: "tickCross",
+                editor: true,
+                cellClick: function(e, cell) {
+                    cell.setValue(!cell.getValue());
+                },
+                headerSort: false
+            },
+            {
+                title: "Question Text",
+                field: "QuestionText",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "input",
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "Delete",
+                field: "delete",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function() {
+                    return `<img alt="delete" src="/User/img/delete.svg" class="halda-delete-icon" style="cursor: pointer;">`;
+                },
+                cellClick: function(e, cell) {
+                    questionnaireTable.deleteRow(cell.getRow());
+                }
+            }
+        ];
+
+        const modifiedQuestionnaireColumns = questionnaireColumns;
+
+        const companyId = '@ViewBag.CompanyId';
+        const userId = '@ViewBag.UserId';
+
+        $(document).ready(function() {
+            document.getElementById('questionnaire-excel-file').addEventListener('change', function(e) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const data = e.target.result;
+                    const workbook = XLSX.read(data, { type: 'binary' });
+                    const sheetName = workbook.SheetNames[0];
+                    const sheet = workbook.Sheets[sheetName];
+                    questionnaireData = XLSX.utils.sheet_to_json(sheet);
+
+                    const excelHeaders = Object.keys(questionnaireData[0]);
+                    let mappingHtml = '';
+
+                    const initialMapping = {};
+                    const mappableColumns = modifiedQuestionnaireColumns.filter(col => col.field !== 'delete' && col.field !== 'isSelected');
+
+                    mappableColumns.forEach(tabCol => {
+                        const exactMatch = excelHeaders.find(header => header === tabCol.title);
+                        if (exactMatch) {
+                            initialMapping[tabCol.field] = exactMatch;
+                        }
+                    });
+
+                    mappableColumns.forEach(tabCol => {
+                        const initialValue = initialMapping[tabCol.field] || '';
+                        const isMandatory = mandatoryFields.includes(tabCol.field);
+                        mappingHtml += `
+                            <div class="form-group row mb-1 custom-border-file-upload">
+                                <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-1">
+                                    <span>${tabCol.title} ${isMandatory ? '<span style="color:red;">*</span>' : ''}</span>
+                                </div>
+                                <div class="col-7 p-1 d-flex justify-content-center align-items-center">
+                                    <select class="custom-select mapping-select" id="mapping-${tabCol.field}" ${isMandatory ? 'required' : ''}>
+                                        <option value="">Select Excel Column</option>
+                                        ${excelHeaders.map(header => `
+                                            <option value="${header}"
+                                                ${header === initialValue ? 'selected' : ''}
+                                                ${Object.values(initialMapping).includes(header) && header !== initialValue ? 'hidden' : ''}>
+                                                ${header}
+                                            </option>
+                                        `).join('')}
+                                    </select>
+                                </div>
+                            </div>`;
+                    });
+
+                    document.getElementById('questionnaire-mapping-body').innerHTML = mappingHtml;
+                    questionnaireColumnMapping = initialMapping;
+                    $('#questionnaire-mapping-modal').modal('show');
+                    document.getElementById('questionnaire-action-buttons').classList.remove('d-none');
+                };
+                reader.readAsBinaryString(this.files[0]);
+            });
+
+            // Handle mapping select change
+            document.getElementById('questionnaire-mapping-body').addEventListener('change', function(e) {
+                if (e.target.classList.contains('mapping-select')) {
+                    const selectedValue = e.target.value;
+                    const currentSelectId = e.target.id;
+                    const previousValue = questionnaireColumnMapping[currentSelectId.split('-')[1]];
+
+                    // Update columnMapping
+                    const tabulatorField = currentSelectId.split('-')[1];
+                    questionnaireColumnMapping[tabulatorField] = selectedValue;
+
+                    // Update visibility in all selects
+                    document.querySelectorAll('.mapping-select').forEach(select => {
+                        if (previousValue) {
+                            select.querySelectorAll(`option[value="${previousValue}"]`).forEach(option => {
+                                option.hidden = false;
+                            });
+                        }
+                        if (selectedValue && select.id !== currentSelectId) {
+                            select.querySelectorAll(`option[value="${selectedValue}"]`).forEach(option => {
+                                option.hidden = true;
+                            });
+                        }
+                    });
+                }
+            });
+
+            // Save mapping and generate table
+            document.getElementById('save-questionnaire-mapping').addEventListener('click', function() {
+                const unmappedMandatoryFields = mandatoryFields.filter(field => !questionnaireColumnMapping[field]);
+
+                if (unmappedMandatoryFields.length > 0) {
+                    toastr.error(`Please map the following mandatory fields: ${unmappedMandatoryFields.join(', ')}`);
+                    return;
+                }
+
+                generateQuestionnaireTable();
+                $('#questionnaire-mapping-modal').modal('hide');
+            });
+
+            // Generate Tabulator table
+            function generateQuestionnaireTable() {
+                const mappedData = questionnaireData.map(row => {
+                    const mappedRow = { isSelected: true };
+                    const mappableColumns = modifiedQuestionnaireColumns.filter(col => col.field !== 'delete' && col.field !== 'isSelected');
+                    for (const tabCol of mappableColumns) {
+                        const excelColumn = questionnaireColumnMapping[tabCol.field];
+                        if (excelColumn && row[excelColumn] !== undefined) {
+                            mappedRow[tabCol.field] = row[excelColumn] || "";
+                        } else {
+                            mappedRow[tabCol.field] = "";
+                        }
+                    }
+                    return mappedRow;
+                });
+
+                questionnaireTable = new Tabulator("#questionnaire-table", {
+                    data: mappedData,
+                    layout: "fitColumns",
+                    resizableColumnFit: true,
+                    placeholder: "No Data Available",
+                    pagination: true,
+                    paginationMode: "remote",
+                    paginationSize: 10,
+                    paginationInitialPage: 1,
+                    paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                    paginationCounter: "rows",
+                    ajaxURL: "/Questionnaire/GetSummaryQuestionnaireList",
+                    ajaxParams: { companyId: companyId },
+                    ajaxConfig: {
+                        method: "GET",
+                        headers: { "Content-Type": "application/json" }
+                    },
+                    columns: modifiedQuestionnaireColumns,
+                });
+            }
+
+            // Save table data
+            document.getElementById('save-questionnaire-table').addEventListener('click', function() {
+                const saveButton = document.getElementById('save-questionnaire-table');
+                saveButton.disabled = true;
+
+                const loadingSwal = Swal.fire({
+                    title: 'Saving...',
+                    text: 'Please wait while the data is being saved.',
+                    didOpen: () => {
+                        Swal.showLoading();
+                    },
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                });
+
+                const tableData = questionnaireTable.getData().filter(row => row.isSelected);
+
+                const formattedData = tableData.map(row => ({
+                    Id: row.Id || null,
+                    QuestionText: row.QuestionText ? String(row.QuestionText) : null
+                }));
+
+                console.log('Formatted Questionnaire Data:', formattedData);
+
+                $.ajax({
+                    url: '/Performance/SaveSummaryQuestionnaireList',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(formattedData),
+                    success: function(response) {
+                        console.log("Data saved successfully:", response);
+                        loadingSwal.close();
+                        Swal.fire({
+                            icon: "success",
+                            title: "Success!",
+                            text: "Summary Questionnaires saved successfully.",
+                            confirmButtonText: "OK"
+                        }).then(() => {
+                            window.location.href = '/Performance/SummaryQuestionnaire';
+                        });
+                    },
+                    error: function(xhr, status, error) {
+                        console.error("Error saving data:", xhr, status, error);
+                        let errorMessage = "There was an error saving the Summary Questionnaires.";
+                        if (xhr.responseJSON && xhr.responseJSON.Message) {
+                            errorMessage = xhr.responseJSON.Message;
+                        } else if (xhr.responseText) {
+                            errorMessage = xhr.responseText;
+                        }
+                        loadingSwal.close();
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: errorMessage,
+                            confirmButtonText: "OK"
+                        });
+                    },
+                    complete: function() {
+                        saveButton.disabled = false;
+                    }
+                });
+            });
+
+            // Generate Excel sample
+            function generateQuestionnaireExcel() {
+                const headers = modifiedQuestionnaireColumns
+                    .filter(col => col.field && col.field !== "isSelected" && col.field !== "delete")
+                    .map(col => col.title);
+
+                const demoData = [
+                    { "Question Text": "How would you rate your overall satisfaction?" },
+                    { "Question Text": "What is your feedback on the training program?" },
+                    { "Question Text": "How effective is the team collaboration?" },
+                    { "Question Text": "Are you satisfied with the work environment?" },
+                    { "Question Text": "How would you rate the leadership support?" }
+                ];
+
+                const ws = XLSX.utils.json_to_sheet(demoData, { header: headers });
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "QuestionnaireMaster");
+                XLSX.writeFile(wb, "QuestionnaireMaster.xlsx");
+
+                console.log('Excel file generated successfully!');
+            }
+
+            $('#generate-questionnaire-excel').on('click', generateQuestionnaireExcel);
+        });
+    </script>
+}

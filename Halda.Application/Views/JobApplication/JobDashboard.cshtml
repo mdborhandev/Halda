@@ -1,0 +1,375 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    // Layout = "_LayoutAdmin";
+}
+
+@if (TempData["ApplicationMessage"] != null)
+{
+    <div class="alert alert-info">
+        @TempData["ApplicationMessage"]
+    </div>
+}
+
+
+<style>
+    .job-card {
+        height: 400px; /* Adjust this value as needed */
+        display: flex;
+        flex-direction: column;
+        background-color: inherit !important;
+        border: 0.78px solid #d0d5dd !important;
+    }
+
+        .job-card .card-header {
+            /*  background-color:#ffffff; */
+            flex-shrink: 0;
+            padding: 28px 29px;
+        }
+
+        .job-card .card-body {
+            flex-grow: 1;
+            border-radius: 8px 8px;
+            overflow: hidden;
+            padding: 0;
+            background: #fbfbfb;
+            padding-bottom: 10px;
+        }
+
+    .milestones-container {
+        height: 100%;
+        overflow-y: scroll; /* Ensures scrolling functionality */
+        padding: 0 29px;
+        /*   background: #FFFFFF; */
+        /* Hide scrollbar in Webkit-based browsers (Chrome, Safari) */
+        scrollbar-width: none; /* Firefox */
+        -ms-overflow-style: none; /* Internet Explorer 10+ */
+    }
+
+        .milestones-container::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Opera */
+        }
+
+    .status-icon {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+    .status-completed .status-icon {
+        background-color: #4caf50;
+    }
+
+    .status-pending .status-icon {
+        background-color: #ffc107;
+    }
+
+    .status-next .status-icon {
+        background-color: #9e9e9e;
+    }
+
+    .status-text {
+        font-size: 0.8rem;
+        font-weight: bold;
+        white-space: nowrap;
+    }
+
+    .status-completed .status-text {
+        color: #4caf50;
+    }
+
+    .milestone-item:has(.status-pending) {
+        background-color: #ebebeb;
+        border: 0.56px solid #d4d4d4 !important;
+    }
+
+    .status-pending .status-text {
+        color: #ffc107;
+    }
+
+    .status-next .status-text {
+        color: #414042 !important;
+    }
+
+    .milestone-item {
+        border: 0.65px solid #d4d4d4 !important;
+        box-shadow: 0px 0px 16.79px 0px #00000012 !important;
+        border-radius: 10.33px;
+        font-weight: 500;
+        font-size: 14px;
+        padding: 16.69px 14px;
+        background-color: #fefefe;
+    }
+
+        .milestone-item h6 {
+            margin-bottom: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 70%;
+        }
+
+    /* Custom scrollbar styles for better appearance */
+    .milestones-container::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .milestones-container::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+
+    .milestones-container::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 3px;
+    }
+
+        .milestones-container::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+    .custom-text-dash,
+    .custom-text-dash-2 {
+        color: #414042;
+        font-size: 20px;
+        font-weight: 500 !important;
+        line-height: 26.04px;
+        text-align: left;
+    }
+
+    .milestone-text {
+        color: #414042;
+        font-size: 14px;
+        font-weight: 500;
+    }
+</style>
+
+ <div class="" style="border-radius: 12.255px;border: 0.613px solid #D4D4D4;background: #FBFBFB;">
+
+    <div class="p-4" id="job-application-list" >
+
+    </div>
+    <!-- Cards will be dynamically added here -->
+</div>
+
+
+@section Scripts{
+
+    <script>
+                $(document).ready(function () {
+          // Fetch the job application data using AJAX
+          $.ajax({
+            url:
+              '@Url.Action("GetAppliedJobsByUserId", "JobApplication")' +
+              "?userId=" +
+              "@ViewBag.userId",
+            type: "GET",
+            success: function (response) {
+              // Render the job applications dynamically
+              renderJobApplications(response);
+            },
+            error: function (jqXHR, textStatus, errorThrown) {
+              console.error("AJAX Request Failed");
+              console.error("Status:", textStatus);
+              console.error("Error:", errorThrown);
+
+              let errorMessage = "An unknown error occurred";
+
+              // Check for common error types
+              if (textStatus === "timeout") {
+                errorMessage = "The request timed out. Please try again.";
+              } else if (textStatus === "abort") {
+                errorMessage = "The request was aborted.";
+              } else if (textStatus === "error") {
+                if (jqXHR.status === 0) {
+                  errorMessage =
+                    "Network error. Please check your internet connection.";
+                } else if (jqXHR.status === 404) {
+                  errorMessage = "Requested resource not found (404).";
+                } else if (jqXHR.status === 500) {
+                  errorMessage = "Server encountered an internal error (500).";
+                } else {
+                  errorMessage = `Unexpected error: ${errorThrown}`;
+                }
+              } else if (textStatus === "parsererror") {
+                errorMessage = "Error parsing JSON response.";
+              }
+
+              // Check for response JSON error details
+              if (jqXHR.responseJSON && jqXHR.responseJSON.message) {
+                errorMessage += "\nDetails: " + jqXHR.responseJSON.message;
+              } else if (jqXHR.responseText) {
+                // Fall back to raw response text if no JSON message is available
+                errorMessage += "\nDetails: " + jqXHR.responseText;
+              }
+
+              // Display the final error message
+              toastr.error(errorMessage);
+            },
+          });
+        });
+
+        function renderJobApplications(data) {
+          var userId = "@ViewBag.userId";
+          var jobListContainer = $("#job-application-list");
+          var rowContainer = $('<div class="row "></div>');
+
+          data.forEach(function (application, index) {
+            //  console.log(application);
+            var jobCard = `
+                            <div class="col-md-6 py-4 px-5 ">
+                                        <a href="/JobApplication/JobDetails?jobPostId=${
+                                          application.jobPostId
+                                        }&userId=${userId}" class="text-decoration-none">
+                                    <div class="card job-card shadow-none">
+                                        <div class="card-header d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h4 class="fw-bold mb-0 custom-text-dash">${
+                                                  application.applyingPosition
+                                                }</h4>
+                                                        <h5 class="mb-0 custom-text-dash-2">${
+                                                          application.companyName
+                                                        }</h5>
+                                            </div>
+                                                            <h2 class="mb-0" style="background-color: white; padding: 5.17px 7.75px; border-radius: 6.46px; color: #414042; font-size: 20px; font-style: normal; font-weight: 500; display: inline-block; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+                    ${calculateProgress(application)}%
+                </h2>
+
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="milestones-container">
+                                                ${renderMilestones(
+                                                  application.jobStatuses
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        `;
+
+            rowContainer.append(jobCard);
+
+            if ((index + 1) % 2 === 0) {
+              jobListContainer.append(rowContainer);
+              rowContainer = $('<div class="row"></div>');
+            }
+          });
+
+          if (data.length % 2 !== 0) {
+            jobListContainer.append(rowContainer);
+          }
+        }
+
+        function calculateProgress(application) {
+          // Filter statuses with applicationStatus 2 or 3
+          var completedMilestones = application.jobStatuses.filter(function (status) {
+            return status.milestoneStatus === 2 || status.milestoneStatus === 3;
+          }).length;
+
+          // Get the total number of milestones
+          var totalMilestones = application.jobStatuses.length;
+
+          // Calculate the progress percentage
+          return Math.round(((completedMilestones + 1) / (totalMilestones + 1)) * 100);
+        }
+
+        function renderMilestones(jobStatuses) {
+          let milestones = [
+            {
+              milestoneName: "Job Application",
+              applicationStatus: 2,
+              milestoneStatus: 2,
+            },
+            ...jobStatuses,
+          ];
+
+          let foundRejected = false;
+          let highestCompletedIndex = 0;
+
+          // Step 1: Find the last milestone that is marked as completed
+          milestones.forEach((status, index) => {
+            if (status.applicationStatus === 2 && status.milestoneStatus === 2) {
+              highestCompletedIndex = index;
+            }
+          });
+
+          return milestones
+            .map((status, index) => {
+              let statusInfo;
+
+              if (index <= highestCompletedIndex) {
+                // Force completed for all milestones up to the last completed one
+                statusInfo = {
+                  statusClass: "status-completed",
+                  statusText:
+                    '<span class=""><img src="../adminLayoutHalda/assets/img/frame1171276422.svg" alt="Image"></span>',
+                };
+              } else if (foundRejected) {
+                // After a rejection, leave as blank
+                statusInfo = {
+                  statusClass: "status-blank",
+                  statusText: "",
+                };
+              } else {
+                const isOfferLetter = status.milestoneName === "Offer Letter";
+                statusInfo = getStatusInfo(
+                  status.applicationStatus,
+                  isOfferLetter ? 2 : status.milestoneStatus,
+                  status.reason // Pass reason if exists
+                );
+
+
+                if (statusInfo.statusClass === "status-rejected") {
+                  foundRejected = true;
+                }
+              }
+
+              return `
+                        <div class="milestone-item d-flex justify-content-between align-items-center mb-2 ">
+                            <div class="d-flex align-items-center">
+                                <span class="status-icon ${statusInfo.statusClass} me-2"></span>
+                                <i class="bi bi-diamond-fill me-3" style="color: green;"></i>
+                                <h6 class="mb-0 milestone-text">${status.milestoneName}</h6>
+                            </div>
+                            <span class="status-text ${statusInfo.statusClass}">${statusInfo.statusText}</span>
+                        </div>
+                        `;
+            })
+            .join("");
+        }
+
+        function getStatusInfo(applicationStatus, milestoneStatus, rejectionReason = "") {
+          if (applicationStatus === 2 && milestoneStatus === 2) {
+            return {
+              statusClass: "status-completed",
+              statusText:
+                '<span class=""><img src="../adminLayoutHalda/assets/img/frame1171276422.svg" alt="Image"></span>',
+            };
+          } else if (applicationStatus === 3) {
+            return {
+              statusClass: "status-rejected",
+              statusText: `
+                <span style="display: inline-flex; align-items: center; justify-content: center; padding: 0.425rem 1rem; border-radius: 0.375rem; font-size: 0.8rem; font-weight: 500; background-color: #FF4D4D; color: #FFFFFF; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+                  ${rejectionReason ? rejectionReason : "Rejected"}
+                </span>`,
+            };
+          } else {
+            return {
+              statusClass: "status-next",
+              statusText:
+                '<span style="display: inline-flex; align-items: center; justify-content: center; padding: 0.425rem 1rem; border-radius: 0.375rem; font-size: 14px; font-weight: 400; background-color: #E9E9E9;">Next Step</span>',
+            };
+          }
+        }
+
+        function getPendingStatus() {
+          return {
+            statusClass: "status-pending",
+            statusText:
+              '<span style="display: inline-flex; align-items: center; justify-content: center; padding: 0.425rem 1rem; border-radius: 0.375rem; font-size: 0.8rem; font-weight: 500; background-color: #4AA147; color: #FFFFFF; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); ">Pending</span>',
+          };
+        }
+
+    </script>
+}

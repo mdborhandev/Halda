@@ -1,0 +1,556 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    Layout = "_LayoutAdminHalda";
+}
+
+<p>Department ID: @ViewBag.DepartmentId</p>
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Department Analytics | @ViewBag.DepartmentId</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-500: #10b981;
+            --primary-400: #34d399;
+            --primary-100: #d1fae5;
+            --gray-900: #1f2937;
+            --gray-100: #f3f4f6;
+            --gray-300: #d1d5db;
+        }
+
+        body {
+            background: var(--gray-100);
+            font-family: 'Inter', sans-serif;
+            color: var(--gray-900);
+            margin: 0;
+            padding: 0;
+        }
+
+        .dashboard-container {
+            max-width: min(1440px, 95vw);
+            margin: 0 auto;
+            padding: clamp(16px, 2vw, 24px);
+        }
+
+        .dashboard-header {
+            background: white;
+            border-radius: 12px;
+            padding: clamp(16px, 2vw, 24px);
+            margin-bottom: clamp(16px, 2vw, 24px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+            .dashboard-header h1 {
+                font-size: clamp(1.5rem, 3vw, 1.75rem);
+                font-weight: 700;
+                margin: 0;
+            }
+
+        .kpi-badge {
+            background: var(--primary-100);
+            color: var(--primary-500);
+            padding: clamp(4px, 1vw, 8px) clamp(8px, 2vw, 12px);
+            border-radius: 8px;
+            font-size: clamp(0.8rem, 1.5vw, 0.9rem);
+            font-weight: 500;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(clamp(280px, 30vw, 300px), 1fr));
+            gap: clamp(16px, 2vw, 24px);
+        }
+
+        .metric-card {
+            background: white;
+            border-radius: 12px;
+            padding: clamp(16px, 2vw, 20px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease;
+        }
+
+            .metric-card:hover {
+                transform: translateY(-3px);
+            }
+
+        .metric-title {
+            font-size: clamp(0.85rem, 1.5vw, 0.875rem);
+            color: #6b7280;
+            font-weight: 500;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chart-container {
+            height: clamp(260px, 35vw, 300px);
+            width: 100%;
+            position: relative;
+        }
+
+        .insight-sidebar {
+            position: fixed;
+            right: -450px;
+            width: min(450px, 100vw);
+            height: 80vh;
+            top: 50%;
+            transform: translateY(-50%);
+            background: white;
+            box-shadow: -4px 0 16px rgba(0, 0, 0, 0.05);
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+            padding: clamp(16px, 2vw, 24px);
+            overflow-y: auto;
+            border-radius: 12px 0 0 12px;
+        }
+
+            .insight-sidebar.active {
+                right: 0;
+            }
+
+            .insight-sidebar h5 {
+                font-size: clamp(1rem, 2vw, 1.25rem);
+                font-weight: 600;
+                margin-bottom: clamp(12px, 2vw, 16px);
+            }
+
+        .close-sidebar {
+            background: var(--gray-100);
+            border: none;
+            border-radius: 6px;
+            padding: clamp(4px, 1vw, 6px) clamp(8px, 2vw, 12px);
+            transition: background 0.2s;
+        }
+
+            .close-sidebar:hover {
+                background: var(--gray-300);
+            }
+
+        .employee-card {
+            display: flex;
+            align-items: center;
+            padding: clamp(8px, 1.5vw, 12px);
+            background: var(--gray-100);
+            border-radius: 8px;
+            margin-bottom: clamp(8px, 1vw, 12px);
+            transition: transform 0.2s;
+        }
+
+            .employee-card:hover {
+                transform: translateX(4px);
+            }
+
+        .employee-avatar {
+            width: clamp(32px, 5vw, 40px);
+            height: clamp(32px, 5vw, 40px);
+            border-radius: 50%;
+            background: var(--primary-400);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 500;
+            font-size: clamp(0.75rem, 1.5vw, 0.85rem);
+            margin-right: clamp(8px, 1.5vw, 12px);
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            display: none;
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+            background-size: 200% 100%;
+            animation: skeleton 1.5s ease-in-out infinite;
+            border-radius: 8px;
+            height: clamp(260px, 35vw, 300px);
+        }
+
+      
+
+        .error-message {
+            color: #dc3545;
+            padding: clamp(8px, 1.5vw, 12px);
+            border-radius: 6px;
+            background: #fee2e2;
+            margin: clamp(8px, 1vw, 10px) 0;
+            font-size: clamp(0.8rem, 1.5vw, 0.9rem);
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="dashboard-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h1 class="mb-1">Department Analytics</h1>
+                    <p class="text-muted mb-0">ID: @ViewBag.DepartmentId</p>
+                </div>
+                <div class="kpi-badge" id="total-employees">Total Employees: Loading...</div>
+            </div>
+        </div>
+
+        <div class="grid-layout" id="charts"></div>
+    </div>
+
+    <div class="insight-sidebar" id="insight-sidebar">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="mb-0">Category Details</h5>
+            <button class="btn btn-sm btn-outline-secondary close-sidebar" aria-label="Close sidebar">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-x" viewBox="0 0 16 16">
+                    <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z" />
+                </svg>
+            </button>
+        </div>
+        <div id="employee-details"></div>
+    </div>
+
+</body>
+</html>
+
+
+@section scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script>
+        const departmentId = '@ViewBag.DepartmentId';
+        let DepartmentLookup = null;
+        let DesignationLookup = null;
+        let FloorLookup = null;
+        let SectionLookup = null;
+        let UnitLookup = null;
+        
+        const urls = {
+            GetStaticsData: '/OrganizationFlowchart/GetStaticsData',
+            GetDepartmentsByCompany: '/OrganizationFlowchart/GetDepartmentsByCompany',
+            GetDesignationsByCompany: '/OrganizationFlowchart/GetDesignationsByCompany',
+            GetSectionByCompany: '/OrganizationFlowchart/GetSectionByCompany',
+            GetFloorByCompany: '/OrganizationFlowchart/GetFloorByCompany',
+            GetUnitByCompany: '/OrganizationFlowchart/GetUnitByCompany',
+            GetDetailsData: (type, id) =>`/OrganizationFlowchart/GetDetailsData?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`
+        };
+        const attributes = [
+            'Age', 'Gender', 'Religion', 'MaritalStatus', 'Nationality',
+            'FloorId', 'LineId', 'SectionId', 'DepartmentId', 'DesignationId',
+            'JobTitle', 'IsActive', 'Location', 'BloodGroup'
+        ];
+        const colorPalette = {
+            primary: '#10B981',
+            secondary: '#3B82F6',
+            background: '#F3F4F6',
+            text: '#1F2937'
+        };
+
+        function loadDepartmentLookup(){
+            $.ajax({
+            url: urls.GetDepartmentsByCompany,
+            type: 'GET',
+            success: function (data) {
+                console.log("GetDepartmentsByCompany Dictionary:", data);
+                DepartmentLookup= data;
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            }
+        });
+        }
+
+        function loadDesignationLookup(){
+            $.ajax({
+            url: urls.GetDesignationsByCompany,
+            type: 'GET',
+            success: function (data) {
+                console.log("GetDesignationsByCompany Dictionary:", data);
+                DesignationLookup =data;
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            }
+        });
+        }
+
+        function loadFloorLookup(){
+            $.ajax({
+            url: urls.GetFloorByCompany,
+            type: 'GET',
+            success: function (data) {
+                console.log("GetFloorByCompany Dictionary:", data);
+                FloorLookup =data;
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            }
+        });
+        }
+
+        function loadSctionLookup(){
+            $.ajax({
+            url: urls.GetSectionByCompany,
+            type: 'GET',
+            success: function (data) {
+                console.log("GetSectionByCompany Dictionary:", data);
+                SectionLookup =data;
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            }
+        });
+        }
+        
+        function loadUnitLookup(){
+            $.ajax({
+            url: urls.GetUnitByCompany,
+            type: 'GET',
+            success: function (data) {
+                console.log("GetUnitByCompany Dictionary:", data);
+                UnitLookup =data;
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            }
+        });
+        }
+
+
+        function getDetailsData(id) {
+            $.ajax({
+                url: urls.GetDetailsData("Department", id),
+                method: 'GET',
+                success: function(response) {
+                    console.log("Details Response: ", response);
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error fetching details:', error);
+                }
+            });
+        }
+
+        $(document).ready(function() {
+
+        loadDepartmentLookup();
+        loadDesignationLookup();
+        loadFloorLookup();
+        loadSctionLookup();
+        loadUnitLookup();
+
+            attributes.forEach(attr => createChartContainer(attr));
+            fetchAllStatistics();
+
+            $('.close-sidebar').on('click', function() {
+                $('#insight-sidebar').removeClass('active');
+            });
+
+            // Dynamic adjustments for responsiveness
+            function adjustLayout() {
+                const sidebar = $('#insight-sidebar');
+                if (window.innerWidth <= 768) {
+                    sidebar.css({
+                        'width': '100vw',
+                        'border-radius': '0',
+                        'height': '100vh',
+                        'top': '0',
+                        'transform': 'none'
+                    });
+                    $('.chart-container').css('height', '260px');
+                } else {
+                    sidebar.css({
+                        'width': 'min(450px, 100vw)',
+                        'border-radius': '12px 0 0 12px',
+                        'height': '80vh',
+                        'top': '50%',
+                        'transform': 'translateY(-50%)'
+                    });
+                    $('.chart-container').css('height', '300px');
+                }
+            }
+
+            adjustLayout();
+            $(window).on('resize', adjustLayout);
+        });
+
+        function createChartContainer(attribute) {
+            const isPieChart = ['Gender', 'IsActive'].includes(attribute);
+            const icon = getAttributeIcon(attribute);
+            const container = $(`
+                <div class="metric-card">
+                    <div class="metric-title">
+                        ${icon}
+                        ${attribute} Distribution
+                    </div>
+                    <div class="loading-overlay" id="loading-${attribute}">
+                        <div class="skeleton"></div>
+                    </div>
+                    <div class="error-message" id="error-${attribute}"></div>
+                    <div id="chart-${attribute}" class="chart-container"></div>
+                </div>
+            `);
+            $('#charts').append(container);
+        }
+
+        function getAttributeIcon(attribute) {
+            const icons = {
+                'Age': '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person" viewBox="0 0 16 16"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/></svg>',
+                'Gender': '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-gender-ambiguous" viewBox="0 0 16 16"><path d="M11.5 1a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0V1.707l-3.45 3.45A4 4 0 0 1 8.5 10.97V13H10a.5.5 0 0 1 0 1H8.5v1.5a.5.5 0 0 1-1 0V14H6a.5.5 0 0 1 0-1h1.5v-2.03a4 4 0 1 1 3.471-6.648L14.293 1H11.5a.5.5 0 0 1-.5-.5zM8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>',
+                'IsActive': '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-activity" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M6 2a.5.5 0 0 1 .47.33L10 12.036l1.53-4.208A.5.5 0 0 1 12 7.5h3.5a.5.5 0 0 1 0 1h-3.15l-1.88 5.17a.5.5 0 0 1-.94 0L6 3.964 4.47 7.171A.5.5 0 0 1 4 7.5H.5a.5.5 0 0 1 0-1h3.15l1.88-5.17A.5.5 0 0 1 6 2Z"/></svg>',
+                'DepartmentId': '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-building" viewBox="0 0 16 16"><path d="M4 2.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1Zm3 0a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1Zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1ZM4 5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1ZM7.5 5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1Zm2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1ZM4.5 8a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1Zm2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1Zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1Z"/><path d="M2 1a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V1Zm11 0H3v14h3v-2.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 .5.5V15h3V1Z"/></svg>',
+                'default': '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-bar-chart" viewBox="0 0 16 16"><path d="M4 11H2v3h2v-3zm5-4H7v7h2V7zm5-5v12h-2V2h2zm-2-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1h-2zM6 7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7zm-5 4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-3z"/></svg>'
+            };
+            return icons[attribute] || icons.default;
+        }
+
+        function fetchAllStatistics() {
+            let totalEmployees = 0;
+            attributes.forEach(attribute => {
+                $(`#loading-${attribute}`).show();
+                $.ajax({
+                    url: urls.GetStaticsData,
+                    type: 'GET',
+                    data: {
+                        attribute: attribute,
+                        departmentId: departmentId
+                    },
+                    success: function(data) {
+                        $(`#loading-${attribute}`).hide();
+                        renderChart(attribute, data);
+                        if (attribute === 'IsActive') {
+                            totalEmployees = data.reduce((sum, item) => sum + item.count, 0);
+                            $('#total-employees').text(`Total Employees: ${totalEmployees}`);
+                        }
+                    },
+                    error: function(xhr) {
+                        $(`#loading-${attribute}`).hide();
+                        $(`#error-${attribute}`).text(`Failed to load ${attribute} data. Please try again.`).show();
+                        console.error(`Error fetching ${attribute} data:`, xhr.responseText);
+                    }
+                });
+            });
+        }
+
+        function renderChart(attribute, data) {
+            const isPieChart = ['Gender', 'IsActive'].includes(attribute);
+            const xCategories = data.map(item => item.category);
+            const yCounts = data.map(item => item.count);
+            const chartData = isPieChart ? [{
+                values: yCounts,
+                labels: xCategories,
+                type: 'pie',
+                hole: 0.4,
+                marker: {
+                    colors: [colorPalette.primary, colorPalette.secondary, '#E5E7EB'],
+                    line: { color: colorPalette.background, width: 2 }
+                },
+                textinfo: 'percent',
+                hoverinfo: 'label+percent+value',
+                customdata: data
+            }] : [{
+                x: attribute === 'DesignationId' ? yCounts : xCategories,
+                y: attribute === 'DesignationId' ? xCategories : yCounts,
+                type: 'bar',
+                orientation: attribute === 'DesignationId' ? 'h' : 'v',
+                marker: {
+                    color: colorPalette.primary,
+                    line: { color: '#2563eb', width: 1 }
+                },
+                customdata: data,
+                hovertemplate: '%{x}: %{y} employees<extra></extra>'
+            }];
+
+            const layout = {
+                margin: { t: 20, b: isPieChart ? 20 : 100, l: attribute === 'DesignationId' ? 100 : 60, r: 20 },
+                xaxis: isPieChart ? {} : {
+                    title: attribute === 'DesignationId' ? 'Employees' : 'Category',
+                    tickangle: attribute === 'DesignationId' ? 0 : 45,
+                    automargin: true
+                },
+                yaxis: isPieChart ? {} : {
+                    title: attribute === 'DesignationId' ? 'Designation' : 'Employees',
+                    gridcolor: '#e2e8f0'
+                },
+                showlegend: isPieChart ? false : false,
+                paper_bgcolor: 'transparent',
+                plot_bgcolor: 'transparent',
+                hoverlabel: {
+                    bgcolor: colorPalette.text,
+                    font: { color: '#ffffff' }
+                },
+                font: { family: 'Inter', color: colorPalette.text }
+            };
+
+            const config = {
+                responsive: true,
+                displayModeBar: false
+            };
+
+            const chartDiv = document.getElementById(`chart-${attribute}`);
+            Plotly.newPlot(chartDiv, chartData, layout, config);
+
+                    chartDiv.on('plotly_click', function(event) {
+          const pt = event.points[0];
+          const category = isPieChart
+            ? pt.label
+            : (attribute === 'DesignationId' ? pt.y : pt.x);
+
+          const categoryData = pt.data.customdata.find(item => item.category === category);
+          setCategoryData(categoryData, attribute);
+          $('#insight-sidebar').addClass('active').fadeIn(200);
+        });
+
+        }
+
+        function setCategoryData(categoryItem, attribute) {
+            let detailsHtml = `
+                <div class="employee-card">
+                    <div class="skeleton" style="height: 40px; width: 100%;"></div>
+                </div>
+            `;
+            $('#employee-details').html(detailsHtml);
+
+            setTimeout(() => {
+                detailsHtml = `
+                    <div class="mb-4">
+                        <h6 class="fw-medium mb-2">${attribute}: ${categoryItem.category}</h6>
+                        <span class="kpi-badge">Count: ${categoryItem.count}</span>
+                    </div>
+                `;
+                categoryItem.employess.forEach(employee => {
+                    const initials = employee.fullname.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+                    detailsHtml += `
+                        <div class="employee-card">
+                            <div class="employee-avatar">${initials}</div>
+                            <div>
+                                <div class="fw-medium">${employee.fullname}</div>
+                                <small class="text-muted">ID: ${employee.id || 'N/A'}</small>
+                            </div>
+                        </div>
+                    `;
+                });
+                $('#employee-details').html(detailsHtml);
+            }, 500); // Simulate loading delay
+        }
+    </script>
+
+    }

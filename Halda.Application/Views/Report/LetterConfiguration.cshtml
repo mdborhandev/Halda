@@ -1,0 +1,485 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@model string
+
+@{
+    ViewData["SkipSiteCss"] = true;
+    ViewData["Title"] = "Letter Configuration";
+    var path = config.GetValue<string>("MediaServer");
+}
+@section Styles{
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/summernote/0.8.20/summernote-lite.min.css" rel="stylesheet">
+}
+<div class="card p-2">
+<div class="row">
+    <!-- Left Column: Template Gallery -->
+    <div class="col-md-3" id="template-gallery">
+        <label for="templateType" class="custom-label label-bg">Select Template Type</label>
+        <div class="d-flex align-items-center">
+            <select type="text" class="form-select" onchange="getTemplate()" id="templateType" autocomplete="off">
+                @* <option value="">Select Report Type</option> *@
+            </select>
+        </div>
+        <h3>Templates</h3>
+        <div id="template-list"></div>
+    </div>
+
+    <!-- Right Column: Editor and Controls -->
+    <div class="col-md-9 editor-column">
+        <h1></h1>
+
+        <div class="print-controls">
+            <label for="pageSize">Select Page Size:</label>
+            <select id="pageSize" class="form-control">
+                <option value="A4">A4</option>
+                <option value="Letter">Letter</option>
+            </select>
+            <button onclick="printPage()" class="btn btn-primary">Print View</button>
+            <label for="TemplateName">Template Name:</label>
+            <input type="text" id="TemplateName" class="form-control" />
+            <input type="hidden" id="Id" />
+            <button onclick="SaveTemplate()" class="btn btn-success">Save your Design</button>
+
+        </div>
+        <div class="print-controls">
+            <p>Available Data Fields:</p>
+            <ul id="data-fields-list">
+
+            </ul>
+        </div>
+        <div class="card border">
+
+        <div id="summernote"></div>
+    </div>
+    </div>
+</div>
+</div>
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/summernote/0.8.20/summernote-lite.min.js"></script>
+    <script>
+      // select2Initializer("#templateType", `@Url.Action("SearchVariable", "Variable")?moduleType=`,'Letters','',false,'',false);
+
+        $(document).ready(function() {
+
+            select2Initializer("#templateType", `@Url.Action("SearchVariable", "Variable")?moduleType=`,'Letters','',false,'',false);
+
+            $('#summernote').summernote({
+                height: 500,
+                blockquoteBreakingLevel: 2,
+                 /* fontNames: ['Bangla', 'Arial', 'Arial Black', 'Comic Sans', 'Courier New', 'Helvetica', 'Impact','AirbnbCereal'], */
+                 addDefaultFonts: false,
+                 styleWithSpan: true, // important
+                 spellCheck: true,
+                 lineHeights: ['0.2', '0.3', '0.4', '0.5', '0.6', '0.8', '1.0', '1.2', '1.4', '1.5', '2.0', '3.0'],
+                 fontSizes: ['8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30'],
+                 toolbar: [
+                    ['style', ['style']],
+                    ['font', ['bold', 'underline', 'clear']],
+                    ['fontname', ['fontname']],
+                    ['fontsize', ['fontsize']],
+                    ['color', ['color']],
+                    ['para', ['ul', 'ol', 'paragraph']],
+                    ['height', ['height']],
+                    ['table', ['table']],
+                    ['insert', ['link', 'picture', 'video']],
+                    ['view', ['fullscreen', 'codeview', 'help']]
+                ],
+                fontNames: [
+                    'Arial',
+                    'Comic Sans MS',
+                    'Courier New',
+                    'Helvetica',
+                    'Impact',
+                    'AirbnbCereal',
+                      'SutonnyMJ',
+                     'Noto Sans Bengali',
+                     'Bangla',
+                     'Nikosh'
+                ],
+                fontNamesIgnoreCheck: [
+                    'Arial',
+                    'Comic Sans MS',
+                    'Courier New',
+                    'Helvetica',
+                    'Impact',
+                    'AirbnbCereal',
+                    'SutonnyMJ',
+                    'Noto Sans Bengali',
+                    'Bangla',
+                    'Nikosh'
+                    
+                ],
+                 /*  defaultFontName: 'SutonnyMJ' */
+                defaultFontName: 'Bangla',
+                callbacks: {
+                    onKeydown: function(e) {
+                        if (e.keyCode === 9) { // Tab key
+                            e.preventDefault();
+                            // Save the current cursor position
+                            $('#summernote').summernote('editor.saveRange');
+                            if (e.shiftKey) {
+                                // Shift+Tab: Outdent
+                                $('#summernote').summernote('editor.outdent');
+                            } else {
+                                // Tab: Indent
+                                $('#summernote').summernote('editor.indent');
+                            }
+                            // Restore cursor and focus
+                            $('#summernote').summernote('editor.restoreRange');
+                            $('#summernote').summernote('editor.focus');
+                        } else if (e.keyCode >= 37 && e.keyCode <= 40) { // Arrow keys
+                            // Save cursor position before arrow key navigation
+                            $('#summernote').summernote('editor.saveRange');
+                            const range = $('#summernote').summernote('createRange');
+                            const editable = $('#summernote').summernote('editor.$editable')[0];
+                            if (e.keyCode === 37) { // Left arrow
+                                range.setStart(range.startContainer, Math.max(0, range.startOffset - 1));
+                            } else if (e.keyCode === 39) { // Right arrow
+                                range.setStart(range.startContainer, range.startOffset + 1);
+                            } else if (e.keyCode === 38) { // Up arrow
+                                range.setStartBefore(range.startContainer);
+                            } else if (e.keyCode === 40) { // Down arrow
+                                range.setStartAfter(range.startContainer);
+                            }
+                            range.collapse(true);
+                            $('#summernote').summernote('selection.change', range, false);
+                            // Restore focus after navigation
+                            $('#summernote').summernote('editor.focus');
+                        }
+                    },
+                    onChange: function(contents, $editable) {
+                        // Clean up empty spans to improve cursor movement
+                        const cleanedContent = contents.replace(/<span[^>]*><\/span>/g, '');
+                        if (contents !== cleanedContent) {
+                            $('#summernote').summernote('editor.saveRange');
+                            $('#summernote').summernote('code', cleanedContent);
+                            $('#summernote').summernote('editor.restoreRange');
+                            $('#summernote').summernote('editor.focus');
+                        }
+                    }
+                }
+            
+            });
+        });
+
+
+        function insertPlaceholder(columnName) {
+            const $summernote = $('#summernote');
+            // Ensure the editor is focused
+            $summernote.summernote('editor.focus');
+            // Save the current cursor position
+            $summernote.summernote('editor.saveRange');
+            // Insert the placeholder at the current cursor position
+            const currentContent = $summernote.summernote('code');
+            const newContent = currentContent + `{{${columnName}}}`;
+             $summernote.summernote('code', newContent);
+            // Move the cursor to the end of the inserted content
+            const range = $summernote.summernote('createRange');
+            range.setEnd($summernote.summernote('editor.$editable')[0], 1);
+            range.collapse(false); // Move to the end of the content
+            $summernote.summernote('selection.change', range, false);
+            // Ensure focus is maintained
+            $summernote.summernote('editor.focus');
+        }
+
+         // function insertPlaceholder(columnName) {
+         //     const $summernote = $('#summernote');
+         //     $summernote.summernote('focus');
+         //     const currentContent = $summernote.summernote('code');
+         //     const newContent = currentContent + ` {{${columnName}}}`;
+         //     $summernote.summernote('code', newContent);
+         //     const range = $summernote.summernote('createRange');
+         //     range.setEnd($summernote.summernote('editor.$editable')[0], 1);
+         //     range.collapse(false);
+         //     $summernote.summernote('selection.change', range, false);
+         //     $summernote.summernote('editor.saveRange');
+         //     $summernote.summernote('editor.restoreRange');
+
+         // }
+
+
+        function getTemplate()
+        {
+            let reportType = $("#templateType option:selected").text();
+            $.ajax({
+                url: "@Url.Action("GetReportTemplate", "Report")?reportType="+reportType,
+                type: "GET",
+
+                success: function (response) {
+                    console.log("Data received:", response);
+                    renderTempleteList(response);
+
+                     // Fetch column names for the selected report type
+                    fetchFunctionColumns(reportType);
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", error);
+                }
+            });
+
+        }
+
+        function fetchFunctionColumns(reportType) {
+            // Map reportType to function name
+            let functionName = 'rpt_' + reportType.toLowerCase().replace(/\s/g, '_');
+            // if (reportType === 'Increment Letter') {
+            //     functionName = 'rpt_' + functionName;
+            // }
+
+            $.ajax({
+                url: "@Url.Action("GetFunctionColumns", "Report")?functionName=" + encodeURIComponent(functionName),
+                type: "GET",
+                success: function (response) {
+                    console.log("Columns received:", response);
+                    // Parse the JSON string into an array
+                    try {
+                        const columns = JSON.parse(response);
+                        renderColumnNames(columns);
+                    } catch (e) {
+                        console.error("Error parsing columns:", e);
+                        toastr.error("Invalid column data received.");
+                        renderColumnNames([]);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching columns:", error);
+                    toastr.error("Failed to load data fields.");
+                    renderColumnNames([]);
+                }
+            });
+        }
+
+        function renderColumnNames(columns) {
+            const dataFieldsList = $('#data-fields-list');
+            dataFieldsList.empty();
+
+            if (columns && columns.length > 0) {
+                
+                const filteredColumns = columns.filter(col =>
+                    !['emp_id', 'Emp_Id'].some(excluded => excluded.toLowerCase() === col.toLowerCase())
+                );
+
+                if (filteredColumns.length > 0) {
+                    filteredColumns.forEach((col, index) => {
+                        dataFieldsList.append(
+                            `<li style="cursor: pointer;" onclick="insertPlaceholder('${col}')">${index + 1}. {{${col}}}</li>`
+                        );
+                    });
+                } else {
+                    dataFieldsList.append('<li>No data fields available</li>');
+                }
+            } else {
+                dataFieldsList.append('<li>No data fields available</li>');
+            }
+        }
+
+
+
+        function renderTempleteList(templates) {
+            const templateList = $('#template-list');
+            templateList.empty();
+
+            // Always add a blank template
+            let blankdesign = `
+                <div class="template-preview template-preview_blank" onclick="SetCodetoSummerNote('blank',false)">
+                    <h6>Blank</h6>
+                    <div class="d-none" id="blank"></div>
+                </div>
+            `;
+            templateList.append(blankdesign);
+
+            templates.forEach((template, index) => {
+                let design = `
+                <div class="template-preview template-preview_${template.id}" onclick="SetCodetoSummerNote('${template.id}',${template.isSystem})">
+                    <h6 class="position-relative pe-5">
+                        ${template.templateName}
+
+                        <!-- Copy icon for system templates -->
+                        ${template.isSystem ?
+                            `<i class="fa fa-copy copy-icon"
+                                title="Copy Template"
+                                onclick="event.stopPropagation(); copyTemplateCode('${template.id}')"></i>`
+                        : ""}
+
+                        <!-- Active radio for all templates -->
+                        <input type="radio" name="activeTemplate"
+                               class="active-radio position-absolute top-50 end-0 translate-middle-y pe-4"
+                               ${template.isActive ? "checked" : ""}
+                               onclick="event.stopPropagation(); setActiveTemplate('${template.id}')"/>
+                    </h6>
+
+                    <input type="hidden" id="templateName_${template.id}" value="${template.templateName}"/>
+                    <input type="hidden" id="templatePage_${template.id}" value="${template.pageSetting}"/>
+                    <div class="d-none" id="${template.id}">${template.templateCode}</div>
+                </div>
+                `;
+                templateList.append(design);
+            });
+
+            // Automatically select the active template (system or non-system)
+            const activeTemplate = templates.find(template => template.isActive);
+            if (activeTemplate) {
+                SetCodetoSummerNote(activeTemplate.id, activeTemplate.isSystem);
+            } else {
+                // Fallback to first system template or blank
+                const systemTemplate = templates.find(template => template.isSystem);
+                if (systemTemplate) {
+                    SetCodetoSummerNote(systemTemplate.id, systemTemplate.isSystem);
+                } else {
+                    SetCodetoSummerNote('blank', false);
+                }
+            }
+        }
+        // function renderTempleteList(templates){
+        //     const templateList = $('#template-list');
+        //     templateList.empty();
+        //     // always add a blank templete
+        //     let blankdesign=`<div class="template-preview template-preview_blank" onclick="SetCodetoSummerNote('blank',false)">
+        //         <h6>Blank</h6>
+        //         <div class="d-none" id="blank"></div>
+        //         </div>
+        //         `;
+        //     templateList.append(blankdesign);
+        //     // if(blankdesign){
+        //     //     template.id = null;
+        //     // }
+        //     templates.forEach((template, index) => {
+        //           let design=`<div class="template-preview template-preview_${template.id}" onclick="SetCodetoSummerNote('${template.id}',${template.isSystem})">
+        //         <h6>${template.templateName}</h6>
+        //          <input type="hidden" id="templateName_${template.id}" value="${template.templateName}"/> ${template.isSystem?"copy":""}
+        //         <input type="hidden" id="templatePage_${template.id}" value="${template.pageSetting}"/>
+        //         <div class="d-none" id="${template.id}">${template.templateCode}</div>
+        //         </div>
+        //         `;
+        //         templateList.append(design);
+        //     });
+        // }
+        function SetCodetoSummerNote(templateid,isSystem){
+            $(`.template-preview`).removeClass('active');
+            let tempCode=$(`#${templateid}`).html();
+            $('#summernote').summernote('code', tempCode);
+            var tName=$(`#templateName_${templateid}`).val();
+            var tPage=$(`#templatePage_${templateid}`).val();
+            $('#TemplateName').val(tName);
+            if(!isSystem){
+
+                $('#Id').val(templateid);
+            }else{
+                $('#Id').val('');
+            }
+            $('#pageSize').val(tPage);
+            $(`.template-preview_${templateid}`).addClass('active');
+        }
+
+                // Copy function
+        function copyTemplateCode(templateId) {
+            const code = document.getElementById(templateId).innerHTML;
+            navigator.clipboard.writeText(code).then(() => {
+                toastr.success("Template code copied!");
+                // alert("Template code copied!"); // fallback if toastr not available
+            }).catch(err => {
+                console.error("Failed to copy: ", err);
+            });
+        }
+
+        function setActiveTemplate(templateId) {
+            $.ajax({
+                url: '@Url.Action("SetActiveTemplate", "Report")',
+                type: 'POST',
+                contentType: "application/json",
+                data: JSON.stringify(templateId),
+                success: function (res) {
+                    toastr.success("Template activated successfully!");
+                    // getTemplate();
+                },
+                error: function (err) {
+                    toastr.error("Failed to activate template.");
+                    console.error(err);
+                }
+            });
+        }
+
+
+
+
+        // --- Mail Merge and Print Logic (Unchanged) ---
+        const employees = [
+            { empName: "John Doe", empAddress: "123 Main St, Anytown", newSalary: "$60,000", effectiveDate: "October 1, 2025" },
+            { empName: "Jane Smith", empAddress: "456 Oak Ave, Anytown", newSalary: "$75,000", effectiveDate: "October 1, 2025" },
+            { empName: "Peter Jones", empAddress: "789 Pine Ln, Anytown", newSalary: "$90,000", effectiveDate: "October 1, 2025" },
+            { empName: "Mary Williams", empAddress: "101 Maple Dr, Anytown", newSalary: "$55,000", effectiveDate: "October 1, 2025" },
+            { empName: "Patricia Taylor", empAddress: "777 Willow St, Anytown", newSalary: "$72,000", effectiveDate: "October 1, 2025" }
+        ];
+        const generalData = {
+            date: new Date().toDateString(),
+            managerName: "Mr. Smith",
+            managerTitle: "General Manager",
+            companyName: "Our Awesome Company"
+        };
+
+        function printPage() {
+            var pageSize = document.getElementById('pageSize').value;
+            const template = $('#summernote').summernote('code');
+            let allLettersHtml = '';
+            // this is the place holder code ..
+            employees.forEach(employee => {
+                let letter = template
+                    .replace(/{{date}}/g, generalData.date)
+                    .replace(/{{managerName}}/g, generalData.managerName)
+                    .replace(/{{managerTitle}}/g, generalData.managerTitle)
+                    .replace(/{{companyName}}/g, generalData.companyName)
+                    .replace(/{{empName}}/g, employee.empName)
+                    .replace(/{{empAddress}}/g, employee.empAddress)
+                    .replace(/{{newSalary}}/g, employee.newSalary)
+                    .replace(/{{effectiveDate}}/g, employee.effectiveDate);
+                allLettersHtml += `<div style="page-break-after: always;">${letter}</div>`;
+            });
+            var printWindow = window.open('', '_blank');
+            if (!printWindow) { alert('Pop-up Blocker is enabled! Please disable it.'); return; }
+            var html = '<html><head><title>Print All Letters</title>' +
+                '<link href="https://stackpath.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css" rel="stylesheet">' +
+                '<style>@@media print { @@page { size: ' + pageSize + '; margin: 20mm; } body { padding: 20px; font-family: sans-serif; } }</style></head>' +
+                '<body>' + allLettersHtml + '</bo' + 'dy>' + '</ht' + 'ml>';
+            printWindow.document.write(html);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(function() { printWindow.print(); printWindow.close(); }, 1000);
+        }
+
+
+        function SaveTemplate(){
+            let templateName=$('#TemplateName').val();
+            let id=$('#Id').val();
+            if(id == 'blank'){
+                id = null;
+            }
+            let pageSize=$('#pageSize').val();
+            let  templateCode = $('#summernote').summernote('code');
+             let reportType = $("#templateType option:selected").text();
+            let model={
+                Id:id,
+                TemplateName:templateName,
+                ReportType:reportType,
+                TemplateCode:templateCode,
+
+                PageSetting:pageSize
+            }
+             $.ajax({
+                url: "@Url.Action("SaveReportTemplate", "Report")",
+                type: "Post",
+                data: JSON.stringify(model),
+                contentType: "application/json; charset=utf-8",
+                success: function (response) {
+                        toastr.success(response.ex || "Filter saved successfully!", "", { "toastClass": "toast-green" });
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", error);
+                     toastr.error("Error saving filter settings.");
+                }
+            });
+
+        }
+    </script>
+
+}

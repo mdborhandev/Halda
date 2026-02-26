@@ -1,0 +1,180 @@
+﻿@{
+    ViewData["Title"] = "Custom Reports";
+    //   Layout = "_LayoutAdmin";
+}
+
+<div class="card p-2">
+    <div class="row">
+        <div class="col-6 d-flex align-items-center">
+            <div class="d-flex justify-content-start">
+                <span>Custom Reports</span>
+            </div>
+        </div>
+        <div class="col-6 mt-2 d-flex justify-content-end">
+            <div class="input-group">
+                <input id="Searchinput" type="text" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search">
+                <span class="input-group-text bg-transparent border-0">
+                <i class="hgi hgi-stroke hgi-search-01"></i>
+                </span>
+            </div>
+        </div>
+        <div class="col-12 mt-2">
+            <div id="Data-Table"></div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        var TableFields = [
+            { title: "Report Name", field: "reportName", headerHozAlign: "center", widthGrow: 2, vertAlign: "middle", hozAlign: "center" },
+            {
+                title: "Actions",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                widthGrow: 0.5,
+                formatter: function (cell) {
+                    return `
+                        <button class="viewBtn halda-view-btn p-0 me-2" aria-label="View Report">
+                            <i class='hgi hgi-stroke hgi-view fs-5 halda-view-icon'></i>
+                        </button>
+                        <button class="deleteBtn halda-delete-btn p-0" aria-label="Delete Report">
+                           <i class="hgi hgi-stroke hgi-delete-02 halda-delete-icon"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var Table;
+
+        function DataList() {
+            var Datalisturl = '@Url.Action("GetCustomReportList", "Report")';
+            Table = new Tabulator("#Data-Table", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000, true],
+                paginationCounter: function (pageSize, currentRow, currentPage, totalRows, totalPages) {
+                    const startRow = (currentPage - 1) * pageSize + 1;
+                    const endRow = Math.min(currentPage * pageSize, totalRows);
+                    return `Results: ${startRow}-${endRow} of ${totalRows}`;
+                },
+                langs: {
+                    "default": {
+                        pagination: {
+                            prev: "<i class='bx bx-chevron-left'></i>",
+                            prev_title: "Previous Page",
+                            next: "<i class='bx bx-chevron-right'></i>",
+                            next_title: "Next Page",
+                        },
+                    },
+                },
+                ajaxURLGenerator: function(url, config, params) {
+                    const sizeParam = params.size === true ? 999999 : params.size;
+                    return `${url}?${new URLSearchParams({
+                        page: params.page,
+                        size: sizeParam
+                    })}`;
+                },
+                ajaxURL: Datalisturl,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+
+                ajaxResponse: function(url, params, response) {
+                    console.log("Custom Report Data:", response);
+                    return {
+                        data: response.data,
+                        last_page: response.pageCount,
+                        last_row: response.totalRecordCount
+                    };
+                },
+
+                columns: TableFields
+            });
+        }
+
+        DataList();
+
+        $("#Searchinput").on("input", function () {
+            var input = $(this).val();
+            var url = '@Url.Action("GetCustomReportList", "Report")?searchquery=' + encodeURIComponent(input);
+            Table.setData(url);
+        });
+
+        function navigateToReport(data) {
+            if (data.reportLink) {
+                // Append reportId as customreportid query parameter
+                const url = new URL(data.reportLink, window.location.origin);
+                url.searchParams.append('CustomReportId', data.id);
+                window.location.href = url.toString();
+            } else {
+                toastr.warning("No report link available.");
+            }
+        }
+
+        $("#Data-Table").on("rowDblClick", function (e, row) {
+            if (!$(e.target).closest('.deleteBtn, .viewBtn').length) {
+                var data = row.getData();
+                navigateToReport(data);
+            }
+        });
+
+        $("#Data-Table").on("click", ".viewBtn", function (e) {
+            e.stopPropagation();
+            var row = Table.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+            navigateToReport(data);
+        });
+
+        $("#Data-Table").on("click", ".deleteBtn", function (e) {
+            e.stopPropagation(); // Prevent row double-click event
+            var row = Table.getRow(this.closest(".tabulator-row"));
+            var reportId = row.getData().id;
+
+            if (reportId) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this report?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/Report/DeleteCustomReport',
+                            type: 'GET',
+                            data: { reportId: reportId },
+                            success: function (response) {
+                                if (response.success) {
+                                    toastr.success("Report deleted successfully.");
+                                    row.delete();
+                                } else {
+                                    toastr.error("Error: " + response.message);
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the report.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No report found to delete.");
+            }
+        });
+    </script>
+}

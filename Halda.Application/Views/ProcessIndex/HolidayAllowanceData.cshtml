@@ -1,0 +1,714 @@
+﻿@* HolidayAllowanceData.cshtml *@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = "Holiday Allowance Details";
+    var token = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+
+<style>
+    /* ==== Re-use exact same Tabulator style as SalaryTax ==== */
+    .tabulator {
+        font-family: Arial, sans-serif;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        background-color: #fff;
+    }
+
+    .tabulator-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        font-weight: 600;
+        color: #344054;
+    }
+
+    .tabulator-row {
+        border-bottom: 1px solid #e9ecef;
+    }
+
+        .tabulator-row:hover {
+            background-color: #f8f9fa;
+        }
+
+        .tabulator-row.tabulator-selected {
+            background-color: inherit !important;
+        }
+
+            .tabulator-row.tabulator-selected:hover {
+                background-color: #f8f9fa !important;
+            }
+
+    .tabulator-cell {
+        padding: 12px;
+        font-size: 14px;
+        color: #344054;
+    }
+
+    .employee-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .employee-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #4AA147;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        color: #fff;
+        font-weight: 500;
+    }
+
+    .employee-details {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .employee-name {
+        font-weight: 600;
+    }
+
+    .employee-code {
+        font-size: 12px;
+        color: #667085;
+    }
+
+    .delete-icon {
+        cursor: pointer;
+        font-size: 18px;
+    }
+
+        .delete-icon:hover {
+            opacity: 0.7;
+        }
+
+    /* ==== Filters ==== */
+    .filter-container {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .filter-btn {
+        padding: 8px 20px;
+        border: 1px solid #dee2e6;
+        background: #fff;
+        color: #495057;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all .3s ease;
+    }
+
+        .filter-btn:hover {
+            background: #f8f9fa;
+        }
+
+        .filter-btn.active {
+            background: #d4edda;
+            color: #155724;
+            border-color: #c3e6cb;
+        }
+
+    .filter-dropdown {
+        padding: 8px 16px;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        font-size: 14px;
+        color: #495057;
+        background: #fff;
+        cursor: pointer;
+        min-width: 150px;
+    }
+
+        .filter-dropdown:focus {
+            outline: none;
+            border-color: #80bdff;
+            box-shadow: 0 0 0 .2rem rgba(0,123,255,.25);
+        }
+
+    .select2-container--default .select2-selection--single {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        height: 38px;
+        padding: 4px 16px;
+    }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 30px;
+            color: #495057;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+        }
+
+    /* ==== Row selection checkbox ==== */
+    .tabulator-row-selection-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #4AA147;
+    }
+
+    .tabulator-header .tabulator-row-selection-checkbox {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* ==== Print Modal ==== */
+    .print-modal {
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,.5);
+    }
+
+    .print-modal-content {
+        background: #fff;
+        margin: 2% auto;
+        padding: 0;
+        width: 90%;
+        max-width: 1200px;
+        border-radius: 8px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .print-modal-header {
+        padding: 20px;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .print-modal-body {
+        padding: 20px;
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .print-modal-footer {
+        padding: 15px 20px;
+        border-top: 1px solid #e9ecef;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .close-modal {
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        color: #aaa;
+    }
+
+        .close-modal:hover {
+            color: #000;
+        }
+
+    .print-content {
+        font-family: 'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+        color: #333;
+    }
+
+    .print-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .company-name {
+        font-size: 24px;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 8px;
+    }
+
+    .company-address {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 30px;
+    }
+
+    .report-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #333;
+        margin-top: 15px;
+    }
+
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+        .print-table th {
+            background: #fff;
+            color: #333;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            border: 1px solid #333;
+        }
+
+        .print-table td {
+            padding: 12px;
+            border: 1px solid #333;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .print-table tbody tr:last-child td {
+            font-weight: 700;
+            background: #f8f9fa;
+        }
+
+    .text-right {
+        text-align: right;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    .btn-print {
+        background: #4AA147;
+        color: #fff;
+        padding: 10px 24px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+        .btn-print:hover {
+            background: #3d8a3c;
+        }
+
+    .btn-cancel {
+        background: #fff;
+        color: #495057;
+        padding: 10px 24px;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+        .btn-cancel:hover {
+            background: #f8f9fa;
+        }
+
+    @@media print {
+        body * {
+            visibility: hidden;
+        }
+
+        .print-content, .print-content * {
+            visibility: visible;
+        }
+
+        .print-content {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+
+        .print-modal-header, .print-modal-footer {
+            display: none;
+        }
+
+        .print-table th, .print-table td {
+            border: 1px solid #333 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .print-table tbody tr:last-child td {
+            background: #f8f9fa !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+</style>
+
+<div class="card">
+    <!-- Header -->
+    <div class="d-flex align-items-center mb-3">
+        <a href="@Url.Action("HolidayAllowance", "HolidayAllowance")"
+           class="d-flex align-items-center me-2"
+           style="text-decoration:none; color:black;">
+            <i class="bi bi-arrow-left-short" style="font-size:30px; line-height:1;"></i>
+        </a>
+        <h3 style="font-size:17px; font-weight:500;" class="mb-0">Holiday Allowance Details</h3>
+    </div>
+
+    <!-- Filters + Bulk Delete + Print -->
+    <div class="filter-container">
+        <button id="bulkDeleteBtn" class="filter-btn"
+                style="background:#dc3545; color:#fff; border-color:#dc3545; display:none;"
+                onclick="bulkDeleteRecords()">
+            <i class="bi bi-trash3"></i> Bulk Delete
+        </button>
+
+        <button class="filter-btn active" data-filter="monthly" onclick="handleFilterChange('monthly')">Monthly</button>
+        <button class="filter-btn" data-filter="quarterly" onclick="handleFilterChange('quarterly')">Quarterly</button>
+        <button class="filter-btn" data-filter="annually" onclick="handleFilterChange('annually')">Annually</button>
+
+        <select id="monthDropdown" class="filter-dropdown" onchange="applyFilter()">
+            <option value="">Select Month</option>
+            @for (int m = 1; m <= 12; m++)
+            {
+                <option value="@m">@(new DateTime(1, m, 1).ToString("MMMM"))</option>
+            }
+        </select>
+
+        <select id="quarterDropdown" class="filter-dropdown" style="display:none;" onchange="applyFilter()">
+            <option value="">Select Quarter</option>
+            <option value="Q1">Q1 (Jan-Mar)</option>
+            <option value="Q2">Q2 (Apr-Jun)</option>
+            <option value="Q3">Q3 (Jul-Sep)</option>
+            <option value="Q4">Q4 (Oct-Dec)</option>
+        </select>
+
+        <select id="yearDropdown" class="filter-dropdown" onchange="applyFilter()">
+            <option value="">Select Year</option>
+        </select>
+
+        <button class="filter-btn" style="background:#4AA147; color:#fff; border-color:#4AA147;" onclick="openPrintModal()">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+
+    <!-- Table -->
+    <div class="row mt-3">
+        <div class="col-12">
+            <div id="holiday-allowance-table"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Modal -->
+<div id="printModal" class="print-modal">
+    <div class="print-modal-content">
+        <div class="print-modal-header">
+            <h4 style="margin:0; font-weight:600;">Print Preview</h4>
+            <span class="close-modal" onclick="closePrintModal()">×</span>
+        </div>
+        <div class="print-modal-body">
+            <div id="printContent" class="print-content"></div>
+        </div>
+        <div class="print-modal-footer">
+            <button class="btn-cancel" onclick="closePrintModal()">Cancel</button>
+            <button class="btn-print" onclick="printReport()"><i class="bi bi-printer"></i> Print</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tabulator/5.5.2/js/tabulator.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        let holidayAllowanceTable;
+        let currentFilterType = 'monthly';
+        let companyInfo = null;
+
+        toastr.options = { closeButton: true, progressBar: true, positionClass: 'toast-top-right', timeOut: 3000 };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            populateYearDropdown();
+            initializeSelect2();
+            setDefaultValues();
+            initializeHolidayAllowanceTable();
+            fetchCompanyInfo();
+        });
+
+        /* ==== Helpers ==== */
+        function populateYearDropdown() {
+            const dd = document.getElementById('yearDropdown');
+            const cur = new Date().getFullYear();
+            for (let y = cur + 10; y >= 1900; y--) {
+                const opt = document.createElement('option');
+                opt.value = y; opt.textContent = y;
+                dd.appendChild(opt);
+            }
+        }
+
+        function initializeSelect2() {
+            $('#yearDropdown').select2({ placeholder: 'Select Year', allowClear: false, width: '150px' }).on('change', applyFilter);
+        }
+
+        function setDefaultValues() {
+            const now = new Date();
+            document.getElementById('monthDropdown').value = now.getMonth() + 1;
+            $('#yearDropdown').val(now.getFullYear()).trigger('change');
+        }
+
+        function formatCurrency(v) {
+            if (!v || v === 0) return '৳0.00';
+            return '৳' + parseFloat(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function fetchCompanyInfo() {
+            fetch('@Url.Action("GetCompanyInfo", "HolidayAllowance")')
+                .then(r => r.json())
+                .then(d => { if (d.success) companyInfo = d.data; })
+                .catch(() => console.error('Failed to fetch company info'));
+        }
+
+        /* ==== Filters ==== */
+        function handleFilterChange(filter) {
+            currentFilterType = filter;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-filter="${filter}"]`).classList.add('active');
+
+            const month = document.getElementById('monthDropdown');
+            const quarter = document.getElementById('quarterDropdown');
+            const year = document.getElementById('yearDropdown');
+
+            month.style.display   = filter === 'monthly'   ? 'block' : 'none';
+            quarter.style.display = filter === 'quarterly' ? 'block' : 'none';
+            year.style.display    = 'block';
+
+            applyFilter();
+        }
+
+        function applyFilter() { if (holidayAllowanceTable) holidayAllowanceTable.setData(); }
+
+        function getFilterParams() {
+            const p = { filterType: currentFilterType };
+            const y = $('#yearDropdown').val(); if (y) p.year = y;
+            if (currentFilterType === 'monthly') {
+                const m = document.getElementById('monthDropdown').value; if (m) p.month = m;
+            } else if (currentFilterType === 'quarterly') {
+                const q = document.getElementById('quarterDropdown').value; if (q) p.quarter = q;
+            }
+            return p;
+        }
+
+        /* ==== Table ==== */
+        function initializeHolidayAllowanceTable() {
+            holidayAllowanceTable = new Tabulator("#holiday-allowance-table", {
+                layout: "fitColumns",
+                ajaxURL: '@Url.Action("GetHolidayAllowanceData", "HolidayAllowance")',
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                pagination: "local",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100, true],
+                ajaxParams: getFilterParams,
+                selectableRows: true,
+                selectableRowsRangeMode: "click",]
+                ajaxResponse: (url, params, resp) => resp.success ? resp.data : (toastr.error(resp.message || 'Failed to load data'), []),
+                columns: [
+                    { formatter: "rowSelection", titleFormatter: "rowSelection", titleFormatterParams: { rowRange: "active" },
+                      hozAlign: "center", headerHozAlign: "center", headerSort: false, width: 50,
+                      cellClick: (e, cell) => cell.getRow().toggleSelect() },
+
+                    { title: "Employee", field: "employeeName", headerSort: true, widthGrow: 2,
+                      formatter: cell => {
+                          const d = cell.getRow().getData();
+                          const name = d.employeeName || '';
+                          const code = d.employeeCode || '';
+      
+                          // Safely extract initials
+                          let initials = 'NA';
+                          if (name && name.trim()) {
+                              initials = name
+                                  .split(' ')
+                                  .filter(part => part && part.trim())
+                                  .map(part => part[0].toUpperCase())
+                                  .join('');
+                          }
+      
+                          return `
+                              <div class="employee-info">
+                                  <div class="employee-avatar">${initials}</div>
+                                  <div class="employee-details">
+                                      <span class="employee-name">${name || 'N/A'}</span>
+                                      <span class="employee-code">${code || 'N/A'}</span>
+                                  </div>
+                              </div>`;
+                      } },
+
+                    { title: "Employee Type", field: "employeeType", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+                    { title: "Holiday Type", field: "holidayType", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+                    { title: "Day Type", field: "dayType", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+                    { title: "Amount", field: "holidayAllowanceAmount", headerSort: true, hozAlign: "right", headerHozAlign: "right",
+                      formatter: c => formatCurrency(c.getValue()) },
+                    { title: "Total Days", field: "totalDays", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+                    { title: "Total Hours", field: "totalHours", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+                    { title: "Month", field: "month", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+                    { title: "Year", field: "year", headerSort: true, hozAlign: "center", headerHozAlign: "center" },
+
+                    { title: "Action", field: "id", width: 80, hozAlign: "center", headerSort: false,
+                      formatter: () => `<i class="bi bi-trash3 delete-icon" title="Delete"></i>`,
+                      cellClick: (e, cell) => {
+                          const id = cell.getValue();
+                          Swal.fire({
+                              title: 'Delete Record?', text: "This cannot be undone.", icon: 'warning',
+                              showCancelButton: true, confirmButtonColor: '#d33', cancelButtonColor: '#3085d6',
+                              confirmButtonText: 'Yes, delete'
+                          }).then(r => {
+                              if (!r.isConfirmed) return;
+                              fetch('@Url.Action("DeleteHolidayAllowance", "HolidayAllowance")', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': '@token' },
+                                  body: JSON.stringify({ id })
+                              })
+                              .then(rs => rs.json())
+                              .then(d => {
+                                  if (d.success) { cell.getRow().delete(); toastr.success(d.message); }
+                                  else toastr.error(d.message);
+                              })
+                              .catch(() => toastr.error('Delete failed'));
+                          });
+                      } }
+                ],
+                ajaxError: () => toastr.error('Failed to load data')
+            });
+
+            holidayAllowanceTable.on("rowSelectionChanged", (data, rows) => toggleBulkDeleteButton(rows.length));
+        }
+
+        /* ==== Bulk Delete ==== */
+        function toggleBulkDeleteButton(cnt) {
+            const btn = document.getElementById('bulkDeleteBtn');
+            if (cnt) {
+                btn.style.display = 'block';
+                btn.innerHTML = `<i class="bi bi-trash3"></i> Bulk Delete (${cnt})`;
+            } else btn.style.display = 'none';
+        }
+
+        function bulkDeleteRecords() {
+            const rows = holidayAllowanceTable.getSelectedRows();
+            const data = holidayAllowanceTable.getSelectedData();
+            if (!data.length) { toastr.warning('No records selected'); return; }
+
+            Swal.fire({
+                title: 'Delete Selected Records?',
+                text: `You are about to delete ${data.length} record(s). This cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete all'
+            }).then(r => {
+                if (!r.isConfirmed) return;
+
+                const ids = data.map(i => i.id);
+                const promises = ids.map(id =>
+                    fetch('@Url.Action("DeleteHolidayAllowance", "HolidayAllowance")', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': '@token' },
+                        body: JSON.stringify({ id })
+                    }).then(rs => rs.json())
+                );
+
+                Promise.all(promises).then(res => {
+                    const ok = res.filter(x => x.success).length;
+                    const fail = res.length - ok;
+                    rows.forEach(row => row.delete());
+                    toggleBulkDeleteButton(0);
+                    if (ok) toastr.success(`${ok} record(s) deleted`);
+                    if (fail) toastr.warning(`${fail} failed`);
+                }).catch(() => toastr.error('Bulk delete failed'));
+            });
+        }
+
+        /* ==== Print ==== */
+        function openPrintModal() {
+            const sel = holidayAllowanceTable.getSelectedData();
+            const all = holidayAllowanceTable.getData();
+            const data = sel.length ? sel : all;
+            if (!data.length) { toastr.warning('No data to print'); return; }
+
+            generatePrintContent(data);
+            document.getElementById('printModal').style.display = 'block';
+        }
+
+        function closePrintModal() { document.getElementById('printModal').style.display = 'none'; }
+
+        function generatePrintContent(data) {
+            let total = 0;
+            const rows = data.map(it => {
+                total += it.holidayAllowanceAmount || 0;
+                return `
+                    <tr>
+                        <td>${it.employeeName || 'N/A'}</td>
+                        <td class="text-center">${it.employeeCode || 'N/A'}</td>
+                        <td class="text-center">${it.employeeType || '—'}</td>
+                        <td class="text-center">${it.holidayType || '—'}</td>
+                        <td class="text-center">${it.dayType || '—'}</td>
+                        <td class="text-right">${formatCurrency(it.holidayAllowanceAmount)}</td>
+                        <td class="text-center">${it.totalDays || '—'}</td>
+                        <td class="text-center">${it.totalHours || '—'}</td>
+                        <td class="text-center">${it.month || '—'}</td>
+                        <td class="text-center">${it.year || '—'}</td>
+                    </tr>`;
+            }).join('');
+
+            const html = `
+                <div class="print-header">
+                    <div class="company-name">${companyInfo?.companyName || 'Company Name'}</div>
+                    <div class="company-address">${companyInfo?.primaryAddress || 'Company Address'}</div>
+                    <div class="report-title">Holiday Allowance Report</div>
+                </div>
+
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th>Employee Name</th><th class="text-center">Emp Code</th>
+                            <th class="text-center">Emp Type</th><th class="text-center">Holiday Type</th>
+                            <th class="text-center">Day Type</th><th class="text-right">Amount</th>
+                            <th class="text-center">Total Days</th><th class="text-center">Total Hours</th>
+                            <th class="text-center">Month</th><th class="text-center">Year</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows}
+                        <tr>
+                            <td colspan="5" class="text-right" style="padding:16px 20px; font-weight:700;">
+                                Total Allowance:
+                            </td>
+                            <td class="text-right" style="font-weight:700;">
+                                ${formatCurrency(total)}
+                            </td>
+                            <td colspan="4"></td>
+                        </tr>
+                    </tbody>
+                </table>`;
+
+            document.getElementById('printContent').innerHTML = html;
+        }
+
+        function printReport() { window.print(); }
+
+        window.onclick = e => { if (e.target.id === 'printModal') closePrintModal(); };
+    </script>
+}

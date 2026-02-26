@@ -1,0 +1,2969 @@
+﻿@{
+    ViewData["Title"] = "Shift";
+}
+
+<div class="card">
+    <!-- Header section with title and navigation tabs -->
+    <div class="row mx-0 mb-3 rounded-2 shadow-sm">
+        <div class="p-2 col-12 d-flex align-items-center gap-2">
+            <h5 class="header-text-4 p-2">@ViewData["Title"]</h5>
+        </div>
+        <!-- Navigation tabs for different sections of the Shift page -->
+        <ul class="nav nav-tabs border-0" id="myTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-0 active" id="shift-info-tab" data-bs-toggle="tab" data-bs-target="#shift-info" type="button" role="tab" aria-controls="shift-info" aria-selected="true">Shift Info</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-0" id="shift-adjust-tab" data-bs-toggle="tab" data-bs-target="#shift-adjust" type="button" role="tab" aria-controls="shift-adjust" aria-selected="false">Shift Adjust</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-0" id="shift-adjust-list-tab" data-bs-toggle="tab" data-bs-target="#shift-adjust-list" type="button" role="tab" aria-controls="shift-adjust-list" aria-selected="false">Shift Adjust List</button>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Main content area for displaying shift information, adjustments, and lists -->
+    <div class="row mx-0 mb-2 rounded-1 shadow-sm">
+        <!-- Tab content for displaying different sections based on the selected tab -->
+        <div class="tab-content" id="myTabContent">
+            <div class="tab-pane fade show active " id="shift-info" role="tabpanel" aria-labelledby="shift-info-tab">
+                <div class="pt-2 d-flex justify-content-between align-items-center">
+                    <!--
+                        Header section with title, search box, select all checkbox, delete button, and settings dropdown
+                    -->
+                   @*  <img alt="calander" class="me-2" src="~/User/img/calender.png" width="40px"> *@
+                    <i class="hgi hgi-stroke hgi-calendar-04 me-2 p-2 border rounded-circle"></i>
+                    <h6 class="header-text-4 mb-0 me-2">@ViewData["Title"]</h6>
+                    <!--
+                        Search box for filtering shifts
+                    -->
+                    <div class="input-group input-group-sm mt-2 me-2 border w-25 mb-2">
+                        <input type="text" id="shift-search" class="form-control form-control-sm border-0 shadow-none" placeholder="Search Shift" aria-label="Search">
+                        <span class="input-group-text bg-transparent border-0">
+                            <i class="hgi hgi-stroke hgi-sharp hgi-search-01"></i>
+                        </span>
+                    </div>
+                    <!--
+                        Select All checkbox and Delete button for managing shifts
+                    -->
+                    <div class="d-flex align-items-center me-2">
+                        <button id="selectAllShiftsBtn" class="btn btn-outline-secondary btn-sm border">
+                            <input type="checkbox" id="selectAllShiftsCheckbox" class="select-row-checkbox me-1">
+                            <span>Select All</span>
+                        </button>
+                    </div>
+                    <!--
+                        Delete button for removing all shifts
+                    -->
+                    <button id="deleteShiftsBtn" class="btn btn-outline-secondary btn-sm border me-auto">
+                        Delete All
+                    </button>
+
+                    <!--
+                        Settings dropdown for customizing the shift table
+                    -->
+                    <div title="Settings" class="dropdown1 custom-grid ms-auto d-inline-block">
+                        <!--
+                            Button to open the dropdown menu for customizing the shift table
+                        -->
+                        <button class="btn btn-outline-primary btn-sm" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                        </button>
+                        <!--
+                            Dropdown menu for selecting columns to display in the shift table
+                        -->
+                        <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+                            <div class="row p-4 main-dropdown-size overflow-hidden">
+                                <div class="col">
+                                    <span class="fw-bold ms-3">Columns</span>
+                                    <hr class="m-0 w-75 ms-3 w-sm-50 " />
+                                    <ul class="list-unstyled">
+                                        <li>
+                                            <div id="POLColumnList" class="custom-grid">
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <!--
+                                Buttons to save or delete the customized filter for the shift table
+                            -->
+                            <div class="d-flex">
+                                <div class=" p-4">
+                                    <button id="saveMasterLC" class="btn btn-outline-primary ">Save Filter</button>
+                                </div>
+                                <div class="p-4">
+                                    <button id="deleteMasterLC" class="btn btn-danger " onclick="DeleteFilter_ShiftTable('Employee')">Remove Filter</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Button to print the shifts -->
+                    <button type="button" id="print-shifts-btn" class="btn btn-outline-secondary btn-sm border ms-2"><i class="hgi hgi-stroke hgi-printer"></i>Print</button>
+                    <!-- Button to open the offcanvas for creating a new shift -->
+                    <button class=" btn btn-outline-primary btn-sm ms-2" data-bs-toggle="offcanvas" data-bs-target="#createShiftOffcanvas" onclick="closeAndClearOffcanvas()">
+                        <i class="fas fa-plus pe-2"></i> Create Shift
+                    </button>
+                </div>
+                <!-- Table for displaying the list of shifts -->
+                <div id="shiftTable" class="mt-3"></div>
+            </div>
+
+            <!-- Tab content for Shift Adjust section -->
+            <div class="tab-pane fade" id="shift-adjust" role="tabpanel" aria-labelledby="shift-adjust-tab">
+                <!-- Section for creating a new shift adjustment with input fields for date range and new shift selection -->
+                <div class="col-12 col-md-12 mt-3 mb-2 mb-md-0 d-flex align-items-center text-nowrap">
+                    <label for="saveShiftAdjustFrom" class="custom-label pt-2 me-2 fs-6">From Date:</label>
+                    <div class="me-2 position-relative">
+                        <input type="date" class="form-control form-control-sm" id="saveShiftAdjustFrom" value="2024-01-10" />
+                    </div>
+
+                    <label for="saveShiftAdjustTo" class="custom-label pt-2 me-2 fs-6">To Date:</label>
+                    <div class="me-auto position-relative">
+                        <input type="date" class="form-control form-control-sm" id="saveShiftAdjustTo" value="2024-01-10" />
+                    </div>
+
+                    <label for="selectshift" class="custom-label me-2 fs-6 mb-0">Select New Shift: </label>
+                    <select class="form-select form-select-sm me-3 w-auto" id="selectshift"></select>
+
+                    <button type="button" id="save-shift-adjust" class="btn btn-outline-primary btn-sm ms-2"><i class="fas fa-plus pe-2"></i>Create Shift Adjustment</button>
+                </div>
+
+                <!--
+                    Container for displaying the list of employees with their shift adjustments
+                -->
+                <div class="row mx-0 mt-3 mb-2">
+                    <div class="col-12">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                <i class="hgi hgi-stroke hgi-calendar-04 me-2 p-2 border rounded-circle"></i>
+                                <h6 class="fs-6 mb-0">Employee @ViewData["Title"]s</h6>
+
+                                <!-- Search box -->
+                                <div class="input-group input-group-sm align-items-end border w-25" >
+                                    <input type="text" id="shift-adjust-search" class="form-control form-control-sm border-0 shadow-none" placeholder="Search">
+                                    <span class="input-group-text bg-transparent border-0">
+                                        <i class="hgi hgi-stroke hgi-search-01 mb-1"></i>
+                                    </span>
+                                </div>
+
+                                <!-- Select All -->
+                                <button id="selectAllEmployeesBtn" class="btn btn-outline-secondary btn-sm border align-items-center">
+                                    <input type="checkbox" id="selectAllEmployeesCheckbox" class="select-row-checkbox me-2">
+                                    Select All
+                                </button>
+
+                            </div>
+
+                            <!--Customize Table Button with Dropdown -->
+                            <div class="dropdown">
+                                <button class="btn btn-outline-primary btn-sm" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                                </button>
+                                <!-- Dropdown menu for selecting columns to display in the Shift Adjust table -->
+                                <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+                                    <div class="row p-4 main-dropdown-size overflow-hidden">
+                                        <div class="col">
+                                            <span class="fw-bold ms-3">Columns</span>
+                                            <hr class="m-0 w-75 ms-3 w-sm-50 " />
+                                            <ul class="list-unstyled">
+                                                <li>
+                                                    <div id="POLColumnList_ShiftAdjust" class="custom-grid">
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <!-- Buttons to save or delete the customized filter for the Shift Adjust table -->
+                                    <div class="d-flex">
+                                        <div class=" p-4">
+                                            <button id="saveMasterLC_ShiftAdjust" class="btn btn-outline-primary ">Save Filter</button>
+                                        </div>
+
+                                        <div class="p-4">
+                                            <button id="deleteMasterLC" class="btn btn-danger " onclick="DeleteFilter_ShiftAdjust('Employee')">Remove Filter</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Table -->
+                    <div id="ShiftAdjust" class="col-12 mt-2"></div>
+                </div>
+            </div>
+            <!-- Tab content for Shift Adjust List section, displaying a list of shift adjustments made -->
+            <div class="tab-pane fade" id="shift-adjust-list" role="tabpanel" aria-labelledby="shift-adjust-list-tab">
+                <!--
+                    Container for displaying the list of shift adjustments with search and date filters
+                -->
+                <div class="col-12 col-md-12 mt-3 mb-2 mb-md-0 d-flex align-items-center text-nowrap">
+                    <i class="hgi hgi-stroke hgi-calendar-04 me-2 p-2 border rounded-circle"></i>
+                    <h6 class="fs-6 mb-0 me-2">@ViewData["Title"] Adjustments</h6>
+                    <input type="text" class="form-control form-control-sm me-auto" id="empname" placeholder="Search ">
+
+                    <label for="shiftadjustfrom" class="custom-label pt-2 ms-2 me-2 fs-6">From Date:</label>
+                    <div class="me-2 position-relative">
+                        <input type="date" class="form-control form-control-sm" id="shiftadjustfrom" />
+                    </div>
+
+                    <label for="shiftadjustto" class="custom-label pt-2 me-2 fs-6">To Date:</label>
+                    <div class="position-relative">
+                        <input type="date" class="form-control form-control-sm" id="shiftadjustto" />
+                    </div>
+
+                    <button type="button" id="loadShiftAdjustBtn" class="btn btn-outline-primary btn-sm ms-2">Load</button>
+                </div>
+                <!-- Container for displaying the list of shift adjustments with select all and delete buttons -->
+                <div class="row mx-0 mt-3 mb-2" >
+                    <div class="col-md-12 mt-1 mb-2 col-12 d-flex align-items-center gap-2">
+                        <!-- Select All and Delete buttons for managing shift adjustments -->
+                        <div class="d-flex align-items-center gap-2">
+                            <button id="selectAllAdjustBtn" class="btn btn-outline-secondary btn-sm border">
+                                <input type="checkbox" id="selectAllCheckbox" class="select-row-checkbox me-2">
+                                <span>Select All</span>
+                            </button>
+
+                            <button id="deleteSelectedBtn" class="btn btn-outline-secondary btn-sm border">
+                                <span>Delete All</span>
+                            </button>
+                        </div>
+                        <!-- Customize Table Button with Dropdown for Shift Adjust List -->
+                        <div class="ms-auto d-flex align-items-center gap-2">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-primary btn-sm" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                                </button>
+                                <!-- Dropdown menu for selecting columns to display in the Shift Adjust List table -->
+                                <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+                                    <div class="row p-4 main-dropdown-size overflow-hidden">
+                                        <div class="col">
+                                            <span class="fw-bold ms-3">Columns</span>
+                                            <hr class="m-0 w-75 ms-3 w-sm-50 " />
+                                            <ul class="list-unstyled">
+                                                <li>
+                                                    <div id="POLColumnList_ShiftAdjustList" class="custom-grid">
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <!-- Container for buttons to save or delete the customized filter for the Shift Adjust List table -->
+                                    <div class="d-flex">
+                                        <div class=" p-4">
+                                            <button id="saveMasterLC_ShiftAdjustList" class="btn btn-outline-primary ">Save Filter</button>
+                                        </div>
+
+                                        <div class="p-4">
+                                            <button id="deleteMasterLC" class="btn btn-danger " onclick="DeleteFilter_ShiftAdjustList('Employee')">Remove Filter</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="button" id="print-shift-adjustments-btn" class="btn btn-outline-secondary btn-sm border ms-auto"><i class="hgi hgi-stroke hgi-printer"></i> Print</button>
+                            <!-- Dropdown for uploading shift adjustments -->
+                            <div class="dropdown">
+                                <a type="button" class="btn btn-outline-secondary btn-sm border" href="@Url.Action("ShiftAdjustUpload", "Attendance")">
+                                    <i class="hgi hgi-stroke hgi-upload-02"></i> Upload
+                                </a>
+                            </div>
+                            <button class="btn btn-outline-primary btn-sm" data-bs-toggle="offcanvas" data-bs-target="#createShiftOffcanvasSingle">
+                                <i class="fas fa-plus pe-2"></i>  Create Shift Adjustment
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Table for displaying the list of shift adjustments made by employees -->
+                    <div id="ShiftAdjustTable"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Off-canvas for Create / Update Shift -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="createShiftOffcanvas">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="createShiftOffcanvasLabel">Create Shift</h5>
+        <h5 class="offcanvas-title d-none" id="updateShiftOffcanvasLabel">Update Shift</h5>
+        <button class="btn btn-outline-primary btn-sm ms-auto" id="customizeFormButton" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+        </button>
+        <button type="button" class="btn-close ms-2" id="closeButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        <!-- Dropdown menu for selecting columns to display in the Shift Adjust table -->
+        <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+            <div class="row p-4 main-dropdown-size overflow-hidden">
+                <div class="col">
+                    <span class="fw-bold ms-3">Labels</span>
+                    <hr class="m-0 w-75 ms-3 w-sm-50 " />
+                    <ul class="list-unstyled">
+                        <li>
+                            <div id="labelList_ShiftForm">
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <!-- Buttons to save or delete the customized filter for the Shift Adjust table -->
+            <div class="d-flex">
+                <div class=" p-4">
+                    <button id="saveFormConfiguration" class="btn btn-outline-primary ">Save Configuration</button>
+                </div>
+
+                <div class="p-4">
+                    <button id="deleteFormConfiguration" class="btn btn-danger ">Remove Configuration</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Body of the offcanvas for creating a new shift -->
+    <div class="offcanvas-body">
+        <!-- Form for creating a new shift with input fields for shift name, type, timings, and other details -->
+        <div class="row">
+            <div class="col-6 mb-3 row">
+                <label for="ShiftName" class="col-6 col-form-label mr-2 fw-medium">Shift Name<span class="text-danger"> *</span>:</label>
+                <div class="col-6">
+                    <input type="text" class="form-control" id="ShiftName" name="ShiftName" value="N/A">
+                    <div class="invalid-feedback" id="ShiftNameError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="ShiftType" class="col-6 col-form-label mr-2 fw-medium">Shift Type<span class="text-danger"> *</span>:</label>
+                <div class="col-6">
+                    <select class="form-select" id="ShiftType" name="ShiftType">
+                        <option value="">Select Type</option>
+                        <!-- Add shift type options here -->
+                    </select>
+                    <div class="invalid-feedback" id="ShiftTypeError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="ShiftIn" class="col-6 col-form-label mr-2 fw-medium">Shift In<span class="text-danger"> *</span>:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="ShiftIn" name="ShiftIn" value="09:00">
+                    <div class="invalid-feedback" id="ShiftInError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <!-- Input fields for shift timings, including Shift In, Shift Out, Total Hour, Shift Late, Early Entry Margin Time, Late Entry Margin Time, Early Exit Margin Time, Late Exit Margin Time, Break In, Break Duration, Second Break In, Second Break Duration, Third Break In, Third Break Duration, Dinner Break In, Dinner Break Duration, Weekend Allowance Time-->
+            <div class="col-6 mb-3 row">
+                <label for="ShiftLate" class="col-6 col-form-label mr-2 fw-medium">Shift Late<span class="text-danger"> *</span>:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="ShiftLate" name="ShiftLate" value="09:15" >
+                    <div class="invalid-feedback" id="ShiftLateError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="BreakIn" class="col-6 col-form-label mr-2 fw-medium">First Break In:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="BreakIn" name="BreakIn" placeholder="10:30 AM">
+                    <div class="invalid-feedback" id="BreakInError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="BreakDuration" class="col-6 col-form-label mr-2 fw-medium">First Break Duration:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="BreakDuration" name="BreakDuration" placeholder="00:00">
+                    <div class="invalid-feedback" id="BreakDurationError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="SecondBreakIn" class="col-6 col-form-label mr-2 fw-medium">Lunch Break In:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="SecondBreakIn" name="SecondBreakIn" placeholder="01:00 PM">
+                    <div class="invalid-feedback" id="SecondBreakInError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="SecondBreakDuration" class="col-6 col-form-label mr-2 fw-medium">Lunch Break Duration:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="SecondBreakDuration" name="SecondBreakDuration" placeholder="00:00">
+                    <div class="invalid-feedback" id="SecondBreakDurationError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="ThirdBreakIn" class="col-6 col-form-label mr-2 fw-medium">Third Break In:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="ThirdBreakIn" name="ThirdBreakIn" placeholder="04:30 PM">
+                    <div class="invalid-feedback" id="ThirdBreakInError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="ThirdBreakDuration" class="col-6 col-form-label mr-2 fw-medium">Third Break Duration:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="ThirdBreakDuration" name="ThirdBreakDuration" placeholder="00:00">
+                    <div class="invalid-feedback" id="ThirdBreakDurationError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="DinnerBreakIn" class="col-6 col-form-label mr-2 fw-medium">Night Break In:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="DinnerBreakIn" name="DinnerBreakIn" placeholder="09:00 PM">
+                    <div class="invalid-feedback" id="DinnerBreakInError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="DinnerBreakDuration" class="col-6 col-form-label mr-2 fw-medium">Night Break Duration:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="DinnerBreakDuration" name="DinnerBreakDuration" placeholder="00:00">
+                    <div class="invalid-feedback" id="DinnerBreakDurationError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="ShiftOut" class="col-6 col-form-label mr-2 fw-medium">Shift Out<span class="text-danger"> *</span>:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="ShiftOut" name="ShiftOut" value="17:00" >
+                    <div class="invalid-feedback" id="ShiftOutError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="TotalHour" class="col-6 col-form-label mr-2 fw-medium">Regular Duration:</label>
+                <div class="col-6">
+                    <!-- An input field with 24-hour format -->
+                    <input type="text" class="form-control" id="TotalHour" name="TotalHour" value="00:00" disabled>
+                    <div class="invalid-feedback" id="TotalHourError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="EarlyEntryMarginTime" class="col-6 col-form-label mr-2 fw-medium">Early Entry Margin Time<span class="text-danger"> *</span>:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="EarlyEntryMarginTime" name="EarlyEntryMarginTime" value="07:00">
+                    <div class="invalid-feedback" id="EarlyEntryMarginTimeError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="LateEntryMarginTime" class="col-6 col-form-label mr-2 fw-medium">Late Entry Margin Time<span class="text-danger"> *</span>:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="LateEntryMarginTime" name="LateEntryMarginTime" value="11:00" >
+                    <div class="invalid-feedback" id="LateEntryMarginTimeError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="EarlyExitMarginTime" class="col-6 col-form-label mr-2 fw-medium">Early Exit Margin Time<span class="text-danger"> *</span>:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="EarlyExitMarginTime" name="EarlyExitMarginTime" value="15:00">
+                    <div class="invalid-feedback" id="EarlyExitMarginTimeError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="LateExitMarginTime" class="col-6 col-form-label mr-2 fw-medium">Late Exit Margin Time<span class="text-danger"> *</span>:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="LateExitMarginTime" name="LateExitMarginTime" value="10:00" >
+                    <div class="invalid-feedback" id="LateExitMarginTimeError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="WeekendAllowTime" class="col-6 col-form-label mr-2 fw-medium">Weekend Allowance Time:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="WeekendAllowTime" name="WeekendAllowTime" placeholder="02:30 PM" value="">
+                    <div class="invalid-feedback" id="WeekendAllowTimeError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="OvernightAllowTime" class="col-6 col-form-label mr-2 fw-medium">Overnight Allowance Time:</label>
+                <div class="col-6">
+                    <input type="time" class="form-control" id="OvernightAllowTime" name="OvernightAllowTime" placeholder="02:30 PM" value="">
+                    <div class="invalid-feedback" id="OvernightAllowTimeError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="SerialNo" class="col-6 col-form-label mr-2 fw-medium">Serial:</label>
+                <div class="col-6">
+                    <input type="text" class="form-control" id="SerialNo" name="SerialNo" value="">
+                    <div class="invalid-feedback" id="SerialNoError"></div> <!-- Error message container -->
+                </div>
+            </div>
+            <div class="col-6 mb-3 row">
+                <label for="ShiftActivityStatus" class="col-6 col-form-label mr-2 fw-medium">Activity Status:</label>
+                <div class="col-6">
+                    <button type="button" class="example-switchbox is-pressed" data-toggle-class="is-pressed" id="ShiftActivityStatus" aria-pressed="false" title="Toggle this box">
+
+                        <span class="example-switchbox-yes">Active</span>
+                        <span class="example-switchbox-no">Inactive</span>
+
+                        <span class="sr-only">Toggle</span>
+                    </button>
+                    <div class="invalid-feedback" id="ShiftActivityStatusError"></div> <!-- Error message container -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Container for empty space -->
+        <div class="mb-3 row">
+        </div>
+
+        <div class="d-flex justify-content-end">
+            <button type="button" class="btn btn-outline-secondary cancel-btn me-2" id="cancelButton" data-bs-dismiss="offcanvas">Cancel</button>
+            <button type="button" class=" btn btn-outline-primary btn-sm" id="createShiftButton">Create</button>
+            <button type="button" class=" btn btn-outline-primary btn-sm d-none" id="updateShiftButton">Update</button>
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas for creating a single employee shift adjustment -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="createShiftOffcanvasSingle" aria-labelledby="createShiftOffcanvasSingleLabel">
+    <div class="offcanvas-header mx-3 p-2 mt-2">
+        <h5 id="createShiftOffcanvasSingleLabel">Create Employee Shift</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body mx-3 mt-3 p-2">
+        <!-- Form for creating a new shift -->
+        <form>
+            <div class="mb-4 row">
+                <label for="employeeNameSingle" class="col-sm-4 col-form-label">Employee Name<span class="text-danger"> *</span>:</label>
+                <div class="col-sm-8">
+                    <select class="form-select" id="employeeNameSingle">
+                        <option value="">Select a Employee</option>
+
+                    </select>
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="selectedShiftSingle" class="col-sm-4 col-form-label">Selected Shift<span class="text-danger"> *</span>:</label>
+                <div class="col-sm-8">
+                    <select class="form-select" id="selectedShiftSingle" required>
+                        <option value="">Select a shift</option>
+
+                    </select>
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="fromDateSingle" class="col-sm-4 col-form-label">From Date<span class="text-danger"> *</span>:</label>
+                <div class="col-sm-8 position-relative">
+                    <input type="date" class="form-control pe-4" id="fromDateSingle" required>
+                </div>
+            </div>
+
+            <div class="mb-4 row">
+                <label for="toDateSingle" class="col-sm-4 col-form-label">To Date<span class="text-danger"> *</span>:</label>
+                <div class="col-sm-8 position-relative">
+                    <input type="date" class="form-control pe-4" id="toDateSingle" required>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end mt-5">
+                <button type="button" class="btn btn-outline-secondary cancel-btn me-2" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="submit" id="CreateShiftAdjustSingle" class="btn btn-outline-primary btn-sm">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Offcanvas for editing employee shift adjustment -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="EditShiftAdjustOffcanvas" aria-labelledby="createShiftOffcanvasNewLabel">
+    <div class="offcanvas-header mx-3 p-2 mt-2">
+        <h5 id="createShiftOffcanvasNewLabel">Edit Employee Shift Info</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body mx-3 mt-3 p-2">
+        <!-- Your form or content goes here -->
+        <form>
+            <div class="mb-4 row">
+                <label for="employeeCode" class="col-sm-4 col-form-label">Employee Code:</label>
+                <div class="col-sm-6">
+                    <input type="text" class="form-control" id="employeeCode" placeholder="Enter employee code" readonly>
+                </div>
+            </div>
+            <div class="mb-4 row">
+                <label for="employeeName" class="col-sm-4 col-form-label">Employee Name:</label>
+                <div class="col-sm-6">
+                    <input type="text" class="form-control" id="employeeName" placeholder="Enter employee name" readonly>
+                </div>
+            </div>
+
+            <div class="mb-4 row">
+                <label for="mainShift" class="col-sm-4 col-form-label">Main Shift:</label>
+                <div class="col-sm-6">
+                    <input type="text" class="form-control" id="mainShift" placeholder="Dont Have Main Shift" readonly>
+                </div>
+            </div>
+
+            <div class="mb-4 row">
+                <label for="selectedShift" class="col-sm-4 col-form-label">Selected Shift<span class="text-danger"> *</span>:</label>
+                <div class="col-sm-6">
+                    <select class="form-select" id="selectedShift">
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-4 row">
+                <label for="fromDate" class="col-sm-4 col-form-label">From Date:</label>
+                <div class="col-sm-6">
+                    <input type="date" class="form-control" id="fromDate" required>
+                </div>
+            </div>
+
+            <div class="mb-4 row">
+                <label for="toDate" class="col-sm-4 col-form-label">To Date:</label>
+                <div class="col-sm-6">
+                    <input type="date" class="form-control" id="toDate" required>
+                </div>
+            </div>
+
+            <div class="mb-4 row">
+                <label for="designation" class="col-sm-4 col-form-label">Designation:</label>
+                <div class="col-sm-6">
+                    <input type="text" class="form-control" id="designation" placeholder="Enter designation" readonly>
+                </div>
+            </div>
+
+            <input type="hidden" id="employeeId" value="">
+            <div class="d-flex justify-content-end mt-5">
+                <button type="button" class="btn btn-outline-secondary btn-sm cancel-btn me-2" data-bs-dismiss="offcanvas">Cancel</button>
+                <button type="submit" class="btn btn-outline-primary btn-sm button-custom d-inline-flex align-items-center gap-0 py-2 px-3 border-0 rounded-2 cursor-pointer" id="UpdateShiftAdjustButton">Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Import API service script for handling API calls -->
+    <script src="~/js/service/apiservice.js" asp-append-version="true"></script>
+    <!-- Import ToastR -->
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/js/toastr.min.js"></script>
+
+    <script>
+        // Get timezone offset in minutes and convert to hours:minutes format
+        const getTimezoneOffsetString = () => {
+            const offset = new Date().getTimezoneOffset();
+            const hours = Math.abs(Math.floor(offset / 60)).toString().padStart(2, '0');
+            const minutes = Math.abs(offset % 60).toString().padStart(2, '0');
+            return (offset <= 0 ? '+' : '-') + hours + ':' + minutes;
+        };
+
+        // Use the offset string in date conversion
+        const tzOffset = getTimezoneOffsetString();
+
+        $(document).ready(function () {
+            // Get the shift types to populate the ShiftType dropdown in the create shift offcanvas form
+            select2Initializer("#ShiftType", "@Url.Action("GetShiftTypes", "Attendance")", null, "#createShiftOffcanvas");
+            // Call the function to load the data
+            loadShiftData();
+            
+            $("#print-shifts-btn").click(function() {
+                table.print();
+            });
+
+            initializeSelect2();
+            setTodayDate();
+            document.querySelector('.cancel-btn[data-bs-dismiss="offcanvas"]').addEventListener('click', closeAndClearOffcanvas);
+
+            // Common flatpickr config for break durations
+            const durationConfig = {
+                enableTime: true,
+                noCalendar: true,
+                dateFormat: "H:i",
+                time_24hr: true,
+                minuteIncrement: 1,
+                allowInput: true
+            };
+
+            // Config for shift times with AM/PM
+            const timeConfig = {
+                enableTime: true,
+                noCalendar: true,
+                dateFormat: "H:i", // 24 hour format for submitting
+                altInput: true,
+                altFormat: "h:i K", // 12 hour format with AM/PM
+                time_24hr: false,
+                minuteIncrement: 1,
+                allowInput: true,
+            };
+
+            // Initialize break duration pickers
+            flatpickr("#BreakDuration", durationConfig);
+            flatpickr("#SecondBreakDuration", durationConfig);
+            flatpickr("#ThirdBreakDuration", durationConfig);
+            flatpickr("#DinnerBreakDuration", durationConfig);
+
+            // Initialize shift time pickers with AM/PM
+            flatpickr("#ShiftIn", timeConfig);
+            flatpickr("#ShiftOut", timeConfig);
+            flatpickr("#ShiftLate", timeConfig);
+            flatpickr("#EarlyEntryMarginTime", timeConfig);
+            flatpickr("#LateEntryMarginTime", timeConfig);
+            flatpickr("#EarlyExitMarginTime", timeConfig);
+            flatpickr("#LateExitMarginTime", timeConfig);
+            flatpickr("#BreakIn", timeConfig);
+            flatpickr("#SecondBreakIn", timeConfig);
+            flatpickr("#ThirdBreakIn", timeConfig);
+            flatpickr("#DinnerBreakIn", timeConfig);
+            flatpickr("#OvernightAllowTime", timeConfig);
+            flatpickr("#WeekendAllowTime", timeConfig);
+
+            $("#BreakDuration, #SecondBreakDuration, #ThirdBreakDuration, #DinnerBreakDuration").on('input', function (e) {
+                let value = e.target.value;
+
+                // Allow only numbers and colon
+                value = value.replace(/[^0-9:]/g, '');
+
+                // Format as hh:mm
+                if (value.length >= 3 && value.indexOf(':') === -1) {
+                    value = value.slice(0, 2) + ':' + value.slice(2);
+                }
+
+                // If the user tries to delete all input, ensure it resets to 00:00
+                if (value.length === 0 || value === ':') {
+                    value = '00:00';
+                }
+
+                // Ensure that hours are between 00 and 23 and minutes are between 00 and 59
+                let [hours, minutes] = value.split(':');
+                if (hours && minutes) {
+                    hours = Math.min(23, Math.max(0, parseInt(hours, 10))).toString().padStart(2, '0');
+                    minutes = Math.min(59, Math.max(0, parseInt(minutes, 10))).toString().padStart(2, '0');
+                    value = `${hours}:${minutes}`;
+                }
+
+                e.target.value = value;
+            });
+
+            $('#ShiftActivityStatus').on('click', function () {
+                const $btn = $(this);
+                const toggleClass = $btn.data('toggle-class');
+
+                // Toggle the CSS class
+                $btn.toggleClass(toggleClass);
+
+                // Update ARIA attribute
+                const isNowPressed = $btn.hasClass(toggleClass);
+                $btn.attr('aria-pressed', isNowPressed);
+
+                // Optionally update the button text (Active/Inactive)
+                if (isNowPressed) {
+                    $btn.find('.example-switchbox-yes').show();
+                    $btn.find('.example-switchbox-no').hide();
+                } else {
+                    $btn.find('.example-switchbox-yes').hide();
+                    $btn.find('.example-switchbox-no').show();
+                }
+            });
+
+            // Load form labels when the offcanvas is shown
+            $('#createShiftOffcanvas').on('show.bs.offcanvas', function () {
+                loadFormLabels();
+            });
+        });
+
+        function setTodayDate() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0'); // Months are zero-based
+            const day = String(today.getDate()).padStart(2, '0');
+
+            // Format date to YYYY-MM-DD
+            const formattedDate = `${year}-${month}-${day}`;
+            $('#saveShiftAdjustFrom').val(formattedDate); // Set the value
+            $('#saveShiftAdjustTo').val(formattedDate); // Set the value
+            $('#shiftadjustfrom').val(formattedDate); // Set the value
+            $('#shiftadjustto').val(formattedDate); // Set the value
+            $('#fromDateSingle').val(formattedDate); // Set the value
+            $('#toDateSingle').val(formattedDate); // Set the value
+        }
+
+        // Function to initialize Select2 for dropdowns
+        function initializeSelect2() {
+            select2Initializer("#selectshift", '@Url.Action("SearchShift", "Attendance")',);
+            select2Initializer("#selectedShift", '@Url.Action("SearchShift", "Attendance")', "", "#EditShiftAdjustOffcanvas");
+            select2Initializer("#selectedShiftSingle", '@Url.Action("SearchShift", "Attendance")', "", "#createShiftOffcanvasSingle");
+            select2Initializer("#employeeNameSingle", '@Url.Action("SearchEmployee", "EmployeeAdmin")', "", "#createShiftOffcanvasSingle");
+        }
+
+        // Assuming comid and userid are already defined
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var editingShiftId; // Variable to hold the ID of the shift being edited
+
+        // Create an edit listener to update the totalHour field based on the fields shiftIn and shiftOut
+        // (the in-time can be less than the out-time in case of midnight crossing shifts)
+        function updateTotalHour() {
+            var shiftIn = $("#ShiftIn").val();
+            var shiftOut = $("#ShiftOut").val();
+            if (shiftIn && shiftOut) {
+                var inTime = new Date("1970-01-01T" + shiftIn + ":00");
+                var outTime = new Date("1970-01-01T" + shiftOut + ":00");
+                // If the out time is less than the in time, add 24 hours to the out time
+                if (outTime < inTime) {
+                    outTime.setDate(outTime.getDate() + 1);
+                }
+                // Calculate the difference in milliseconds
+                var diff = outTime - inTime;
+
+                // Reduct the break durations from the total time
+                var breakDuration = $("#BreakDuration").val() ? new Date("1970-01-01T" + $("#BreakDuration").val() + ":00Z") : new Date("1970-01-01T00:00:00Z");
+                var secondBreakDuration = $("#SecondBreakDuration").val() ? new Date("1970-01-01T" + $("#SecondBreakDuration").val() + ":00Z") : new Date("1970-01-01T00:00:00Z");
+                var thirdBreakDuration = $("#ThirdBreakDuration").val() ? new Date("1970-01-01T" + $("#ThirdBreakDuration").val() + ":00Z") : new Date("1970-01-01T00:00:00Z");
+                var dinnerBreakDuration = $("#DinnerBreakDuration").val() ? new Date("1970-01-01T" + $("#DinnerBreakDuration").val() + ":00Z") : new Date("1970-01-01T00:00:00Z");
+                
+                // Calculate total break duration in milliseconds
+                var totalBreakDuration = breakDuration.getTime() + secondBreakDuration.getTime() + thirdBreakDuration.getTime() + dinnerBreakDuration.getTime();
+                
+                // Subtract the total break duration from the total time
+                diff -= totalBreakDuration;
+
+                // Convert to hours and minutes
+                var hours = Math.floor(diff / 1000 / 60 / 60);
+                var minutes = Math.floor((diff / 1000 / 60) % 60);
+                // Format to HH:mm
+                var formattedTime = (hours < 10 ? "0" : "") + hours + ":" + (minutes < 10 ? "0" : "") + minutes;
+                $("#TotalHour").val(formattedTime);
+            }
+        }
+
+        // Event listener for ShiftIn and ShiftOut changes
+        $("#ShiftIn, #ShiftOut, #BreakDuration, #SecondBreakDuration, #ThirdBreakDuration, #DinnerBreakDuration").on("change", function () {
+            updateTotalHour();
+        });
+
+        // Create Shift Button Logic
+        $("#createShiftButton").on("click", function () {
+            // Clear previous error messages and invalid classes
+            const errorElements = document.querySelectorAll('.invalid-feedback');
+            errorElements.forEach(element => {
+                element.innerText = ''; // Clear any previous message
+            });
+
+            const inputs = document.querySelectorAll('.form-control');
+            inputs.forEach(input => {
+                input.classList.remove('is-invalid'); // Remove invalid class
+            });
+
+            // Function to format time
+            var formatTime = function (time, isRequired = false) {
+                console.log(`Time to format: ${time}`);
+                if (!time) return false ? "00:00:00" : null;
+                var date = new Date("1970-01-01T" + time + ":00");
+                return date.toTimeString().split(' ')[0]; // Format to 'HH:mm:ss'
+            };
+
+            // Retrieve values from inputs
+            var model = {
+                id: null, // For new shifts, id is null
+                CompanyId: comid,
+                UserId: userid,
+                ShiftName: $("#ShiftName").val().trim(),
+                ShiftType: $("#ShiftType").val(),
+                ShiftIn: formatTime($("#ShiftIn").val(), true), // Required
+                ShiftOut: formatTime($("#ShiftOut").val(), true), // Required
+                EarlyEntryMarginTime: formatTime($("#EarlyEntryMarginTime").val(), true), // Required
+                LateEntryMarginTime: formatTime($("#LateEntryMarginTime").val(), true), // Required
+                ShiftLate: formatTime($("#ShiftLate").val()), // Optional
+                BreakIn: formatTime($("#BreakIn").val()), // Optional
+                BreakDuration: formatTime($("#BreakDuration").val()), // Optional
+                SecondBreakIn: formatTime($("#SecondBreakIn").val()), // Optional
+                SecondBreakDuration: formatTime($("#SecondBreakDuration").val()), // Optional
+                ThirdBreakIn: formatTime($("#ThirdBreakIn").val()), // Optional
+                ThirdBreakDuration: formatTime($("#ThirdBreakDuration").val()), // Optional
+                DinnerBreakIn: formatTime($("#DinnerBreakIn").val()), // Optional
+                DinnerBreakDuration: formatTime($("#DinnerBreakDuration").val()), // Optional
+                EarlyExitMarginTime: formatTime($("#EarlyExitMarginTime").val(), true), // Required
+                LateExitMarginTime: formatTime($("#LateExitMarginTime").val(), true), // Required
+                WeekendAllowTime: formatTime($("#WeekendAllowTime").val()), // Optional
+                nightCross: formatTime($("#OvernightdAllowTime").val()), // Optional
+                TotalHour: formatTime($("#TotalHour").val()), // Optional
+                // Get ShiftActivityStatus value from the button state
+                IsActive: $("#ShiftActivityStatus").hasClass('is-pressed') ? true : false,
+                Serial: $("#SerialNo").val(), // Optional
+            };
+
+            // console.log(model);
+
+            // Basic validation
+            let isValid = true;
+
+            if (!model.ShiftName) {
+                $("#ShiftNameError").text("Shift Name is required.");
+                $("#ShiftName").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.ShiftType || model.ShiftType === "") {
+                $("#ShiftTypeError").text("Shift Type is required.");
+                $("#ShiftType").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!$("#ShiftIn").val()) {
+                $("#ShiftInError").text("You must select a Shift In time.");
+                $("#ShiftIn").addClass('is-invalid');
+                isValid = false;
+            } else if (!model.ShiftIn) {
+                $("#ShiftInError").text("Shift In time is required.");
+                $("#ShiftIn").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.ShiftOut) {
+                $("#ShiftOutError").text("Shift Out time is required.");
+                $("#ShiftOut").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.ShiftLate) {
+                $("#ShiftLateError").text("Shift Late is required.");
+                $("#ShiftLate").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.EarlyEntryMarginTime) {
+                $("#EarlyEntryMarginTimeError").text("Early Entry Margin Time is required.");
+                $("#EarlyEntryMarginTime").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.LateEntryMarginTime) {
+                $("#LateEntryMarginTimeError").text("Late Entry Margin Time is required.");
+                $("#LateEntryMarginTime").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.EarlyExitMarginTime) {
+                $("#EarlyExitMarginTimeError").text("Early Exit Margin Time is required.");
+                $("#EarlyExitMarginTime").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.LateExitMarginTime) {
+                $("#LateExitMarginTimeError").text("Late Exit Margin Time is required.");
+                $("#LateExitMarginTime").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.SecondBreakIn) {
+                // Set a hidden lunch break in time
+                // console.log(formatTime('13:00:00'));
+                model.SecondBreakIn = '13:00:00';
+            }
+
+            // Only proceed if form is valid
+            if (isValid) {
+                var $saveButton = $("#createShiftButton");
+                $saveButton.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Creating New Shift...');
+
+                $.ajax({
+                    url: '@Url.Action("SaveShift", "Attendance")',
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function (response) {
+                        if (response.error) {
+                            // Use SweetAlert2 for error alert
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: response.message
+                            });
+                        } else {
+                            $('#createShiftOffcanvas').offcanvas('hide');
+                            // Use toastr for success notification
+                            toastr.success("Shift saved successfully.");
+
+                            // Reload shift data and close the form
+                            loadShiftData();
+                            closeAndClearOffcanvas();
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        // Display a detailed error using SweetAlert2
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'An error occurred',
+                            text: xhr.responseJSON.message
+                        });
+
+                        console.log(xhr.responseText);
+                        console.log(error);
+                    },
+                    complete: function () {
+                        // Re-enable the save button regardless of success or error
+                        $saveButton.prop('disabled', false).html('Create'); // Reset button text
+                    }
+                });
+            }
+
+        });
+
+        // Event listener for Update Shift Button
+        $("#updateShiftButton").on("click", function () {
+            // Clear previous error messages and invalid classes
+            const errorElements = document.querySelectorAll('.invalid-feedback');
+            errorElements.forEach(element => {
+                element.innerText = ''; // Clear any previous message
+            });
+
+            const inputs = document.querySelectorAll('.form-control');
+            inputs.forEach(input => {
+                input.classList.remove('is-invalid'); // Remove invalid class
+            });
+
+            // Function to format time into 'HH:mm:ss' for backend processing
+            var formatTime = function (time, isRequired = false) {
+                if (!time) return false ? "00:00:00" : null;
+                // Check if time is in 'HH:mm' format and append ":00" for seconds
+                if (time.length === 5) {
+                    time += ":00"; // Add seconds if missing
+                }
+                return time; // Return 'HH:mm:ss'
+            };
+
+            // Retrieve values from inputs
+            var model = {
+                id: editingShiftId, // Set to the ID of the shift being edited
+                CompanyId: comid,
+                UserId: userid,
+                ShiftName: $("#ShiftName").val().trim(),
+                ShiftType: $("#ShiftType").val(),
+                ShiftIn: formatTime($("#ShiftIn").val(), true), // Required
+                ShiftOut: formatTime($("#ShiftOut").val(), true), // Required
+                EarlyEntryMarginTime: formatTime($("#EarlyEntryMarginTime").val(), true), // Required
+                LateEntryMarginTime: formatTime($("#LateEntryMarginTime").val(), true), // Required
+                BreakIn: formatTime($("#BreakIn").val()), // Optional
+                ShiftLate: formatTime($("#ShiftLate").val()), // Optional
+                BreakDuration: formatTime($("#BreakDuration").val()), // Optional
+                SecondBreakIn: formatTime($("#SecondBreakIn").val()), // Optional
+                SecondBreakDuration: formatTime($("#SecondBreakDuration").val()), // Optional
+                ThirdBreakIn: formatTime($("#ThirdBreakIn").val()), // Optional
+                ThirdBreakDuration: formatTime($("#ThirdBreakDuration").val()), // Optional
+                DinnerBreakIn: formatTime($("#DinnerBreakIn").val()), // Optional
+                DinnerBreakDuration: formatTime($("#DinnerBreakDuration").val()), // Optional
+                EarlyExitMarginTime: formatTime($("#EarlyExitMarginTime").val(), true), // Required
+                LateExitMarginTime: formatTime($("#LateExitMarginTime").val(), true), // Required
+                WeekendAllowTime: formatTime($("#WeekendAllowTime").val()), // Optional
+                nightCross: formatTime($("#OvernightAllowTime").val()), // Optional
+                TotalHour: formatTime($("#TotalHour").val()), // Optional
+                IsActive: $("#ShiftActivityStatus").hasClass('is-pressed') ? true : false,
+                Serial: $("#SerialNo").val(), // Optional
+            };
+
+            // Basic validation
+            let isValid = true;
+
+            if (!model.ShiftName) {
+                $("#ShiftNameError").text("Shift Name is required.");
+                $("#ShiftName").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.ShiftType || model.ShiftType === "") {
+                $("#ShiftTypeError").text("Shift Type is required.");
+                $("#ShiftType").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!$("#ShiftIn").val()) {
+                $("#ShiftInError").text("You must select a Shift In time.");
+                $("#ShiftIn").addClass('is-invalid');
+                isValid = false;
+            } else if (!model.ShiftIn) {
+                $("#ShiftInError").text("Shift In time is required.");
+                $("#ShiftIn").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.ShiftOut) {
+                $("#ShiftOutError").text("Shift Out time is required.");
+                $("#ShiftOut").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.ShiftLate) {
+                $("#ShiftLateError").text("Shift Late is required.");
+                $("#ShiftLate").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.EarlyEntryMarginTime) {
+                $("#EarlyEntryMarginTimeError").text("Early Entry Margin Time is required.");
+                $("#EarlyEntryMarginTime").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.LateEntryMarginTime) {
+                $("#LateEntryMarginTimeError").text("Late Entry Margin Time is required.");
+                $("#LateEntryMarginTime").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.EarlyExitMarginTime) {
+                $("#EarlyExitMarginTimeError").text("Early Exit Margin Time is required.");
+                $("#EarlyExitMarginTime").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.LateExitMarginTime) {
+                $("#LateExitMarginTimeError").text("Late Exit Margin Time is required.");
+                $("#LateExitMarginTime").addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!model.SecondBreakIn) {
+                // Set a hidden lunch break in time
+                // console.log(formatTime('13:00:00'));
+                model.SecondBreakIn = '13:00:00';
+            }
+
+            // Only proceed if form is valid
+            if (isValid) {
+                var $updateButton = $("#updateShiftButton");
+                $updateButton.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Updating...');
+
+                $.ajax({
+                    url: '@Url.Action("SaveShift", "Attendance")',
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function (response) {
+                        if (response.error) {
+
+
+                            // Show SweetAlert2 for error message
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error!',
+                                text: response.message,
+                            });
+                            // Use toastr for error notification
+                            toastr.error(response.message);
+                        } else {
+                            // Show SweetAlert2 for success message
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Success!',
+                                text: "Shift updated successfully.",
+                            });
+                            $('#createShiftOffcanvas').offcanvas('hide');
+                            // Use toastr for success notification
+                            toastr.success("Shift updated successfully.");
+
+                            // Load the shift data again after saving
+                            loadShiftData();
+                            closeAndClearOffcanvas(); // Close the off-canvas form
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        // Show SweetAlert2 for general error
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error!',
+                            text: "Error: " + (xhr.responseJSON.message || "An error occurred while updating the shift."),
+                        });
+                        // Display an error message using toastr
+                        toastr.error("Error: " + (xhr.responseJSON.message || "An error occurred while updating the shift."));
+                    },
+                    complete: function () {
+                        // Re-enable the save button regardless of success or error
+                        $updateButton.prop('disabled', false).html('Update'); // Reset button text
+                    }
+                });
+            }
+        });
+
+        // Event listener for Edit button
+        $("#shiftTable").on("click", ".editShiftBtn", function () {
+            // Get the row data for the clicked button
+            var row = table.getRow(this.closest('.tabulator-row')); // Get the closest row
+            var data = row.getData(); // Get the row data
+
+            // Debug: Check if data is retrieved correctly
+            console.log(data); // Log the data to see if it is retrieved correctly
+
+            // Function to format timespan to 'HH:mm' for time inputs
+            var formatToTimeInput = function (time) {
+                if (!time) return "";
+                // Assume 'time' comes as 'HH:mm:ss', slice to 'HH:mm' for time input
+                return time.slice(0, 5); // 'HH:mm'
+            };
+
+            // Populate the off-canvas fields with row data
+            $("#ShiftName").val(data.shiftName || "");
+            DefaultSelected("#ShiftType", data.shiftType, data.shiftType);
+
+            // Populate time fields in 'HH:mm' format
+            // $("#ShiftIn").val(formatToTimeInput(data.shiftIn));
+            document.getElementById("ShiftIn")._flatpickr.setDate(data.shiftIn, true);
+            document.getElementById("ShiftOut")._flatpickr.setDate(data.shiftOut, true);
+            document.getElementById("ShiftLate")._flatpickr.setDate(data.shiftLate, true);
+            document.getElementById("EarlyEntryMarginTime")._flatpickr.setDate(data.earlyEntryMarginTime, true);
+            document.getElementById("LateEntryMarginTime")._flatpickr.setDate(data.lateEntryMarginTime, true);
+            document.getElementById("EarlyExitMarginTime")._flatpickr.setDate(data.earlyExitMarginTime, true);
+            document.getElementById("LateExitMarginTime")._flatpickr.setDate(data.lateExitMarginTime, true);
+            document.getElementById("BreakIn")._flatpickr.setDate(data.breakIn, true);
+            document.getElementById("BreakDuration")._flatpickr.setDate(data.breakDuration, true);
+            document.getElementById("SecondBreakIn")._flatpickr.setDate(data.secondBreakDuration? data.secondBreakIn : null, true);
+            document.getElementById("SecondBreakDuration")._flatpickr.setDate(data.secondBreakDuration, true);
+            document.getElementById("ThirdBreakIn")._flatpickr.setDate(data.thirdBreakIn, true);
+            document.getElementById("ThirdBreakDuration")._flatpickr.setDate(data.thirdBreakDuration, true);
+            document.getElementById("DinnerBreakIn")._flatpickr.setDate(data.dinnerBreakIn, true);
+            document.getElementById("DinnerBreakDuration")._flatpickr.setDate(data.dinnerBreakDuration, true);
+            document.getElementById("WeekendAllowTime")._flatpickr.setDate(data.weekendAllowTime, true);
+            document.getElementById("OvernightAllowTime")._flatpickr.setDate(data.nightCross, true);
+            $("#TotalHour").val(formatToTimeInput(data.totalHour));
+
+            if (data.isActive) {
+                document.querySelector("#ShiftActivityStatus").classList.add('is-pressed');
+            } else{
+                document.querySelector("#ShiftActivityStatus").classList.remove('is-pressed');
+            }
+
+            $("#SerialNo").val(data.serial);
+
+            // Store the ID of the shift being edited
+            editingShiftId = data.id; // Assuming 'id' is the field for the shift's unique identifier
+            console.log("Editing Shift ID:", editingShiftId); // Debug: Check if editingShiftId is set correctly
+
+            // Show the off-canvas
+            var offcanvas = new bootstrap.Offcanvas(document.getElementById('createShiftOffcanvas'));
+            offcanvas.show();
+            console.log("Off-canvas should now be visible."); // Debug: Check if the off-canvas is shown
+
+            // Set up buttons
+            // Hide the create button and show the update button using the 'd-none' class
+            $("#createShiftButton").addClass("d-none");    // Add 'd-none' to hide the create button
+            $("#updateShiftButton").removeClass("d-none"); // Remove 'd-none' to show the update button
+            $("#createShiftOffcanvasLabel").addClass("d-none");    // Add 'd-none' to hide the Create Shift off-canvas title
+            $("#updateShiftOffcanvasLabel").removeClass("d-none"); // Remove 'd-none' to show the Update Shift off-canvas title
+        });
+        // Global variable to hold the Tabulator table instance
+        let table;
+        // Define the columns for the Tabulator table
+        var tableColumns = [
+            {
+                title: "",  // "Select All" checkbox in header
+                field: "id",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    return `<input type='checkbox' class='select-row-checkbox' name='selectShift' value='${cell.getValue()}' />`;
+                },
+                width: 50,
+                headerSort: false,
+                print: false,
+            },
+            { title: "Serial No.", field: "serial", headerHozAlign: "center"},//, widthGrow: 1},
+            { title: "Shift Name", field: "shiftName"},
+            { title: "Shift Type", field: "shiftType" },
+            { title: "Shift In", field: "shiftIn", formatterParams: { outputFormat: "HH:mm:ss" } },
+            { title: "Shift Out", field: "shiftOut",formatterParams: { outputFormat: "HH:mm:ss" } },
+            { title: "Break In", field: "breakIn", formatterParams: { outputFormat: "HH:mm:ss" } },
+            { title: "Break Duration", field: "breakDuration", formatterParams: { outputFormat: "HH:mm:ss" } },
+            { title: "Weekend Allowance Time", field: "weekendAllowTime", formatterParams: { outputFormat: "HH:mm:ss" } },
+            { title: "Overnight Allowance Time", field: "nightCross", formatterParams: { outputFormat: "HH:mm:ss" } },
+            { title: "Regular Duration", field: "totalHour", formatterParams: { outputFormat: "HH:mm:ss" } },
+            {
+                title: "Actions",
+                frozen: true,
+                formatter: function (cell, formatterParams, onRendered) {
+                      const rowdata=cell.getRow().getData();
+                                      if( rowdata.shiftName == "N/A"){
+                                         return ""
+                                     }
+                            return `
+            <div class="d-inline-flex align-items-center">
+                <span class="halda-edit-btn editShiftBtn me-2" aria-label="Edit">
+                    <i class="hgi hgi-stroke hgi-edit-04 fs-5"></i>
+                </span>
+                <span class="halda-delete-btn" id="deleteShiftBtn" aria-label="Delete">
+                    <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                </span>
+            </div>
+        `;
+                },
+                hozAlign: "center"
+            }
+        ];
+
+        // Initialize Tabulator
+        $(document).ready(function () {
+
+            // Initialize on page load
+            loadColumnFilters()
+
+            table = new Tabulator("#shiftTable", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                columns: tableColumns,
+                movableColumns: true,
+                renderComplete: function () {
+                $("#shiftTableLoader").remove();
+                },
+                tableBuilt: function () {
+                    populateColumnToggles(); // ← populate dropdown immediately with defaults
+                    loadColumnFilters();     // ← then AJAX to apply any saved visibility settings
+                }
+            });
+
+;
+        });
+
+        // Assuming you have a variable to hold the ID of the shift to be deleted
+        let shiftIdToDelete;
+
+        // Event listener for delete button in the table
+        $("#shiftTable").on("click", "#deleteShiftBtn", function () {
+            // Get the row data for the clicked button
+            var row = table.getRow(this.closest('.tabulator-row')); // Get the closest row
+            var data = row.getData(); // Get the row data
+
+            // Store the ID of the shift to be deleted
+            shiftIdToDelete = data.id; // Assuming 'id' is the field for the shift's unique identifier
+
+            // Use SweetAlert2 for confirmation
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "Do you really want to delete this shift?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#4AA147',
+                cancelButtonColor: '#d33',
+                cancelButtonText: 'Cancel',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    deleteShift(shiftIdToDelete); // Call the delete function if confirmed
+                }
+            });
+        });
+
+        // Function to delete the shift
+        function deleteShift(shiftId) {
+            $.ajax({
+            url: `@Url.Action("DeleteShift", "Attendance")?shiftId=${shiftId}`, // Adjust URL if necessary
+                type: "GET", // Use GET if you use [HttpGet] in your action method
+                success: function (response) {
+                    if (response.success === "1") {
+                        toastr.success("Shift deleted successfully."); // Show success toast
+                        loadShiftData(); // Reload the shift data
+                    } else {
+                        toastr.error(response.msg); // Show error toast with server message
+                    }
+                },
+                error: function (xhr, status, error) {
+                    toastr.error("Error: " + xhr.responseJSON.message); // Show error toast for AJAX error
+                }
+            });
+        }
+
+        // Function to select or deselect all checkboxes in the table specifically
+        function toggleShiftCheckboxes(isChecked) {
+            const checkBoxObject = $("#selectAllShiftsCheckbox");// $(this).find('.select-row-checkbox');
+            // const isChecked = checkBoxObject.prop("checked");
+            checkBoxObject.prop('checked', isChecked);
+            // Select or deselect all checkboxes in the table specifically
+            $("#shiftTable .select-row-checkbox").prop("checked", isChecked).change();
+        }
+
+        let allShiftsSelected = false;
+        // Create a click listener for the #selectAllShiftsBtn button
+        $('#selectAllShiftsBtn').on('click', function(){
+            allShiftsSelected = !allShiftsSelected;
+            toggleShiftCheckboxes(allShiftsSelected);
+        });
+        // Create a listener for the checkbox #selectAllShiftsCheckbox to select all the shift entries in the #shiftTable
+        $("#selectAllShiftsCheckbox").on("change", function () {
+            const isChecked = this.checked;//$(this).is(":checked");
+            toggleShiftCheckboxes(isChecked);
+        });
+
+        // Create a listener for the button #deleteShiftsBtn to delete the selected shifts
+        $("#deleteShiftsBtn").on("click", function () {
+            // Get all selected checkboxes
+            var selectedCheckboxes = $("#shiftTable .select-row-checkbox:checked");
+            if (selectedCheckboxes.length === 0) {
+                toastr.warning("Please select at least one shift to delete.");
+                return;
+            }
+            // Get the IDs of the selected shifts
+            var selectedShiftIds = [];
+            selectedCheckboxes.each(function () {
+                selectedShiftIds.push($(this).val());
+            });
+            // Use SweetAlert2 for confirmation
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "Do you really want to delete these shifts?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#4AA147',
+                cancelButtonColor: '#d33',
+                cancelButtonText: 'Cancel',
+                confirmButtonText: 'Yes, delete them!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    deleteShifts(selectedShiftIds); // Call the delete function if confirmed
+                }
+            });
+        });
+
+        // Function to delete multiple shifts
+        function deleteShifts(shiftIds) {
+            $.ajax({
+                url: `@Url.Action("DeleteMultipleShifts", "Attendance")`, // Adjust URL if necessary
+                type: "POST", // Use POST for multiple deletions
+                contentType: "application/json",
+                data: JSON.stringify(shiftIds), // Send the IDs as JSON
+                success: function (response) {
+                    if (response.success === "1") {
+                        toastr.success("Shifts deleted successfully."); // Show success toast
+                        loadShiftData(); // Reload the shift data
+                    } else {
+                        toastr.error(response.msg); // Show error toast with server message
+                    }
+                },
+                error: function (xhr, status, error) {
+                    toastr.error("Error: " + xhr.responseJSON.messasge); // Show error toast for AJAX error
+                }
+            });
+        }
+
+        // Function to load shift data into the Tabulator table
+        function loadShiftData(searchQuery = "", page = 1, size = 0) {
+            $.ajax({
+            url: `@Url.Action("GetShiftList", "Attendance")?searchQuery=${searchQuery}&page=${page}&size=${size}`, // API endpoint
+                type: "GET",
+                contentType: "application/json",
+                success: function (data) {
+                    console.log("Shift Info: ", data);
+                    // Check if the API returned a successful response
+                    if (data.success) {
+                        // Load data into Tabulator
+                        table.setData(data.data);
+
+                        // Optionally, reset or hide pagination controls when fetching all
+                        if (size === 0) {
+                            table.setPageSize(data.totalRecordCount); // Show all records
+                        }
+                    } else {
+                        console.error("Error loading data:", data.message);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching shift data:", error);
+                }
+            });
+        }
+
+        // Function to close the offcanvas and clear all input fields
+        function closeAndClearOffcanvas() {
+            const fields = [
+                { id: 'ShiftName', type: 'text' },
+                { id: 'ShiftIn', type: 'flatpickr' },
+                { id: 'ShiftOut', type: 'flatpickr' },
+                { id: 'ShiftLate', type: 'flatpickr' },
+                { id: 'EarlyEntryMarginTime', type: 'flatpickr' },
+                { id: 'LateEntryMarginTime', type: 'flatpickr' },
+                { id: 'BreakIn', type: 'flatpickr' },
+                { id: 'BreakDuration', type: 'text' },
+                { id: 'SecondBreakIn', type: 'flatpickr' },
+                { id: 'SecondBreakDuration', type: 'text' },
+                { id: 'ThirdBreakIn', type: 'flatpickr' },
+                { id: 'ThirdBreakDuration', type: 'text' },
+                { id: 'DinnerBreakIn', type: 'flatpickr' },
+                { id: 'DinnerBreakDuration', type: 'text' },
+                { id: 'EarlyExitMarginTime', type: 'flatpickr' },
+                { id: 'LateExitMarginTime', type: 'flatpickr' },
+                { id: 'WeekendAllowTime', type: 'flatpickr' },
+                { id: 'OvernightAllowTime', type: 'flatpickr' },
+                { id: 'TotalHour', type: 'text', defaultValue: '00:00' },
+                { id: 'ShiftType', type: 'select' }
+            ];
+
+            fields.forEach(field => {
+                const element = document.getElementById(field.id);
+                if (!element) return; // Skip if element doesn’t exist
+
+                const label = $(`label[for="${field.id}"]`);
+                const isRequired = label.find('span[style*="color:red"]').length > 0;
+
+                if (!isRequired) {
+                    try {
+                        if (field.type === 'text') {
+                            element.value = field.defaultValue || '';
+                        } else if (field.type === 'flatpickr' && element._flatpickr) {
+                            element._flatpickr.clear();
+                        } else if (field.type === 'select') {
+                            $(`#${field.id}`).val('').trigger('change');
+                        }
+                    } catch (error) {
+                        console.warn(`Error clearing field ${field.id}:`, error);
+                    }
+                }
+            });
+
+            // Optionally, clear error messages
+            document.getElementById('ShiftNameError').innerText = '';
+            document.getElementById('ShiftTypeError').innerText = '';
+            document.getElementById('ShiftInError').innerText = '';
+            document.getElementById('ShiftOutError').innerText = '';
+            document.getElementById('ShiftLateError').innerText = '';
+            document.getElementById('EarlyEntryMarginTimeError').innerText = '';
+            document.getElementById('LateEntryMarginTimeError').innerText = '';
+            document.getElementById('BreakInError').innerText = '';
+            document.getElementById('BreakDurationError').innerText = '';
+            document.getElementById('SecondBreakInError').innerText = '';
+            document.getElementById('SecondBreakDurationError').innerText = '';
+            document.getElementById('ThirdBreakInError').innerText = '';
+            document.getElementById('ThirdBreakDurationError').innerText = '';
+            document.getElementById('DinnerBreakInError').innerText = '';
+            document.getElementById('DinnerBreakDurationError').innerText = '';
+            document.getElementById('EarlyExitMarginTimeError').innerText = '';
+            document.getElementById('LateExitMarginTimeError').innerText = '';
+            document.getElementById('WeekendAllowTimeError').innerText = '';
+            document.getElementById('OvernightAllowTimeError').innerText = '';
+            document.getElementById('TotalHourError').innerText = '';
+
+            // Set up buttons
+            $("#createShiftButton").removeClass("d-none");  // Show the create button
+            $("#updateShiftButton").addClass("d-none");    // Hide the update button
+            $("#createShiftOffcanvasLabel").removeClass("d-none");  // Show the Create Shift off-canvas title
+            $("#updateShiftOffcanvasLabel").addClass("d-none");    // Hide the Update Shift off-canvas title
+        }
+
+        // Attach the closeAndClearOffcanvas function to the Cancel and Close buttons
+        $("#cancelButton, #closeButton").on("click", function () {
+            closeAndClearOffcanvas();
+        });
+
+        // Search functionality
+        $("#shift-search").on("input", function () {
+            var input = $(this).val();
+            loadShiftData(input);
+        });
+
+        // shift adjust scripts
+
+        // Define the columns for the Employee Tabulator table
+        var EmployeeFields = [
+            {
+                title: `Sl`,  // "Select All" checkbox in header
+                field: "id",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    return `<input type='checkbox' class='select-row-checkbox' name='selectLeaveAdjust' value='${cell.getValue()}' />`;
+                },
+                maxWidth: 50,
+                widthGrow: 0.5,
+                headerSort: false
+            },
+            {
+                title: "Emp Code", field: "employeeCode", headerHozAlign: "center", widthGrow: 1,
+            },
+             {
+                title: "Emp Name",
+                field: "employeeInfo",
+                widthGrow: 2, // Increased relative width for Employee
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+
+                    // Get employee name, designation, and department
+                    var empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A'; // Concatenating first and last name
+                    var designation = data.desigName || 'N/A';
+                    var department = data.deptName || 'N/A';
+
+                    // Combine with CSS styling
+                    return `
+                            <div class="employee-info d-flex flex-column align-items-start text-start h-100">
+                                <div class="employee-name-designation d-flex justify-contnt-start align-items-baseline mb-1">
+                                    <span class="employee-name fw-normal text-secondary me-2">${empName}</span>
+                                    <span class="employee-department">${department}</span>
+                                </div>
+                                <div class="employee-designation text-body-secondary fw-normal">${designation}</div>
+                            </div>
+                        `;
+                },
+                cellClick: function (e, cell) {
+                    // Prevent default action (optional)
+                    e.stopPropagation();
+                }
+            },
+            {
+                title: "Shift",
+                field: "shiftName",
+                widthGrow: 1.5, // Relative width for Floor
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data && data.shiftName ? data.shiftName : 'N/A';
+                }
+            },
+            {
+                title: "Department",
+                field: "deptName",
+                widthGrow: 1.5, // Relative width for Floor
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data && data.deptName ? data.deptName : 'N/A';
+                }
+            },
+
+            {
+                title: "Section",
+                field: "secName",
+                widthGrow: 1.5, // Relative width for Floor
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data && data.secName ? data.secName : 'N/A';
+                }
+            },
+            {
+                title: "Designation",
+                field: "desigName",
+                widthGrow: 1.5, // Relative width for Floor
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data && data.desigName ? data.desigName : 'N/A';
+                }
+            },
+            {
+                title: "Floor",
+                field: "floorName",
+                widthGrow: 1.5, // Relative width for Floor
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data && data.floorName ? data.floorName : 'N/A';
+                }
+            },
+            {
+                title: "Line",
+                field: "lineName",
+                widthGrow: 1.5, // Relative width for Line
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data && data.lineName ? data.lineName : 'N/A';
+                }
+            },
+            { title: "Employee Type", field: "employeeType", headerHozAlign: "center", widthGrow: 1, },
+        ];
+
+       // Global variable to hold the Tabulator table instance for Shift Adjust
+       let table_ShiftAdjust;
+
+        // Initialize the Tabulator table for Shift Adjust
+        $(document).ready(function () {
+            // Load column filters first
+            loadColumnFilters_ShiftAdjust();
+            // Define the URL for fetching employee data
+            var EMPURL = '@Url.Action("GetEmployeeList", "EmployeeAdmin")';
+            table_ShiftAdjust = new Tabulator("#ShiftAdjust", {
+                layout: "fitColumns",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, true],
+                paginationCounter: "rows",
+                resizableColumnFit: true,
+                ajaxURL: EMPURL,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                ajaxResponse: function (url, params, response) {
+                    console.log("Response from server:", response);
+                    table_ShiftAdjust.setMaxPage(response.pageCount);
+                    return { data: response.data, last_page: response.pageCount, last_row: response.totalRecordCount};
+
+                },
+                columns: EmployeeFields
+            });
+        });
+
+        // Search functionality
+        $("#shift-adjust-search").on("input", function () {
+            var input = $(this).val();
+            var url = '@Url.Action("GetEmployeeList", "EmployeeAdmin")?searchquery=' + encodeURIComponent(input);
+             table_ShiftAdjust.setData(url);
+        });
+
+        // Event listener for the Save button
+        $("#save-shift-adjust").on("click", function () {
+            // Get the selected shift ID from the dropdown
+            var shiftId = $("#selectshift").val(); // Updated to match new ID
+            // Get the From and To dates
+            var fromDate = $("#saveShiftAdjustFrom").val();
+            var toDate = $("#saveShiftAdjustTo").val();
+
+            // Get selected employee IDs
+            var empIds = [];
+            $(".select-row-checkbox:checked").each(function () {
+                empIds.push($(this).val());
+            });
+
+            // Validate inputs
+            if (empIds.length === 0) {
+                toastr.error("Please select at least one employee.");
+                return;
+            }
+            if (!shiftId) {
+                toastr.error("Please select a shift.");
+                return;
+            }
+            if (!fromDate || !toDate) {
+                toastr.error("Please select both From and To dates.");
+                return;
+            }
+
+            // Validate that From Date is not greater than To Date
+            if (new Date(fromDate) > new Date(toDate)) {
+                toastr.error("The From Date cannot be greater than the To Date.");
+                return;
+            }
+
+            // Format time to ISO format using the timezone variable
+            var fromDateISO = new Date(fromDate + "T00:00:00" + tzOffset).toISOString();
+            var toDateISO = new Date(toDate + "T23:59:59" + tzOffset).toISOString();
+
+            // Create the data object
+            var shiftAdjustDto = {
+                EmpIds: empIds,
+                ShiftId: shiftId,
+                FromDate: fromDateISO,
+                ToDate: toDateISO
+            };
+
+            // Disable the save button and show loading state
+            var $saveButton = $("#save-shift-adjust");
+            $saveButton.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Saving...');
+
+            // Send the data to the server
+            $.ajax({
+                url: '@Url.Action("SaveShiftAdjust", "Attendance")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(shiftAdjustDto),
+                success: function (response) {
+                    if (!response.error) {
+                        // Show success message using toastr
+                        toastr.success(response.message);
+
+                        // Refresh the table data
+                        shiftAdjustTable.setData('@Url.Action("GetShiftAdjustList", "Attendance")');
+                    } else {
+                        // Show error message using toastr
+                        toastr.error(response.message);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    // Check for conflict response (status code 409)
+                    if (xhr.status === 409) {
+                        // Use SweetAlert2 to display conflict message
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Conflict',
+                            text: xhr.responseJSON.message // Show the message with employees who already have adjustments
+                        });
+                    } else {
+                        // Use SweetAlert2 for general error
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: "An error occurred while saving the shift adjustment. Please try again."
+                        });
+                    }
+                },
+                complete: function () {
+                    // Re-enable the save button regardless of success or error
+                    $saveButton.prop('disabled', false).html('Create Shift Adjustment'); // Reset button text
+                }
+            });
+
+        });
+
+        // Define the columns for the Shift Adjust Tabulator table
+        var ShiftAdjustFields = [
+            {
+                title: "Sl",  // "Select All" checkbox in header
+                field: "id",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    return `<input type='checkbox' class='select-row-checkbox' name='selectShiftAdjust' value='${cell.getValue()}' />`;
+                },
+                width: 50,
+                headerSort: false,
+                print: false,
+            },
+            {
+                title: "Emp Code", field: "employeeCode", headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.employeeCode ? data.employeeCode.trim() : 'N/A';
+                }
+            },
+            {
+                title: "Emp Name", field: "firstName", headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return `${data.employeeFirstName ? data.employeeFirstName.trim() : ''} ${data.employeeLastName ? data.employeeLastName.trim() : ''}`.trim() || 'N/A';
+                }
+            },
+            {
+                title: "Section", field: "data.sectionName", headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.sectionName ? data.sectionName : 'N/A';
+                }
+            },
+            {
+                title: "Designation", field: "data.designationName", headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.designationName ? data.designationName : 'N/A';
+                }
+            },
+                        {
+                title: "Main Shift", field: "data.mainShift", headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.mainShift ? data.mainShift : 'N/A';
+                }
+            },
+                        {
+                title: "Assign Shift", field: "data.assignedShift", headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.assignedShift ? data.assignedShift : 'N/A';
+                }
+            },
+            {
+                title: "Floor", field: "data.floorName", headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.floorName ? data.floorName : 'N/A';
+                }
+            },
+            {
+                title: "From Date", field: "fromDate", headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.fromDate ? new Date(data.fromDate).toLocaleDateString() : 'N/A';
+                }
+            },
+            {
+                title: "To Date", field: "toDate", headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    return data.toDate ? new Date(data.toDate).toLocaleDateString() : 'N/A';
+                }
+            },
+            {
+                title: "Actions",
+                frozen: true,
+                formatter: function (cell, formatterParams, onRendered) {
+                            return `
+            <div class="d-inline-flex align-items-center">
+                <span class="halda-edit-btn editShiftAdjustBtn me-2" aria-label="Edit" data-id="${cell.getRow().getData().id}">
+                    <i class="hgi hgi-stroke hgi-edit-04 fs-5"></i>
+                </span>
+                <span class="halda-delete-btn deleteShiftAdjustBtn" id="${cell.getRow().getData().id}" aria-label="Delete">
+                    <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                </span>
+            </div>
+        `;
+                },
+                hozAlign: "center"
+            }
+        ];
+
+        $(document).ready(function () {
+            // Load column filters first
+            loadColumnFilters_ShiftAdjustList();
+            // Initialize the Tabulator table for Shift Adjust List
+            var SHIFTADJUSTURL = '@Url.Action("GetShiftAdjustList", "Attendance")'; // Adjust the URL to your ShiftAdmin controller
+            shiftAdjustTable = new Tabulator("#ShiftAdjustTable", {  // Change the selector to match your table ID
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, true],
+                paginationCounter: "rows",
+                ajaxURL: SHIFTADJUSTURL,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                ajaxResponse: function (url, params, response) {
+                    console.log("Data from server:", response.data);  // Log the data to the console
+                    shiftAdjustTable.setMaxPage(response.pageCount);  // Set max page count from server response
+                    return { data: response.data, last_page: response.pageCount, last_row: response.totalRecordCount };
+                },
+                columns: ShiftAdjustFields
+            });
+
+        });
+
+        $("#print-shift-adjustments-btn").click(function() {
+            shiftAdjustTable.print();
+        });
+
+        // Search functionality for Shift Adjustments
+        $("#empname").on("input", function () {
+            var input = $(this).val();
+            var url = '@Url.Action("GetShiftAdjustList", "Attendance")?searchquery=' + encodeURIComponent(input);
+            shiftAdjustTable.setData(url);
+        });
+
+        // Click event listener for the Load Shift Adjustments button
+        $("#loadShiftAdjustBtn").on("click", function () {
+            var fromDate = $("#shiftadjustfrom").val();
+            var toDate = $("#shiftadjustto").val();
+
+            var url = '@Url.Action("GetShiftAdjustList", "Attendance")'
+                + '?startDate=' + encodeURIComponent(fromDate)
+                + '&endDate=' + encodeURIComponent(toDate);
+
+            // Load the table with the filtered data
+            shiftAdjustTable.setData(url);
+        });
+
+        var selectAllEmployeesState = false; // Track the state of the "Select All" checkbox
+
+        // Toggle 'Select All' checkboxes and update row checkboxes
+        function toggleSelectAllEmployees(isChecked) {
+            $("input[name='selectLeaveAdjust']").prop("checked", isChecked);  // Check/uncheck all employee row checkboxes
+            $("#selectAllEmployeesCheckbox").prop("checked", isChecked);  // Update the button's checkbox state
+        }
+
+        // "Select All Employees" button click event
+        $("#selectAllEmployeesBtn").click(function () {
+            selectAllEmployeesState = !selectAllEmployeesState; // Toggle the state
+            toggleSelectAllEmployees(selectAllEmployeesState);   // Apply the new state to all checkboxes
+        });
+
+        // "Select All Employees" checkbox change event
+        $("#selectAllEmployeesCheckbox").change(function () {
+            var isChecked = $(this).is(":checked");
+            selectAllEmployeesState = isChecked; // Update the state variable
+            toggleSelectAllEmployees(isChecked);  // Synchronize with all row checkboxes
+        });
+
+        // Update function to handle individual checkbox changes
+        $(document).on('change', "input[name='selectLeaveAdjust']", function () {
+            // Check if all individual checkboxes are checked
+            var allChecked = $("input[name='selectLeaveAdjust']").length === $("input[name='selectLeaveAdjust']:checked").length;
+            $("#selectAllEmployeesCheckbox").prop("checked", allChecked); // Update "Select All" checkbox state
+        });
+
+        // Event listener for Edit button in Leave Table
+        $("#ShiftAdjustTable").on("click", ".editShiftAdjustBtn", function () {
+            // Get the row data for the clicked button
+            var row = shiftAdjustTable.getRow(this.closest('.tabulator-row')); // Get the closest row
+            var data = row.getData(); // Get the row data
+
+            // console.log(data);
+
+            editingShiftAdjustId = data.id;
+            editingemployeetId = data.empId;
+
+            // Populate the off-canvas fields with row data
+            $("#employeeCode").val(data.employeeCode || "N\A");
+            $("#mainShift").val(data.mainShift || "N\A");
+            $("#employeeName").val((data.employeeFirstName || "N/A") + " " + (data.employeeLastName || ""));
+
+            // $("#mainShift").val(data. || "N\A");
+            // $("#selectedShift").val(data.replaceDate || "N\A");
+
+            DefaultSelected("#selectedShift", data.shiftId, data.assignedShift);
+
+            // Format the date strings to YYYY-MM-DD format
+            function formatDate(dateString) {
+                if (!dateString) return "N/A"; // Return "N/A" if the date is not available
+                const date = new Date(dateString);
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are zero-indexed
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`; // Return formatted date
+            }
+
+            // Set the formatted date values
+            $("#fromDate").val(formatDate(data.fromDate));
+            $("#toDate").val(formatDate(data.toDate));
+
+            $("#designation").val(data.designationName || "N\A");
+
+            // Show the off-canvas
+            var offcanvas = new bootstrap.Offcanvas(document.getElementById('EditShiftAdjustOffcanvas'));
+            offcanvas.show();
+        });
+
+        // Event listener for the Delete button in Shift Adjust Table
+        $("#ShiftAdjustTable").on("click", ".deleteShiftAdjustBtn", function () {
+            var row = shiftAdjustTable.getRow(this.closest(".tabulator-row"));
+            var shiftleaveid = row.getData().id;
+
+            if (shiftleaveid) {
+                // Use SweetAlert2 for confirmation
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this Shift Adjust?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            // url: '/Attendance/ShiftAdjustDelete',
+                            url: '@Url.Action("ShiftAdjustDelete", "Attendance")',
+                            type: 'DELETE',
+                            data: { shiftleaveid: shiftleaveid },
+                            success: function (response) {
+                                if (response.success === "1") {
+                                    toastr.success(response.msg); // Display success toast
+                                    row.delete(); // Delete the row
+                                } else {
+                                    toastr.error("Error: " + response.msg); // Display error toast
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the Shift Adjust."); // Display error toast
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No Shift Adjust ID found to delete."); // Display warning toast
+            }
+        });
+
+        var selectAllState = false; // Track the current state of the "Select All" checkbox
+
+        // Toggle 'Select All' checkboxes and update row checkboxes
+        function toggleSelectAll(isChecked) {
+            $("input[name='selectShiftAdjust']").prop("checked", isChecked);  // Check/uncheck all row checkboxes
+            $("#selectAllCheckbox").prop("checked", isChecked);  // Update the button's checkbox state
+            updateDeleteCheckbox(); // Update the delete checkbox state
+        }
+
+        // Update the state of the "Delete All" checkbox based on selected checkboxes
+        function updateDeleteCheckbox() {
+            var anySelected = $("input[name='selectShiftAdjust']:checked").length > 0;
+            $("#deleteSelectedCheckbox").prop("checked", anySelected);
+        }
+
+        // "Select All" button click event
+        $("#selectAllAdjustBtn").click(function () {
+            selectAllState = !selectAllState; // Toggle the state
+            toggleSelectAll(selectAllState);   // Apply the new state to all checkboxes
+        });
+
+        // "Select All" checkbox change event
+        $("#selectAllCheckbox").change(function () {
+            var isChecked = $(this).is(":checked");
+            selectAllState = isChecked; // Update the state variable
+            toggleSelectAll(isChecked);  // Synchronize with all row checkboxes
+        });
+
+        // "Delete Selected" button click event
+        $("#deleteSelectedBtn").click(function () {
+            var selectedIds = [];
+            $("input[name='selectShiftAdjust']:checked").each(function () {
+                selectedIds.push($(this).val());  // Collect selected IDs
+            });
+
+            if (selectedIds.length === 0) {
+                // Show SweetAlert2 for no selection
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'No Selection',
+                    text: "Please select at least one leave adjustment to delete.",
+                });
+                return;
+            }
+
+            // Show SweetAlert2 confirmation dialog
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#414042',
+                cancelButtonColor: '#d33',
+                cancelButtonText: 'Cancel',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // AJAX request to delete selected leave adjustments
+                    $.ajax({
+                        url: '@Url.Action("DeleteShiftAdjustments", "Attendance")',
+                        type: "POST",
+                        contentType: "application/json",
+                        data: JSON.stringify(selectedIds),  // Send selected IDs as JSON
+                        success: function (response) {
+                            if (response.success) {
+                                // Show SweetAlert2 for successful deletion
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Deleted!',
+                                    text: response.message,
+                                });
+
+                                // Display toastr for additional feedback
+                                toastr.success(response.message);
+
+                                // Reload Tabulator to reflect changes
+                                shiftAdjustTable.setData();
+                            } else {
+                                // Show SweetAlert2 for failure
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Failed!',
+                                    text: "Failed to delete leave adjustments.",
+                                });
+                                // Display toastr for failure feedback
+                                toastr.error("Failed to delete leave adjustments.");
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            // Show SweetAlert2 for general error
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error!',
+                                text: "An error occurred: " + xhr.responseJSON.message,
+                            });
+                            // Display toastr for additional error feedback
+                            toastr.error("An error occurred: " + xhr.responseJSON.message);
+                        }
+                    });
+                }
+            });
+        });
+
+
+        // Update delete checkbox when row checkboxes are clicked
+        $(document).on('change', "input[name='selectShiftAdjust']", function () {
+            updateDeleteCheckbox(); // Update delete checkbox state when any row checkbox changes
+        });
+
+
+        // Assuming comid and userid are already defined
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        // Event listener for the Create button inside the Create Shift Adjust Offcanvas
+        $("#CreateShiftAdjustSingle").on("click", function (event) {
+            // Prevent the default form submission behavior
+            event.preventDefault();
+
+            // Gather data from the form
+            var shiftId = $("#selectedShiftSingle").val(); // Get the selected shift ID
+            var employeeId = $("#employeeNameSingle").val(); // Get the selected employee ID
+            var fromDate = $("#fromDateSingle").val();
+            var toDate = $("#toDateSingle").val();
+
+            // Validate inputs
+            if (!employeeId) {
+                toastr.warning('Please select an employee.');
+                return;
+            }
+            if (!shiftId) {
+                toastr.warning('Please select a shift.');
+                return;
+            }
+            if (!fromDate || !toDate) {
+                toastr.warning('Please select both From and To dates.');
+                return;
+            }
+
+            // Validate that From Date is not greater than To Date
+            if (new Date(fromDate) > new Date(toDate)) {
+                toastr.warning('The From Date cannot be greater than the To Date.');
+                return;
+            }
+
+            // Format time to ISO format using the timezone variable
+            var fromDateISO = new Date(fromDate + "T00:00:00" + tzOffset).toISOString();
+            var toDateISO = new Date(toDate + "T23:59:59" + tzOffset).toISOString();
+
+            // Create the data object
+            var shiftAdjustDto = {
+                Id: null, 
+                FromDate: fromDateISO,
+                ToDate: toDateISO,
+                EmpId: employeeId, 
+                ShiftId: shiftId, 
+                CompanyId: comid, 
+                UserId: userid 
+            };
+
+            // Disable the create button and show loading state
+            var $createButton = $("#CreateShiftAdjustSingle");
+            $createButton.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Creating...');
+
+            // Send the data to the server
+            $.ajax({
+                url: '@Url.Action("EditOrSaveShiftAdjust", "Attendance")', // Your action URL
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(shiftAdjustDto), // Send the data object
+                success: function (response) {
+                    if (!response.error) {
+                        // Show success message using toastr
+                        toastr.success(response.message);
+
+                        // Optionally, refresh the table or any other component
+                         shiftAdjustTable.setData('@Url.Action("GetShiftAdjustList", "Attendance")');
+
+                        // Close the offcanvas after successful creation
+                        $('#createShiftOffcanvasSingle').offcanvas('hide');
+                        resetShiftAdjustForm();
+                    } else {
+                        // Show error message using toastr
+                        toastr.error(response.message);
+                    }
+                },
+                error: function (xhr) {
+                    let response = xhr.responseJSON;
+
+                    if (response && response.message) {
+                        // Show detailed conflict error message with shift range
+                        toastr.error(response.message);
+                    } else {
+                        // Fallback to a generic error message
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: "An error occurred while saving the shift adjustment. Please try again."
+                        });
+                    }
+                },
+                complete: function () {
+                    // Re-enable the create button regardless of success or error
+                    $createButton.prop('disabled', false).html('Create Shift'); // Reset button text
+                }
+            });
+        });
+
+        // Event listener for the Update button inside the Edit Shift Offcanvas
+        $("#UpdateShiftAdjustButton").on("click", function (event) {
+            // Prevent default form submission
+            event.preventDefault();
+
+            var shiftId = $("#selectedShift").val();       // Get Selected Shift
+            var fromDate = $("#fromDate").val();           // Get From Date
+            var toDate = $("#toDate").val();               // Get To Date
+
+            // Validate inputs
+            if (!shiftId) {
+                toastr.warning('Please select a shift.');
+                return;
+            }
+            if (!fromDate || !toDate) {
+                toastr.warning('Please select both From and To dates.');
+                return;
+            }
+
+            // Validate that From Date is not greater than To Date
+            if (new Date(fromDate) > new Date(toDate)) {
+                toastr.warning('The From Date cannot be greater than the To Date.');
+                return;
+            }
+
+            // Format time to ISO format using the timezone variable
+            var fromDateISO = new Date(fromDate + "T00:00:00" + tzOffset).toISOString();
+            var toDateISO = new Date(toDate + "T23:59:59" + tzOffset).toISOString();
+
+            // Create the data object
+            var shiftUpdateDto = {
+                Id: editingShiftAdjustId,           // Use the existing model ID (null for new)
+                EmpId: editingemployeetId,      // Employee ID from hidden field
+                ShiftId: shiftId,       // Selected Shift ID
+                FromDate: fromDateISO,  // Formatted From Date
+                ToDate: toDateISO,      // Formatted To Date
+                CompanyId: comid,       // Company ID from ViewBag
+                UserId: userid          // User ID from ViewBag
+            };
+
+            // Disable the Update button and show loading state
+            var $updateButton = $("#UpdateShiftAdjustButton");
+            $updateButton.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Updating...');
+
+            // Send the data to the server using AJAX
+            $.ajax({
+                url: '@Url.Action("EditOrSaveShiftAdjust", "Attendance")', // Your action URL
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(shiftUpdateDto), // Send the data object
+                success: function (response) {
+                    if (!response.error) {
+                        // Show success message using toastr
+                        toastr.success(response.message);
+
+                        // Optionally, refresh the table or any other component
+                        shiftAdjustTable.setData('@Url.Action("GetShiftAdjustList", "Attendance")');
+
+                        // Close the offcanvas after successful update
+                        $('#EditShiftAdjustOffcanvas').offcanvas('hide');
+                    } else {
+                        // Show error message using toastr
+                        toastr.error(response.message);
+                    }
+                },
+                error: function (xhr) {
+                    let response = xhr.responseJSON;
+
+                    if (response && response.message) {
+                        // Show detailed conflict error message with shift range
+                        toastr.error(response.message);
+                    } else {
+                        // Fallback to a generic error message
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: "An error occurred while saving the shift adjustment. Please try again."
+                        });
+                    }
+                },
+                complete: function () {
+                    // Re-enable the Update button regardless of success or error
+                    $updateButton.prop('disabled', false).html('Update'); // Reset button text
+                }
+            });
+        });
+
+        // Function to reset the Shift Adjust form fields
+        function resetShiftAdjustForm() {
+            // Reset all input fields and select boxes
+
+            $("#designationSingle").val('');  // Clear designation field
+            $("#mainShiftSingle").val('');    // Clear main shift field
+            $("#selectedShiftSingle").val(''); // Reset selected shift
+            $("#fromDateSingle").val('');     // Clear from date
+            $("#toDateSingle").val('');       // Clear to date
+
+            // Reset the 'Criteria' select dropdown and trigger the change event
+            $('#selectedShiftSingle').val('').trigger('change');
+            $('#employeeNameSingle').val('').trigger('change');
+            // Reset the button text and re-enable it in case it was disabled
+            var $createButton = $("#CreateShiftAdjustSingle");
+            $createButton.prop('disabled', false).html('Create Shift'); // Reset button text
+        }
+        
+        // Table customization for shift table
+
+        // Fetch saved column filters on page load
+        function loadColumnFilters() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                    data: { type: 'shiftTable' },
+                success: function (response) {
+                        console.log("Received response:", response);
+                    if (response.success == 1 && response.data.keyValue) {
+                        const savedColumns = JSON.parse(response.data.keyValue).colDefs;
+
+                        console.log("Loaded saved columns:", savedColumns);
+
+                        // Update tableColumns with saved visibility settings
+                        tableColumns.forEach(col => {
+                            const savedCol = savedColumns.find(sc => sc.field === col.field);
+                            if (savedCol) {
+                                col.visible = savedCol.visible;
+                            }
+                        });
+
+                       console.log("Final tableColumns:", tableColumns);
+
+                        table.setColumns(tableColumns);
+                        populateColumnToggles();
+                        loadShiftData();
+                    } else {
+                        populateColumnToggles(); // Use default columns if no saved settings
+                        loadShiftData();
+                    }
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    populateColumnToggles(); // Fallback to default
+                     loadShiftData();
+                }
+            });
+        }
+
+        // Populate column toggles
+        function populateColumnToggles() {
+            const container = $("#POLColumnList");
+            container.empty();
+
+            tableColumns
+                .filter(
+                    col => col.field
+                        && !['id', 'employeeId'].includes(col.field) // Exclude hidden columns
+                )
+                .forEach((col, index) => {
+                    const checkedAttr = col.visible !== false ? "checked" : "";
+                    const id = `colToggle_${index}`;
+
+                    const toggleHTML = `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1">
+                            <span>${col.title}</span>
+                            <div class="form-check form-switch ms-3">
+                                <input class="form-check-input column-toggle" type="checkbox"
+                                       id="${id}" data-field="${col.field}" ${checkedAttr}
+                                       onclick="showHideColumn('${col.field}')">
+                            </div>
+                        </li>
+                    `;
+
+                    container.append(toggleHTML);
+                });
+        }
+
+        // Toggle column visibility
+        function showHideColumn(colName) {
+            table.toggleColumn(colName);
+            table.redraw(true); // Force redraw to apply changes immediately
+        }
+
+        // Save filter settings
+        $("#saveMasterLC").on("click", function () {
+                const colDefs = table.getColumnLayout()
+                 .filter(
+                      col => col.field
+                          && !['id', 'employeeId'].includes(col.field) // Exclude hidden columns
+                 )
+                .map(col => ({
+                    field: col.field,
+                    title: col.title,
+                    visible: col.visible !== false
+                }));
+
+            const finalData = { colDefs: colDefs };
+            const jsonData = JSON.stringify(finalData);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'shiftTable', comid: comid, userid: userid }),
+                success: function (response) {
+                    toastr.success(response.ex || "Filter saved successfully!", "", { "toastClass": "toast-green" });
+                    //loadColumnFilters(); // Refresh table with saved settings
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        // Delete filter settings
+        function DeleteFilter_ShiftTable(type) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: 'shiftTable' },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg || "Filter removed successfully!", "", { "toastClass": "toast-green" });
+                        // Reset to default visibility
+                        tableColumns.forEach(col => {
+                            col.visible = !['id', 'employeeId'].includes(col.field);
+                        });
+                        table.setColumns(tableColumns);
+                        populateColumnToggles();
+                    } else {
+                        toastr.error(response.msg || "Failed to remove filter.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error deleting filter:", error);
+                    toastr.error("Error during filter deletion.");
+                }
+            });
+        }
+
+         // Table customization for ShiftAdjust table
+
+        // Fetch saved column filters on page load
+        function loadColumnFilters_ShiftAdjust() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                    data: { type: 'ShiftAdjust' },
+                success: function (response) {
+                        console.log("Received response:", response);
+                    if (response.success == 1 && response.data.keyValue) {
+                        const savedColumns = JSON.parse(response.data.keyValue).colDefs;
+
+                        console.log("Loaded saved columns:", savedColumns);
+
+                        // Update tableColumns with saved visibility settings
+                        EmployeeFields.forEach(col => {
+                            const savedCol = savedColumns.find(sc => sc.field === col.field);
+                            if (savedCol) {
+                                col.visible = savedCol.visible;
+                            }
+                        });
+
+                        console.log("Final tableColumns:", EmployeeFields);
+
+                        table_ShiftAdjust.setColumns(EmployeeFields);
+                        populateColumnToggles_ShiftAdjust();
+                    } else {
+                        populateColumnToggles_ShiftAdjust(); // Use default columns if no saved settings
+                    }
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    populateColumnToggles_ShiftAdjust(); // Fallback to default
+                }
+            });
+        }
+
+        // Populate column toggles
+        function populateColumnToggles_ShiftAdjust() {
+            const container = $("#POLColumnList_ShiftAdjust");
+            container.empty();
+
+            EmployeeFields
+                .filter(
+                    col => col.field
+                        && !['id', 'employeeId'].includes(col.field) // Exclude hidden columns
+                )
+                .forEach((col, index) => {
+                    const checkedAttr = col.visible !== false ? "checked" : "";
+                    const id = `colToggle_${index}`;
+
+                    const toggleHTML = `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1">
+                            <span>${col.title}</span>
+                            <div class="form-check form-switch ms-3">
+                                <input class="form-check-input column-toggle" type="checkbox"
+                                       id="${id}" data-field="${col.field}" ${checkedAttr}
+                                       onclick="showHideColumn_ShiftAdjust('${col.field}')">
+                            </div>
+                        </li>
+                    `;
+
+                    container.append(toggleHTML);
+                });
+        }
+
+        // Toggle column visibility
+        function showHideColumn_ShiftAdjust(colName) {
+            table_ShiftAdjust.toggleColumn(colName);
+            table_ShiftAdjust.redraw(); // Force redraw to apply changes immediately
+        }
+
+        // Save filter settings
+        $("#saveMasterLC_ShiftAdjust").on("click", function () {
+                 const colDefs = table_ShiftAdjust.getColumnLayout()
+                 .filter(
+                       col => col.field
+                           && !['id', 'employeeId'].includes(col.field) // Exclude hidden columns
+                  )
+                .map(col => ({
+                    field: col.field,
+                    title: col.title,
+                    visible: col.visible !== false
+                }));
+
+            const finalData = { colDefs: colDefs };
+            const jsonData = JSON.stringify(finalData);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'ShiftAdjust', comid: comid, userid: userid }),
+                success: function (response) {
+                    toastr.success(response.ex || "Filter saved successfully!", "", { "toastClass": "toast-green" });
+                    //loadColumnFilters(); // Refresh table with saved settings
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        // Delete filter settings
+        function DeleteFilter_ShiftAdjust(type) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: 'ShiftAdjust' },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg || "Filter removed successfully!", "", { "toastClass": "toast-green" });
+                        // Reset to default visibility
+                        EmployeeFields.forEach(col => {
+                            col.visible = !['id', 'employeeId'].includes(col.field);
+                        });
+                        table_ShiftAdjust.setColumns(EmployeeFields);
+                        populateColumnToggles_ShiftAdjust();
+                    } else {
+                        toastr.error(response.msg || "Failed to remove filter.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error deleting filter:", error);
+                    toastr.error("Error during filter deletion.");
+                }
+            });
+        }
+
+
+        //Table customization for ShiftAdjustList table
+
+        // Fetch saved column filters on page load
+        function loadColumnFilters_ShiftAdjustList() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'ShiftAdjustTable' },
+                success: function (response) {
+                        console.log("Received response:", response);
+                    if (response.success == 1 && response.data.keyValue) {
+                        const savedColumns = JSON.parse(response.data.keyValue).colDefs;
+
+                        console.log("Loaded saved columns:", savedColumns);
+
+                        // Update tableColumns with saved visibility settings
+                        ShiftAdjustFields.forEach(col => {
+                            const savedCol = savedColumns.find(sc => sc.field === col.field);
+                            if (savedCol) {
+                                col.visible = savedCol.visible;
+                            }
+                        });
+
+                        console.log("Final tableColumns:", ShiftAdjustFields);
+
+                        shiftAdjustTable.setColumns(ShiftAdjustFields);
+                        populateColumnToggles_ShiftAdjustList();
+                    } else {
+                        populateColumnToggles_ShiftAdjustList(); // Use default columns if no saved settings
+                    }
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    populateColumnToggles_ShiftAdjustList(); // Fallback to default
+                }
+            });
+        }
+
+        // Populate column toggles
+        function populateColumnToggles_ShiftAdjustList() {
+            const container = $("#POLColumnList_ShiftAdjustList");
+            container.empty();
+
+            ShiftAdjustFields
+                .filter(
+                    col => col.field
+                        && !['id', 'employeeId'].includes(col.field) // Exclude hidden columns
+                )
+                .forEach((col, index) => {
+                    const checkedAttr = col.visible !== false ? "checked" : "";
+                    const id = `colToggle_${index}`;
+
+                    const toggleHTML = `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1">
+                            <span>${col.title}</span>
+                            <div class="form-check form-switch ms-3">
+                                <input class="form-check-input column-toggle" type="checkbox"
+                                        id="${id}" data-field="${col.field}" ${checkedAttr}
+                                        onclick="showHideColumn_ShiftAdjustList('${col.field}')">
+                            </div>
+                        </li>
+                    `;
+
+                    container.append(toggleHTML);
+                });
+        }
+
+        // Toggle column visibility
+        function showHideColumn_ShiftAdjustList(colName) {
+            shiftAdjustTable.toggleColumn(colName);
+            shiftAdjustTable.redraw(); // Force redraw to apply changes immediately
+        }
+
+        // Save filter settings
+        $("#saveMasterLC_ShiftAdjustList").on("click", function () {
+                const colDefs = shiftAdjustTable.getColumnLayout()
+                .filter(
+                     col => col.field
+                         && !['id', 'employeeId'].includes(col.field) // Exclude hidden columns
+                )
+                .map(col => ({
+                    field: col.field,
+                    title: col.title,
+                    visible: col.visible !== false
+                }));
+
+            const finalData = { colDefs: colDefs };
+            const jsonData = JSON.stringify(finalData);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'ShiftAdjustTable', comid: comid, userid: userid }),
+                success: function (response) {
+                    toastr.success(response.ex || "Filter saved successfully!", "", { "toastClass": "toast-green" });
+                    //loadColumnFilters(); // Refresh table with saved settings
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        // Delete filter settings
+        function DeleteFilter_ShiftAdjustList(type) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: 'ShiftAdjustTable' },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg || "Filter removed successfully!", "", { "toastClass": "toast-green" });
+                        // Reset to default visibility
+                        ShiftAdjustFields.forEach(col => {
+                            col.visible = !['id', 'employeeId'].includes(col.field);
+                        });
+                        shiftAdjustTable.setColumns(ShiftAdjustFields);
+                        populateColumnToggles_ShiftAdjustList();
+                    } else {
+                        toastr.error(response.msg || "Failed to remove filter.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error deleting filter:", error);
+                    toastr.error("Error during filter deletion.");
+                }
+            });
+        }
+
+        // Function to parse form labels from HTML
+        function parseFormLabelsFromHTML() {
+            const labels = [];
+            $('#createShiftOffcanvas .mb-3.row label').each(function () {
+                const labelElement = $(this);
+                const forAttr = labelElement.attr('for');
+                if (forAttr) {
+                    // Extract text, removing the colon and any red star
+                    let labelText = labelElement.text().replace(':', '').trim();
+                    const isRequired = labelElement.find('span[style*="color:red"]').length > 0;
+                    if (isRequired) {
+                        labelText = labelText.replace('*', '').trim();
+                    }
+
+                    labels.push({
+                        name: labelText,
+                        forAttribute: forAttr,
+                        description: '',
+                        customName: labelText,
+                        isShown: true,
+                        isRequired: isRequired
+                    });
+                }
+            });
+            return labels;
+        }
+
+        // Function to populate the label customization table
+        function populateLabelTable(labels) {
+            const container = $('#labelList_ShiftForm');
+            container.empty();
+
+            // Create a scrollable div wrapper
+            const tableHTML = `
+                <div class="overflow-auto w-100 max-h-400">
+                    <table class="table table-bordered w-100">
+                        <thead>
+                            <tr>
+                                <th class="w-20">Name</th>
+                                <th class="w-35">Description</th>
+                                <th class="w-35">Custom Name</th>
+                                <th class="w-10">Is Shown</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${labels.map(label => `
+                                <tr data-for="${label.forAttribute}" data-required="${label.isRequired}">
+                                    <td>${label.name}</td>
+                                    <td><input type="text" class="form-control label-description w-100" data-name="${label.name}" value="${label.description || ''}"></td>
+                                    <td><input type="text" class="form-control label-custom-name w-100" data-name="${label.name}" value="${label.customName || ''}"></td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input label-toggle" type="checkbox"
+                                                   data-name="${label.name}" ${label.isShown ? 'checked' : ''}>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            container.append(tableHTML);
+        }
+
+        // Function to load form labels
+        function loadFormLabels() {
+            $.ajax({
+                url: '@Url.Action("GetFormLabels", "Administration")',
+                type: 'GET',
+                data: { formName: 'ShiftForm', companyId: comid },
+                success: function (response) {
+                    if (response.success) {
+                        let labels = response.data?.labelInfo;
+                        if (!labels) {
+                            // Parse HTML form to get default labels
+                            labels = parseFormLabelsFromHTML();
+                        }
+                        populateLabelTable(labels);
+                        updateFormLabels(labels);
+                    } else {
+                        toastr.error('Error loading form labels.');
+                    }
+                },
+                error: function (xhr) {
+                    toastr.error('Error fetching form labels: ' + xhr.responseJSON?.message);
+                }
+            });
+        }
+
+        // Function to update form labels based on configuration
+        function updateFormLabels(labels) {
+            labels.forEach(label => {
+                const labelElement = $(`label[for="${label.forAttribute}"]`);
+                if (labelElement.length) {
+                    // Update label text
+                    labelElement.html((label.customName || label.name) + (label.isRequired ? ' <span class="text-danger">*</span> :' : ':'));
+
+                    // Show/hide the entire form group (label + input)
+                    const formGroup = labelElement.closest('.mb-3.row');
+                    if (label.isShown) {
+                        formGroup.show();
+                    } else {
+                        formGroup.hide();
+                    }
+                }
+            });
+        }
+
+        // Event listener for Save Configuration button
+        $('#saveFormConfiguration').on('click', function () {
+            const labels = [];
+            $('#labelList_ShiftForm tr').each(function () {
+                const name = $(this).find('.label-description').data('name');
+                const forAttr = $(this).closest('tr').data('for');
+                const description = $(this).find('.label-description').val();
+                const customName = $(this).find('.label-custom-name').val();
+                const isShown = $(this).find('.label-toggle').is(':checked');
+                const isRequired =  $(this).closest('tr').data('required');
+
+                 if(name){
+                     labels.push({
+                         name: name,
+                         forAttribute: forAttr,
+                         description: description,
+                         customName: customName,
+                         isShown: isShown,
+                         isRequired: isRequired,
+                         companyId: comid,
+                     });
+                 }
+            });
+
+            const formLabel = {
+                FormName: 'ShiftForm',
+                CompanyId: comid,
+                UserId: userid,
+                LabelInfo: labels
+            };
+
+            $.ajax({
+                url: '@Url.Action("SaveFormLabels", "Administration")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(formLabel),
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success(response.message);
+                        updateFormLabels(labels);
+                    } else {
+                        toastr.error(response.Message);
+                    }
+                },
+                error: function (xhr) {
+                    toastr.error('Error saving form labels: ' + xhr.responseJSON?.message);
+                }
+            });
+        });
+
+        // Event listener for Remove Configuration button
+        $('#deleteFormConfiguration').on('click', function () {
+            $('#cancelButton').trigger('click');
+
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "This will reset the form labels to their default state.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#4AA147',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("DeleteFormLabels", "Administration")',
+                        type: 'DELETE',
+                        data: { formName: 'ShiftForm', companyId: comid },
+                        success: function (response) {
+                            if (response.success) {
+                                toastr.success(response.message);
+                                loadFormLabels(); // Reload default labels from HTML
+                            } else {
+                                toastr.error(response.message);
+                            }
+                        },
+                        error: function (xhr) {
+                            toastr.error('Error deleting form labels: ' + xhr.responseJSON?.message);
+                        }
+                    });
+                }
+            });
+        });
+
+        GetTotal();
+
+        function GetTotal(){
+            $.ajax({
+                url: '/Attendance/GetShiftSLNo',
+                type: 'GET',
+                data: {},
+                success: function (response) {
+                    $("#SerialNo").val(response);;
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error:', error);
+                    toastr.error("An error occurred while getting the serial number of the shifts.");
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,556 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@model List<Halda.Core.DTO.Performance.DropdownModel>
+@{
+    ViewData["Title"] = "Performance Dashboard";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0-rc.0/css/select2.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2-bootstrap-5-theme/1.3.0/select2-bootstrap-5-theme.min.css" />
+    <style>
+        .summary-card {
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            background: white;
+        }
+
+            .summary-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            }
+
+            .summary-card .icon {
+                font-size: 2.5rem;
+                margin-bottom: 10px;
+            }
+
+            .summary-card .value {
+                font-size: 2rem;
+                font-weight: bold;
+                margin: 10px 0;
+            }
+
+            .summary-card .title {
+                font-size: 0.9rem;
+                color: #6c757d;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+
+        .chart-container {
+            border: 1px solid #d4d7dc;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: white;
+            position: relative;
+            min-height: 300px;
+        }
+
+            .chart-container:hover .action-icons i {
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+        .action-icons {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 10;
+        }
+
+            .action-icons i {
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.3s ease;
+                margin-left: 10px;
+                cursor: pointer;
+                font-size: 1.2rem;
+            }
+
+        .filter-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .form-label {
+            font-weight: 500;
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: #495057;
+        }
+
+        .my-handle {
+            display: flex;
+            justify-content: center;
+            cursor: move;
+            font-size: 20px;
+            color: #6c757d;
+        }
+
+            .my-handle:hover {
+                font-size: 24px;
+                color: #008000bf;
+            }
+
+        .no-data-message {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+            .no-data-message i {
+                font-size: 3rem;
+                margin-bottom: 15px;
+                opacity: 0.5;
+            }
+
+        .loading-spinner {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .preview-card {
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            background: white;
+            min-height: 400px;
+        }
+
+        .pg-title, .pg-title-green {
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+            .pg-title:hover {
+                color: #0d6efd;
+            }
+
+        .pg-title-green {
+            color: #28a745;
+        }
+
+            .pg-title-green:hover {
+                color: #218838;
+            }
+
+        .scrollb {
+            overflow-y: auto;
+            max-height: 90vh;
+        }
+
+        .select2-container {
+            width: 100% !important;
+        }
+
+        .select2-selection {
+            min-height: 38px;
+            border-radius: 5px;
+        }
+    </style>
+}
+
+<div class="container-fluid px-4 py-3">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h4 class="mb-0">@ViewBag.CompanyName - Performance Dashboard</h4>
+            <p class="text-muted mb-0"><small>Track and analyze employee performance metrics</small></p>
+        </div>
+        <div class="col-md-4 d-flex justify-content-end align-items-center">
+            <span class="pg-title me-3" onclick="enableSorting()">
+                <i class="bi bi-sliders2-vertical pe-2"></i>
+                <span id="sortbtntext">Customize Layout</span>
+            </span>
+            <div class="vr mx-2"></div>
+            <span class="pg-title-green" type="button" data-bs-toggle="offcanvas" data-bs-target="#addChartOffcanvas">
+                <i class="bi bi-plus-lg pe-2"></i>Add New Chart
+            </span>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Appraisal Cycle <span class="text-danger">*</span></label>
+                <select id="AppraisalCycle" class="form-select" style="width:100%"></select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Employee Filter (Optional)</label>
+                <select id="employeeSelect" class="form-select" multiple></select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button class="btn btn-primary w-100" onclick="loadDashboardData()">
+                    <i class="bi bi-arrow-clockwise"></i> Refresh Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div id="summaryCards" class="row"></div>
+
+    <!-- Charts Container -->
+    <div id="chartsContainer" class="row"></div>
+</div>
+
+<!-- Add Chart Offcanvas -->
+<div class="offcanvas offcanvas-end scrollb" style="width: 85%;" tabindex="-1" id="addChartOffcanvas">
+    <div class="offcanvas-header border-bottom">
+        <div>
+            <h5 class="mb-0">Add New Chart</h5>
+            <p class="text-muted mb-0"><small>Configure and preview your chart before adding</small></p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="row">
+            <div class="col-md-4 border-end">
+                <h6 class="mb-3">Chart Configuration</h6>
+                <div class="mb-3">
+                    <label class="form-label">Chart Title <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="chartTitle" placeholder="Enter chart title">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Data Source <span class="text-danger">*</span></label>
+                    <select class="form-select" id="dataSourceSelect" onchange="onDataSourceChange()">
+                        <option value="">Select Data Source</option>
+                        <option value="AppraisalStatus">Appraisal Status Distribution</option>
+                        <option value="ModuleWiseScore">Module-wise Score</option>
+                        <option value="EmployeeComparison">Employee Performance Comparison</option>
+                        <option value="ReviewerScores">Reviewer-wise Scores</option>
+                        <option value="PerformanceBox">Performance Box Distribution</option>
+                        <option value="Attendance">Attendance Metrics</option>
+                        <option value="KPIAchievement">KPI Achievement Rate</option>
+                        <option value="SkillRadar">Skill Performance Radar</option>
+                        <option value="KRAPerformance">KRA Performance</option>
+                        <option value="GoalsProgress">Goals Progress</option>
+                        <option value="CompetencyAnalysis">Competency Analysis</option>
+                        <option value="ProjectContributions">Project Contributions</option>
+                        <option value="ProductionMetrics">Production Metrics</option>
+                        <option value="ModuleScoreComparison">Module Score Comparison</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Chart Type <span class="text-danger">*</span></label>
+                    <select class="form-select" id="chartTypeSelect" onchange="updatePreviewChart()">
+                        <option value="bar">Bar Chart</option>
+                        <option value="line">Line Chart</option>
+                        <option value="pie">Pie Chart</option>
+                        <option value="doughnut">Doughnut Chart</option>
+                        <option value="radar">Radar Chart</option>
+                    </select>
+                </div>
+                <div class="mb-3" id="employeeFilterDiv" style="display: none;">
+                    <label class="form-label">Select Employee <span class="text-danger">*</span></label>
+                    <select id="singleEmployeeSelect" class="form-select"></select>
+                </div>
+                <div class="mb-3" id="multiEmployeeFilterDiv" style="display: none;">
+                    <label class="form-label">Select Employees <span class="text-danger">*</span></label>
+                    <select id="multiEmployeeSelect" class="form-select" multiple></select>
+                </div>
+                <div class="d-grid gap-2 mt-4">
+                    <button class="btn btn-success" onclick="saveChart()">
+                        <i class="bi bi-check-circle"></i> Save Chart
+                    </button>
+                    <button class="btn btn-outline-primary" onclick="previewChart()">
+                        <i class="bi bi-eye"></i> Preview Chart
+                    </button>
+                    <button class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-8 ps-4">
+                <h6 class="mb-3">Chart Preview</h6>
+                <div class="preview-card">
+                    <div id="previewLoading" class="loading-spinner d-none">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <p class="mt-2">Loading chart data...</p>
+                    </div>
+                    <div id="previewNoData" class="no-data-message">
+                        <i class="bi bi-bar-chart"></i>
+                        <p>Configure the chart settings and click "Preview Chart" to see the visualization</p>
+                    </div>
+                    <canvas id="previewCanvas" class="d-none"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0-rc.0/js/select2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-autocolors"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        let charts = {};
+        let sortableInstance = null;
+        let savedCharts = [];
+        let currentAppraisalCycleId = null;
+        let previewChartInstance = null; // Only one declaration
+
+        $(document).ready(function () {
+            const autocolors = window['chartjs-plugin-autocolors'];
+            if (autocolors) Chart.register(autocolors);
+
+            // Initialize Select2 using your global function
+            select2Initializer("#AppraisalCycle", '@Url.Action("SearchAppraisalCycle", "Performance")', "", "");
+            select2Initializer("#employeeSelect", "", "", "", true);
+            select2Initializer("#singleEmployeeSelect", "", "", "");
+            select2Initializer("#multiEmployeeSelect", "", "", "", true);
+
+            // On cycle change → reload employees
+            $('#AppraisalCycle').on('change', function () {
+                currentAppraisalCycleId = this.value;
+                if (currentAppraisalCycleId) {
+                    const empUrl = `@Url.Action("SearchEmployeesByAppraisalCycle", "Performance")?appraisalCycleId=${currentAppraisalCycleId}`;
+                    ['#employeeSelect', '#singleEmployeeSelect', '#multiEmployeeSelect'].forEach(sel => {
+                        $(sel).select2('destroy').empty();
+                        select2Initializer(sel, empUrl, "", "", $(sel).is('[multiple]'));
+                    });
+                    loadDashboardData();
+                }
+            });
+        });
+
+        async function loadDashboardData() {
+            const appraisalCycleId = $('#AppraisalCycle').val();
+            if (!appraisalCycleId) {
+                showNotification('Please select an appraisal cycle', 'warning');
+                return;
+            }
+
+            $('#summaryCards').html('<div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div><p>Loading...</p></div>');
+            $('#chartsContainer').empty();
+
+            await loadSummaryCards(appraisalCycleId);
+            await loadDefaultCharts(appraisalCycleId);
+        }
+
+        async function loadSummaryCards(appraisalCycleId) {
+            try {
+                const response = await $.get('@Url.Action("GetDashboardSummary", "Performance")', { appraisalCycleId });
+                let html = '';
+                response.forEach(card => {
+                    html += `
+                        <div class="col-md-${response.length > 4 ? '3' : '12 col-lg-' + Math.floor(12 / response.length)}">
+                            <div class="summary-card border-start border-${card.color} border-4">
+                                <div class="icon text-${card.color}"><i class="${card.icon}"></i></div>
+                                <div class="value text-${card.color}">${card.value}</div>
+                                <div class="title">${card.title}</div>
+                            </div>
+                        </div>`;
+                });
+                $('#summaryCards').html(html);
+            } catch (err) {
+                $('#summaryCards').html('<div class="col-12 text-center text-danger py-3">Error loading summary</div>');
+            }
+        }
+
+        async function loadDefaultCharts(appraisalCycleId) {
+            Object.keys(charts).forEach(k => charts[k]?.destroy());
+            charts = {};
+
+            const defaultCharts = [
+                { type: 'AppraisalStatus', title: 'Appraisal Status Distribution', chartType: 'doughnut' },
+                { type: 'PerformanceBox', title: 'Performance Box Distribution', chartType: 'bar' },
+                { type: 'ModuleScoreComparison', title: 'Module Score Comparison', chartType: 'bar' }
+            ];
+
+            for (const c of defaultCharts) await createChart(c, appraisalCycleId);
+            loadSavedCharts();
+            for (const c of savedCharts) await createChart(c, appraisalCycleId);
+
+            if (!$('#chartsContainer').children().length) {
+                $('#chartsContainer').html(`<div class="col-12"><div class="no-data-message"><i class="bi bi-graph-up"></i><p>No charts yet. Add one!</p></div></div>`);
+            }
+        }
+
+        async function createChart(config, appraisalCycleId) {
+            const id = `chart_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+            const html = `
+                <div class="col-md-6 chart-item" data-chart-id="${id}">
+                    <div class="chart-container">
+                        <div class="action-icons">
+                            <i class="bi bi-arrows-move my-handle d-none"></i>
+                            <i class="bi bi-trash3 text-danger" onclick="deleteChart('${id}')"></i>
+                        </div>
+                        <h6 class="mb-3">${config.title}</h6>
+                        <canvas id="${id}"></canvas>
+                    </div>
+                </div>`;
+            $('#chartsContainer').append(html);
+
+            try {
+                const res = await $.get('@Url.Action("GetChartData", "Performance")', {
+                    chartType: config.type,
+                    appraisalCycleId,
+                    employeeId: config.employeeId || '',
+                    employeeIds: config.employeeIds || ''
+                });
+                if (res?.label?.length) renderChart(id, config.chartType, res, config.title);
+                else $(`#${id}`).parent().html('<p class="text-muted text-center">No data</p>');
+            } catch (err) {
+                $(`#${id}`).parent().html('<p class="text-danger text-center">Error loading data</p>');
+            }
+        }
+
+        function renderChart(id, type, data, title) {
+            const ctx = document.getElementById(id);
+            charts[id] = new Chart(ctx, {
+                type,
+                data: { labels: data.label, datasets: data.sets.map(s => ({ label: s.label, data: s.data })) },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: { display: false },
+                        legend: { position: type === 'pie' || type === 'doughnut' ? 'right' : 'top' },
+                        autocolors: { mode: 'data' }
+                    }
+                }
+            });
+        }
+
+        function onDataSourceChange() {
+            const src = $('#dataSourceSelect').val();
+            $('#employeeFilterDiv, #multiEmployeeFilterDiv').hide();
+            if (['ModuleWiseScore', 'ReviewerScores', 'KPIAchievement', 'SkillRadar', 'KRAPerformance', 'GoalsProgress', 'CompetencyAnalysis', 'ProjectContributions', 'ProductionMetrics'].includes(src))
+                $('#employeeFilterDiv').show();
+            if (['EmployeeComparison', 'Attendance'].includes(src))
+                $('#multiEmployeeFilterDiv').show();
+
+            $('#previewNoData').removeClass('d-none');
+            $('#previewCanvas').addClass('d-none');
+        }
+
+        async function previewChart() {
+            const cycleId = $('#AppraisalCycle').val();
+            const src = $('#dataSourceSelect').val();
+            const type = $('#chartTypeSelect').val();
+            const title = $('#chartTitle').val() || 'Preview';
+
+            if (!cycleId || !src) return showNotification('Select cycle and data source', 'warning');
+
+            const empId = $('#singleEmployeeSelect').val() || '';
+            const empIds = $('#multiEmployeeSelect').val()?.join(',') || '';
+
+            $('#previewLoading').removeClass('d-none');
+            $('#previewNoData').addClass('d-none');
+            $('#previewCanvas').addClass('d-none');
+
+            try {
+                const res = await $.get('@Url.Action("GetChartData", "Performance")', {
+                    chartType: src, appraisalCycleId: cycleId, employeeId: empId, employeeIds: empIds
+                });
+
+                $('#previewLoading').addClass('d-none');
+                if (!res?.label?.length) {
+                    $('#previewNoData').html('<p>No data available</p>').removeClass('d-none');
+                    return;
+                }
+
+                if (previewChartInstance) previewChartInstance.destroy();
+                $('#previewCanvas').removeClass('d-none');
+                previewChartInstance = new Chart(document.getElementById('previewCanvas'), {
+                    type,
+                    data: { labels: res.label, datasets: res.sets.map(s => ({ label: s.label, data: s.data })) },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            title: { display: true, text: title, font: { size: 16, weight: 'bold' } },
+                            legend: { position: type === 'pie' || type === 'doughnut' ? 'right' : 'top' },
+                            autocolors: { mode: 'data' }
+                        }
+                    }
+                });
+            } catch (err) {
+                $('#previewLoading').addClass('d-none');
+                $('#previewNoData').html(`<p class="text-danger">Error: ${err.responseJSON?.message || 'Unknown'}</p>`).removeClass('d-none');
+            }
+        }
+
+        function updatePreviewChart() { if ($('#dataSourceSelect').val()) previewChart(); }
+
+        function saveChart() {
+            const title = $('#chartTitle').val();
+            const src = $('#dataSourceSelect').val();
+            const type = $('#chartTypeSelect').val();
+            if (!title || !src) return showNotification('Title and data source required', 'warning');
+
+            savedCharts.push({
+                title, type: src, chartType: type,
+                employeeId: $('#singleEmployeeSelect').val() || '',
+                employeeIds: $('#multiEmployeeSelect').val()?.join(',') || ''
+            });
+            localStorage.setItem('performanceCharts', JSON.stringify(savedCharts));
+
+            bootstrap.Offcanvas.getInstance('#addChartOffcanvas')?.hide();
+            loadDashboardData();
+            showNotification('Chart added!', 'success');
+            resetChartForm();
+        }
+
+        function resetChartForm() {
+            $('#chartTitle, #dataSourceSelect').val('');
+            $('#chartTypeSelect').val('bar');
+            $('#employeeFilterDiv, #multiEmployeeFilterDiv').hide();
+            ['#singleEmployeeSelect', '#multiEmployeeSelect'].forEach(s => $(s).val(null).trigger('change'));
+            if (previewChartInstance) { previewChartInstance.destroy(); previewChartInstance = null; }
+            $('#previewCanvas').addClass('d-none');
+            $('#previewNoData').html('<p>Configure and preview...</p>').removeClass('d-none');
+        }
+
+        function deleteChart(id) {
+            Swal.fire({
+                title: 'Delete?', text: "Can't undo!", icon: 'warning',
+                showCancelButton: true, confirmButtonText: 'Yes'
+            }).then(r => {
+                if (r.isConfirmed) {
+                    charts[id]?.destroy(); delete charts[id];
+                    $(`.chart-item[data-chart-id="${id}"]`).remove();
+                    showNotification('Deleted', 'success');
+                }
+            });
+        }
+
+        function enableSorting() {
+            $('.my-handle').toggleClass('d-none');
+            const txt = $('#sortbtntext');
+            if (txt.text() === 'Customize Layout') {
+                txt.text('Apply Changes');
+                sortableInstance = Sortable.create(document.getElementById('chartsContainer'), {
+                    animation: 150, handle: '.my-handle'
+                });
+            } else {
+                txt.text('Customize Layout');
+                sortableInstance?.destroy();
+                showNotification('Layout saved', 'success');
+            }
+        }
+
+        function loadSavedCharts() {
+            const saved = localStorage.getItem('performanceCharts');
+            savedCharts = saved ? JSON.parse(saved) : [];
+        }
+
+        function showNotification(msg, type = 'info') {
+            Swal.fire({ toast: true, position: 'top-end', icon: type, title: msg, timer: 3000, showConfirmButton: false });
+        }
+
+        document.getElementById('addChartOffcanvas')?.addEventListener('hidden.bs.offcanvas', resetChartForm);
+    </script>
+}

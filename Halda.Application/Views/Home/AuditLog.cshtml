@@ -1,0 +1,214 @@
+﻿@{
+    ViewData["Title"] = "Audit Log";
+    //Layout = "~/Views/Shared/_Layout.cshtml";  
+}
+
+<div class="container-fluid py-4">
+    <div class="card">
+        <div class="card-header pb-0">
+            <h6>Audit Log</h6>
+        </div>
+        <div class="card-body px-0 pt-0 pb-2">
+            <div class="row mb-3 px-3">
+                <div class="col-md-4">
+                    <label class="form-label">Table Name</label>
+                    <select id="docTypeFilter" class="form-select">
+                        <option value="">All</option>
+                        <!-- JS dynamically -->
+                    </select>
+                </div>
+                @* <div class="col-md-2 align-self-end">
+                    <button id="btnRefresh" class="btn btn-primary w-100">Refresh</button>
+                </div> *@
+            </div>
+
+            <div id="example_table" class="table-responsive"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Details Modal -->
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-labelledby="detailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="detailsModalLabel">Audit Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Old Values</h6>
+                <pre id="oldValuesViewer" class="bg-light p-3 rounded mb-3" style="white-space: pre-wrap; word-wrap: break-word;"></pre>
+                <h6>New Values</h6>
+                <pre id="newValuesViewer" class="bg-light p-3 rounded" style="white-space: pre-wrap; word-wrap: break-word;"></pre>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" id="btnCopyJson" class="btn btn-primary">Copy JSON</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/tabulator-tables@5.6.2/dist/js/tabulator.min.js"></script>
+    <link href="https://unpkg.com/tabulator-tables@5.6.2/dist/css/tabulator.min.css" rel="stylesheet">
+
+    <script>
+        let auditTable;
+
+        document.addEventListener("DOMContentLoaded", function () {
+            initTabulator();
+            loadTableNames();
+        });
+
+        function loadTableNames() {
+            fetch('/Home/GetAuditLogList')
+                .then(res => res.json())
+                .then(data => {
+                    const uniqueTypes = [...new Set(data.data.map(item => item.tableName))];
+                    const select = document.getElementById("docTypeFilter");
+
+                    uniqueTypes.forEach(type => {
+                        if (type) {
+                            const option = document.createElement("option");
+                            option.value = type;
+                            option.textContent = type;
+                            select.appendChild(option);
+                        }
+                    });
+                })
+                .catch(err => console.error("TableName load error:", err));
+        }
+
+        function initTabulator() {
+            auditTable = new Tabulator("#example_table", {
+                layout: "fitColumns",
+                height: "calc(100vh - 280px)",
+                pagination: "local",
+                paginationSize: 20,
+                paginationSizeSelector: [10, 20, 50, 100, true],
+                columns: [
+                    { title: "ID", field: "id", headerSort: true, width: 120 },
+                    { title: "Table Name", field: "tableName", headerSort: true, width: 220 },
+                    { title: "Action", field: "action", headerSort: true, width: 140 },
+                    {
+                        title: "Changed At",
+                        field: "changedAt",
+                        headerSort: true,
+                        formatter: cell => {
+                            const val = cell.getValue();
+                            if (!val) return "—";
+
+                            try {
+                                
+                                const utcDate = new Date(val + (val.includes('Z') ? '' : 'Z'));                           
+                                const options = {
+                                    timeZone: 'Asia/Dhaka',
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    hour12: false
+                                };
+
+                                return utcDate.toLocaleString('en-GB', options).replace(',', '');
+                            } catch (e) {
+                                console.error("Date parse error:", e, val);
+                                return val;
+                            }
+                        },
+                        width: 180
+                    },
+                    //{ title: "Changed Columns", field: "changedColumns", headerSort: true, width: 200 },
+                    { title: "User ID", field: "userId", headerSort: true, width: 140 },
+                    { title: "Username", field: "username", headerSort: true, width: 160 },
+                    {
+                        title: "Actions",
+                        field: "actions",
+                        formatter: function (cell) {
+                            return `
+                                <button class="btn btn-sm btn-outline-primary view-details" data-id="${cell.getRow().getData().id}">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                            `;
+                        },
+                        hozAlign: "center",
+                        width: 120,
+                        headerSort: false
+                    }
+                ],
+                ajaxURL: "/Home/GetAuditLogList",
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                ajaxResponse: function (url, params, response) {
+                    return response.data;
+                },
+                rowClick: function (e, row) {
+                   
+                }
+            });
+
+            // Filter change
+            document.getElementById("docTypeFilter").addEventListener("change", function () {
+                const filter = this.value;
+                auditTable.setFilter("tableName", "=", filter || undefined);
+            });
+
+            // Refresh button 
+            // document.getElementById("btnRefresh").addEventListener("click", function () {
+            //     auditTable.replaceData();
+            // });
+
+            // Details view
+            document.addEventListener("click", function (e) {
+                if (e.target.closest(".view-details")) {
+                    const btn = e.target.closest(".view-details");
+                    const id = btn.dataset.id;
+                    showDetails(id);
+                }
+            });
+
+            // Copy JSON button
+            document.getElementById("btnCopyJson").addEventListener("click", function () {
+                const oldText = document.getElementById("oldValuesViewer").textContent;
+                const newText = document.getElementById("newValuesViewer").textContent;
+                const combined = `Old Values:\n${oldText}\n\nNew Values:\n${newText}`;
+                navigator.clipboard.writeText(combined).then(() => {
+                    alert("JSON copied to clipboard!");
+                });
+            });
+        }
+
+        function showDetails(id) {
+            fetch(`/Home/GetAuditLogDetails?id=${id}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success === "1") {
+                        const oldViewer = document.getElementById("oldValuesViewer");
+                        const newViewer = document.getElementById("newValuesViewer");
+
+                        try {
+                            const parsedOld = JSON.parse(data.oldValues || "{}");
+                            oldViewer.textContent = JSON.stringify(parsedOld, null, 2);
+                        } catch {
+                            oldViewer.textContent = data.oldValues || "No old values";
+                        }
+
+                        try {
+                            const parsedNew = JSON.parse(data.newValues || "{}");
+                            newViewer.textContent = JSON.stringify(parsedNew, null, 2);
+                        } catch {
+                            newViewer.textContent = data.newValues || "No new values";
+                        }
+
+                        const modal = new bootstrap.Modal(document.getElementById("detailsModal"));
+                        modal.show();
+                    } else {
+                        alert(data.msg || "Not found");
+                    }
+                })
+                .catch(err => console.error("Details error:", err));
+        }
+    </script>
+}

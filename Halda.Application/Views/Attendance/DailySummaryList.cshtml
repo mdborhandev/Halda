@@ -1,0 +1,901 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config;
+
+@{
+    ViewData["Title"] = "Daily Attendances";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<!-- The following section is the main content of the Daily Summary List page. -->
+<div class="card p-2">
+    <!-- Header section with title and date input for Daily Summary List. This section includes a title and a date input field to filter the summary list by date. -->
+    <div class="row mx-0 mb-2 rounded-1 shadow-sm">
+        <!-- Header with title. This section displays the title of the page, which is set in the ViewData["Title"]. It also includes a calendar icon for visual representation. -->
+        <div class="p-2 col-12 d-flex align-items-center gap-2">
+            <h3 class="header-text-4 mb-0 fw-bold pt-2">
+                @ViewData["Title"]
+            </h3>
+        </div>
+    </div>
+
+    <!-- Daily Summary List section. This section contains the main content for the Daily Summary List, including search functionality, date selection, and buttons for loading data and customizing the table. -->
+    
+        <div class="row mb-2">
+            <div class="col-md-9 pt-1 d-flex align-items-center gap-2 me-auto">
+                <i class="hgi hgi-stroke hgi-calendar-04 me-2 p-2 border rounded-circle"></i>
+                <h5 class="mt-3 pb-2 text-nowrap fw-bold fs-5 pt-2">
+                    Daily Summary List
+                </h5>
+                <div class="input-group input-group-sm border" >
+                    <input type="text" id="searchSummaryInput" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search">
+                    <span class="input-group-text border-0">
+                        <i class="hgi hgi-stroke hgi-search-01"></i>
+                    </span>
+                </div>
+                <label for="theDate" class="custom-label pt-2 me-2 fs-6">Date:</label>
+                  <input type="date" class="form-control form-control-sm me-2 w-auto" id="theDate">
+
+                <button type="button" id="loadSummaryBtn" class="btn btn-outline-primary btn-sm"> Load</button>
+            </div>
+
+            <!-- Dropdown container placed at the end -->
+            <div class="col-md-2 d-flex justify-content-end align-items-center">
+
+                <!-- Wrap both buttons in a flex container -->
+                <div class="d-flex align-items-center">
+                    <!-- Customize Table Button -->
+                    <div title="Settings" class="dropdown1 me-2">
+                        <!-- removed custom-grid here -->
+                        <button class="btn btn-outline-primary btn-sm" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="hgi hgi-stroke hgi-preference-vertical "></i>
+                        </button>
+
+                        <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+                            <div class="row p-4 main-dropdown-size overflow-hidden">
+                                <div class="col">
+                                    <span class="fw-bold ms-3">Columns</span>
+                                    <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                    <ul class="list-unstyled">
+                                        <li>
+                                            <!-- this grid is for toggle layout -->
+                                            <div id="POLColumnList" class="custom-grid"></div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="d-flex">
+                                <div class="p-4">
+                                    <button id="saveMasterLC" class="btn btn-outline-primary btn-sm">Save Filter</button>
+                                </div>
+                                <div class="p-4">
+                                <button id="deleteMasterLC" class="btn btn-outline-danger btn-sm" onclick="DeleteFilter_dailySummary('Employee')">Remove Filter</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Print Dropdown Button -->
+                    <div class="dropdown">
+                        <button class="btn btn-sm dropdown-toggle py-1 border" type="button" id="dropdownMenuButtonForSummaryList" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="hgi hgi-stroke hgi-printer"></i>
+                            <i class="bi bi-chevron-down approval-option-change ms-2"></i>
+                        </button>
+                        <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                            <li><a class="dropdown-item" href="#" onclick="printDailySummaryTable()"><i class="hgi hgi-stroke hgi-printer"></i> Print</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="downloadDailySummaryTable()"><i class="hgi hgi-stroke hgi-download-02"></i> Download</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="copyDailySummaryTableContent()"><i class="hgi hgi-stroke hgi-copy-01"></i> Copy</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="fetchTableData()"><i class="hgi hgi-stroke hgi-arrow-reload-horizontal"></i> Refresh</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="dailysummarytable" class="mb-2"></div>
+   
+
+    <!-- Daily Attendance List section. This section contains the main content for the Daily Attendance List, including search functionality, date selection, and buttons for loading data and customizing the table. -->
+
+
+        <div class="row mb-2">
+        <div class="col-md-12 d-flex align-items-center gap-2">
+            <i class="hgi hgi-stroke hgi-calendar-04 me-2 p-2 border rounded-circle"></i>
+            <h5 class="mt-3 pb-2 text-nowrap fw-bold fs-5 pt-2">
+                Daily  Attendance List
+            </h5>
+            </div>
+            <div class="col-md-10">
+                <div class="row g-0">
+                    <div class="col-md-2">
+                    <div class="input-group input-group-sm border">
+                        <input type="text" id="searchInput" class="form-control border-0 shadow-none" placeholder="Search" aria-label="Search">
+                        <span class="input-group-text border-0">
+                            <i class="hgi hgi-stroke hgi-search-01"></i>
+                        </span>
+                    </div>
+                    </div>
+                    <div class="col-md-4">
+                    <div class="input-group input-group-sm mb-2">
+                        <span class="input-group-text border-0">From Date</span>
+                        <input type="date" class="form-control rounded-start" id="fromDate">
+                    </div>
+                    </div>
+                    <div class="col-md-4">
+                    <div class="input-group input-group-sm mb-2">
+                        <span class="input-group-text border-0">To Date</span>
+                        <input type="date" class="rounded-start form-control" id="toDate">
+                    </div>
+                    </div>
+                    <div class="col-md-2 ps-1">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="loadBtn">Load</button>
+                    <button type="button" class="btn btn-sm" id="preview"> <i class="hgi hgi-stroke hgi-view fs-4"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dropdown container placed at the end -->
+        <div class="col-md-2">
+            <div class="row g-0">
+                <div class="col-md-6">
+                    <!-- Customize Table Button -->
+                    <div title="Settings" class="dropdown1">
+                        <button class="btn btn-outline-primary btn-sm" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                        </button>
+                        <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+                            <div class="row p-4 main-dropdown-size overflow-hidden">
+                                <div class="col">
+                                    <span class="fw-bold ms-3">Columns</span>
+                                    <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                    <ul class="list-unstyled">
+                                        <li>
+                                            <div id="POLColumnList_dailyAttendance" class="custom-grid"></div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="d-flex">
+                                <div class="p-4">
+                                    <button id="saveMasterLC_dailyAttendance" class="btn btn-outline-primary btn-sm">Save Filter</button>
+                                </div>
+                                <div class="p-4">
+                                    <button id="deleteMasterLC" class="btn btn-outline-danger btn-sm" onclick="DeleteFilter_dailyAttendance('Employee')">Remove Filter</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="dropdown">
+                        <button class="btn btn-sm dropdown-toggle py-2 border" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="hgi hgi-stroke hgi-printer"></i>
+                            <i class="bi bi-chevron-down approval-option-change ms-2"></i>
+                        </button>
+                        <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                            <li><a class="dropdown-item" href="#" onclick="printDailyAttendanceTable()"><i class="hgi hgi-stroke hgi-printer"></i> Print</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="downloadDailyAttendanceTable()"><i class="hgi hgi-stroke hgi-download-02"></i> Download</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="copyDailyAttendanceTableContent()"><i class="hgi hgi-stroke hgi-copy-01"></i> Copy</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="initializeAttendanceTable()"><i class="hgi hgi-stroke hgi-arrow-reload-horizontal"></i> Refresh</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+        <div id="dailyattendencelist"></div>
+</div>
+
+
+@section Scripts {
+    <!-- Include necessary scripts for Sortable, and other functionalities. These scripts are essential for the dynamic behavior of the Daily Summary List page. -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script>
+        const comid = '@ViewBag.ComId';
+        const userid = '@ViewBag.UserId';
+        let SummaryTable = null;
+        let AttedanceTable = null;
+        let today = new Date();
+        // Get the timezone offset in hours
+        const timezoneOffset = -1 * today.getTimezoneOffset() / 60;
+        today = today.toISOString().split('T')[0];
+
+        // Initialize date field with today's date
+        $(document).ready(function() {
+            $('#theDate').val(today);
+            $('#fromDate').val(today);
+            $('#toDate').val(today);
+
+            // Load button handler
+            $("#loadSummaryBtn").on("click", function () {
+                fetchTableData($('#theDate').val(), $("#searchSummaryInput").val());
+            });
+
+            // Summary search input handler
+            $("#searchSummaryInput").on("input", function () {
+                fetchTableData($('#theDate').val(), $("#searchSummaryInput").val());
+            });
+
+            // Attach preview button handler immediately if the element exists
+            attachPreviewButtonHandler();
+        });
+
+        // Main DOMContentLoaded event - everything should be inside this single listener
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log("Document loaded at:", new Date().toISOString());
+            fetchTableData();
+            initializeAttendanceTable();
+
+            // Ensure preview button is attached after DOM is fully loaded
+            attachPreviewButtonHandler();
+        });
+
+        function attachPreviewButtonHandler() {
+            console.log("Attaching preview button handler...");
+            const previewButton = document.getElementById("preview");
+
+            if (!previewButton) {
+                console.error("Preview button not found in DOM");
+                return;
+            }
+
+            // Remove any existing event listeners to avoid duplicates
+            previewButton.removeEventListener("click", handlePreviewButtonClick);
+
+            // Add the event listener
+            previewButton.addEventListener("click", handlePreviewButtonClick);
+            console.log("Preview button handler attached successfully");
+        }
+
+        // Function to handle the preview button click
+        function handlePreviewButtonClick(e) {
+            e.preventDefault();
+            console.log("Preview button clicked at:", new Date().toISOString());
+
+            if (!AttedanceTable) {
+                console.error("AttedanceTable is not initialized");
+                return;
+            }
+
+            const selectedRows = AttedanceTable.getSelectedRows();
+            console.log("Selected rows:", selectedRows.length);
+
+            if (selectedRows.length === 0) {
+                toastr.warning("Please select at least one employee.");
+                return;
+            }
+
+            const selectedIds = selectedRows
+                .map(row => row.getData().employeeId)
+                .filter(Boolean);
+
+            console.log("Selected employee IDs:", selectedIds);
+
+            if (selectedIds.length > 0) {
+                const baseUrl = '@Url.Action("EmployeeProfile", "Attendance")';
+                const id = selectedIds.join(',');
+
+                // Construct the URL with the selected IDs, start date and end date
+                var navigationUrl = `${baseUrl}?id=${encodeURIComponent(id)}&startDate=${encodeURIComponent($('#fromDate').val())}&endDate=${encodeURIComponent($('#toDate').val())}`;
+
+                // Navigate to the EmployeeProfile action with the selected IDs
+                // window.location.href = `${baseUrl}?id=${encodeURIComponent(id)}`;
+                window.location.href = navigationUrl;
+
+                // console.log("Navigation URL:", `${baseUrl}?id=${encodeURIComponent(id)}`);
+                console.log("Navigation URL:", navigationUrl);
+            }
+        }
+
+        // Function to fetch data from the API for summary table
+        function fetchTableData(theDate = today, searchQuery = "") {
+            $.ajax({
+                url: `@Url.Action("GetDailyAttendanceSummaryList", "Attendance")?searchquery=${searchQuery}`,
+                method: "GET",
+                data: {theDate: theDate, timezoneOffset: timezoneOffset},
+                dataType: "json",
+                success: function (response) {
+                    console.log(response);
+                    initializeTabulator(response);
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching data:", error);
+                    toastr.error("Failed to fetch data. Please try again later.");
+                },
+            });
+        }
+
+        // Get columns for summary table
+        function getColumns() {
+            return [
+                {
+                    title: "Department",
+                    field: "departmentName",
+                    hozAlign: "left",
+                },
+                {
+                    title: "Employee",
+                    field: "totalEmployees",
+                },
+                {
+                    title: "Male",
+                    field: "maleCount",
+                },
+                {
+                    title: "Female",
+                    field: "femaleCount",
+                },
+                {
+                    title: "Other",
+                    field: "otherGenderCount",
+                },
+                {
+                    title: "Present",
+                    field: "presentCount",
+                },
+                {
+                    title: "Present%",
+                    field: "presentPercentage",
+                },
+                {
+                    title: "Late",
+                    field: "lateCount",
+                },
+                {
+                    title: "Late%",
+                    field: "latePercentage",
+                },
+                {
+                    title: "Absent",
+                    field: "absentCount",
+                },
+                {
+                    title: "Absent%",
+                    field: "absentPercentage",
+                },
+                {
+                    title: "Leave",
+                    field: "leaveCount",
+                },
+                {
+                    title: "Leave%",
+                    field: "leavePercentage",
+                },
+                {
+                    title: "Offday",
+                    field: "offDayCount",
+                },
+                {
+                    title: "Offday%",
+                    field: "offDayPercentage",
+                },
+            ];
+        }
+
+        // Define the tableColumns variable globally
+        var tableColumns = getColumns();
+
+        // Initialize the summary table
+        function initializeTabulator(data) {
+            // Initialize on page load
+            loadColumnFilters();
+
+            SummaryTable = new Tabulator("#dailysummarytable", {
+                data: data,
+                columnDefaults: {
+                    resizable: true,
+                },
+                columns: getColumns(),
+                autoResize: true,
+                virtualDomHoz: true,
+                virtualDomBuffer: 300,
+                movableColumns: true,
+                layoutColumnsOnNewData: true,
+                rowFormatter: function (row) {
+                    const rowData = row.getData();
+                    if (rowData.departmentId === "Total") {
+                        row.getElement().style.fontWeight = "bold";
+                        row.getElement().style.backgroundColor = "#e6f7ff";
+                    }
+                },
+                clipboard: true,
+            });
+        }
+
+        // Functions to print the summary table
+        function printDailySummaryTable(){
+            SummaryTable.print();
+        }
+
+        // Function to download the summary table
+        function downloadDailySummaryTable(){
+            // Let the user download the table data as an Excel file
+            SummaryTable.download("xlsx", "DailySummaryList.xlsx", {sheetName: "Daily Summary"});
+        }
+
+        // Function to copy the summary table content
+        function copyDailySummaryTableContent(){
+            // Copy the table content to clipboard
+            SummaryTable.copyToClipboard(true, true, true, true);
+        }
+
+        // Define the columns for the daily attendance table
+        var tableColumns_dailyAttendance = [
+            {
+                title: '<input type="checkbox" id="select-all-checkbox" class="select-row-checkbox">',
+                field: "select",
+                formatter: "rowSelection",
+                titleFormatter: "rowSelection",
+                hozAlign: "center",
+                headerHozAlign: "center",
+                headerSort: false,
+                maxWidth: 60,
+                print: false,
+                download: false,
+                clipboard: false,
+                headerClick: function(e, column) {
+                    let checked = e.target.checked;
+                    column.getTable().getRows().forEach(row => {
+                                row.getElement().querySelector('.tabulator-cell input[type="checkbox"]').checked = checked;
+                    });
+                }
+            },
+            {
+                title: "Punch Date",
+                field: "punchDate",
+                // width: 135,
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    if (cell.getValue()) {
+                        return new Date(cell.getValue()).toLocaleDateString('en-US');
+                    }
+                    return "";
+                }
+            },
+            { 
+                title: "Emp Code", field: "empCode", sorter: "number", 
+                // maxWidth: 70, 
+                headerHozAlign: "center" 
+            },
+            {
+                title: "Employee",
+                field: "employeeName",
+                widthGrow: 3,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    var empName = data.employeeName || 'N/A';
+                    var designation = data.designationName || 'N/A';
+                    var PhotoPath = data.photoPath || '';
+
+                    var imageElement = PhotoPath ?
+                        `<img src="@path${PhotoPath}" alt="" width="50" height="50" class="rounded-circle" onerror="this.onerror=null; this.innerHTML='<i class=&quot;bi bi-person-circle&quot;></i>';">` :
+                        `<i class="bi bi-person-circle fs-1 text-dark"></i>`;
+
+                    return `
+                    <div class="employee-info">
+                        <div class="employee-name-designation">
+                            ${imageElement}
+                        </div>
+                        <div class="employee-details">
+                            <span class="employee-name">${empName}</span>
+                            <span class="employee-designation">${designation}</span>
+                        </div>
+                    </div>
+                    `;
+                },
+                cellClick: function (e, cell) {
+                    if (e.target.closest('.tabulator-cell[tabulator-field="select"]')) {
+                        return;
+                    }
+
+                    var data = cell.getRow().getData();
+                    const employeeId = data.employeeId;
+                    // Pass the punchdate value of the current cell as the startDate and the endDate in the URL
+                    const associatedPunchDate = new Date(data.punchDate).toISOString().split('T')[0];
+                    const detailsUrl = `@Url.Action("EmployeeProfile", "Attendance")?id=${encodeURIComponent(employeeId)}&startDate=${encodeURIComponent(associatedPunchDate)}&endDate=${encodeURIComponent(associatedPunchDate)}`;
+                    window.location.href = detailsUrl;
+                }
+            },
+            { title: "Status", field: "status", formatter: "textarea", headerHozAlign: "center" },
+            { title: "Check In", field: "timeIn", headerHozAlign: "center" },
+            { 
+                title: "Check Out", 
+                field: "timeOut", 
+                // width: 135, 
+                headerHozAlign: "center" 
+            },
+            { title: "Shift", field: "shiftName", headerHozAlign: "center" },
+            { title: "Worked", field: "workTime", headerHozAlign: "center" },
+            { title: "Remarks", field: "remarks", headerHozAlign: "center" },
+        ];
+
+        // Initialize the attendance table
+        function initializeAttendanceTable() {
+            let currentSearchTerm = "";
+            let debounceTimeout;
+
+            loadColumnFilters_dailyAttendance()
+
+            AttedanceTable = new Tabulator("#dailyattendencelist", {
+                layout: 'fitColumns',
+                selectable: true,
+                selectableRollingSelection: false,
+                selectableCheck: true,
+                columns: tableColumns_dailyAttendance,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100, true],
+                totalRecords: 0,
+                ajaxURL: "@Url.Action("GetDailyAttendance", "Attendance")",
+                ajaxConfig: "POST",
+                ajaxParams: function () {
+                    const currentPageSize = this.getPageSize();
+                    const effectivePageSize = currentPageSize === true ? (this.totalRecords || 0) : currentPageSize;
+
+                    const data = {
+                        from: $("#fromDate").val() || null,
+                        to: $("#toDate").val(),
+                        searchTerm: currentSearchTerm,
+                        pageSize: effectivePageSize,
+                        pageNumber: this.getPage(),
+                        timezoneOffset: timezoneOffset
+                    };
+
+                    console.log("Sending request data:", data);
+                    return data;
+                },
+                ajaxResponse: function(url, params, response) {
+                    console.log("Raw response:", response);
+                    return {
+                        data: response.items.map(item => ({
+                            ...item,
+                            employeeId: item.employeeId.toString(),
+                            select: false
+                        })),
+                        last_page: response.lastPage
+                    };
+                },
+                rowSelected: function(row) {
+                    console.log("Row Selected:", row.getData());
+                    row.getElement().style.backgroundColor = "#f0f9ff";
+                    updateSelectAllHeader();
+                },
+                rowDeselected: function(row) {
+                    console.log("Row Deselected:", row.getData());
+                    row.getElement().style.backgroundColor = "";
+                    updateSelectAllHeader();
+                },
+                dataLoaded: function(data) {
+                    console.log("Table data loaded at:", new Date().toISOString());
+                    console.log("Loaded rows count:", data.length);
+                    if (data.length > 0) {
+                        console.log("Sample row structure:", data[0]);
+                    }
+                },
+                tableBuilt: function() {
+                    console.log("Table built at:", new Date().toISOString());
+                    // Don't call initializePreviewButton here anymore, use attachPreviewButtonHandler
+                    attachPreviewButtonHandler();
+                    setupSelectAllCheckbox();
+                },
+                clipboard: true,
+            });
+
+            AttedanceTable.on("rowSelectionChanged", function(data, rows) {
+                console.log("Selection changed at:", new Date().toISOString());
+                console.log("Selected rows count:", rows.length);
+                console.log("Selected data:", data.map(row => ({
+                    employeeId: row.employeeId,
+                    employeeName: row.employeeName
+                })));
+            });
+
+            // Search input handler
+            document.getElementById("searchInput").addEventListener("input", function (event) {
+                clearTimeout(debounceTimeout);
+                const searchTerm = event.target.value.trim();
+
+                debounceTimeout = setTimeout(function () {
+                    currentSearchTerm = searchTerm;
+                    const url = `@Url.Action("GetDailyAttendance", "Attendance")?searchTerm=${currentSearchTerm}&startDate=${encodeURIComponent($('#fromDate').val())}&endDate=${encodeURIComponent($('#toDate').val())}&timezoneOffset=${encodeURIComponent(timezoneOffset)}`;
+                    AttedanceTable.setPage(1);
+                    AttedanceTable.setData(url);
+                }, 300);
+            });
+
+            // Load button handler
+            $("#loadBtn").on("click", function () {
+                AttedanceTable.setPage(1);
+                AttedanceTable.setData();
+            });
+
+            // Setup the select-all checkbox functionality
+            function setupSelectAllCheckbox() {
+                const headerCheckbox = document.getElementById("select-all-checkbox");
+                if (headerCheckbox) {
+                    headerCheckbox.addEventListener("change", function() {
+                        if (this.checked) {
+                            AttedanceTable.selectRow();
+                        } else {
+                            AttedanceTable.deselectRow();
+                        }
+                    });
+                }
+            }
+        }
+
+        function printDailyAttendanceTable(){
+            AttedanceTable.print();
+        }
+
+        function downloadDailyAttendanceTable(){
+            // Let the user download the table data as an Excel file
+            AttedanceTable.download("xlsx", "DailyAttendanceList.xlsx", {sheetName: "Daily Attendance"});
+        }
+
+        function copyDailyAttendanceTableContent(){
+            // Copy the table content to clipboard
+            AttedanceTable.copyToClipboard(true, true, true, true);
+        }
+
+        // Update select all header checkbox state - globally accessible
+        function updateSelectAllHeader() {
+            const headerCheckbox = document.querySelector("#select-all-checkbox");
+            if (headerCheckbox) {
+                const totalRows = AttedanceTable.getDataCount();
+                const selectedRows = AttedanceTable.getSelectedRows().length;
+                headerCheckbox.checked = selectedRows === totalRows && totalRows > 0;
+                headerCheckbox.indeterminate = selectedRows > 0 && selectedRows < totalRows;
+            }
+        }
+        
+        // Fetch saved column for summary table filters on page load
+        function loadColumnFilters() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                    data: { type: 'dailysummarytable' },
+                success: function (response) {
+                        console.log("Received response:", response);
+                    if (response.success == 1 && response.data.keyValue) {
+                        const savedColumns = JSON.parse(response.data.keyValue).colDefs;
+
+                        console.log("Loaded saved columns:", savedColumns);
+
+                        // Update tableColumns with saved visibility settings
+                        tableColumns.forEach(col => {
+                            const savedCol = savedColumns.find(sc => sc.field === col.field);
+                            if (savedCol) {
+                                col.visible = savedCol.visible;
+                            }
+                        });
+
+                       console.log("Final tableColumns:", tableColumns);
+
+                        SummaryTable.setColumns(tableColumns);
+                        populateColumnToggles();
+                    } else {
+                        populateColumnToggles(); // Use default columns if no saved settings
+                    }
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    populateColumnToggles(); // Fallback to default
+                }
+            });
+        }
+
+        // Populate column toggles
+        function populateColumnToggles() {
+            const container = $("#POLColumnList");
+            container.empty();
+
+            tableColumns
+                .filter(col => !['id', 'employeeId'].includes(col.field)) // Exclude hidden columns
+                .forEach((col, index) => {
+                    const checkedAttr = col.visible !== false ? "checked" : "";
+                    const id = `colToggle_${index}`;
+
+                    const toggleHTML = `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1">
+                            <span>${col.title}</span>
+                            <div class="form-check form-switch ms-3">
+                                <input class="form-check-input column-toggle" type="checkbox"
+                                       id="${id}" data-field="${col.field}" ${checkedAttr}
+                                       onclick="showHideColumn('${col.field}')">
+                            </div>
+                        </li>
+                    `;
+
+                    container.append(toggleHTML);
+                });
+        }
+
+        // Toggle column visibility
+        function showHideColumn(colName) {
+            SummaryTable.toggleColumn(colName);
+            SummaryTable.redraw();
+        }
+
+        // Save filter settings
+        $("#saveMasterLC").on("click", function () {
+                const colDefs = SummaryTable.getColumnLayout()
+                .filter(col => !['id', 'employeeId'].includes(col.field)) // Exclude hidden columns
+                .map(col => ({
+                    field: col.field,
+                    title: col.title,
+                    visible: col.visible !== false
+                }));
+
+            const finalData = { colDefs: colDefs };
+            const jsonData = JSON.stringify(finalData);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'dailysummarytable', comid: comid, userid: userid }),
+                success: function (response) {
+                    toastr.success(response.ex || "Filter saved successfully!", "", { "toastClass": "toast-green" });
+                    //loadColumnFilters(); // Refresh table with saved settings
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        // Delete filter settings
+        function DeleteFilter_dailySummary(type) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: 'dailysummarytable' },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg || "Filter removed successfully!", "", { "toastClass": "toast-green" });
+                        // Reset to default visibility
+                        tableColumns.forEach(col => {
+                            col.visible = !['id', 'employeeId'].includes(col.field);
+                        });
+                        SummaryTable.setColumns(tableColumns);
+                        populateColumnToggles();
+                    } else {
+                        toastr.error(response.msg || "Failed to remove filter.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error deleting filter:", error);
+                    toastr.error("Error during filter deletion.");
+                }
+            });
+        }
+        
+        // Fetch saved column filters for attendance table on page load
+        function loadColumnFilters_dailyAttendance() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'dailyattendencelist' },
+                success: function (response) {
+                        console.log("Received response:", response);
+                    if (response.success == 1 && response.data.keyValue) {
+                        const savedColumns = JSON.parse(response.data.keyValue).colDefs;
+
+                        console.log("Loaded saved columns:", savedColumns);
+
+                        // Update tableColumns with saved visibility settings
+                        tableColumns_dailyAttendance.forEach(col => {
+                            const savedCol = savedColumns.find(sc => sc.field === col.field);
+                            if (savedCol) {
+                                col.visible = savedCol.visible;
+                            }
+                        });
+
+                       console.log("Final tableColumns:", tableColumns_dailyAttendance);
+
+                        AttedanceTable.setColumns(tableColumns_dailyAttendance);
+                        populateColumnToggles_dailyAttendance();
+                    } else {
+                         populateColumnToggles_dailyAttendance(); // Use default columns if no saved settings
+                    }
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    populateColumnToggles_dailyAttendance(); // Fallback to default
+                }
+            });
+        }
+
+        // Populate column toggles
+        function populateColumnToggles_dailyAttendance() {
+            const container = $("#POLColumnList_dailyAttendance");
+            container.empty();
+
+            tableColumns_dailyAttendance
+                .filter(col => col.field && col.title && col.field !== 'select') // Exclude hidden columns
+                .forEach((col, index) => {
+                    const checkedAttr = col.visible !== false ? "checked" : "";
+                    const id = `colToggle_${index}`;
+
+                    const toggleHTML = `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1">
+                            <span>${col.title}</span>
+                            <div class="form-check form-switch ms-3">
+                                <input class="form-check-input column-toggle" type="checkbox"
+                                       id="${id}" data-field="${col.field}" ${checkedAttr}
+                                       onclick="showHideColumn_dailyAttendance('${col.field}')">
+                            </div>
+                        </li>
+                    `;
+
+                    container.append(toggleHTML);
+                });
+        }
+
+        // Toggle column visibility
+        function showHideColumn_dailyAttendance(colName) {
+            AttedanceTable.toggleColumn(colName);
+            AttedanceTable.redraw();
+        }
+
+        // Save filter settings
+        $("#saveMasterLC_dailyAttendance").on("click", function () {
+                const colDefs = AttedanceTable.getColumnLayout()
+                .filter(col => !['id', 'employeeId'].includes(col.field)) // Exclude hidden columns
+                .map(col => ({
+                    field: col.field,
+                    title: col.title,
+                    visible: col.visible !== false
+                }));
+
+            const finalData = { colDefs: colDefs };
+            const jsonData = JSON.stringify(finalData);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'dailyattendencelist', comid: comid, userid: userid }),
+                success: function (response) {
+                    toastr.success(response.ex || "Filter saved successfully!", "", { "toastClass": "toast-green" });
+                    //loadColumnFilters(); // Refresh table with saved settings
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        // Delete filter settings
+        function DeleteFilter_dailyAttendance(type) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: 'dailyattendencelist' },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg || "Filter removed successfully!", "", { "toastClass": "toast-green" });
+                        // Reset to default visibility
+                        tableColumns_dailyAttendance.forEach(col => {
+                            col.visible = !['id', 'employeeId'].includes(col.field);
+                        });
+                        AttedanceTable.setColumns(tableColumns_dailyAttendance);
+                        populateColumnToggles_dailyAttendance();
+                    } else {
+                        toastr.error(response.msg || "Failed to remove filter.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error deleting filter:", error);
+                    toastr.error("Error during filter deletion.");
+                }
+            });
+        }
+    </script>
+}

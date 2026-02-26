@@ -1,0 +1,806 @@
+﻿@* View for displaying Questionnaire Templates with Offcanvas for Create/Edit *@
+@{
+    ViewData["Title"] = "Questionnaire Templates";
+}
+
+<div class="card p-3">
+    @await Html.PartialAsync("~/Views/Shared/PartialView/_CommonDataModal.cshtml")
+    <!-- Page Header -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4"></i>
+                <span>Back</span>
+            </div>
+            <span>Questionnaire Templates</span>
+        </div>
+
+        <!-- Search + Buttons -->
+        <div class="d-flex align-items-center gap-2">
+            <!-- Search Input -->
+            <div class="input-group input-group-merge" style="width: 250px;">
+                <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                <input id="searchInput" type="text" class="form-control" placeholder="Search..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+            </div>
+
+            <!-- Add Questionnaire Template Button -->
+            <button type="button" class="btn btn-outline-primary px-4 d-flex align-items-center" onclick="openQuestionnaireOffcanvas('create')">
+                <i class="hgi hgi-stroke hgi-plus-sign fs-5 me-1"></i>
+                Add Questionnaire Template
+            </button>
+
+            <!-- Quick Menu Dropdown -->
+            <div class="dropdown">
+                <button class="btn btn-outline-primary border rounded-circle d-flex align-items-center justify-content-center"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                        style="width: 40px; height: 40px;">
+                    <i class="hgi hgi-stroke hgi-menu-circle fs-4"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center" data-bs-toggle="modal" data-bs-target="#summaryQuestionModal">
+                            <i class="hgi hgi-stroke hgi-plus-sign me-1"></i> Create Summary Question
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <!-- Questionnaire Templates Container -->
+    <div id="questionnaire-container" class="row"></div>
+    <ul id="pagination" class="pagination-container pagination d-flex justify-content-center mt-4"></ul>
+    <div id="messageBox" class="text-center mt-3 text-muted"></div>
+</div>
+<!-- Offcanvas for Create/Edit Questionnaire Template - TOP VERSION -->
+<div class="offcanvas offcanvas-top scrollTop"
+     tabindex="-1"
+     id="questionnaireOffcanvas"
+     aria-labelledby="questionnaireOffcanvasLabel"
+     style="height: 100vh;">
+
+    <div class="offcanvas-header">
+        <h5 id="questionnaireOffcanvasLabel">Create Questionnaire Template</h5>
+        <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+
+    <div class="offcanvas-body scrollb">
+        <div class="card mx-auto" style="width: 90%; max-width: 1000px; margin-top: 2px; border-radius: 12px;">
+            <div class="p-4">
+                <!-- Template Name, Code, Default in one row -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <label for="templateName" class="form-label">Template Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="templateName" placeholder="Enter template name">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="templateCode" class="form-label">Template Code</label>
+                        <input type="text" class="form-control" id="templateCode" placeholder="Leave blank for auto-generation">
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isDefault">
+                            <label class="form-check-label" for="isDefault">Set as default template</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description in 2nd line -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <label for="templateDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="templateDescription" rows="2" placeholder="Optional description"></textarea>
+                    </div>
+                </div>
+
+                <h5 class="mt-4">Questions</h5>
+                <div id="questionnaire-table-offcanvas"></div>
+
+                <!-- Buttons -->
+                <div class="text-end mt-4">
+                    <button id="addQuestionBtn" type="button" class="btn btn-outline-primary me-2">
+                        <i class="hgi hgi-stroke hgi-plus-sign me-1"></i> Add Question
+                    </button>
+                    <button id="saveQuestionnaireBtn" type="button" class="btn btn-outline-primary">
+                        <i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save Template
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Offcanvas for Assigning Template to Cycles -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="assignOffcanvas" aria-labelledby="assignOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 id="assignOffcanvasLabel">Assign Questionnaire Template</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="mb-3">
+            <label class="form-label fw-medium">Add Appraisal Cycle</label>
+            <select id="cycleSelect" class="form-select">
+                <option value="">Select Cycle to Add</option>
+            </select>
+            <button type="button" id="addCycleBtn" class="btn btn-outline-primary mt-2"><i class="hgi hgi-stroke hgi-plus-sign me-1"></i>Add Cycle</button>
+        </div>
+        <div class="mb-3">
+            <h6>Assigned Cycles</h6>
+            <div id="assignedCyclesList" class="list-group"></div>
+        </div>
+        <div class="text-end mt-4">
+            <button type="button" class="btn btn-outline-secondary me-2" data-bs-dismiss="offcanvas">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Question Modal -->
+<div class="modal fade" id="summaryQuestionModal" tabindex="-1" aria-labelledby="summaryQuestionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title" id="summaryQuestionModalLabel">Add Summary Question</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="mb-3">
+                        <label for="questionTextInput" class="form-label">Question Text<span class="text-danger"> *</span></label>
+                        <input type="text" class="form-control" id="questionTextInput" placeholder="Enter Question Text">
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input type="checkbox" class="form-check-input" id="isActiveSwitch" checked>
+                            <label class="form-check-label" for="isActiveSwitch">Is Active</label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">
+                    <i class="hgi hgi-stroke hgi-cancel-01 me-1"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-outline-primary" id="SaveSummaryQuestion">
+                    <i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        let questionnaireTable = null;
+        let currentMode = 'create';
+        let currentTemplateId = null;
+        let currentAssignTemplateId = null;
+        // ===================== MAIN PAGE APP =====================
+        const questionnaireApp = {
+            container: null,
+            currentPage: 1,
+            pageSize: 4,
+            currentSearch: "",
+            init: function () {
+                this.container = document.getElementById('questionnaire-container');
+                this.loadQuestionnaireTemplates();
+                let debounceTimeout;
+                document.getElementById('searchInput').addEventListener('input', () => {
+                    clearTimeout(debounceTimeout);
+                    debounceTimeout = setTimeout(() => {
+                        this.currentSearch = document.getElementById('searchInput').value.trim();
+                        this.currentPage = 1;
+                        this.loadQuestionnaireTemplates();
+                    }, 300);
+                });
+            },
+            loadQuestionnaireTemplates: function () {
+                const searchquery = this.currentSearch;
+                const page = this.currentPage;
+                const size = this.pageSize;
+                $.ajax({
+                    url: '@Url.Action("GetAllTemplates", "Performance")',
+                    method: 'GET',
+                    data: { searchquery, page, size },
+                    success: (response) => {
+                        const container = $("#questionnaire-container");
+                        const pagination = $("#pagination");
+                        container.empty();
+                        pagination.empty();
+                        if (response.success && response.data && Array.isArray(response.data)) {
+                            if (response.data.length > 0) {
+                                this.renderQuestionnaireTemplates(response.data);
+                                const pageCount = response.pageCount || 1;
+                                for (let i = 1; i <= pageCount; i++) {
+                                    const activeClass = i === page ? 'active' : '';
+                                    pagination.append(
+                                        `<li class="page-item ${activeClass}">
+                                            <a class="page-link" href="javascript:void(0)" onclick="questionnaireApp.currentPage=${i};questionnaireApp.loadQuestionnaireTemplates()">${i}</a>
+                                        </li>`
+                                    );
+                                }
+                            } else {
+                                this.showNoTemplates('No questionnaire templates found.');
+                            }
+                        } else {
+                            this.showNoTemplates(response.message || 'Failed to load templates.');
+                        }
+                    },
+                    error: (xhr) => {
+                        this.showNoTemplates('Error loading templates: ' + (xhr.responseJSON?.message || 'Server error'));
+                    }
+                });
+            },
+            renderQuestionnaireTemplates: function (data) {
+                let html = data.map(this.createTemplateCard.bind(this)).join('');
+                this.container.innerHTML = html;
+            },
+            createTemplateCard: function (template) {
+                const defaultBadge = template.isDefault ? '<span class="badge bg-success ms-2">Default</span>' : '';
+                const tableId = `question-tab-${template.templateId}-${Math.random().toString(36).substr(2, 9)}`;
+                // Prepare question data for Tabulator
+                const questionData = (template.questions || []).map(q => ({
+                    order: q.displayOrder,
+                    question: q.questionText || 'N/A',
+                    mandatory: q.isMandatory,
+                    employee: q.isEmployee,
+                    viewer: q.isViewer,
+                    feedback: q.isFeedback
+                }));
+                setTimeout(() => {
+                    new Tabulator(`#${tableId}`, {
+                        data: questionData,
+                        layout: "fitColumns",
+                        height: "250px",
+                        maxHeight: "250px",
+                        autoResize: false,
+                        columns: [
+                            { title: "#", field: "order", hozAlign: "center", width: 60 },
+                            { title: "Question", field: "question", hozAlign: "left", width: 210 },
+                            { title: "Mandatory", field: "mandatory", hozAlign: "center", formatter: readOnlyToggleFormatter, width: 110 },
+                            { title: "Employee", field: "employee", hozAlign: "center", formatter: readOnlyToggleFormatter, width: 100 },
+                            { title: "Viewer", field: "viewer", hozAlign: "center", formatter: readOnlyToggleFormatter, width: 100 },
+                            { title: "Feedback", field: "feedback", hozAlign: "center", formatter: readOnlyToggleFormatter, width: 110 }
+                        ]
+                    });
+                }, 0);
+                return `
+                    <div class="col-lg-6 mb-4">
+                        <div class="card border shadow-sm h-100 rounded-3 overflow-hidden">
+                            <div class="card-header border-bottom d-flex justify-content-between align-items-center py-3 px-4">
+                                <h5 class="mb-0 fw-semibold">
+                                    ${template.name} ${defaultBadge}
+                                    <small class="d-block text-muted fw-normal">Code: ${template.code}</small>
+                                </h5>
+                                <div class="d-flex gap-3">
+                                    <i class="hgi hgi-stroke hgi-link-01 text-success fs-5 icon-hover"
+                                       role="button" title="Assignments"
+                                       onclick="openAssignOffcanvas('${template.templateId}')"></i>
+                                    <i class="hgi hgi-stroke hgi-edit-02 text-primary fs-5 icon-hover"
+                                       role="button" title="Edit"
+                                       onclick="editQuestionnaireTemplate(event, '${template.templateId}')"></i>
+                                    <i class="hgi hgi-stroke hgi-delete-02 text-danger fs-5 icon-hover"
+                                       role="button" title="Delete"
+                                       onclick="deleteQuestionnaireTemplate(event, '${template.templateId}', '${template.name}')"></i>
+                                </div>
+                            </div>
+                            <div class="card-body p-4 pt-3">
+                                ${template.description ? `<p class="text-muted small mb-3">${template.description}</p>` : '<p class="text-muted small mb-3"><em>No description</em></p>'}
+                                <div id="${tableId}" class="tabulator" style="min-height:180px;"></div>
+                                <div class="mt-4 pt-3 border-top text-end">
+                                    <small class="text-muted fw-medium">
+                                        Total Questions: <strong>${template.questionCount}</strong> |
+                                        Assignments: <strong>${template.assignmentCount}</strong>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            showNoTemplates: function (message) {
+                this.container.innerHTML = `
+                    <div class="text-center p-5">
+                        <h5 class="text-muted">${message}</h5>
+                    </div>
+                `;
+                $("#pagination").empty();
+            }
+        };
+        // ===================== QUESTION EDITOR (Select2 Ajax) =====================
+        function questionEditor(cell, onRendered, success, cancel) {
+            const editor = document.createElement("select");
+            editor.className = "form-select select2-question";
+            editor.style.width = "100%";
+            onRendered(() => {
+                $(editor).select2({
+                    dropdownParent: $('#questionnaireOffcanvas'),
+                    placeholder: "Search question...",
+                    allowClear: true,
+                    ajax: {
+                        delay: 500,
+                        url: '@Url.Action("SearchSummaryQuestions", "Performance")',
+                        dataType: 'json',
+                        data: p => ({ searchTerm: p.term || '', selectedValue: '' }),
+                        processResults: d => ({
+                            results: d.map(i => ({ id: i.id, text: i.text || i.question }))
+                        }),
+                        cache: true
+                    }
+                }).on('select2:open', () => {
+                    setTimeout(() => $('.select2-search__field').focus(), 100);
+                });
+                $(editor).select2('open');
+            });
+            $(editor).on("select2:select", e => {
+                const data = e.params.data;
+                const row = cell.getRow();
+                row.update({
+                    questionId: data.id,
+                    questionText: data.text
+                });
+                success(data.id);
+            });
+            $(editor).on("select2:unselecting", () => {
+                cancel();
+            });
+            return editor;
+        }
+
+                function readOnlyToggleFormatter(cell, formatterParams, onRendered) {
+            const value = cell.getValue();
+
+            const div = document.createElement("div");
+            div.className = "form-check form-switch d-flex justify-content-center";
+            div.style.transform = "scale(1.5)";
+            div.style.transformOrigin = "center";
+
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.className = "form-check-input";
+            input.checked = value;
+
+            // 🔒 Make readonly / uneditable
+            input.disabled = true;
+
+            // Extra safety – prevent cell click
+            input.addEventListener("click", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            div.appendChild(input);
+            return div;
+        }
+
+
+
+        function customToggleFormatter(cell, formatterParams, onRendered) {
+                   const value = cell.getValue();
+                   const div = document.createElement("div");
+                   div.className = "form-check form-switch d-flex justify-content-center";
+                   div.style.transform = "scale(1.5)";
+                   div.style.transformOrigin = "center";
+                   const input = document.createElement("input");
+                   input.type = "checkbox";
+                   input.className = "form-check-input";
+                   input.checked = value;
+                   input.addEventListener("click", (e) => {
+                       e.stopPropagation();
+                       const newValue = input.checked;
+                       cell.setValue(newValue);
+                   });
+                   div.appendChild(input);
+                   return div;
+               }
+        // ===================== INITIALIZE TABULATOR TABLE (Offcanvas) =====================
+        function initializeQuestionnaireTable() {
+            questionnaireTable = new Tabulator("#questionnaire-table-offcanvas", {
+                layout: "fitColumns",
+                data: [],
+                columns: [
+                    {
+                        title: "Question",
+                        field: "questionId",
+                        width: 400,
+                        editor: questionEditor,
+                        formatter: cell => cell.getData().questionText || '<span style="color:#999;">Select question</span>',
+                        validator: "required",
+                        cellEdited: cell => {
+                            if (!cell.getValue()) toastr.warning("Please select a question");
+                        }
+                    },
+                    {
+                        title: "Display Order",
+                        field: "displayOrder",
+                        hozAlign: "center",
+                        editor: "number",
+                        validator: ["integer", "min:0"],
+                        widthgrow: 1,
+                    },
+                    {
+                        title: "Mandatory",
+                        field: "isMandatory",
+                        hozAlign: "center",
+                        formatter: customToggleFormatter,
+                        widthgrow: 1,
+                        cellClick: function (e, cell) {
+                            cell.setValue(!cell.getValue());
+                        }
+                    },
+                    {
+                        title: "Employee",
+                        field: "isEmployee",
+                        hozAlign: "center",
+                        formatter: customToggleFormatter,
+                       widthgrow: 1,
+                        cellClick: function (e, cell) {
+                            cell.setValue(!cell.getValue());
+                        }
+                    },
+                    {
+                        title: "Viewer",
+                        field: "isViewer",
+                        hozAlign: "center",
+                        formatter: customToggleFormatter,
+                       widthgrow: 1,
+                        cellClick: function (e, cell) {
+                            cell.setValue(!cell.getValue());
+                        }
+                    },
+                    {
+                        title: "Feedback",
+                        field: "isFeedback",
+                        hozAlign: "center",
+                        formatter: customToggleFormatter,
+                        widthgrow: 1,
+                        cellClick: function (e, cell) {
+                            cell.setValue(!cell.getValue());
+                        }
+                    },
+                    {
+                        title: "Action",
+                        hozAlign: "center",
+                       widthgrow: 1,
+                        formatter: () => '<button class="btn btn-sm btn-outline-primary"><i class="hgi hgi-stroke hgi-delete-02"></i></button>',
+                        cellClick: (e, cell) => {
+                            cell.getRow().delete();
+                            toastr.success("Question removed");
+                        }
+                    }
+                ]
+            });
+        }
+        // ===================== OFFCANVAS FUNCTIONS =====================
+        function openQuestionnaireOffcanvas(mode, templateId = null) {
+            currentMode = mode;
+            currentTemplateId = templateId;
+            $("#templateName").val('');
+            $("#templateCode").val('');
+            $("#templateDescription").val('');
+            $("#isDefault").prop('checked', false);
+            if (questionnaireTable) {
+                questionnaireTable.clearData();
+            }
+            if (mode === 'create') {
+                $("#questionnaireOffcanvasLabel").text('Create Questionnaire Template');
+            } else {
+                $("#questionnaireOffcanvasLabel").text('Edit Questionnaire Template');
+                loadTemplateForEdit(templateId);
+            }
+            const offcanvas = new bootstrap.Offcanvas(document.getElementById('questionnaireOffcanvas'));
+            offcanvas.show();
+        }
+        function loadTemplateForEdit(templateId) {
+            $.ajax({
+                url: '@Url.Action("GetTemplateById", "Performance")',
+                type: 'GET',
+                data: { templateId: templateId },
+                success: function (response) {
+                    if (response.success && response.data) {
+                        const t = response.data;
+                        $("#templateName").val(t.name);
+                        $("#templateCode").val(t.code);
+                        $("#templateDescription").val(t.description || '');
+                        $("#isDefault").prop('checked', t.isDefault);
+                        const questions = (t.questions || []).map(q => ({
+                            id: q.id,
+                            questionId: q.questionId,
+                            questionText: q.questionText,
+                            displayOrder: q.displayOrder,
+                            isMandatory: q.isMandatory,
+                            isEmployee: q.isEmployee,
+                            isViewer: q.isViewer,
+                            isFeedback: q.isFeedback
+                        }));
+                        questionnaireTable.setData(questions);
+                    }
+                },
+                error: () => toastr.error("Failed to load template details")
+            });
+        }
+        // ===================== ADD ROW =====================
+        $("#addQuestionBtn").on("click", function () {
+            questionnaireTable.addRow({
+                questionId: "",
+                questionText: "",
+                displayOrder: questionnaireTable.getData().length + 1,
+                isMandatory: false,
+                isEmployee: false,
+                isViewer: false,
+                isFeedback: false
+            });
+        });
+        // ===================== SAVE TEMPLATE =====================
+        $("#saveQuestionnaireBtn").on("click", function () {
+            const name = $("#templateName").val().trim();
+            if (!name) {
+                toastr.error("Template name is required");
+                return;
+            }
+            const questions = questionnaireTable.getData();
+            if (questions.length === 0) {
+                toastr.error("Add at least one question");
+                return;
+            }
+            const seen = new Set();
+            for (let q of questions) {
+                if (!q.questionId) {
+                    toastr.error("All rows must have a question selected");
+                    return;
+                }
+                if (seen.has(q.questionId)) {
+                    toastr.error("Duplicate question selected");
+                    return;
+                }
+                seen.add(q.questionId);
+            }
+            const payload = {
+                Id: currentMode === 'edit' ? currentTemplateId : null,
+                Name: name,
+                Code: $("#templateCode").val().trim() || null,
+                Description: $("#templateDescription").val().trim() || null,
+                IsDefault: $("#isDefault").is(":checked"),
+                Questions: questions.map(q => ({
+                    Id: q.id || null,
+                    QuestionId: q.questionId,
+                    DisplayOrder: q.displayOrder,
+                    IsMandatory: q.isMandatory,
+                    IsEmployee: q.isEmployee,
+                    IsViewer: q.isViewer,
+                    IsFeedback: q.isFeedback
+                }))
+            };
+            toastr.info("Saving template...");
+            $.ajax({
+                url: '@Url.Action("SaveTemplate", "Performance")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                success: function (res) {
+                    if (!res.error) {
+                        Swal.fire('Success!', res.message, 'success').then(() => {
+                            bootstrap.Offcanvas.getInstance(document.getElementById('questionnaireOffcanvas')).hide();
+                            questionnaireApp.loadQuestionnaireTemplates();
+                        });
+                    } else {
+                        toastr.error(res.message || "Save failed");
+                    }
+                },
+                error: function (xhr) {
+                    toastr.error(xhr.responseJSON?.message || "Server error");
+                }
+            });
+        });
+        // ===================== EDIT & DELETE =====================
+        function editQuestionnaireTemplate(event, templateId) {
+            event.stopPropagation();
+            openQuestionnaireOffcanvas('edit', templateId);
+        }
+        function deleteQuestionnaireTemplate(event, templateId, templateName) {
+            event.stopPropagation();
+            Swal.fire({
+                title: 'Are you sure?',
+                text: `Delete template "${templateName}"? This cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("DeleteTemplate", "Performance")',
+                        type: 'POST',
+                        data: { templateId: templateId },
+                        success: (response) => {
+                            if (response.success) {
+                                Swal.fire('Deleted!', response.message, 'success');
+                                questionnaireApp.loadQuestionnaireTemplates();
+                            } else {
+                                toastr.error(response.message || 'Delete failed');
+                            }
+                        },
+                        error: () => toastr.error('Server error during delete')
+                    });
+                }
+            });
+        }
+        // ===================== ASSIGNMENT OFFCANVAS =====================
+        function openAssignOffcanvas(templateId) {
+            currentAssignTemplateId = templateId;
+            $('#cycleSelect').val('').trigger('change');
+            $('#assignedCyclesList').empty();
+            initCycleSelect2();
+            loadAssignedCycles(templateId);
+            const offcanvas = new bootstrap.Offcanvas('#assignOffcanvas');
+            offcanvas.show();
+        }
+        function initCycleSelect2() {
+            select2Initializer("#cycleSelect", '@Url.Action("SearchAppraisalCycle", "Performance")', "Select Cycle to Add", "#assignOffcanvas");
+        }
+        function loadAssignedCycles(templateId) {
+            $.ajax({
+                url: '@Url.Action("GetAllAssignments", "Performance")',
+                method: 'GET',
+                data: {
+                    templateId: templateId,
+                    searchquery: "",
+                    page: 1,
+                    size: 100 // Assume max 100 assignments
+                },
+                success: (res) => {
+                    if (res.success && res.data?.length > 0) {
+                        let html = res.data.map(assign => `
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>${assign.appraisalCycleName || 'N/A'}</span>
+                                <i class="hgi hgi-stroke hgi-delete-02 text-danger fs-5 icon-hover"
+                                   role="button" title="Remove"
+                                   onclick="deleteAssignment('${assign.assignmentId}', '${assign.appraisalCycleName}')"></i>
+                            </div>
+                        `).join('');
+                        $('#assignedCyclesList').html(html);
+                    } else {
+                        $('#assignedCyclesList').html('<div class="text-muted">No assigned cycles.</div>');
+                    }
+                },
+                error: () => toastr.error('Failed to load assignments')
+            });
+        }
+        // === Add Cycle ===
+        $('#addCycleBtn').on('click', function () {
+            const cycleId = $('#cycleSelect').val();
+            if (!cycleId) {
+                toastr.error("Please select an appraisal cycle");
+                return;
+            }
+            const dto = {
+                TemplateId: currentAssignTemplateId,
+                AppraisalCycleId: cycleId
+            };
+            toastr.info("Assigning cycle...");
+            $.ajax({
+                url: '@Url.Action("AssignTemplate", "Performance")',
+                type: 'POST',
+                data: dto,
+                success: res => {
+                    if (!res.error) {
+                        toastr.success(res.message);
+                        loadAssignedCycles(currentAssignTemplateId);
+                        questionnaireApp.loadQuestionnaireTemplates(); // Refresh counts
+                    } else {
+                        toastr.error(res.message || "Assignment failed");
+                    }
+                },
+                error: () => toastr.error("Server error during assignment")
+            });
+        });
+        // === Delete Assignment ===
+        function deleteAssignment(assignmentId, cycleName) {
+            Swal.fire({
+                title: 'Remove Assignment?',
+                text: `Remove cycle "${cycleName}" from this template?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, remove',
+                cancelButtonText: 'Cancel'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("DeleteAssignment", "Performance")',
+                        type: 'POST',
+                        data: { assignmentId: assignmentId },
+                        success: res => {
+                            if (res.success) {
+                                toastr.success(res.message);
+                                loadAssignedCycles(currentAssignTemplateId);
+                                questionnaireApp.loadQuestionnaireTemplates(); // Refresh counts
+                            } else {
+                                toastr.error(res.message || "Delete failed");
+                            }
+                        },
+                        error: () => toastr.error("Server error")
+                    });
+                }
+            });
+        }
+        // ===================== INITIALIZE =====================
+        $(document).ready(() => {
+            questionnaireApp.init();
+            initializeQuestionnaireTable();
+            $('#questionnaireOffcanvas').on('hidden.bs.offcanvas', function () {
+                $("#templateName, #templateCode, #templateDescription").val('');
+                $("#isDefault").prop('checked', false);
+                if (questionnaireTable) questionnaireTable.clearData();
+            });
+        });
+
+                         var comid = '@ViewBag.CompanyId';
+                var userid = '@ViewBag.UserId';
+         $("#SaveSummaryQuestion").on("click", function () {
+                    $(".invalid-feedback").remove();
+                    $(".form-control").removeClass("is-invalid");
+
+                    const model = {
+                        Id: null,
+                        CompanyId: comid,
+                        UserId: userid,
+                        QuestionText: $("#questionTextInput").val().trim(),
+                        IsActive: $("#isActiveSwitch").is(":checked")
+                    };
+
+                    function addErrorMessage(elementId, message) {
+                        const element = $(`#${elementId}`);
+                        element.addClass("is-invalid");
+                        element.after(`<div class="invalid-feedback">${message}</div>`);
+                        return false;
+                    }
+
+                    let isValid = true;
+
+                    if (!model.QuestionText) {
+                        isValid = addErrorMessage("questionTextInput", "Question Text is required.");
+                    }
+
+                    if (isValid) {
+                        $.ajax({
+                            url: "/Performance/SaveSummaryQuestionnaire",
+                            type: "POST",
+                            contentType: "application/json",
+                            data: JSON.stringify(model),
+                            headers: {
+                                'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                            },
+                            success: function (response) {
+                                if (response.error) {
+                                    Swal.fire({
+                                        icon: "error",
+                                        title: "Error!",
+                                        text: response.message
+                                    });
+                                } else {
+                                    Swal.fire({
+                                        icon: "success",
+                                        title: "Saved!",
+                                        text: "Summary Question saved successfully."
+                                    });
+                                    toastr.success("Summary Question saved successfully.");
+                                    $('#summaryQuestionModal').modal('hide');
+                                    $("#questionTextInput").val(""); // Reset text input
+                                    $("#isActiveSwitch").prop("checked", true); // Reset switch to default (active)
+                                    summaryApp.loadSummaryTemplates(); // Refresh templates
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                Swal.fire({
+                                    icon: "error",
+                                    title: "Error!",
+                                    text: "An error occurred: " + (xhr.responseJSON?.message || xhr.responseText)
+                                });
+                                toastr.error("An error occurred: " + (xhr.responseJSON?.message || xhr.responseText));
+                            }
+                        });
+                    }
+                });
+    </script>
+}

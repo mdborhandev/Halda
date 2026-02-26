@@ -1,0 +1,1694 @@
+﻿@{
+    ViewData["Title"] = "Final Settlement Sheet";
+}
+<script src="~/js/filter.js"></script>
+
+<!-- Add CSS for font size adjustments -->
+<style>
+    /* Font size adjustments for this page */
+    .container-fluid h3.mb-4 {
+        font-size: 16px !important;
+        font-weight: 600 !important;
+    }
+
+    .nav-tabs .nav-link {
+        font-size: 14px !important;
+    }
+
+    /* General text font size */
+    .card,
+    .modal,
+    .form-label,
+    .form-control,
+    .btn,
+    .tabulator,
+    .alert,
+    .badge,
+    .modal-title {
+        font-size: 12px !important;
+    }
+
+        /* Icon size adjustments */
+        .nav-link i,
+        .btn i,
+        .fas,
+        .bi {
+            font-size: 16px !important;
+        }
+
+    /* Button padding adjustments */
+    .btn {
+        padding: 8px 16px !important;
+    }
+
+    .btn-sm {
+        padding: 4px 12px !important;
+        font-size: 11px !important;
+    }
+
+    /* Form controls */
+    .form-select,
+    .form-control {
+        font-size: 12px !important;
+    }
+
+    /* Tabulator table font size */
+    .tabulator-cell {
+        font-size: 12px !important;
+    }
+
+    .tabulator-header .tabulator-col {
+        font-size: 12px !important;
+    }
+
+    /* Modal adjustments */
+    .modal .form-label,
+    .modal .form-control,
+    .modal .btn {
+        font-size: 12px !important;
+    }
+
+        .modal .btn i {
+            font-size: 16px !important;
+        }
+
+    /* Badge font size */
+    .badge {
+        font-size: 11px !important;
+        padding: 4px 8px !important;
+    }
+
+    /* Text in filter containers */
+    .text-muted.small {
+        font-size: 11px !important;
+    }
+
+    /* Modal title */
+    .modal-title {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+</style>
+
+<div class="card p-3">
+    @Html.AntiForgeryToken()
+    <div class="container-fluid mt-4">
+        <!-- Updated header with smaller font -->
+        <div class="d-flex align-items-center">
+            <h3 class="mb-0" style="font-size: 16px; font-weight: 600;">Offboarding</h3>
+        </div>
+
+        <!-- Top Navigation -->
+        <div class="col-12 mb-3">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link active" asp-area="" asp-controller="FinalSettlement" asp-action="Index" role="tab">
+                        Final Settlement Sheet
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Filter and Download Container -->
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <!-- Left: Filters -->
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                <div class="filter-container"></div>
+
+                <select id="yearFilter" class="form-select form-select-sm" style="width: 150px;">
+                    <option value="">All Years</option>
+                </select>
+
+                <select id="monthFilter" class="form-select form-select-sm" style="width: 150px;">
+                    <option value="">All Months</option>
+                </select>
+
+                <button id="applyFilter" class="btn btn-outline-primary btn-sm">
+                    Apply Filter
+                </button>
+
+                <span id="selectionInfo" class="text-muted small"></span>
+            </div>
+
+            <!-- Right: Actions -->
+            <div class="d-flex gap-2 align-items-center">
+                <select id="mark-payment" class="form-select form-select-sm">
+                    <option value="" disabled selected>Mark Payment</option>
+                    <option value="true">Paid</option>
+                    <option value="false">Unpaid</option>
+                </select>
+
+                <button id="download-excel" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-file-excel me-2"></i> Excel
+                </button>
+
+                <button id="generate-payslips" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-file-invoice me-2"></i> Payslip
+                </button>
+            </div>
+        </div>
+
+
+        <!-- Tabulator Table -->
+        <div id="settlement-sheet-table" class="mt-4"></div>
+    </div>
+</div>
+
+<!-- Multi Payslip Modal -->
+<div class="modal fade" id="multiPayslipModal" tabindex="-1" aria-labelledby="multiPayslipModalLabel">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="multiPayslipModalLabel">Employee Payslips</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="multi-payslip-container"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-outline-primary" id="printPayslips">Print All</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/tabulator-tables@5.5.2/dist/js/tabulator.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script>
+        let table;
+        let multiPayslipModal;
+
+        const monthMapping = {
+            "Jan": "January",
+            "Feb": "February",
+            "Mar": "March",
+            "Apr": "April",
+            "May": "May",
+            "Jun": "June",
+            "Jul": "July",
+            "Aug": "August",
+            "Sep": "September",
+            "Oct": "October",
+            "Nov": "November",
+            "Dec": "December"
+        };
+
+        const numericMonthMapping = {
+            "1": "Jan",
+            "2": "Feb",
+            "3": "Mar",
+            "4": "Apr",
+            "5": "May",
+            "6": "Jun",
+            "7": "Jul",
+            "8": "Aug",
+            "9": "Sep",
+            "10": "Oct",
+            "11": "Nov",
+            "12": "Dec"
+        };
+
+        function updateSelectionInfo() {
+            if (table && table.initialized) {
+                const selected = table.getSelectedRows().length;
+                const total = table.getDataCount();
+                // document.getElementById('selectionInfo').textContent = `${selected} of ${total} row(s) selected`;
+            }
+        }
+
+        function generateFinalSettlementPayslipHTML() {
+            const selected = table.getSelectedData();
+            const data = selected.length > 0 ? selected : table.getData();
+            if (!data || data.length === 0) {
+                toastr.warning("No employee data available for Payslips.");
+                return document.createElement("div");
+            }
+            const companyName = $("#companyname").text().trim() || "Company Name";
+            const reportTitle = "Final Settlement Sheet";
+            const container = document.createElement("div");
+            container.style.fontFamily = "Arial, sans-serif";
+            container.style.fontSize = "10px";
+            container.style.color = "#000";
+
+            for (let i = 0; i < data.length; i++) {
+                const emp = data[i];
+                const page = document.createElement("div");
+                page.className = "payslip-page";
+                page.style.pageBreakAfter = "always";
+                page.style.padding = "5mm";
+                page.style.boxSizing = "border-box";
+                page.style.minHeight = "297mm";
+                const payslipBlock = document.createElement("div");
+                payslipBlock.style.marginBottom = "8mm";
+                payslipBlock.style.border = "1px solid #000";
+                payslipBlock.style.background = "#fff";
+                payslipBlock.style.height = "135mm";
+                payslipBlock.style.display = "flex";
+                payslipBlock.style.position = "relative";
+
+                const additionComponents = [];
+                const deductionComponents = [];
+                const allowanceAdditions = [];
+                const allowanceDeductions = [];
+
+                if (emp.componentMappings) {
+                    Object.entries(emp.componentMappings).forEach(([key, type]) => {
+                        if (key.startsWith("add") && !key.startsWith("allowadd")) {
+                            additionComponents.push({
+                                type,
+                                value: emp[key] || 0,
+                                days: emp[`days_add:${type}`] !== undefined ? emp[`days_add:${type}`] : 'N/A'
+                            });
+                        } else if (key.startsWith("ded") && !key.startsWith("allowded")) {
+                            deductionComponents.push({
+                                type,
+                                value: emp[key] || 0,
+                                days: emp[`days_ded:${type}`] !== undefined ? emp[`days_ded:${type}`] : 'N/A'
+                            });
+                        } else if (key.startsWith("allowadd")) {
+                            allowanceAdditions.push({
+                                type,
+                                value: emp[key] || 0,
+                                rate: emp[`rate_allowadd:${type}`] || 0,
+                                count: emp[`count_allowadd:${type}`] || 0
+                            });
+                        } else if (key.startsWith("allowded")) {
+                            allowanceDeductions.push({
+                                type,
+                                value: emp[key] || 0,
+                                rate: emp[`rate_allowded:${type}`] || 0,
+                                count: emp[`count_allowded:${type}`] || 0
+                            });
+                        }
+                    });
+                }
+
+                let installments = {};
+                if (emp.installment && typeof emp.installment === 'object') {
+                    installments = emp.installment;
+                } else if (emp.installmentDetails && typeof emp.installmentDetails === 'object') {
+                    installments = emp.installmentDetails;
+                }
+
+                const currency = emp.currency || '৳';
+                const joiningDate = emp.joiningDate ? new Date(emp.joiningDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A';
+                const releaseDate = emp.releaseDate ? new Date(emp.releaseDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A';
+
+                let additionRows = '';
+                additionComponents.forEach(comp => {
+                    additionRows += `<p><span>${comp.type} :</span>${currency} ${comp.value.toFixed(2)}</p>`;
+                });
+                allowanceAdditions.forEach(allow => {
+                    additionRows += `<p><span>${allow.type} (${allow.rate} x ${allow.count}) :</span>${currency} ${allow.value.toFixed(2)}</p>`;
+                });
+
+                let deductionRows = '';
+                deductionComponents.forEach(comp => {
+                    deductionRows += `<div class="col">${currency} ${comp.value.toFixed(2)}</div>`;
+                });
+                allowanceDeductions.forEach(allow => {
+                    deductionRows += `<div class="col">${currency} ${allow.value.toFixed(2)}</div>`;
+                });
+
+                deductionRows += `<div class="col">${currency} ${(emp.totalDeduction || 0).toFixed(2)}</div>`;
+
+                let installmentRows = '';
+                Object.entries(installments).forEach(([key, value]) => {
+                    installmentRows += `
+                        <div class="d-flex justify-content-between">
+                            <span>${key} :</span>
+                            <span>${currency} ${value.toFixed(2)}</span>
+                        </div>`;
+                });
+
+                const copyHTML = (copyType) => `
+                    <div style="flex:1; border-right:1px dashed #000; padding:2px 5px; box-sizing:border-box;">
+                        <div class="header">
+                            <h7>${companyName}</h7>
+                            <p>${reportTitle}</p>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-7 info-table">
+                                <p>Cardno : ${emp.employeeCode || 'N/A'}</p>
+                                <p>Name : ${emp.employeeName || 'N/A'}</p>
+                                <p>Join Date: ${joiningDate}</p>
+                                <p>Release Date: ${releaseDate}</p>
+                            </div>
+                            <div class="col-5 salary-details">
+                                <div class="copy-type">${copyType} Copy</div>
+                                <p><span>Department : </span>${emp.departmentName || 'N/A'}</p>
+                                <p><span>Designation: </span>${emp.designationName || 'N/A'}</p>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-7">
+                                <div style="margin-top: 6px" class="section-title">Deductions:</div>
+                            </div>
+                            <div class="col-5 salary-details">
+                                <div class="section-title">Additions:</div>
+                                ${additionRows}
+                                <p class="total-salary"><span>Total Addition:</span>${currency} ${(emp.totalAddition || 0).toFixed(2)}</p>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-9">
+                                <div class="deduction-box">
+                                    <div class="row text-center">
+                                        ${deductionComponents.map(comp => `<div class="col">${comp.type}</div>`).join('')}
+                                        ${allowanceDeductions.map(allow => `<div class="col">${allow.type}</div>`).join('')}
+                                        <div class="col">Total</div>
+                                    </div>
+                                    <div class="row text-center">
+                                        ${deductionRows}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-12 info-table">
+                                <div class="d-flex justify-content-between fw-bold">
+                                    <span>Net Payable Amount:</span>
+                                    <span class="total-salary">${currency} ${(emp.netAmount || 0).toFixed(2)}</span>
+                                </div>
+                                ${installmentRows ? `
+                                <div class="mt-3">
+                                    <span class="fw-bold">Installments:</span>
+                                    ${installmentRows}
+                                </div>` : ''}
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 text-center">
+                                <div class="signature-line">Received</div>
+                            </div>
+                            <div class="col-6 text-center">
+                                <div class="signature-line">Reviser</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                payslipBlock.innerHTML = copyHTML('Office') + copyHTML('Employee');
+                page.appendChild(payslipBlock);
+
+                const footer = document.createElement("div");
+                footer.style.marginTop = "10px";
+                footer.style.textAlign = "center";
+                footer.style.fontSize = "8px";
+                footer.innerHTML = `<div>Software Generated Report || Developed & Designed By: Genuine Technology & Research Limited</div>`;
+                page.appendChild(footer);
+                container.appendChild(page);
+            }
+            return container;
+        }
+
+        document.getElementById("generate-payslips").addEventListener("click", function() {
+            if (table) {
+                const selectedRows = table.getSelectedRows();
+                if (selectedRows.length === 0) {
+                    toastr.error("Please select at least one row to generate payslips");
+                    return;
+                }
+
+                const payslipContainer = generateFinalSettlementPayslipHTML();
+                document.getElementById('multi-payslip-container').innerHTML = '';
+                document.getElementById('multi-payslip-container').appendChild(payslipContainer);
+
+                multiPayslipModal.show();
+            } else {
+                toastr.error("No data available to generate payslips");
+            }
+        });
+
+        function printPayslips() {
+            const printWindow = window.open('', '', 'height=800,width=1200');
+            const style = printWindow.document.createElement('style');
+            style.textContent = `
+                * { margin: 0; padding: 0; box-sizing: border-box; }
+                body { font-family: Arial, sans-serif; }
+                .payslip-page { page-break-after: always; }
+                .payslip-page:last-child { page-break-after: auto; }
+                @@media print {
+                    body { margin: 0; }
+                    .payslip-page { page-break-inside: avoid; }
+                    @@page { size: A4; margin: 5mm; }
+                }
+            `;
+            printWindow.document.head.appendChild(style);
+
+            const content = document.getElementById('multi-payslip-container').cloneNode(true);
+            printWindow.document.body.appendChild(content);
+
+            printWindow.onload = function() {
+                printWindow.focus();
+                printWindow.print();
+                printWindow.close();
+            };
+        }
+
+        function generatePDF(data, filename) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            const formatDate = (d) => !d ? 'N/A' : new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            data.forEach((emp, i) => {
+                if (i > 0) doc.addPage();
+                const currency = emp.currency || '৳';
+
+                doc.setFontSize(16);
+                doc.setFont(undefined, 'bold');
+                doc.text(emp.companyName || 'Company Name', 105, 15, { align: 'center' });
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                const addr = doc.splitTextToSize(emp.companyAddress || '', 180);
+                addr.forEach((line, j) => doc.text(line, 105, 22 + j * 4, { align: 'center' }));
+
+                let y = addr.length * 4 + 45;
+                doc.setDrawColor(200); doc.line(10, y - 5, 200, y - 5);
+                doc.setFontSize(12); doc.setFont(undefined, 'bold');
+                doc.text('EMPLOYEE INFORMATION', 105, y, { align: 'center' });
+                y += 8;
+
+                doc.setFontSize(10);
+                doc.text(`Name: ${emp.employeeName || 'N/A'}`, 15, y);
+                doc.text(`Code: ${emp.employeeCode || 'N/A'}`, 15, y + 6);
+                doc.text(`Gender: ${emp.gender || 'N/A'}`, 15, y + 12);
+                doc.text(`Email: ${emp.primaryEmail || 'N/A'}`, 15, y + 18);
+                doc.text(`Joining: ${formatDate(emp.joiningDate)}`, 110, y);
+                doc.text(`Release: ${formatDate(emp.releaseDate)}`, 110, y + 6);
+                doc.text(`Mobile: ${emp.primaryMobile || 'N/A'}`, 110, y + 12);
+                doc.text(`Dept: ${emp.departmentName || 'N/A'}`, 110, y + 18);
+                y += 30;
+
+                const addComps = [], dedComps = [];
+                if (emp.componentMappings) {
+                    Object.entries(emp.componentMappings).forEach(([k, t]) => {
+                        const isAdd = k.startsWith('add') && !k.startsWith('allowadd');
+                        const isDed = k.startsWith('ded') && !k.startsWith('allowded');
+                        if (isAdd) addComps.push({ type: t, val: emp[k] || 0, days: emp[`days_add:${t}`] ?? 'N/A' });
+                        if (isDed) dedComps.push({ type: t, val: emp[k] || 0, days: emp[`days_ded:${t}`] ?? 'N/A' });
+                    });
+                }
+
+                const drawSection = (title, comps, startY) => {
+                    if (!comps.length) return startY;
+                    doc.setFontSize(12); doc.setFont(undefined, 'bold'); doc.text(title, 15, startY); startY += 7;
+                    doc.setFontSize(10); doc.setFont(undefined, 'bold');
+                    doc.text('Component', 15, startY);
+                    doc.text('Amount', 150, startY, { align: 'right' });
+                    doc.text('Days', 180, startY, { align: 'right' });
+                    startY += 5; doc.line(10, startY, 200, startY); startY += 5;
+                    doc.setFont(undefined, 'normal');
+                    comps.forEach(c => {
+                        doc.text(c.type, 15, startY);
+                        doc.text(formatCurrency(c.val, currency), 150, startY, { align: 'right' });
+                        doc.text(c.days, 180, startY, { align: 'right' });
+                        startY += 6;
+                    });
+                    doc.line(10, startY, 200, startY); startY += 5;
+                    doc.setFont(undefined, 'bold');
+                    doc.text(`Total ${title}:`, 15, startY);
+                    doc.text(formatCurrency(emp[title === 'ADDITIONS' ? 'totalAddition' : 'totalDeduction'], currency), 150, startY, { align: 'right' });
+                    return startY + 10;
+                };
+
+                y = drawSection('ADDITIONS', addComps, y);
+                y = drawSection('DEDUCTIONS', dedComps, y);
+                doc.line(10, y, 200, y); y += 8;
+                doc.setFontSize(12); doc.setFont(undefined, 'bold');
+                doc.text('NET PAYABLE AMOUNT:', 15, y);
+                doc.text(formatCurrency(emp.netAmount, currency), 150, y, { align: 'right' });
+                y += 10; doc.line(10, y, 200, y);
+
+                if (emp.installment && Object.keys(emp.installment).length) {
+                    y += 10; doc.setFontSize(12); doc.setFont(undefined, 'bold'); doc.text('INSTALLMENTS', 15, y); y += 7;
+                    doc.setFontSize(10); doc.setFont(undefined, 'bold');
+                    doc.text('Installment', 15, y); doc.text('Amount', 150, y, { align: 'right' }); y += 5;
+                    doc.line(10, y, 200, y); y += 5;
+                    doc.setFont(undefined, 'normal');
+                    Object.entries(emp.installment).forEach(([k, v]) => {
+                        doc.text(k, 15, y);
+                        doc.text(formatCurrency(v, currency), 150, y, { align: 'right' });
+                        y += 6;
+                    });
+                }
+
+                y += 15;
+                doc.setFontSize(10); doc.setFont(undefined, 'italic');
+                doc.text('Generated on: ' + new Date().toLocaleDateString(), 15, y);
+                doc.text(`Page ${i + 1} of ${data.length}`, 180, y, { align: 'right' });
+            });
+
+            if (filename) doc.save(filename);
+            return doc;
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            multiPayslipModal = new bootstrap.Modal(document.getElementById('multiPayslipModal'));
+
+            fetch("/FinalSettlement/GetAvailableYearsAndMonths")
+                .then(response => response.json())
+                .then(response => {
+                    if (!response.success) {
+                        alert("Error: " + response.message);
+                        return;
+                    }
+
+                    const years = response.years;
+                    const months = response.months;
+
+                    const yearFilter = document.getElementById("yearFilter");
+                    years.forEach(year => {
+                        const option = document.createElement("option");
+                        option.value = year;
+                        option.textContent = year;
+                        yearFilter.appendChild(option);
+                    });
+
+                    const monthFilter = document.getElementById("monthFilter");
+                    months.forEach(month => {
+                        const option = document.createElement("option");
+                        option.value = month;
+                        option.textContent = numericMonthMapping[month] || month;
+                        monthFilter.appendChild(option);
+                    });
+
+                    loadData();
+                })
+                .catch(error => {
+                    console.error("Error fetching years and months:", error);
+                    alert("Failed to load years and months: " + error.message);
+                });
+
+            document.getElementById("applyFilter").addEventListener("click", loadData);
+
+            document.getElementById("download-excel").addEventListener("click", function() {
+                if (table) {
+                    const selectedRows = table.getSelectedRows();
+                    const selectedYear = document.getElementById("yearFilter").value;
+                    const selectedMonth = document.getElementById("monthFilter").value;
+
+                    let filename = "Final_Settlement_Sheet";
+                    let range = "all";
+                    if (selectedRows.length > 0) {
+                        filename += "_Selected";
+                        range = "selected";
+                    }
+                    if (selectedMonth && selectedYear) {
+                        filename += `_${selectedMonth}_${selectedYear}`;
+                    } else if (selectedMonth) {
+                        filename += `_${selectedMonth}`;
+                    } else if (selectedYear) {
+                        filename += `_${selectedYear}`;
+                    }
+                    filename += ".xlsx";
+
+                    table.download("xlsx", filename, {
+                        sheetName: "Final Settlement",
+                        columnCalcs: false
+                    }, range);
+                } else {
+                    toastr.warning("No data available to download");
+                }
+            });
+
+            document.getElementById("generate-payslips").addEventListener("click", function() {
+                if (table) {
+                    const selectedRows = table.getSelectedRows();
+                    if (selectedRows.length === 0) {
+                        toastr.error("Please select at least one row to generate payslips");
+                        return;
+                    }
+
+                    const payslipContainer = generateFinalSettlementPayslipHTML();
+                    document.getElementById('multi-payslip-container').innerHTML = '';
+                    document.getElementById('multi-payslip-container').appendChild(payslipContainer);
+
+                    multiPayslipModal.show();
+                } else {
+                    toastr.error("No data available to generate payslips");
+                }
+            });
+
+            document.getElementById("printPayslips").addEventListener("click", printPayslips);
+
+            document.getElementById("mark-payment").addEventListener("change", function() {
+                const selectedRows = table.getSelectedRows();
+                if (selectedRows.length === 0) {
+                    toastr.error("Please select at least one row to update payment status");
+                    this.value = "";
+                    return;
+                }
+
+                const isPaid = this.value === "true";
+                const idsToUpdate = selectedRows.map(row => row.getData().id);
+
+                fetch('/FinalSettlement/MarkPaymentStatus', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    },
+                    body: JSON.stringify({ ids: idsToUpdate, isPaid: isPaid })
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        toastr.success(result.message);
+                        selectedRows.forEach(row => {
+                            row.update({ isPaid: isPaid });
+                        });
+                    } else {
+                        toastr.error(result.message);
+                    }
+                    this.value = "";
+                })
+                .catch(error => {
+                    toastr.error("Failed to update payment status: " + error.message);
+                    this.value = "";
+                });
+            });
+
+            function loadData() {
+                const year = document.getElementById("yearFilter").value;
+                const month = document.getElementById("monthFilter").value;
+                let url = "/FinalSettlement/GetFinalSettlementSheetData";
+                const params = new URLSearchParams();
+                if (year) params.append("year", year);
+                if (month) params.append("month", month);
+
+                let searchquery = "";
+                let filterData = null;
+
+                if (window.tagFilter && typeof window.tagFilter.getTags === 'function') {
+                    const tags = window.tagFilter.getTags();
+                    const filters = {};
+                    const searchTerms = [];
+
+                    tags.forEach(tag => {
+                        if (tag.field === 'search') {
+                            searchTerms.push(tag.value);
+                        } else {
+                            if (!filters[tag.field]) {
+                                filters[tag.field] = {
+                                    Values: [],
+                                    Operator: "Or"
+                                };
+                            }
+                            filters[tag.field].Values.push(tag.value);
+                        }
+                    });
+
+                    searchquery = searchTerms.join(' ');
+                    filterData = Object.keys(filters).length > 0 ? JSON.stringify(filters) : null;
+                } else {
+                    console.warn("TagFilter not initialized or getTags not available, proceeding without filters");
+                }
+
+                if (searchquery) params.append("searchquery", searchquery);
+                if (filterData) params.append("filterData", encodeURIComponent(filterData));
+                if (params.toString()) url += `?${params.toString()}`;
+
+                console.log("Request URL:", url);
+
+                fetch(url)
+                    .then(response => response.json())
+                    .then(response => {
+                        if (!response.success) {
+                            toastr.error("Error: " + response.message);
+                            if (table) table.setData([]);
+                            updateSelectionInfo();
+                            return;
+                        }
+
+                        const data = response.data;
+                        console.log("Raw data:", data);
+
+                        if (!data || data.length === 0) {
+                            toastr.warning("No data available to display for the selected filters");
+                            if (table) table.setData([]);
+                            updateSelectionInfo();
+                            return;
+                        }
+
+                        const componentTypes = {
+                            additions: {},
+                            deductions: {},
+                            allowanceAdditions: {},
+                            allowanceDeductions: {}
+                        };
+
+                        const componentDaysByType = {
+                            additions: {},
+                            deductions: {}
+                        };
+
+                        data.forEach(row => {
+                            if (row.componentMappings) {
+                                Object.entries(row.componentMappings).forEach(([key, type]) => {
+                                    const isAddition = key.startsWith("add") && !key.startsWith("allowadd");
+                                    const isDeduction = key.startsWith("ded") && !key.startsWith("allowded");
+                                    const isAllowanceAddition = key.startsWith("allowadd");
+                                    const isAllowanceDeduction = key.startsWith("allowded");
+                                    const category = isAddition ? 'additions' : isDeduction ? 'deductions' : isAllowanceAddition ? 'allowanceAdditions' : isAllowanceDeduction ? 'allowanceDeductions' : null;
+
+                                    if (category) {
+                                        if (!componentTypes[category][type]) {
+                                            componentTypes[category][type] = key;
+                                        }
+                                    }
+                                });
+                            }
+
+                            if (row.componentDays) {
+                                Object.entries(row.componentDays).forEach(([daysKey, days]) => {
+                                    if (days != null) {
+                                        const isAdd = daysKey.endsWith('_Add');
+                                        const isDed = daysKey.endsWith('_Ded');
+                                        const type = daysKey.replace(/_(Add|Ded)$/, '');
+                                        const category = isAdd ? 'additions' : isDed ? 'deductions' : null;
+                                        if (category) {
+                                            if (!componentDaysByType[category][type]) {
+                                                componentDaysByType[category][type] = new Set();
+                                            }
+                                            componentDaysByType[category][type].add(daysKey);
+                                        }
+                                    }
+                                });
+                            }
+                        });
+
+                        const componentDaysToType = {};
+                        data.forEach(row => {
+                            if (row.componentMappings && row.componentDays) {
+                                Object.entries(row.componentMappings).forEach(([key, type]) => {
+                                    const suffix = key.startsWith("add") ? "_Add" : key.startsWith("ded") ? "_Ded" : "";
+                                    const daysKey = `${type}${suffix}`;
+                                    if (row.componentDays[daysKey] != null) {
+                                        componentDaysToType[daysKey] = key.startsWith("add") ? `days_add:${type}` : `days_ded:${type}`;
+                                    }
+                                });
+                            }
+                        });
+
+                        const processedData = data.map(row => {
+                            const processedRow = { ...row };
+                            processedRow.month = row.month ? numericMonthMapping[row.month] || row.month : 'N/A';
+                            processedRow.year = row.year || 'N/A';
+                            processedRow.employeeNameDisplay = `${row.employeeName}\nJoining: ${row.joiningDate ? new Date(row.joiningDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A'}\n${row.departmentName}`;
+                            processedRow.jobInfoDisplay = `Designation: ${row.designationName}\n${row.lineName}\nFloor: ${row.floorName}\n${row.sectionName}\n${row.subSectionName}`;
+
+                            if (row.componentMappings) {
+                                Object.entries(row.componentMappings).forEach(([key, type]) => {
+                                    const field = key.startsWith("allowadd") ? `allowadd:${type}` : key.startsWith("allowded") ? `allowded:${type}` : key.startsWith("add") ? `add:${type}` : key.startsWith("ded") ? `ded:${type}` : null;
+                                    if (field) {
+                                        processedRow[field] = row[key] !== undefined && row[key] !== null ? row[key] : 0;
+                                    }
+                                });
+                            }
+
+                            if (row.attnAllowDetails) {
+                                try {
+                                    const details = JSON.parse(row.attnAllowDetails);
+                                    Object.entries(details).forEach(([type, info]) => {
+                                        const prefix = info.type === 0 ? "allowadd" : info.type === 1 ? "allowded" : null;
+                                        if (prefix) {
+                                            processedRow[`${prefix}:${type}`] = info.amount;
+                                            processedRow[`rate_${prefix}:${type}`] = info.rate;
+                                            processedRow[`count_${prefix}:${type}`] = info.count;
+                                        }
+                                    });
+                                } catch (e) {
+                                    console.error("Error parsing attnAllowDetails for row:", row, e);
+                                }
+                            }
+
+                            if (row.componentDays) {
+                                Object.entries(row.componentDays).forEach(([daysKey, days]) => {
+                                    const field = componentDaysToType[daysKey];
+                                    if (field && days != null) {
+                                        processedRow[field] = days;
+                                    }
+                                });
+                            }
+
+                            processedRow.installmentDetails = row.installment || {};
+
+                            if (processedRow.installmentDetails) {
+                                Object.entries(processedRow.installmentDetails).forEach(([installmentKey, value]) => {
+                                    const uniqueInstallmentKey = `installment:${installmentKey}`;
+                                    processedRow[uniqueInstallmentKey] = value;
+                                });
+                            } else {
+                                processedRow.installmentDetails = {};
+                            }
+
+                            processedRow.editedComponents = [];
+
+                            return processedRow;
+                        });
+
+                        const columns = [
+                            {
+                                formatter: "rowSelection",
+                                titleFormatter: "rowSelection",
+                                hozAlign: "center",
+                                headerSort: false,
+                                width: 50,
+                                cellClick: function(e, cell) {
+                                    cell.getRow().toggleSelect();
+                                    updateSelectionInfo();
+                                }
+                            },
+                            { title: "Employee Code", field: "employeeCode", hozAlign: "left", width: 120 },
+                            {
+                                title: "Employee Name",
+                                field: "employeeNameDisplay",
+                                hozAlign: "left",
+                                width: 200,
+                                formatter: function(cell) {
+                                    const data = cell.getData();
+                                    const joiningDate = data.joiningDate ? new Date(data.joiningDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A';
+                                    return `
+                                        <div class="nested-cell">
+                                            <div><strong>${data.employeeName}</strong></div>
+                                            <div>Joining: ${joiningDate}</div>
+                                            <div>Dept: ${data.departmentName}</div>
+                                        </div>
+                                    `;
+                                },
+                                accessorDownload: function(value, data) {
+                                    return data.employeeNameDisplay;
+                                }
+                            },
+                            {
+                                title: "Job Info",
+                                field: "jobInfoDisplay",
+                                hozAlign: "left",
+                                width: 250,
+                                formatter: function(cell) {
+                                    const data = cell.getData();
+                                    return `
+                                        <div class="nested-cell">
+                                            <div>Designation: ${data.designationName}</div>
+                                            <div>Line: ${data.lineName}</div>
+                                            <div>Floor: ${data.floorName}</div>
+                                            <div>Section: ${data.sectionName}</div>
+                                            <div>Subsection: ${data.subSectionName}</div>
+                                        </div>
+                                    `;
+                                },
+                                accessorDownload: function(value, data) {
+                                    return data.jobInfoDisplay;
+                                }
+                            }
+                        ];
+
+                        function cleanDaysTitle(daysKey) {
+                            return daysKey
+                                .replace(/_Add_/g, '_')
+                                .replace(/_Ded_/g, '_')
+                                .replace(/_Add$/g, '')
+                                .replace(/_Ded$/g, '');
+                        }
+
+                        const componentDaysFields = {};
+                        data.forEach(row => {
+                            if (row.componentDays) {
+                                Object.keys(row.componentDays).forEach(daysKey => {
+                                    if (!componentDaysFields[daysKey]) {
+                                        componentDaysFields[daysKey] = true;
+                                    }
+                                });
+                            }
+                        });
+
+                        const additionColumns = Object.keys(componentTypes.additions).map(type => {
+                            const columns = [{
+                                title: type,
+                                field: `add:${type}`,
+                                hozAlign: "right",
+                                editor: "number",
+                                editable: function(cell) {
+                                    const data = cell.getData();
+                                    const value = cell.getValue();
+                                    return !data.isPaid && value !== undefined && value !== null;
+                                },
+                                formatter: function(cell) {
+                                    const data = cell.getData();
+                                    const value = data[`add:${type}`];
+                                    return value === undefined || value === null ? "N/A" : formatCurrency(value, data.currency || '$');
+                                },
+                                accessorDownload: function(value, data) {
+                                    const val = data[`add:${type}`];
+                                    return val === undefined || val === null ? "N/A" : formatCurrency(val, data.currency || '$');
+                                },
+                                cellEdited: function(cell) {
+                                    const row = cell.getRow();
+                                    const rowData = row.getData();
+                                    row.getElement().classList.add('row-edited');
+                                    if (!rowData.editedComponents) {
+                                        rowData.editedComponents = [];
+                                    }
+                                    const originalKey = componentTypes['additions'][type];
+                                    if (originalKey && !rowData.editedComponents.includes(originalKey)) {
+                                        rowData.editedComponents.push(originalKey);
+                                    }
+                                }
+                            }];
+
+                            Object.keys(componentDaysFields).forEach(daysKey => {
+                                if (daysKey.startsWith(`${type}_Add`)) {
+                                    const suffix = daysKey.replace(`${type}_Add`, '');
+                                    const daysTitle = cleanDaysTitle(`${type}${suffix}`);
+                                    columns.push({
+                                        title: daysTitle,
+                                        field: `days_add:${type}${suffix}`,
+                                        hozAlign: "right",
+                                        editor: "number",
+                                        editable: function(cell) {
+                                            const data = cell.getData();
+                                            return !data.isPaid;
+                                        },
+                                        formatter: function(cell) {
+                                            const data = cell.getData();
+                                            const daysKey = `${type}_Add${suffix}`;
+                                            if (data[`days_add:${type}${suffix}`] !== undefined) {
+                                                return data[`days_add:${type}${suffix}`];
+                                            }
+                                            const value = data.componentDays && data.componentDays[daysKey];
+                                            return value === undefined || value === null ? "N/A" : value;
+                                        },
+                                        accessorDownload: function(value, data) {
+                                            const daysKey = `${type}_Add${suffix}`;
+                                            if (data[`days_add:${type}${suffix}`] !== undefined) {
+                                                return data[`days_add:${type}${suffix}`];
+                                            }
+                                            const val = data.componentDays && data.componentDays[daysKey];
+                                            return val === undefined || val === null ? "N/A" : val;
+                                        },
+                                        cellEdited: function(cell) {
+                                            const value = cell.getValue();
+                                            const row = cell.getRow();
+                                            const rowData = row.getData();
+
+                                            rowData[`days_add:${type}${suffix}`] = value;
+
+                                            const daysKey = `${type}_Add${suffix}`;
+                                            if (!rowData.componentDays) {
+                                                rowData.componentDays = {};
+                                            }
+                                            rowData.componentDays[daysKey] = value;
+
+                                            row.getElement().classList.add('row-edited');
+                                            if (!rowData.editedComponents) {
+                                                rowData.editedComponents = [];
+                                            }
+                                            if (!rowData.editedComponents.includes(`days_add:${type}${suffix}`)) {
+                                                rowData.editedComponents.push(`days_add:${type}${suffix}`);
+                                            }
+                                        }
+                                    });
+                                }
+                            });
+
+                            return columns;
+                        }).flat();
+
+                        const deductionColumns = Object.keys(componentTypes.deductions).map(type => {
+                            const columns = [{
+                                title: type,
+                                field: `ded:${type}`,
+                                hozAlign: "right",
+                                editor: "number",
+                                editable: function(cell) {
+                                    const data = cell.getData();
+                                    const value = cell.getValue();
+                                    return !data.isPaid && value !== undefined && value !== null;
+                                },
+                                formatter: function(cell) {
+                                    const data = cell.getData();
+                                    const value = data[`ded:${type}`];
+                                    return value === undefined || value === null ? "N/A" : formatCurrency(value, data.currency || '$');
+                                },
+                                accessorDownload: function(value, data) {
+                                    const val = data[`ded:${type}`];
+                                    return val === undefined || val === null ? "N/A" : formatCurrency(val, data.currency || '$');
+                                },
+                                cellEdited: function(cell) {
+                                    const row = cell.getRow();
+                                    const rowData = row.getData();
+                                    row.getElement().classList.add('row-edited');
+                                    if (!rowData.editedComponents) {
+                                        rowData.editedComponents = [];
+                                    }
+                                    const originalKey = componentTypes['deductions'][type];
+                                    if (originalKey && !rowData.editedComponents.includes(originalKey)) {
+                                        rowData.editedComponents.push(originalKey);
+                                    }
+                                }
+                            }];
+
+                            Object.keys(componentDaysFields).forEach(daysKey => {
+                                if (daysKey.startsWith(`${type}_Ded`)) {
+                                    const suffix = daysKey.replace(`${type}_Ded`, '');
+                                    const daysTitle = cleanDaysTitle(`${type}${suffix}`);
+                                    columns.push({
+                                        title: daysTitle,
+                                        field: `days_ded:${type}${suffix}`,
+                                        hozAlign: "right",
+                                        editor: "number",
+                                        editable: function(cell) {
+                                            const data = cell.getData();
+                                            return !data.isPaid;
+                                        },
+                                        formatter: function(cell) {
+                                            const data = cell.getData();
+                                            const daysKey = `${type}_Ded${suffix}`;
+                                            if (data[`days_ded:${type}${suffix}`] !== undefined) {
+                                                return data[`days_ded:${type}${suffix}`];
+                                            }
+                                            const value = data.componentDays && data.componentDays[daysKey];
+                                            return value === undefined || value === null ? "N/A" : value;
+                                        },
+                                        accessorDownload: function(value, data) {
+                                            const daysKey = `${type}_Ded${suffix}`;
+                                            if (data[`days_ded:${type}${suffix}`] !== undefined) {
+                                                return data[`days_ded:${type}${suffix}`];
+                                            }
+                                            const val = data.componentDays && data.componentDays[daysKey];
+                                            return val === undefined || val === null ? "N/A" : val;
+                                        },
+                                        cellEdited: function(cell) {
+                                            const value = cell.getValue();
+                                            const row = cell.getRow();
+                                            const rowData = row.getData();
+
+                                            rowData[`days_ded:${type}${suffix}`] = value;
+
+                                            const daysKey = `${type}_Ded${suffix}`;
+                                            if (!rowData.componentDays) {
+                                                rowData.componentDays = {};
+                                            }
+                                            rowData.componentDays[daysKey] = value;
+
+                                            row.getElement().classList.add('row-edited');
+                                            if (!rowData.editedComponents) {
+                                                rowData.editedComponents = [];
+                                            }
+                                            if (!rowData.editedComponents.includes(`days_ded:${type}${suffix}`)) {
+                                                rowData.editedComponents.push(`days_ded:${type}${suffix}`);
+                                            }
+                                        }
+                                    });
+                                }
+                            });
+
+                            return columns;
+                        }).flat();
+
+                        const allowanceAdditionColumns = Object.keys(componentTypes.allowanceAdditions).map(type => [
+                            {
+                                title: type,
+                                field: `allowadd:${type}`,
+                                hozAlign: "right",
+                                editor: "number",
+                                editable: function(cell) {
+                                    const data = cell.getData();
+                                    const value = cell.getValue();
+                                    return !data.isPaid && value !== undefined && value !== null;
+                                },
+                                formatter: function(cell) {
+                                    const data = cell.getData();
+                                    const value = data[`allowadd:${type}`];
+                                    return value === undefined || value === null ? "N/A" : formatCurrency(value, data.currency || '$');
+                                },
+                                accessorDownload: function(value, data) {
+                                    const val = data[`allowadd:${type}`];
+                                    return val === undefined || val === null ? "N/A" : formatCurrency(val, data.currency || '$');
+                                },
+                                cellEdited: function(cell) {
+                                    const row = cell.getRow();
+                                    const rowData = row.getData();
+                                    row.getElement().classList.add('row-edited');
+                                    if (!rowData.editedComponents) {
+                                        rowData.editedComponents = [];
+                                    }
+                                    const originalKey = componentTypes['allowanceAdditions'][type];
+                                    if (originalKey && !rowData.editedComponents.includes(originalKey)) {
+                                        rowData.editedComponents.push(originalKey);
+                                    }
+                                }
+                            },
+                            {
+                                title: `${type} (Rate)`,
+                                field: `rate_allowadd:${type}`,
+                                hozAlign: "right",
+                                editor: "number",
+                                editable: function(cell) {
+                                    const data = cell.getData();
+                                    return !data.isPaid;
+                                },
+                                formatter: function(cell) {
+                                    const value = cell.getValue();
+                                    return value === undefined || value === null ? "N/A" : value;
+                                },
+                                accessorDownload: function(value, data) {
+                                    const val = data[`rate_allowadd:${type}`];
+                                    return val === undefined || val === null ? "N/A" : val;
+                                },
+                                cellEdited: function(cell) {
+                                    const row = cell.getRow();
+                                    const rowData = row.getData();
+                                    row.getElement().classList.add('row-edited');
+                                    if (!rowData.editedComponents) {
+                                        rowData.editedComponents = [];
+                                    }
+                                    const type = cell.getField().split(":")[1];
+                                    const originalKey = componentTypes['allowanceAdditions'][type];
+                                    if (originalKey && !rowData.editedComponents.includes(originalKey)) {
+                                        rowData.editedComponents.push(originalKey);
+                                    }
+                                    const newRate = parseFloat(cell.getValue());
+                                    const count = parseFloat(rowData[`count_allowadd:${type}`] || 0);
+                                    if (!isNaN(newRate) && !isNaN(count)) {
+                                        const newAmount = newRate * count;
+                                        row.update({ [`allowadd:${type}`]: newAmount });
+                                    }
+                                }
+                            },
+                            {
+                                title: `${type} (Attn Count)`,
+                                field: `count_allowadd:${type}`,
+                                hozAlign: "right",
+                                editor: "number",
+                                editable: function(cell) {
+                                    const data = cell.getData();
+                                    return !data.isPaid;
+                                },
+                                formatter: function(cell) {
+                                    const value = cell.getValue();
+                                    return value === undefined || value === null ? "N/A" : value;
+                                },
+                                accessorDownload: function(value, data) {
+                                    const val = data[`count_allowadd:${type}`];
+                                    return val === undefined || val === null ? "N/A" : val;
+                                },
+                                cellEdited: function(cell) {
+                                    const row = cell.getRow();
+                                    const rowData = row.getData();
+                                    row.getElement().classList.add('row-edited');
+                                    if (!rowData.editedComponents) {
+                                        rowData.editedComponents = [];
+                                    }
+                                    const type = cell.getField().split(":")[1];
+                                    const originalKey = componentTypes['allowanceAdditions'][type];
+                                    if (originalKey && !rowData.editedComponents.includes(originalKey)) {
+                                        rowData.editedComponents.push(originalKey);
+                                    }
+                                    const newCount = parseFloat(cell.getValue());
+                                    const rate = parseFloat(rowData[`rate_allowadd:${type}`] || 0);
+                                    if (!isNaN(newCount) && !isNaN(rate)) {
+                                        const newAmount = rate * newCount;
+                                        row.update({ [`allowadd:${type}`]: newAmount });
+                                    }
+                                }
+                            }
+                        ]).flat();
+
+                        const allowanceDeductionColumns = Object.keys(componentTypes.allowanceDeductions).map(type => [
+                            {
+                                title: type,
+                                field: `allowded:${type}`,
+                                hozAlign: "right",
+                                editor: "number",
+                                editable: function(cell) {
+                                    const data = cell.getData();
+                                    const value = cell.getValue();
+                                    return !data.isPaid && value !== undefined && value !== null;
+                                },
+                                formatter: function(cell) {
+                                    const data = cell.getData();
+                                    const value = data[`allowded:${type}`];
+                                    return value === undefined || value === null ? "N/A" : formatCurrency(value, data.currency || '$');
+                                },
+                                accessorDownload: function(value, data) {
+                                    const val = data[`allowded:${type}`];
+                                    return val === undefined || val === null ? "N/A" : formatCurrency(val, data.currency || '$');
+                                },
+                                cellEdited: function(cell) {
+                                    const row = cell.getRow();
+                                    const rowData = row.getData();
+                                    row.getElement().classList.add('row-edited');
+                                    if (!rowData.editedComponents) {
+                                        rowData.editedComponents = [];
+                                    }
+                                    const originalKey = componentTypes['allowanceDeductions'][type];
+                                    if (originalKey && !rowData.editedComponents.includes(originalKey)) {
+                                        rowData.editedComponents.push(originalKey);
+                                    }
+                                }
+                            },
+                            {
+                                title: `${type} (Rate)`,
+                                field: `rate_allowded:${type}`,
+                                hozAlign: "right",
+                                editor: "number",
+                                editable: function(cell) {
+                                    const data = cell.getData();
+                                    return !data.isPaid;
+                                },
+                                formatter: function(cell) {
+                                    const value = cell.getValue();
+                                    return value === undefined || value === null ? "N/A" : value;
+                                },
+                                accessorDownload: function(value, data) {
+                                    const val = data[`rate_allowded:${type}`];
+                                    return val === undefined || val === null ? "N/A" : val;
+                                },
+                                cellEdited: function(cell) {
+                                    const row = cell.getRow();
+                                    const rowData = row.getData();
+                                    row.getElement().classList.add('row-edited');
+                                    if (!rowData.editedComponents) {
+                                        rowData.editedComponents = [];
+                                    }
+                                    const type = cell.getField().split(":")[1];
+                                    const originalKey = componentTypes['allowanceDeductions'][type];
+                                    if (originalKey && !rowData.editedComponents.includes(originalKey)) {
+                                        rowData.editedComponents.push(originalKey);
+                                    }
+                                    const newRate = parseFloat(cell.getValue());
+                                    const count = parseFloat(rowData[`count_allowded:${type}`] || 0);
+                                    if (!isNaN(newRate) && !isNaN(count)) {
+                                        const newAmount = newRate * count;
+                                        row.update({ [`allowded:${type}`]: newAmount });
+                                    }
+                                }
+                            },
+                            {
+                                title: `${type} (Attn Count)`,
+                                field: `count_allowded:${type}`,
+                                hozAlign: "right",
+                                editor: "number",
+                                editable: function(cell) {
+                                    const data = cell.getData();
+                                    return !data.isPaid;
+                                },
+                                formatter: function(cell) {
+                                    const value = cell.getValue();
+                                    return value === undefined || value === null ? "N/A" : value;
+                                },
+                                accessorDownload: function(value, data) {
+                                    const val = data[`count_allowded:${type}`];
+                                    return val === undefined || val === null ? "N/A" : val;
+                                },
+                                cellEdited: function(cell) {
+                                    const row = cell.getRow();
+                                    const rowData = row.getData();
+                                    row.getElement().classList.add('row-edited');
+                                    if (!rowData.editedComponents) {
+                                        rowData.editedComponents = [];
+                                    }
+                                    const type = cell.getField().split(":")[1];
+                                    const originalKey = componentTypes['allowanceDeductions'][type];
+                                    if (originalKey && !rowData.editedComponents.includes(originalKey)) {
+                                        rowData.editedComponents.push(originalKey);
+                                    }
+                                    const newCount = parseFloat(cell.getValue());
+                                    const rate = parseFloat(rowData[`rate_allowded:${type}`] || 0);
+                                    if (!isNaN(newCount) && !isNaN(rate)) {
+                                        const newAmount = rate * newCount;
+                                        row.update({ [`allowded:${type}`]: newAmount });
+                                    }
+                                }
+                            }
+                        ]).flat();
+
+                        if (additionColumns.length > 0) {
+                            columns.push({
+                                title: "Additions",
+                                columns: additionColumns
+                            });
+                        }
+
+                        if (deductionColumns.length > 0) {
+                            columns.push({
+                                title: "Deductions",
+                                columns: deductionColumns
+                            });
+                        }
+
+                        if (allowanceAdditionColumns.length > 0) {
+                            columns.push({
+                                title: "Allowance Additions",
+                                columns: allowanceAdditionColumns
+                            });
+                        }
+
+                        if (allowanceDeductionColumns.length > 0) {
+                            columns.push({
+                                title: "Allowance Deductions",
+                                columns: allowanceDeductionColumns
+                            });
+                        }
+
+                        columns.push(
+                            {
+                                title: "Total Addition",
+                                field: "totalAddition",
+                                hozAlign: "right",
+                                formatter: function(cell) {
+                                    const value = cell.getValue();
+                                    const data = cell.getData();
+                                    return value !== null && value !== undefined ? formatCurrency(value, data.currency || '$') : "";
+                                },
+                                accessorDownload: function(value, data) {
+                                    return value !== null && value !== undefined ? formatCurrency(value, data.currency || '$') : "";
+                                }
+                            },
+                            {
+                                title: "Total Deduction",
+                                field: "totalDeduction",
+                                hozAlign: "right",
+                                formatter: function(cell) {
+                                    const value = cell.getValue();
+                                    const data = cell.getData();
+                                    return value !== null && value !== undefined ? formatCurrency(value, data.currency || '$') : "";
+                                },
+                                accessorDownload: function(value, data) {
+                                    return value !== null && value !== undefined ? formatCurrency(value, data.currency || '$') : "";
+                                }
+                            },
+                            {
+                                title: "Net Amount",
+                                field: "netAmount",
+                                hozAlign: "right",
+                                formatter: function(cell) {
+                                    const value = cell.getValue();
+                                    const data = cell.getData();
+                                    return value !== null && value !== undefined ? formatCurrency(value, data.currency || '$') : "";
+                                },
+                                accessorDownload: function(value, data) {
+                                    return value !== null && value !== undefined ? formatCurrency(value, data.currency || '$') : "";
+                                }
+                            }
+                        );
+
+                        const allInstallmentPairs = {};
+                        data.forEach(row => {
+                            if (row.installment && typeof row.installment === 'object') {
+                                Object.keys(row.installment).forEach(key => {
+                                    const uniqueKey = `installment:${key}`;
+                                    if (!allInstallmentPairs[uniqueKey]) {
+                                        allInstallmentPairs[uniqueKey] = key;
+                                    }
+                                });
+                            }
+                        });
+
+                        if (Object.keys(allInstallmentPairs).length > 0) {
+                            const installmentColumns = Object.entries(allInstallmentPairs).map(([uniqueKey, key]) => ({
+                                title: key,
+                                field: uniqueKey,
+                                hozAlign: "right",
+                                formatter: function(cell) {
+                                    const value = cell.getValue();
+                                    const data = cell.getData();
+                                    return value !== null && value !== undefined ? formatCurrency(value, data.currency || '$') : "N/A";
+                                },
+                                accessorDownload: function(value, data) {
+                                    return value !== null && value !== undefined ? formatCurrency(value, data.currency || '$') : "N/A";
+                                }
+                            }));
+                            columns.push(...installmentColumns);
+                        }
+
+                        columns.push(
+                            {
+                                title: "Is Paid",
+                                field: "isPaid",
+                                hozAlign: "center",
+                                width: 100,
+                                formatter: function(cell) {
+                                    const value = cell.getValue();
+                                    return value ? '<span class="badge bg-success">Paid</span>' : '<span class="badge bg-danger">Not Paid</span>';
+                                },
+                                accessorDownload: function(value) {
+                                    return value ? "Paid" : "Not Paid";
+                                }
+                            },
+                            {
+                                title: "Is Edited",
+                                field: "isEdited",
+                                hozAlign: "center",
+                                width: 100,
+                                formatter: function(cell) {
+                                    const value = cell.getValue();
+                                    return value ? '<span class="badge bg-warning">Edited</span>' : '<span class="badge bg-secondary">Not Edited</span>';
+                                },
+                                accessorDownload: function(value) {
+                                    return value ? "Edited" : "Not Edited";
+                                }
+                            },
+                            {
+                                title: "Actions",
+                                hozAlign: "center",
+                                width: 100,
+                                headerSort: false,
+                                formatter: function(cell) {
+                                    return `
+                                        <button class="btn btn-sm btn-outline-primary save-row" onclick="saveRow('${cell.getData().employeeId}')">Save</button>
+                                    `;
+                                }
+                            }
+                        );
+
+                        if (!table) {
+                            table = new Tabulator("#settlement-sheet-table", {
+                                data: processedData,
+                                columns: columns,
+                                layout: "fitDataStretch",
+                                pagination: true,
+                                paginationSize: 10,
+                                paginationSizeSelector: [10, 25, 50, 100],
+                                movableColumns: true,
+                                resizableRows: true,
+                                initialSort: [{ column: "employeeCode", dir: "asc" }],
+                                selectableRows: true,
+                                selectableRowsRangeMode: "click",
+                                downloadConfig: {
+                                    columnHeaders: true,
+                                    columnGroups: true,
+                                    rowGroups: true,
+                                    columnCalcs: true,
+                                    dataTree: true,
+                                },
+                                printAsHtml: true,
+                                printStyled: true,
+                                downloadRowRange: "active",
+                                rowSelectionChanged: function(data, rows) {
+                                    updateSelectionInfo();
+                                },
+                                ajaxParams: function(params) {
+                                    const filters = window.tagFilter ? window.tagFilter.currentFilters : {};
+                                    const searchquery = window.tagFilter ? window.tagFilter.currentSearchTerm : "";
+                                    return {
+                                        searchquery: searchquery,
+                                        filterData: Object.keys(filters).length > 0 ? JSON.stringify(filters) : null,
+                                        size: params && params.size ? params.size : 0
+                                    };
+                                },
+                                ajaxResponse: function(url, params, response) {
+                                    let data = [];
+                                    if (Array.isArray(response)) {
+                                        data = response;
+                                    } else {
+                                        console.error("Invalid response format, expected array:", response);
+                                        data = [];
+                                    }
+                                    return data;
+                                }
+                            });
+                        } else {
+                            table.setColumns(columns);
+                            table.setData(processedData);
+                        }
+
+                        updateSelectionInfo();
+
+                        table.on("tableBuilt", function() {
+                            if (window.tagFilter && typeof window.tagFilter.destroy === 'function') {
+                                window.tagFilter.destroy();
+                            }
+
+                            window.tagFilter = new TabulatorTagFilter(table, {
+                                useRemoteFiltering: true,
+                                onFilterApplied: function(searchTerm, filters) {
+                                    loadData();
+                                }
+                            });
+
+                            updateSelectionInfo();
+                        });
+                    })
+                    .catch(error => {
+                        console.error("Error fetching data:", error);
+                        alert("Failed to load settlement data: " + error.message);
+                    });
+            }
+
+            window.saveRow = function(employeeId) {
+                const row = table.getRows().find(row => row.getData().employeeId === employeeId);
+                if (!row) {
+                    toastr.error("Row not found");
+                    console.error(`Row with employeeId=${employeeId} not found`);
+                    return;
+                }
+
+                const rowData = row.getData();
+                console.log("Saving row for employeeId:", employeeId, "rowData:", rowData);
+
+                if (!row.getElement().classList.contains('row-edited')) {
+                    toastr.info("No changes detected. Please edit values before saving.");
+                    console.warn("Row not marked as edited");
+                    return;
+                }
+
+                if (!rowData.editedComponents || rowData.editedComponents.length === 0) {
+                    toastr.info("No changes detected in components. Please edit values before saving.");
+                    console.warn("editedComponents is empty or not initialized:", rowData.editedComponents);
+                    return;
+                }
+
+                const updatedData = {
+                    employeeId: rowData.employeeId,
+                    componentMappings: rowData.componentMappings || {},
+                    componentDays: rowData.componentDays || {},
+                    installment: rowData.installmentDetails || {}
+                };
+
+                let attnAllowDetails = {};
+                if (rowData.attnAllowDetails) {
+                    try {
+                        attnAllowDetails = JSON.parse(rowData.attnAllowDetails);
+                    } catch (e) {
+                        console.error("Error parsing attnAllowDetails:", e);
+                    }
+                }
+
+                let hasChanges = false;
+
+                rowData.editedComponents.forEach(componentKey => {
+                    const type = rowData.componentMappings[componentKey];
+                    if (type) {
+                        const isAllowance = componentKey.startsWith("allowadd") || componentKey.startsWith("allowded");
+                        const field = isAllowance ? (componentKey.startsWith("allowadd") ? `allowadd:${type}` : `allowded:${type}`) :
+                                      componentKey.startsWith("add") ? `add:${type}` : `ded:${type}`;
+                        const cell = row.getCell(field);
+                        if (cell) {
+                            const value = parseFloat(cell.getValue());
+                            if (!isNaN(value)) {
+                                updatedData[componentKey] = value;
+                                hasChanges = true;
+                                console.log(`Updated ${componentKey} (${type}) to value: ${value}`);
+                            }
+                        } else {
+                            console.warn(`Cell for field=${field} not found`);
+                        }
+
+                        if (!isAllowance) {
+                            const daysField = componentKey.startsWith("add") ? `days_add:${type}` : `days_ded:${type}`;
+                            const daysCell = row.getCell(daysField);
+                            if (daysCell) {
+                                const daysValue = parseFloat(daysCell.getValue());
+                                if (!isNaN(daysValue)) {
+                                    const daysKey = componentKey.startsWith("add") ? `${type}_Add` : `${type}_Ded`;
+                                    updatedData.componentDays[daysKey] = daysValue;
+                                    hasChanges = true;
+                                    console.log(`Updated days for ${daysKey} to: ${daysValue}`);
+                                }
+                            }
+                        } else {
+                            const prefix = componentKey.startsWith("allowadd") ? "allowadd" : "allowded";
+                            const rateField = `rate_${prefix}:${type}`;
+                            const countField = `count_${prefix}:${type}`;
+                            const amountField = `${prefix}:${type}`;
+
+                            if (attnAllowDetails[type]) {
+                                attnAllowDetails[type].rate = parseFloat(rowData[rateField]) || attnAllowDetails[type].rate;
+                                attnAllowDetails[type].count = parseFloat(rowData[countField]) || attnAllowDetails[type].count;
+                                attnAllowDetails[type].amount = parseFloat(rowData[amountField]) || attnAllowDetails[type].amount;
+                                hasChanges = true;
+                            }
+                        }
+                    } else if (componentKey.startsWith("days_add:") || componentKey.startsWith("days_ded:")) {
+                        const isAdd = componentKey.startsWith("days_add:");
+                        const type = componentKey.replace(isAdd ? 'days_add:' : 'days_ded:', '');
+                        const daysField = isAdd ? `days_add:${type}` : `days_ded:${type}`;
+                        const daysCell = row.getCell(daysField);
+                        if (daysCell) {
+                            const daysValue = parseFloat(daysCell.getValue());
+                            if (!isNaN(daysValue)) {
+                                const daysKey = isAdd ? `${type}_Add` : `${type}_Ded`;
+                                updatedData.componentDays[daysKey] = daysValue;
+                                hasChanges = true;
+                                console.log(`Updated days for ${daysKey} to: ${daysValue}`);
+                            }
+                        }
+                    }
+                });
+
+                if (Object.keys(attnAllowDetails).length > 0) {
+                    updatedData.attnAllowDetails = JSON.stringify(attnAllowDetails);
+                }
+
+                if (!hasChanges) {
+                    toastr.info("No valid changes detected. Please edit values before saving.");
+                    console.warn("No valid changes found in edited components");
+                    return;
+                }
+
+                const tokenElement = document.querySelector('input[name="__RequestVerificationToken"]');
+                if (!tokenElement) {
+                    toastr.error("Security token missing. Refresh the page.");
+                    console.error("RequestVerificationToken not found");
+                    return;
+                }
+
+                console.log("Sending updated data:", JSON.stringify(updatedData));
+
+                fetch('/FinalSettlement/SaveEditedRow', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': tokenElement.value
+                    },
+                    body: JSON.stringify(updatedData)
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        toastr.success("Row updated successfully");
+                        row.getElement().classList.add('row-edited');
+                        row.getData().editedComponents = [];
+                        console.log("Row updated successfully, reloading page");
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1500);
+                    } else {
+                        toastr.error("Error: " + result.message);
+                        console.error("Server error:", result.message);
+                    }
+                })
+                .catch(error => {
+                    toastr.error("Failed to save: " + error.message);
+                    console.error("Fetch error:", error);
+                });
+            };
+        });
+    </script>
+}

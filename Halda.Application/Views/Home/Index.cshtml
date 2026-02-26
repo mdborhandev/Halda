@@ -1,0 +1,237 @@
+﻿@section Styles {
+    <style>
+        .card {
+            border-radius: 10px;
+            box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .card-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .increase {
+            color: green;
+            font-size: 25px;
+        }
+
+        .decrease {
+            color: red;
+            font-size: 25px;
+        }
+    </style>
+}
+<div class="row g-4">
+    <div class="col-md-4">
+        <input type="text" id="DtDates" />
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="card-title">Total Applicants</div>
+            <div class="card-value"><span id="totalApplicant"></span> <i class="bi bi-arrow-up-right increase"></i></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="card-title">Shortlisted Candidates</div>
+            <div class="card-value "><span id="Shortlisted"></span> <i class="bi bi-arrow-up-right increase"></i></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="card-title">Hired Candidates</div>
+            <div class="card-value"><span id="Hired"></span> <i class="bi bi-arrow-up-right increase"></i></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="card-title">Rejected Candidates</div>
+            <div class="card-value"><span id="Rejected"></span> <i class="bi bi-arrow-down-right decrease"></i></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="card-title">Cost Per Hire</div>
+            <div class="card-value"><span id="Cost"></span> <i class="bi bi-arrow-up-right increase"></i></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="card-title">Time to Hire (Days)</div>
+            <div class="card-value"><span id="Time"></span> <i class="bi bi-arrow-up-right increase"></i></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="card-title">Applicant Decline</div>
+            <div class="card-value"><span id="Decline"></span> <i class="bi bi-arrow-up-right increase"></i></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 my-2">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <canvas id="EmployeeByGender" style="width:100%;max-width:600px"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <canvas id="empbyDepartment" style="width:100%;max-width:600px"></canvas>
+        </div>
+    </div><div class="col-md-6">
+        <div class="card p-3">
+            <canvas id="byDesignation" style="width:100%;max-width:600px"></canvas>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.min.js" integrity="sha512-L0Shl7nXXzIlBSUUPpxrokqq4ojqgZFQczTYlGjzONGTDAcLremjwaWv5A+EDLnxhQzY5xUZPWLOLqYRkY0Cbw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script>
+       
+        $(document).ready(function(){
+           
+            GetEmployeeByGender();
+            GetEmployeeByDepartment();
+            GetEmployeeByDesignation();
+            GetPreOnboardingData();
+        });
+        const today = new Date();
+
+        let optional_config= {
+            mode: "range",
+            dateFormat: "Y-m-d",
+            defaultDate: [today, today]
+        };
+        $("#DtDates").flatpickr(optional_config);
+
+
+        function initializeChart(chartID, chartType, chartData, chartOptions) {
+            var ctx = document.getElementById(chartID).getContext('2d');
+
+            return new Chart(ctx, {
+                type: chartType,
+                data: chartData,
+                options: chartOptions
+            });
+        }
+        
+        function generateRandomColors() {
+            const predefinedColors =
+                [
+                    'rgba(255, 99, 132, 0.2)',
+                    'rgba(54, 162, 235, 0.2)',
+                    'rgba(255, 206, 86, 0.2)',
+                    'rgba(75, 192, 192, 0.2)',
+                    'rgba(153, 102, 255, 0.2)',
+                    'rgba(255, 159, 64, 0.2)'
+                ];
+            const randomIndex = Math.floor(Math.random() * predefinedColors.length);
+            return predefinedColors[randomIndex];
+        }
+        function GetEmployeeByGender(){
+            $.get(`@Url.Action("GetChartData", "DashBoard")?type=byGender`, function (respose) {
+                console.log(respose);
+                var yourChartData1 = {
+                labels: respose.labels,
+                datasets: [{
+                    label: 'Gender',
+                    data: respose.datas,
+                    backgroundColor: function (context) {
+                        return generateRandomColors();
+                    },
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            };
+             let optionsc={
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Employee by gender',
+                        }
+                    }
+                }
+                initializeChart('EmployeeByGender','pie',yourChartData1,optionsc);
+            }).fail(function (xhr, status, error) {
+                console.error("Error:", error);
+            });
+        }
+         function GetEmployeeByDepartment(){
+            $.get(`@Url.Action("GetChartData", "DashBoard")?type=byDepartment`, function (respose) {
+                console.log(respose);
+                var yourChartData1 = {
+                labels: respose.labels,
+                datasets: [{
+                    label: 'Department',
+                    data: respose.datas,
+                    backgroundColor: function (context) {
+                        return generateRandomColors();
+                    },
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            };
+             let optionsc={
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Employee by Department',
+                        }
+                    }
+                }
+                initializeChart('empbyDepartment','bar',yourChartData1,optionsc);
+            }).fail(function (xhr, status, error) {
+                console.error("Error:", error);
+            });
+        }
+        function GetEmployeeByDesignation(){
+            $.get(`@Url.Action("GetChartData", "DashBoard")?type=byDesignation`, function (respose) {
+                console.log(respose);
+                var yourChartData1 = {
+                labels: respose.labels,
+                datasets: [{
+                    label: 'Designation',
+                    data: respose.datas,
+                    backgroundColor: function (context) {
+                        return generateRandomColors();
+                    },
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            };
+             let optionsc={
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Employee by Designation',
+                        }
+                    }
+                }
+                initializeChart('byDesignation','bar',yourChartData1,optionsc);
+            }).fail(function (xhr, status, error) {
+                console.error("Error:", error);
+            });
+        }
+             function GetPreOnboardingData(){
+                $.get(`@Url.Action("PreOnboardingData", "DashBoard")`, function (respose) {
+                    console.log("Preonborading",respose);
+                    $('#totalApplicant').html(respose.totalApplicant);
+                    $('#Shortlisted').html(respose.shortlisted);
+                    $('#Hired').html(respose.hiredcandidiate);
+                    $('#Rejected').html(respose.rejectCandidiate);
+                    $('#Cost').html(0);
+                    $('#Time').html(0);
+                    $('#Applicant').html(respose.applicantDecline);
+                    $('#Decline').html(0);
+
+                }).fail(function (xhr, status, error) {
+                    console.error("Error:", error);
+                });
+            }
+    </script>
+}

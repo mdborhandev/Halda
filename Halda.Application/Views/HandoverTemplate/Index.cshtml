@@ -1,0 +1,2352 @@
+﻿@{
+    ViewData["Title"] = "Handover Management";
+}
+
+<div class="card p-2">
+    <div class="row">
+        <!-- Header -->
+        <div class="col-md-6 mb-3 col-6">
+            <h4 style="font-size: 16px; font-weight: 600;">Offboarding</h4>
+        </div>
+
+        <!-- Top Navigation -->
+        <div class="col-12 mt-3 mb-3">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="ResignRequest" asp-action="ResignRequest" role="tab" aria-selected="false" style="font-size: 14px;">
+                        Resign Request
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="EmpRelease" asp-action="EmpReleaseIndex" role="tab" aria-selected="false" style="font-size: 14px;">
+                        Release List
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link active" asp-area="" asp-controller="HandoverTemplate" asp-action="Index" role="tab" aria-selected="true" style="font-size: 14px;">
+                        Handover Template
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="ExitInterview" asp-action="ExitInterviewIndex" role="tab" aria-selected="false" style="font-size: 14px;">
+                        Exit Interview Template
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="FinalSettlement" asp-action="Index" role="tab" aria-selected="false" style="font-size: 14px;">
+                        Final Settlement Template
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Template Card Layout -->
+        <div class="container mt-4" style="font-size: 12px;">
+            <div class="row">
+                <div class="row mb-12 mt-8">
+                    <div class="col-md-6">
+                        <div class="input-group d-none">
+                            <span class="input-group-text" style="font-size: 12px;">
+                                <i class="fas fa-search" style="font-size: 12px;"></i>
+                            </span>
+                            <input type="text" id="templateSearch" class="form-control" placeholder="" style="font-size: 12px;">
+                        </div>
+
+                        <div class="position-relative" style="width: 210px;">
+                            <select class="form-control" id="designationFilter" style="font-size: 12px;">
+                                <option value="">Filtering By Designation</option>
+                            </select>
+                            <i class="bi bi-chevron-down position-absolute top-50 end-0 translate-middle-y pe-2 pointer-events-none" style="font-size: 12px;"></i>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 text-end">
+                        <button class="btn btn-outline-primary" onclick="openTemplateModal()" style="font-size: 12px; padding: 4px 8px;">
+                            <i class="fas fa-plus me-2" style="font-size: 12px;"></i>
+                            Create
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="templatesContainer" class="container mx-auto"></div>
+
+            <!-- Sidebar for Template Info -->
+            <div class="offcanvas offcanvas-end" tabindex="-1" id="templateInfoSidebar" aria-labelledby="templateInfoSidebarLabel">
+                <div class="offcanvas-header">
+                    <h5 class="offcanvas-title" id="templateInfoSidebarLabel" style="font-size: 16px; font-weight: 600;">Template Designation</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+                </div>
+
+                <div class="offcanvas-body" style="font-size: 12px;">
+                    <form id="templateInfoForm">
+                        <input type="hidden" id="infoTemplateId" value="0">
+
+                        <!-- Created Date -->
+                        <div class="mb-3 d-flex align-items-center">
+                            <label for="createdDate" class="me-3">Created Date:</label>
+                            <input type="text" class="form-control bg-light" id="createdDate" readonly style="font-size: 12px;">
+                        </div>
+
+                        <!-- Dynamic Activation/Deactivation Labels -->
+                        <div class="mb-3 d-flex align-items-center">
+                            <label id="purposeLabel" class="me-3">Purpose:</label>
+                            <span id="purposeDisplay" class="text-muted"></span>
+                        </div>
+
+                        <div class="mb-3 d-flex align-items-center">
+                            <label id="effectiveDateLabel" class="me-3">Effective Date:</label>
+                            <span id="effectiveDateDisplay" class="text-muted"></span>
+                        </div>
+
+                        <div class="mb-3 d-flex">
+                            <label id="remarksLabel" class="me-3">Remarks:</label>
+                            <span id="remarksDisplay" class="text-muted"></span>
+                        </div>
+
+                        <div class="mb-3 d-flex align-items-start">
+                            <label id="attachmentsLabel" class="me-3">Attachments:</label>
+                            <div id="attachmentsDisplay" class="d-flex flex-column gap-1">
+                                <span id="attachmentsPlaceholder" class="text-muted">No attachments</span>
+                            </div>
+                        </div>
+
+                        <!-- Active Status -->
+                        <div class="mb-3 d-flex align-items-center">
+                            <label for="isActiveToggle" class="me-3">Active Status:</label>
+                            <button type="button" class="toggle-switch" id="isActiveToggle" aria-pressed="false" title="Toggle activation status">
+                                <span class="slider"></span>
+                                <span class="sr-only">Toggle</span>
+                            </button>
+                            <input type="hidden" id="isActive" name="isActive" value="false">
+                        </div>
+
+                        <div class="mb-3 d-flex align-items-center">
+                            <label for="purpose" class="me-3">Purpose:</label>
+                            <input type="text" class="form-control form-control-sm" id="purpose" placeholder="Enter purpose" style="font-size: 12px;">
+                        </div>
+
+                        <div class="mb-3 d-flex align-items-center">
+                            <label for="effectiveDate" class="me-3">Effective Date:</label>
+                            <input type="text" class="form-control flatpickr-date" id="effectiveDate" placeholder="Select effective date" style="font-size: 12px;">
+                        </div>
+
+                        <div class="mb-3 d-flex">
+                            <label for="remarks" class="me-3">Remarks:</label>
+                            <textarea class="form-control" id="remarks" rows="3" placeholder="Enter any remarks" style="font-size: 12px;"></textarea>
+                        </div>
+
+                        <div class="mb-3 d-flex align-items-start">
+                            <label for="attachment" class="me-3">Attachments:</label>
+                            <div class="d-flex flex-column w-100">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <input type="file" class="d-none" id="attachment" multiple>
+                                    <label for="attachment" class="btn p-0 border-0 bg-transparent">
+                                        <img src="/User/img/download.svg" alt="Upload" width="16" height="16">
+                                    </label>
+                                </div>
+                                <div id="attachmentList" class="d-flex flex-column gap-1">
+                                    <span id="attachmentPlaceholder" class="text-muted">No file chosen</span>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="text-end">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas" style="font-size: 12px; padding: 4px 8px;">Cancel</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="saveTemplateInfo()" style="font-size: 12px; padding: 4px 8px;">Update</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Template Modal -->
+<div class="modal fade" id="templateModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content p-8">
+            <div class="modal-header" style="border-bottom: none;">
+                <h5 class="modal-title" style="color: black; font-weight: 600; font-size: 16px;">Create Handover Template</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="font-size: 12px;">
+                <form id="templateForm">
+                    <input type="hidden" id="templateId" value="0">
+                    <div class="row mb-3">
+                        <div class="col-md-6 mb-4">
+                            <label for="designation" style="color: black; font-weight: 500; font-size: 12px; margin-bottom: 0.8rem; display: block;">Designation</label>
+                            <select class="form-control" id="designation" name="designation" style="margin-top: 0.5rem; font-size: 12px;" required></select>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <label for="department" style="color: black; font-weight: 500; font-size: 12px; margin-bottom: 0.8rem; display: block;">Department</label>
+                            <select class="form-control" id="department" name="department" style="margin-top: 0.5rem; font-size: 12px;" required></select>
+                        </div>
+                    </div>
+                    <div id="budgetStages"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="font-size: 12px; padding: 4px 8px;">Cancel</button>
+                <button type="button" class="btn btn-outline-primary save-btn" onclick="createTemplate()" style="font-size: 12px; padding: 4px 8px;">Save</button>
+                <button type="button" class="btn btn-outline-primary update-btn" onclick="updateTemplate()" style="font-size: 12px; padding: 4px 8px;">Update</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+
+                    let allTemplates = []; // Store all templates
+                    let designations = new Set(); // Store unique designations in the templates
+                    let employeeList = [];
+
+            $(document).ready(function () {
+                // Initialize the designation filter select2
+                $("#designationFilter").select2({
+                    placeholder: "Filtering By Designation",
+                    allowClear: true
+                });
+
+                // Load designations into the filter dropdown
+                loadDesignationFilter();
+            });
+
+            function loadDesignationFilter() {
+                $.ajax({
+                    url: '/HandoverTemplate/GetDesignations',
+                    type: 'GET',
+                    success: function (response) {
+                        if (response && response.success && Array.isArray(response.data)) {
+                            const $designationFilter = $('#designationFilter');
+                            $designationFilter.empty();
+
+                            // Add the placeholder option
+                            $designationFilter.append($('<option>', {
+                                value: '',
+                                text: 'Filtering By Designation'
+                            }));
+
+                            // Add all designations
+                            response.data.forEach(function (designation) {
+                                if (designation && designation.id && designation.desigName) {
+                                    $designationFilter.append(
+                                        $('<option>', {
+                                            value: designation.id,
+                                            text: designation.desigName
+                                        })
+                                    );
+                                }
+                            });
+
+                            // Initialize Select2
+                            $designationFilter.select2({
+                                placeholder: "Filtering By Designation",
+                                allowClear: true
+                            });
+
+                            // Add change event handler
+                            $designationFilter.on('change', function() {
+                                const selectedDesignation = $(this).val();
+                                filterTemplatesByDesignation(selectedDesignation);
+                            });
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error loading designations for filter:', error);
+                        toastr.error('Failed to load designations');
+                    }
+                });
+            }
+
+            function filterTemplatesByDesignation(designationId) {
+                // If no designation is selected, show all templates
+                if (!designationId) {
+                    $('.designation-container').show();
+                    return;
+                }
+
+                // Hide all templates first
+                $('.designation-container').each(function() {
+                    const templateDesignationId = $(this).data('designation-id');
+                    if (templateDesignationId == designationId) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            }
+
+            function loadEmployees() {
+                $.ajax({
+                    url: '/HandoverTemplate/GetEmployees',
+                    type: 'GET',
+                    success: function (response) {
+                        if (response && response.success && Array.isArray(response.data)) {
+                            employeeList = response.data;
+                            console.log('Employee List:', employeeList);
+
+                            // Update any existing handover-to dropdowns
+                            $('.department-handover-to').each(function() {
+                                populateHandoverToDropdown($(this));
+                            });
+
+                            console.log('Employees loaded:', response.data);
+                        } else {
+                            console.error('Failed to load employees:', response?.message || 'Invalid response format');
+                            toastr.error('Failed to load employees');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error loading employees:', error);
+                        toastr.error('Error loading employees');
+                    }
+                });
+            }
+
+                    function loadDesignations() {
+                        $.ajax({
+                            url: '/HandoverTemplate/GetDesignations',
+                            type: 'GET',
+                            success: function (response) {
+                                if (response && response.success && Array.isArray(response.data)) {
+                                    const $designationSelect = $('#designation');
+                                    if ($designationSelect.length) {
+                                        $designationSelect.empty();
+                                        $designationSelect.append($('<option>', {
+                                            value: '',
+                                            text: '-- Select Designation --'
+                                        }));
+
+                                        response.data.forEach(function (designation) {
+                                            if (designation && designation.id && designation.desigName) {
+                                                $designationSelect.append(
+                                                    $('<option>', {
+                                                        value: designation.id,      // Keep ID as value
+                                                        text: designation.desigName // Show name as display text
+                                                    })
+                                                );
+                                            }
+                                        });
+                                    }
+                                } else {
+                                    toastr.error('Failed to load designations: ' + (response?.message || 'Invalid response format'));
+                                    console.error('Error loading designations:', response);
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                toastr.error('Failed to load designations');
+                                console.error('Error loading designations:', error);
+                            }
+                        });
+                    }
+
+            function createEmployeeDropdownHtml() {
+                let options = '<option value="">Select Employee</option>';
+                employeeList.forEach(employee => {
+                    const fullName = `${employee.firstName || ''} ${employee.lastName || ''}`.trim();
+                    const employeeCode = employee.employeeCode ? `${employee.employeeCode}` : '';
+                    options += `<option value="${employee.id}">${employeeCode} ${fullName}</option>`;
+                });
+                return `<select class="form-control form-control-sm stage-handover-to employee-select2">${options}</select>`;
+            }
+
+            function formatEmployee(employee) {
+                if (!employee.id) {
+                    return employee.text; // Return the default text for the placeholder
+                }
+
+                // Check if this is a Select2 data object or an employee object
+                let fullName, employeeCode;
+
+                if (employee.firstName !== undefined) {
+                    // This is an employee object from your data
+                    fullName = `${employee.firstName || ''} ${employee.lastName || ''}`.trim();
+                    employeeCode = employee.employeeCode ? `${employee.employeeCode}` : '';
+                } else {
+                    // This is a Select2 data object, use the text
+                    return employee.text;
+                }
+
+                // Create a jQuery object for the option element
+                return $(
+                    `<div>
+                        <span>${employeeCode} ${fullName}</span>
+                    </div>`
+                );
+            }
+            function populateHandoverToDropdown($handoverToSelect) {
+                if (!employeeList || employeeList.length === 0) {
+                    console.warn('No employees available for dropdown');
+                    $handoverToSelect.html('<option value="">No employees available</option>');
+                    return;
+                }
+
+                let options = '<option value="">Select Employee</option>';
+                employeeList.forEach(employee => {
+                    const fullName = `${employee.firstName || ''} ${employee.lastName || ''}`.trim();
+                    const employeeCode = employee.employeeCode ? `${employee.employeeCode}` : '';
+                    options += `<option value="${employee.id}">${employeeCode} ${fullName}</option>`;
+                });
+                $handoverToSelect.html(options);
+
+                // Initialize Select2 for the dropdown
+                $handoverToSelect.select2({
+                    placeholder: "Select Employee",
+                    allowClear: true,
+                    dropdownParent: $("#templateForm"),
+                    templateResult: formatEmployee,
+                    templateSelection: formatEmployee
+                });
+            }
+
+                    function sanitizeId(text) {
+                        return text
+                            .toLowerCase()
+                            .replace(/[^a-z0-9]+/g, '-')
+                            .replace(/-+/g, '-')
+                            .replace(/^-|-$/g, '');
+                    }
+
+                    // Function to sanitize IDs (just a placeholder for security, ensuring no special characters)
+                    function sanitizeId(id) {
+                        return id.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                    }
+
+                            function initializeTemplateForm() {
+                        $('#budgetStages').empty(); // Clear existing content
+
+                        // Remove old event handler and add new one
+                        $('#department').off('change').on('change', function() {
+                            const selectedDeptId = $(this).val();
+                            const selectedDeptName = $(this).find('option:selected').text();
+
+                            if (selectedDeptId && selectedDeptName) {
+                                addDepartmentSection(selectedDeptId, selectedDeptName);
+                            }
+                        });
+                    }
+
+            // Updated function to add department section with Flatpickr
+                    function addDepartmentSection(deptId, deptName) {
+            // Create unique IDs for this department's elements
+            const sectionId = `dept-section-${deptId}`;
+
+            // Check if section already exists
+            if ($(`#${sectionId}`).length === 0) {
+                const deptHeader = $(`
+                    <div class="department-section mb-4 border rounded p-3 position-relative" id="${sectionId}" data-department="${deptName}">
+                        <!-- Department Name and Delete Button -->
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-3" style="font-size: 12px;">${deptName}</h5>
+                            <button type="button" class="btn btn-link p-0 remove-dept-btn position-absolute top-0 end-0 mt-2 me-2" style="width: 24px; height: 24px; padding: 0;">
+                                <img src="/User/img/delete.svg" alt="delete" class="img-fluid" style="width: 16px; height: 16px;">
+                            </button>
+                        </div>
+
+                        <!-- Handover To Dropdown -->
+                        <div class="mb-3 d-flex align-items-center w-100">
+                            <label for="handoverTo-${deptId}" class="me-2" style="width: 20%; font-size: 12px;">Handover To:</label>
+                            <select class="form-control department-handover-to required-field w-75" id="handoverTo-${deptId}" style="font-size: 12px;"></select>
+                        </div>
+
+                        <!-- Deadline -->
+                        <div class="mb-3">
+                            <label for="deadline-${deptId}" class="mb-2" style="font-size: 12px;">Deadline</label>
+                            <input type="text" class="form-control department-deadline flatpickr-date required-field" id="deadline-${deptId}" style="font-size: 12px;">
+                        </div>
+
+                        <!-- Handover Date -->
+                        <div class="mb-3">
+                            <label for="handoverDate-${deptId}" class="mb-2" style="font-size: 12px;">Handover Date</label>
+                            <input type="text" class="form-control department-handover-date flatpickr-date required-field" id="handoverDate-${deptId}" style="font-size: 12px;">
+                        </div>
+
+                        <!-- Stages Container -->
+                        <div class="stages-container"></div>
+
+                        <!-- Add New Stage Button -->
+                        <button type="button" class="btn btn-outline-primary mt-2 d-flex align-items-center justify-content-center p-1"
+                                onclick="addNewStage(event, '${deptName}')" style="width: 24px; height: 24px; padding: 0;">
+                            <i class="bi bi-plus-lg" style="font-size: 12px;"></i>
+                        </button>
+                    </div>
+                `);
+
+                // Append the new section and initialize the employee dropdown
+                $('#budgetStages').append(deptHeader);
+
+                // Attach click handler for delete button
+                $(`#${sectionId} .remove-dept-btn`).click(function () {
+                    removeDepartmentSection(sectionId);
+                });
+
+                // Initialize Flatpickr for date inputs
+                const currentDate = new Date().toISOString().split('T')[0];
+                $(`#${sectionId} .flatpickr-date`).flatpickr({
+                    dateFormat: "Y-m-d",
+                    allowInput: true,
+                    altInput: true,
+                    altFormat: "d M Y",
+                    defaultDate: currentDate, // Set default to current date
+                    locale: {
+                        firstDayOfWeek: 1
+                    }
+                });
+
+                const $handoverToDropdown = $(`#handoverTo-${deptId}`);
+
+                // Check if employee data is already loaded
+                if (employeeList && employeeList.length > 0) {
+                    populateHandoverToDropdown($handoverToDropdown);
+                } else {
+                    // If not loaded yet, add a loading indicator
+                    $handoverToDropdown.html('<option value="" style="font-size: 12px;">Loading employees...</option>');
+                }
+            }
+        }
+
+            // Function to validate required fields
+            function validateDepartmentSection(sectionId) {
+                let isValid = true;
+
+                $(`#${sectionId} .required-field`).each(function () {
+                    if (!$(this).val().trim()) {
+                        $(this).css("border", "2px solid red"); // Highlight empty fields
+                        isValid = false;
+                    } else {
+                        $(this).css("border", ""); // Remove highlight if filled
+                    }
+                });
+
+                return isValid;
+            }
+
+            // Example: Call validation before submitting the form
+            $("#submitButton").click(function () {
+                let allValid = true;
+                $(".department-section").each(function () {
+                    if (!validateDepartmentSection($(this).attr("id"))) {
+                        allValid = false;
+                    }
+                });
+
+                if (!allValid) {
+                    alert("Please fill in all required fields before proceeding.");
+                } else {
+                    // Proceed with form submission
+                    console.log("Form submitted successfully.");
+                }
+            });
+
+
+            // Initialize template form with Flatpickr
+            function initializeTemplateForm() {
+                $('#budgetStages').empty(); // Clear existing content
+
+                // Remove old event handler and add new one
+                $('#department').off('change').on('change', function() {
+                    const selectedDeptId = $(this).val();
+                    const selectedDeptName = $(this).find('option:selected').text();
+
+                    if (selectedDeptId && selectedDeptName) {
+                        addDepartmentSection(selectedDeptId, selectedDeptName);
+                    }
+                });
+
+                // Initialize Flatpickr for any existing date inputs
+                initializeFlatpickr();
+            }
+
+            // New helper function to initialize Flatpickr
+                    function initializeFlatpickr() {
+                const currentDate = new Date().toISOString().split('T')[0];
+                $(".flatpickr-date").flatpickr({
+                    dateFormat: "Y-m-d",
+                    altInput: true,
+                    altFormat: "d M Y",
+                    defaultDate: currentDate, // Set default to current date
+                });
+            }
+
+            function removeDepartmentSection(sectionId) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "You want to remove this department section?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Yes, remove it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $(`#${sectionId}`).fadeOut(300, function() {
+                            $(this).remove();
+                            toastr.success('Department section removed successfully');
+                        });
+                    }
+                });
+            }
+
+
+                    function transformTemplateDataForTabulator(jsonData) {
+                        const tabulatorData = [];
+                        const departmentGroups = {};
+
+                        // Extract departments dynamically from data
+                        jsonData.HandoverStages.forEach((stage, stageIndex) => {
+                            const department = jsonData.DeptId || "Unknown Department";
+
+                            // Initialize department group if not exists
+                            if (!departmentGroups[department]) {
+                                departmentGroups[department] = {
+                                    id: `department-${department}`,
+                                    name: department,
+                                    editable: false,
+                                    _children: []
+                                };
+                            }
+
+                            // Create stage row
+                            const stageRow = {
+                                id: `stage-${stageIndex}`,
+                                name: stage.StageType,
+                                deadline: jsonData.Deadline || '',
+                                handoverTo: jsonData.HandoverToId || '',
+                                handoverDate: jsonData.HandoverDate || '',
+                                editable: false,
+                                _children: []
+                            };
+
+                            // Add direct items to the stage
+                            if (stage.Items && stage.Items.length > 0) {
+                                stage.Items.forEach((item, itemIndex) => {
+                                    stageRow._children.push({
+                                        id: `stage-${stageIndex}-item-${itemIndex}`,
+                                        name: item.DocType || 'Unnamed Item',
+                                        docPath: item.DocPath || '',
+                                        editable: true
+                                    });
+                                });
+                            }
+
+                            // Add categories as children of the stage
+                            if (stage.Categories && stage.Categories.length > 0) {
+                                stage.Categories.forEach((category, categoryIndex) => {
+                                    const categoryRow = {
+                                        id: `stage-${stageIndex}-category-${categoryIndex}`,
+                                        name: category.CategoryType,
+                                        empId: category.EmpId || '',
+                                        editable: false,
+                                        _children: []
+                                    };
+
+                                    // Add items to the category
+                                    if (category.Items && category.Items.length > 0) {
+                                        category.Items.forEach((item, itemIndex) => {
+                                            categoryRow._children.push({
+                                                id: `stage-${stageIndex}-category-${categoryIndex}-item-${itemIndex}`,
+                                                name: item.DocType || 'Unnamed Item',
+                                                docPath: item.DocPath || '',
+                                                empId: category.EmpId || '',
+                                                editable: true
+                                            });
+                                        });
+                                    }
+
+                                    stageRow._children.push(categoryRow);
+                                });
+                            }
+
+                            departmentGroups[department]._children.push(stageRow);
+                        });
+
+                        // Add departments to Tabulator data
+                        Object.values(departmentGroups).forEach(department => {
+                            if (department._children.length > 0) {
+                                tabulatorData.push(department);
+                            }
+                        });
+
+                        return tabulatorData;
+                    }
+
+                    // Updated Tabulator initialization
+            $(document).ready(function () {
+                // Load your templates and other initializations
+                loadDesignationTemplates();
+                loadDesignations();
+                loadEmployees();
+                loadDepartments();
+
+                // Initialize Flatpickr when the modal is shown
+                $('#templateModal').on('shown.bs.modal', function () {
+                    // Reinitialize Select2 for Designation every time modal opens
+                    $("#designation").select2({
+                        placeholder: "Select Designation",
+                        allowClear: true,
+                        dropdownParent: $("#templateForm")
+                    });
+                    $("#department").select2({
+                        placeholder: "Select Department",
+                        allowClear: true,
+                        dropdownParent: $("#templateForm")
+                    });
+
+                    // Initialize Flatpickr for date inputs in the modal
+                    initializeFlatpickr();
+                });
+            });
+
+
+            function loadTemplates() {
+                $.get('@Url.Action("GetHandoverTemplates", "HandoverTemplate")', function (data) {
+                    console.log('Data received:', data);
+
+                    // Handle the response data here as needed
+                    if (data.success) {
+                        console.log('Template created successfully:', data);
+
+                        $('#templateModal').modal('hide');
+                        setTimeout(() => {
+                            console.log('Reloading templates...');
+                            loadDesignationTemplates(); // Ensure this function exists
+                        }, 100);
+                    } else {
+                        console.error('Failed to create template:', data);
+                        toastr.error(data.message || 'Failed to save template');
+                    }
+                }).fail(function (xhr, status, error) {
+                    toastr.error('An error occurred while loading templates: ' + error);
+                    console.error('AJAX Error:', status, error);
+                });
+            }
+
+
+            function loadDepartments() {
+                $.ajax({
+                    url: '/HandoverTemplate/GetDepartments',
+                    type: 'GET',
+                    success: function (response) {
+                        if (response && response.success && Array.isArray(response.departments)) {
+                            const $departmentSelect = $('#department');
+                            if ($departmentSelect.length) {
+                                $departmentSelect.empty();
+                                $departmentSelect.append($('<option>', {
+                                    value: '',
+                                    text: '-- Select Department --'
+                                }));
+
+                                response.departments.forEach(function (department) {
+                                    if (department && department.id && department.name) {
+                                        $departmentSelect.append(
+                                            $('<option>', {
+                                                value: department.id,
+                                                text: department.name
+                                            })
+                                        );
+                                    }
+                                });
+
+                                // Initialize Select2 for department dropdown
+                                $departmentSelect.select2({
+                                    placeholder: "Select Department",
+                                    allowClear: true,
+                                    dropdownParent: $("#templateForm")
+                                });
+
+                                // Handle select event
+                                $departmentSelect.on('select2:select', function (e) {
+                                    const selectedValue = e.params.data.id; // Get selected department ID
+                                    const selectedText = e.params.data.text; // Get selected department name
+                                    console.log('Selected Department:', selectedText);
+
+                                    // Set the selected value explicitly
+                                    $departmentSelect.val(selectedValue).trigger('change.select2');
+                                });
+
+                                // Ensure the first option (placeholder) clears correctly
+                                $departmentSelect.on('select2:clear', function () {
+                                    console.log('Selection cleared');
+                                    $departmentSelect.val('').trigger('change.select2');
+                                });
+                            }
+                        } else {
+                            console.error('Error loading departments:', response);
+                            toastr.error('Failed to load departments');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error loading departments:', error);
+                        toastr.error('Failed to load departments');
+                    }
+                });
+            }
+
+
+
+                    function fetchDepartments() {
+                        return $.ajax({
+                            url: '/HandoverTemplate/GetDepartments',
+                            type: 'GET',
+                            dataType: 'json'
+                        })
+                            .then(function (response) {
+                                if (response.success) {
+                                    return response.departments.map(dept => ({
+                                        id: dept.id,
+                                        name: dept.name
+                                    }));
+                                } else {
+                                    toastr.error(response.message || 'Failed to load departments');
+                                    return [];
+                                }
+                            })
+                            .fail(function (xhr) {
+                                toastr.error('An error occurred while loading the departments');
+                                console.error('AJAX Error:', xhr.responseText);
+                                return [];
+                            });
+                    }
+
+        function openTemplateModal(templateId = 0) {
+                $('#templateForm')[0].reset();
+                $('#templateId').val(0);
+                $('#budgetStages').empty();
+
+                // Initialize Select2 for designation and department
+                $("#designation").select2({
+                    placeholder: "Select Designation",
+                    allowClear: true,
+                    dropdownParent: $("#templateForm")
+                });
+
+                $("#department").select2({
+                    placeholder: "Select Department",
+                    allowClear: true,
+                    dropdownParent: $("#templateForm")
+                });
+
+                // Make sure employees are loaded
+                if (employeeList.length === 0) {
+                    loadEmployees();
+                }
+
+                initializeTemplateForm();
+
+                // Update modal title for create
+                $('.modal-title').text('Create Handover Template');
+
+                // Replace the footer buttons - only include Save for create
+                const footerContent = `
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-primary" onclick="createTemplate()">Save</button>
+                `;
+                $('.modal-footer').html(footerContent);
+
+                $('#templateModal').modal('show');
+            }
+
+
+                    async function initializeTabulator() {
+                        try {
+                            const response = await fetch('/api/getBudgetStages');
+                            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+                            const tableData = await response.json();
+
+                            new Tabulator("#budgetStagesTable", {
+                                data: tableData,
+                                layout: "fitDataStretch",
+                                responsiveLayout: "collapse",
+                                columns: [
+                                    { title: "Department", field: "department", hozAlign: "center" },
+                                    {
+                                        title: "Handover To",
+                                        field: "handoverTo",
+                                        editor: "select",
+                                        editorParams: { values: ["Team A", "Team B", "Team C"] }
+                                    },
+                                    { title: "Deadline", field: "deadline", editor: "input" },
+                                    { title: "Handover Date", field: "handoverDate", editor: "input" },
+                                    {
+                                        title: "Actions",
+                                        formatter: "buttonCross",
+                                        cellClick: function (e, cell) {
+                                            const row = cell.getRow();
+                                            row.delete();
+                                        }
+                                    }
+                                ],
+                                nestedRows: true,
+                                pagination: "local",
+                                paginationSize: 10
+                            });
+                        } catch (error) {
+                            console.error("Failed to initialize Tabulator:", error);
+                            toastr.error("Failed to load budget stages.");
+                        }
+                    }
+
+
+
+                            function addNewStage(event, deptName) {
+            // If event is null, use a default container (e.g., the last department section)
+            const stagesContainer = event ?
+                $(event.target).closest('.department-section').find('.stages-container') :
+                $('.department-section').last().find('.stages-container');
+
+            const stageCount = stagesContainer.children().length + 1;
+
+            const stageHTML = `
+                <div class="handover-stage mb-3 p-2 border rounded">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control stage-name" placeholder="Stage Name" value="Stage ${stageCount}" style="font-size: 12px;">
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="addNewCategory(this)" style="font-size: 12px; padding: 2px 6px;">
+                                Add Category
+                            </button>
+                            <button type="button" class="btn btn-sm btn-link p-0" onclick="$(this).closest('.handover-stage').remove()" style="width: 24px; height: 24px; padding: 0;">
+                                <img src="/User/img/delete.svg" alt="delete" class="img-fluid" style="width: 16px; height: 16px;">
+                            </button>
+                        </div>
+                    </div>
+                    <div class="categories-container"></div>
+                </div>`;
+            stagesContainer.append(stageHTML);
+        }
+
+                            function addNewCategory(btn) {
+            const categoriesContainer = $(btn).closest('.handover-stage').find('.categories-container');
+            const categoryCount = categoriesContainer.find('.handover-category').length + 1;
+
+            const categoryHtml = `
+                <div class="handover-category mb-2 p-2">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control category-name" placeholder="Category Name" value="Category ${categoryCount}" style="font-size: 12px;">
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="addNewItem(this)" style="font-size: 12px; padding: 2px 6px;">
+                                Add Item
+                            </button>
+                            <button type="button" class="btn btn-sm btn-link p-0" onclick="deleteCategory(this)" style="width: 24px; height: 24px; padding: 0;">
+                                <img src="/User/img/delete.svg" alt="delete" class="img-fluid" style="width: 16px; height: 16px;">
+                            </button>
+                        </div>
+                    </div>
+                    <div class="items-container"></div>
+                </div>`;
+
+            categoriesContainer.append(categoryHtml);
+        }
+
+                           function addNewItem(btn) {
+            const itemsContainer = $(btn).closest('.handover-category').find('.items-container');
+            const itemCount = itemsContainer.find('.handover-item').length + 1;
+
+            const itemHtml = `
+                <div class="handover-item mb-2 mt-2">
+                    <div class="row align-items-center gx-1">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control item-name" placeholder="Item Name" value="Item ${itemCount}" style="font-size: 12px;">
+                        </div>
+                        <div class="col-md-5 d-none">
+                            <input type="file" class="form-control item-file" style="font-size: 12px;">
+                        </div>
+                        <div class="col-auto">
+                            <button type="button" class="btn btn-sm p-1" onclick="deleteItem(this)" style="width: 24px; height: 24px; padding: 0;">
+                                <img src="/User/img/delete.svg" alt="delete" style="width: 16px; height: 16px;">
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+
+            itemsContainer.append(itemHtml);
+        }
+
+                    function deleteStage(btn) {
+                        if (confirm('Are you sure you want to delete this stage?')) {
+                            $(btn).closest('.handover-stage').remove();
+                        }
+                    }
+
+                    function deleteCategory(btn) {
+                        Swal.fire({
+                            title: 'Are you sure?',
+                            text: "You want to delete this category? All items under this category will also be deleted.",
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#3085d6',
+                            cancelButtonColor: '#d33',
+                            confirmButtonText: 'Yes, delete it!'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                const $category = $(btn).closest('.handover-category');
+
+                                // Remove the entire category including all its items with a fade effect
+                                $category.fadeOut(300, function () {
+                                    // Remove the category and all its contents completely
+                                    $(this).remove();
+
+                                    // Show success message
+                                    toastr.success('Category and its items deleted successfully');
+                                });
+                            }
+                        });
+                    }
+
+                    function deleteItem(btn) {
+                        Swal.fire({
+                            title: 'Are you sure?',
+                            text: "You want to delete this item?",
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#3085d6',
+                            cancelButtonColor: '#d33',
+                            confirmButtonText: 'Yes, delete it!'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                $(btn).closest('.handover-item').fadeOut(300, function () {
+                                    $(this).remove();
+                                    toastr.success('Item deleted successfully');
+                                });
+                            }
+                        });
+                    }
+
+            function createTemplate() {
+                // Reset previous error highlights
+                $('.is-invalid').removeClass('is-invalid');
+
+                // Validate the form
+                if (!$('#templateForm')[0].checkValidity()) {
+                    $('#templateForm')[0].reportValidity(); // Show validation messages
+                    return;
+                }
+
+                const template = {
+                    designationId: $('#designation').val(),
+                    designation: $('#designation option:selected').text(),
+                    departmentId: $('#department').val(),
+                    departmentName: $('#department option:selected').text(),
+                    Department: []
+                };
+
+                let hasErrors = false; // Flag to track errors
+
+                // Collect data from each department section
+                $('.department-section').each(function () {
+                    const departmentName = $(this).data('department');
+                    const deadlineField = $(this).find('.department-deadline');
+                    const handoverDateField = $(this).find('.department-handover-date');
+                    const handoverToField = $(this).find('.department-handover-to');
+                    let missingFields = [];
+
+                    // Check required fields
+                    if (!departmentName) missingFields.push("Department Name");
+                    if (!deadlineField.val()) {
+                        missingFields.push("Deadline");
+                        deadlineField.addClass('is-invalid');
+                    }
+                    if (!handoverDateField.val()) {
+                        missingFields.push("Handover Date");
+                        handoverDateField.addClass('is-invalid');
+                    }
+                    if (!handoverToField.val()) {
+                        missingFields.push("Handover To");
+                        handoverToField.addClass('is-invalid');
+                    }
+
+                    if (missingFields.length > 0) {
+                        toastr.warning(`Missing fields for department "${departmentName || 'Unknown'}": ${missingFields.join(', ')}`);
+                        hasErrors = true;
+                        return; // Skip processing this department
+                    }
+
+                    // Format dates to ISO format (YYYY-MM-DD)
+                    const formattedDeadline = new Date(deadlineField.val()).toISOString().split('T')[0];
+                    const formattedHandoverDate = new Date(handoverDateField.val()).toISOString().split('T')[0];
+
+                    const departmentData = {
+                        department: departmentName,
+                        deadline: formattedDeadline,
+                        handoverTo: handoverToField.val(),
+                        handoverDate: formattedHandoverDate,
+                        stages: []
+                    };
+
+                    let hasStages = false; // Track if department has at least one stage
+
+                    // Collect stages for this department
+                    $(this).find('.handover-stage').each(function () {
+                        hasStages = true; // At least one stage exists
+                        const stageField = $(this).find('.stage-name');
+                        let stageMissingFields = [];
+
+                        if (!stageField.val()) {
+                            stageMissingFields.push("Stage Name");
+                            stageField.addClass('is-invalid');
+                        }
+
+                        const stage = {
+                            stageName: stageField.val() || '',
+                            categories: [],
+                            items: []
+                        };
+
+                        // Collect categories and items
+                        $(this).find('.handover-category').each(function () {
+                            const categoryField = $(this).find('.category-name');
+                            let categoryMissingFields = [];
+
+                            if (!categoryField.val()) {
+                                categoryMissingFields.push("Category Name");
+                                categoryField.addClass('is-invalid');
+                            }
+
+                            const category = {
+                                categoryName: categoryField.val() || '',
+                                items: []
+                            };
+
+                            $(this).find('.handover-item').each(function () {
+                                const itemField = $(this).find('.item-name');
+                                if (!itemField.val()) {
+                                    categoryMissingFields.push("Item Name");
+                                    itemField.addClass('is-invalid');
+                                } else {
+                                    category.items.push({
+                                        name: itemField.val(),
+                                        file: $(this).find('.item-file').val() || ''
+                                    });
+                                }
+                            });
+
+                            if (categoryMissingFields.length > 0) {
+                                toastr.warning(`Missing fields for category in stage "${stageField.val() || 'Unknown'}": ${categoryMissingFields.join(', ')}`);
+                                hasErrors = true;
+                            }
+
+                            if (category.categoryName || category.items.length > 0) {
+                                stage.categories.push(category);
+                            }
+                        });
+
+                        if (stageMissingFields.length > 0) {
+                            toastr.warning(`Missing fields for stage in department "${departmentName}": ${stageMissingFields.join(', ')}`);
+                            hasErrors = true;
+                        }
+
+                        if (stage.stageName || stage.categories.length > 0 || stage.items.length > 0) {
+                            departmentData.stages.push(stage);
+                        }
+                    });
+
+                    // If no stages were added, show a warning for the department
+                    if (!hasStages) {
+                        toastr.warning(`No stages found for department "${departmentName}". Please add at least one stage.`);
+                        hasErrors = true;
+                    }
+
+                    template.Department.push(departmentData);
+                });
+
+                if (hasErrors) {
+
+                    return;
+                }
+
+                // Log the template object to inspect its structure
+                console.log("Template Data:", JSON.stringify(template, null, 2));
+
+                // Send the template to the server
+                $.ajax({
+                    url: '/HandoverTemplate/CreateHandoverTemplate',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ jsonData: template }),
+                    success: function (response) {
+                        if (response.success) {
+                            toastr.success('Template saved successfully');
+                            $('#templateModal').modal('hide');
+                            setTimeout(() => {
+                                loadDesignationTemplates(); // Reload templates after successful creation
+                            }, 100);
+                        } else {
+                            toastr.error(response.message || 'Failed to save template');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        const errorMessage = xhr.responseJSON?.message || 'An error occurred while saving the template';
+                        toastr.error(errorMessage);
+                        console.error('Error details:', xhr.responseText);
+                    }
+                });
+            }
+
+
+
+
+
+            function loadDesignationTemplates() {
+                console.log("Loading templates...");
+
+                $.get('/HandoverTemplate/GetHandoverTemplates', function (response) {
+                    console.log("Templates response:", response);
+
+                    if (response.success && Array.isArray(response.data)) {
+                        const templatesContainer = $("#templatesContainer");
+                        templatesContainer.empty();
+
+                        if (response.data.length === 0) {
+                            templatesContainer.html('<div class="col-12 text-center p-4">No templates found</div>');
+                            return;
+                        }
+
+                        // Clear any existing CSS and add new styles for two-column layout
+                  $("<style>")
+        .prop("type", "text/css")
+        .html(`
+            /* For grid layout: use Bootstrap row + col if possible; keep minimal CSS for 2-column grid */
+            #templatesContainer {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 20px;
+            }
+
+            /* Only custom styles that Bootstrap utilities can't fully cover */
+            .designation-container {
+                border-radius: 0.5rem; /* Bootstrap rounded class equivalent */
+                overflow: hidden;
+            }
+
+            .designation-header {
+                padding: 0.625rem 0.9375rem; /* Bootstrap padding utilities equivalent: p-2 or p-3 approximates */
+                display: flex;
+                justify-content: space-between;
+                align-items: center; /* Already Bootstrap flex utilities exist */
+            }
+        `)
+        .appendTo("head");
+
+
+                        response.data.forEach((template, index) => {
+                            const designationContainer = $("<div>").addClass("designation-container").attr('data-designation-id', template.designationId);
+                            const designationHeader = $("<div>").addClass("designation-header");
+
+                            const designationName = $("<span>")
+                            .text(template.isCopy ? `${template.designationName} (Copy)` : template.designationName)
+                            .addClass("designation-name");
+                                            designationHeader.append(designationName);
+
+                                                const actionIcons = $("<div>")
+        .addClass("action-icons")
+        .css({
+            "display": "flex",
+            "align-items": "center",
+            "gap": "8px" // 8px gap between icons
+        });
+
+                                            // Add Edit Icon
+                                                const editIcon = $("<div>")
+        .addClass("icon-container")
+        .css({
+            "width": "24px",
+            "height": "24px",
+            "border": "1px solid #dee2e6",
+            "border-radius": "4px",
+            "display": "flex",
+            "align-items": "center",
+            "justify-content": "center",
+            "cursor": "pointer",
+            "transition": "all 0.2s ease"
+        })
+        .attr("title", "Edit")
+        .hover(
+            function() { $(this).css({"border-color": "#6c757d", "background-color": "#f8f9fa"}); },
+            function() { $(this).css({"border-color": "#dee2e6", "background-color": "transparent"}); }
+        )
+        .click(function (e) {
+            e.stopPropagation();
+            openEditTemplateModal(template.id);
+        })
+        .append(
+            $("<img>")
+                .attr("src", "/User/img/edit.svg")
+                .attr("alt", "Edit")
+                .css({
+                    "width": "14px",
+                    "height": "14px",
+                    "display": "block"
+                })
+        );
+
+                            // Add Delete Icon
+                           const deleteIcon = $("<div>")
+        .addClass("icon-container")
+        .css({
+            "width": "24px",
+            "height": "24px",
+            "border": "1px solid #dee2e6",
+            "border-radius": "4px",
+            "display": "flex",
+            "align-items": "center",
+            "justify-content": "center",
+            "cursor": "pointer",
+            "transition": "all 0.2s ease"
+        })
+        .attr("title", "Delete")
+        .hover(
+            function() { $(this).css({"border-color": "#dc3545", "background-color": "#fff5f5"}); },
+            function() { $(this).css({"border-color": "#dee2e6", "background-color": "transparent"}); }
+        )
+        .click(function (e) {
+            e.stopPropagation();
+            Swal.fire({
+                title: "Are you sure?",
+                text: "You won't be able to revert this!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#3085d6",
+                cancelButtonColor: "#d33",
+                confirmButtonText: "Yes, delete it!"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("DeleteHandoverTemplate", "HandoverTemplate")',
+                        type: 'POST',
+                        data: { id: template.id },
+                        success: function (response) {
+                            if (response.success) {
+                                designationContainer.fadeOut(300, function() {
+                                    $(this).remove();
+                                    toastr.success('Template deleted successfully');
+                                });
+                            } else {
+                                toastr.error(response.message || 'Failed to delete template');
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            toastr.error('An error occurred while deleting the template');
+                            console.error('Delete error:', error);
+                        }
+                    });
+                }
+            });
+        })
+        .append(
+            $("<img>")
+                .attr("src", "/User/img/delete.svg")
+                .attr("alt", "Delete")
+                .css({
+                    "width": "14px",
+                    "height": "14px",
+                    "display": "block"
+                })
+        );
+
+                                // Add Info Icon
+                                   const infoIcon = $("<div>")
+        .addClass("icon-container")
+        .css({
+            "width": "24px",
+            "height": "24px",
+            "border": "1px solid #dee2e6",
+            "border-radius": "4px",
+            "display": "flex",
+            "align-items": "center",
+            "justify-content": "center",
+            "cursor": "pointer",
+            "transition": "all 0.2s ease"
+        })
+        .attr("title", "Template Info")
+        .hover(
+            function() { $(this).css({"border-color": "#6c757d", "background-color": "#f8f9fa"}); },
+            function() { $(this).css({"border-color": "#dee2e6", "background-color": "transparent"}); }
+        )
+        .click(function (e) {
+            e.stopPropagation();
+            openTemplateInfoSidebar(template);
+        })
+        .append(
+            $("<i>")
+                .addClass("bi bi-info-circle")
+                .css({
+                    "font-size": "12px",
+                    "color": "#495057",
+                    "display": "block",
+                    "line-height": "1"
+                })
+        );
+
+                                // Add Copy Icon to actionIcons
+                                    const copyIcon = $("<div>")
+        .addClass("icon-container")
+        .css({
+            "width": "24px",
+            "height": "24px",
+            "border": "1px solid #dee2e6",
+            "border-radius": "4px",
+            "display": "flex",
+            "align-items": "center",
+            "justify-content": "center",
+            "cursor": "pointer",
+            "transition": "all 0.2s ease"
+        })
+        .attr("title", "Copy")
+        .hover(
+            function() { $(this).css({"border-color": "#6c757d", "background-color": "#f8f9fa"}); },
+            function() { $(this).css({"border-color": "#dee2e6", "background-color": "transparent"}); }
+        )
+        .click(function (e) {
+            e.stopPropagation();
+            Swal.fire({
+                title: "Copy Template",
+                text: "Are you sure you want to create a copy of this template?",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonColor: "#4aa147",
+                cancelButtonColor: "#d33",
+                confirmButtonText: "Yes, copy it!"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("CopyHandoverTemplate", "HandoverTemplate")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ templateId: template.id }),
+                        success: function(response) {
+                            if (response.success) {
+                                toastr.success('Template copied successfully');
+                                loadDesignationTemplates();
+                            } else {
+                                toastr.error(response.message || 'Failed to copy template');
+                            }
+                        },
+                        error: function(xhr, status, error) {
+                            toastr.error('An error occurred while copying the template');
+                            console.error('Error:', error);
+                        }
+                    });
+                }
+            });
+        })
+        .append(
+            $("<i>")
+                .addClass("bi bi-copy")
+                .css({
+                    "font-size": "12px",
+                    "color": "#495057",
+                    "display": "block",
+                    "line-height": "1"
+                })
+        );
+
+                            actionIcons.append(editIcon, copyIcon,infoIcon, deleteIcon);
+                            designationHeader.append(actionIcons);
+                            designationContainer.append(designationHeader);
+
+                            // Transform template data into nested tree structure
+                            const treeData = transformTemplateToTreeData(template);
+
+                            const tableDiv = $("<div>").addClass("tabulator-table").css("font-size", "12px");
+                            designationContainer.append(tableDiv);
+
+                            new Tabulator(tableDiv[0], {
+                                data: treeData,
+                                layout: "fitColumns",
+                                responsiveLayout: "collapse",
+                                columns: [
+                                    {
+                                        title: "Name",
+                                        field: "name",
+                                        headerHozAlign: "center",
+                                        headerSort: false,
+                                        formatter: function (cell) {
+                                            const row = cell.getRow().getData();
+                                            const fontWeight = row.type === 'Department' ? 'bold' : 'normal';
+                                            return `<span style="margin-left: ${row.level * 20}px; font-weight: ${fontWeight}; font-size: 12px;">${row.name}</span>`;
+                                        }
+                                    },
+                                    {
+                                        title: "Deadline",
+                                        field: "deadline",
+                                        headerHozAlign: "center",
+                                        headerSort: false,
+                                        formatter: function (cell) {
+                                            const value = cell.getValue();
+                                            if (!value) return '';
+
+                                            // Convert ISO date to formatted date (20-Mar-2025)
+                                            const date = new Date(value);
+                                            const day = date.getDate().toString().padStart(2, '0');
+                                            const month = date.toLocaleString('en-US', { month: 'short' });
+                                            const year = date.getFullYear();
+                                            const formattedDate = `${day}-${month}-${year}`;
+
+                                            return `
+                                                <div class="d-flex align-items-center justify-content-center border rounded p-1 bg-white" style="font-size: 12px;">
+                                                    <i class="bi bi-calendar4 text-secondary me-1" style="font-size: 12px;"></i>
+                                                    <span>${formattedDate}</span>
+                                                </div>
+                                            `;
+                                        }
+                                    },
+                                    {
+                                        title: "Handover To",
+                                        field: "handoverTo",
+                                        headerHozAlign: "center",
+                                        headerSort: false,
+                                        formatter: function (cell) {
+                                            const employeeName = cell.getValue();
+                                            if (!employeeName) return '';
+
+                                            return `
+                                                <div class="d-flex align-items-center justify-content-center border rounded p-1 bg-white text-truncate" style="max-width: 100%; font-size: 12px;">
+                                                    <i class="bi bi-person text-secondary me-1" style="font-size: 12px;"></i>
+                                                    <span class="text-truncate" title="${employeeName}">${employeeName}</span>
+                                                </div>
+                                            `;
+                                        }
+                                    },
+                                    {
+                                        title: "Handover Date",
+                                        field: "handoverDate",
+                                        headerHozAlign: "center",
+                                        headerSort: false,
+                                        formatter: function (cell) {
+                                            const value = cell.getValue();
+                                            if (!value) return '';
+
+                                            // Convert ISO date to formatted date (20-Mar-2025)
+                                            const date = new Date(value);
+                                            const day = date.getDate().toString().padStart(2, '0');
+                                            const month = date.toLocaleString('en-US', { month: 'short' });
+                                            const year = date.getFullYear();
+                                            const formattedDate = `${day}-${month}-${year}`;
+
+                                            return `
+                                                <div class="d-flex align-items-center justify-content-center border rounded p-1 bg-white" style="font-size: 12px;">
+                                                    <i class="bi bi-calendar4 text-secondary me-1" style="font-size: 12px;"></i>
+                                                    <span>${formattedDate}</span>
+                                                </div>
+                                            `;
+                                        }
+                                    }
+                                ],
+                                dataTree: true,
+                                dataTreeStartExpanded: true,
+                                // Add CSS for the table
+                                rowFormatter: function(row) {
+                                    row.getElement().style.fontSize = "12px";
+                                }
+                            });
+
+                            templatesContainer.append(designationContainer);
+                        });
+
+                        console.log("Templates loaded successfully");
+                    } else {
+                        toastr.error('Failed to load templates: No data received');
+                        console.error('Response does not contain data:', response);
+                    }
+                }).fail(function (xhr, status, error) {
+                    toastr.error('An error occurred while loading templates');
+                    console.error('Error details:', {
+                        status: status,
+                        error: error,
+                        responseText: xhr.responseText
+                    });
+                });
+            }
+
+                    function openEditTemplateModal(templateId) {
+            $.ajax({
+                url: `/HandoverTemplate/GetHandoverTemplateById?id=${templateId}`,
+                type: 'GET',
+                success: function (response) {
+                    if (response.success) {
+                        const template = response.data;
+                        $('#templateId').val(template.id);
+                        $('#designation').val(template.desigId).trigger('change');
+                        $('#department').val(template.handoverDepartments[0].deptId).trigger('change');
+
+                        // Clear existing stages in the modal
+                        $('#budgetStages').empty();
+
+                        // Populate departments
+                        template.handoverDepartments.forEach(dept => {
+                            addDepartmentSection(dept.deptId, dept.deptName);
+                            const sectionId = `dept-section-${dept.deptId}`;
+                            $(`#${sectionId} .department-handover-to`).val(dept.handoverToId).trigger('change');
+                            $(`#${sectionId} .department-deadline`).val(dept.deadline);
+                            $(`#${sectionId} .department-handover-date`).val(dept.handoverDate);
+
+                            // Populate stages only if they exist in the template
+                            if (dept.handoverStages && dept.handoverStages.length > 0) {
+                                dept.handoverStages.forEach(stage => {
+                                    // Add a new stage only if it exists in the template
+                                    const stageHTML = `
+                                        <div class="handover-stage mb-3 p-2 border rounded">
+                                            <div class="row align-items-center">
+                                                <div class="col-md-6">
+                                                    <input type="text" class="form-control stage-name" placeholder="Stage Name" value="${stage.stageType || ''}" style="font-size: 12px;">
+                                                </div>
+                                                <div class="col-md-6 text-end">
+                                                    <button type="button" class="btn btn-outline-primary me-1" onclick="addNewCategory(this)" style="font-size: 12px; padding: 2px 6px;">
+                                                        Add Category
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm" onclick="$(this).closest('.handover-stage').remove()" style="width: 24px; height: 24px; padding: 0;">
+                                                        <img src="/User/img/delete.svg" alt="delete" style="width: 16px; height: 16px;">
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="categories-container"></div>
+                                        </div>`;
+                                    $(`#${sectionId} .stages-container`).append(stageHTML);
+
+                                    // Populate categories for this stage
+                                    if (stage.categories && stage.categories.length > 0) {
+                                        stage.categories.forEach(category => {
+                                            const categoryHTML = `
+                                                <div class="handover-category mb-2 p-2">
+                                                    <div class="row align-items-center">
+                                                        <div class="col-md-6">
+                                                            <input type="text" class="form-control category-name" placeholder="Category Name" value="${category.categoryType || ''}" style="font-size: 12px;">
+                                                        </div>
+                                                        <div class="col-md-6 text-end">
+                                                            <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="addNewItem(this)" style="font-size: 12px; padding: 2px 6px;">
+                                                                Add Item
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm" onclick="deleteCategory(this)" style="width: 24px; height: 24px; padding: 0;">
+                                                                <img src="/User/img/delete.svg" alt="delete" style="width: 16px; height: 16px;">
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="items-container"></div>
+                                                </div>`;
+                                            $(`#${sectionId} .stages-container .handover-stage:last .categories-container`).append(categoryHTML);
+
+                                            // Populate items for this category
+                                            if (category.items && category.items.length > 0) {
+                                                category.items.forEach(item => {
+                                                    const itemHTML = `
+                                                        <div class="handover-item mb-2 mt-2">
+                                                            <div class="row align-items-center gx-1">
+                                                                <div class="col-md-6">
+                                                                    <input type="text" class="form-control item-name" placeholder="Item Name" value="${item.docType || ''}" style="font-size: 12px;">
+                                                                </div>
+                                                                <div class="col-md-5 d-none">
+                                                                    <input type="file" class="form-control item-file" style="font-size: 12px;">
+                                                                </div>
+                                                                <div class="col-auto">
+                                                                    <button type="button" class="btn btn-sm p-1" onclick="deleteItem(this)" style="width: 24px; height: 24px; padding: 0;">
+                                                                        <img src="/User/img/delete.svg" alt="delete" style="width: 16px; height: 16px;">
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>`;
+                                                    $(`#${sectionId} .stages-container .handover-stage:last .categories-container .handover-category:last .items-container`).append(itemHTML);
+                                                });
+                                            }
+                                        });
+                                    }
+                                });
+                            }
+                        });
+
+                        // Update modal title for edit
+                        $('.modal-title').text('Edit Handover Template');
+
+                        // Replace the footer buttons - only include Update for edit
+                        const footerContent = `
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="font-size: 12px; padding: 4px 8px;">Cancel</button>
+                            <button type="button" class="btn btn-outline-primary" onclick="updateTemplate()" style="font-size: 12px; padding: 4px 8px;">Update</button>
+                        `;
+                        $('.modal-footer').html(footerContent);
+
+                        $('#templateModal').modal('show');
+                    } else {
+                        toastr.error(response.message || 'Failed to load template');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    toastr.error('An error occurred while loading the template');
+                    console.error('Error details:', error);
+                }
+            });
+        }
+
+                // Add CSS to ensure all modal elements have consistent font size
+        $(document).ready(function() {
+            // Add CSS for modal elements
+            $('<style>')
+                .prop('type', 'text/css')
+                .html(`
+                    #templateModal input,
+                    #templateModal select,
+                    #templateModal textarea,
+                    #templateModal button,
+                    #templateModal label,
+                    #templateModal .form-control,
+                    #templateModal .form-select {
+                        font-size: 12px !important;
+                    }
+
+                    #templateModal .bi {
+                        font-size: 12px !important;
+                    }
+
+                    #budgetStages input,
+                    #budgetStages select,
+                    #budgetStages textarea,
+                    #budgetStages button,
+                    #budgetStages label {
+                        font-size: 12px !important;
+                    }
+
+                    .department-section h5 {
+                        font-size: 12px !important;
+                        font-weight: 600;
+                    }
+
+                    .handover-stage input,
+                    .handover-category input,
+                    .handover-item input {
+                        font-size: 12px !important;
+                    }
+
+                    #templateModal .btn-outline-primary,
+                    #templateModal .btn-outline-secondary {
+                        font-size: 12px !important;
+                        padding: 4px 8px !important;
+                    }
+                `)
+                .appendTo('head');
+        });
+
+
+            function updateTemplate() {
+                // Reset previous error highlights
+                $('.is-invalid').removeClass('is-invalid');
+
+                // Validate the form
+                if (!$('#templateForm')[0].checkValidity()) {
+                    $('#templateForm')[0].reportValidity(); // Show validation messages
+                    return;
+                }
+
+                const template = {
+                    id: $('#templateId').val(),
+                    designationId: $('#designation').val(),
+                    designation: $('#designation option:selected').text(),
+                    departmentId: $('#department').val(),
+                    departmentName: $('#department option:selected').text(),
+                    Department: []
+                };
+
+                let hasErrors = false; // Flag to track errors
+
+                // Collect data from each department section
+                $('.department-section').each(function () {
+                    const departmentName = $(this).data('department');
+                    const deadlineField = $(this).find('.department-deadline');
+                    const handoverDateField = $(this).find('.department-handover-date');
+                    const handoverToField = $(this).find('.department-handover-to');
+                    let missingFields = [];
+
+                    // Check required fields
+                    if (!departmentName) missingFields.push("Department Name");
+                    if (!deadlineField.val()) {
+                        missingFields.push("Deadline");
+                        deadlineField.addClass('is-invalid');
+                    }
+                    if (!handoverDateField.val()) {
+                        missingFields.push("Handover Date");
+                        handoverDateField.addClass('is-invalid');
+                    }
+                    if (!handoverToField.val()) {
+                        missingFields.push("Handover To");
+                        handoverToField.addClass('is-invalid');
+                    }
+
+                    if (missingFields.length > 0) {
+                        toastr.warning(`Missing fields for department "${departmentName || 'Unknown'}": ${missingFields.join(', ')}`);
+                        hasErrors = true;
+                        return; // Skip processing this department
+                    }
+
+                    // Format dates to ISO format (YYYY-MM-DD)
+                    const formattedDeadline = new Date(deadlineField.val()).toISOString().split('T')[0];
+                    const formattedHandoverDate = new Date(handoverDateField.val()).toISOString().split('T')[0];
+
+                    const departmentData = {
+                        department: departmentName,
+                        deadline: formattedDeadline,
+                        handoverTo: handoverToField.val(),
+                        handoverDate: formattedHandoverDate,
+                        stages: []
+                    };
+
+                    let hasStages = false; // Track if department has at least one stage
+
+                    // Collect stages for this department
+                    $(this).find('.handover-stage').each(function () {
+                        hasStages = true; // At least one stage exists
+                        const stageField = $(this).find('.stage-name');
+                        let stageMissingFields = [];
+
+                        if (!stageField.val()) {
+                            stageMissingFields.push("Stage Name");
+                            stageField.addClass('is-invalid');
+                        }
+
+                        const stage = {
+                            stageName: stageField.val() || '',
+                            categories: [],
+                            items: []
+                        };
+
+                        // Collect categories and items
+                        $(this).find('.handover-category').each(function () {
+                            const categoryField = $(this).find('.category-name');
+                            let categoryMissingFields = [];
+
+                            if (!categoryField.val()) {
+                                categoryMissingFields.push("Category Name");
+                                categoryField.addClass('is-invalid');
+                            }
+
+                            const category = {
+                                categoryName: categoryField.val() || '',
+                                items: []
+                            };
+
+                            $(this).find('.handover-item').each(function () {
+                                const itemField = $(this).find('.item-name');
+                                if (!itemField.val()) {
+                                    categoryMissingFields.push("Item Name");
+                                    itemField.addClass('is-invalid');
+                                } else {
+                                    category.items.push({
+                                        name: itemField.val(),
+                                        file: $(this).find('.item-file').val() || ''
+                                    });
+                                }
+                            });
+
+                            if (categoryMissingFields.length > 0) {
+                                toastr.warning(`Missing fields for category in stage "${stageField.val() || 'Unknown'}": ${categoryMissingFields.join(', ')}`);
+                                hasErrors = true;
+                            }
+
+                            if (category.categoryName || category.items.length > 0) {
+                                stage.categories.push(category);
+                            }
+                        });
+
+                        if (stageMissingFields.length > 0) {
+                            toastr.warning(`Missing fields for stage in department "${departmentName}": ${stageMissingFields.join(', ')}`);
+                            hasErrors = true;
+                        }
+
+                        if (stage.stageName || stage.categories.length > 0 || stage.items.length > 0) {
+                            departmentData.stages.push(stage);
+                        }
+                    });
+
+                    // If no stages were added, show a warning for the department
+                    if (!hasStages) {
+                        toastr.warning(`No stages found for department "${departmentName}". Please add at least one stage.`);
+                        hasErrors = true;
+                    }
+
+                    template.Department.push(departmentData);
+                });
+
+                if (hasErrors) {
+                    toastr.warning("Please fix the missing fields before proceeding.");
+                    return;
+                }
+
+                // Log the template object to inspect its structure
+                console.log("Template Data:", JSON.stringify(template, null, 2));
+
+                // Send the template to the server
+                $.ajax({
+                    url: '/HandoverTemplate/UpdateHandoverTemplate',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ jsonData: template }),
+                    success: function (response) {
+                        if (response.success) {
+                            toastr.success('Template updated successfully');
+                            $('#templateModal').modal('hide');
+                            setTimeout(() => {
+                                loadDesignationTemplates(); // Reload templates after successful update
+                            }, 100);
+                        } else {
+                            toastr.error(response.message || 'Failed to update template');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        const errorMessage = xhr.responseJSON?.message || 'An error occurred while updating the template';
+                        toastr.error(errorMessage);
+                        console.error('Error details:', xhr.responseText);
+                    }
+                });
+            }
+
+            // Helper function to transform template data into a tree structure
+            function transformTemplateToTreeData(template) {
+                const treeData = [];
+                const departmentMap = new Map();
+
+                template.stages.forEach(stage => {
+                    // Create or retrieve department node
+                    if (!departmentMap.has(stage.departmentName)) {
+                        departmentMap.set(stage.departmentName, {
+                            id: `department-${stage.departmentName}`,
+                            name: stage.departmentName || 'Unknown Department',
+                            type: 'Department',
+                            level: 0,
+                            deadline: stage.deadline || '',
+                            handoverTo: stage.handoverToName || 'Unassigned',
+                            handoverDate: stage.handoverDate || '',
+                            _children: []
+                        });
+                    }
+                    const departmentNode = departmentMap.get(stage.departmentName);
+
+                    // Create stage node
+                    const stageNode = {
+                        id: `stage-${stage.id}`,
+                        name: stage.stageType || 'Unnamed Stage',
+                        type: 'Stage',
+                        level: 1,
+                        _children: []
+                    };
+
+                    // Handle categories (if present)
+                    if (stage.categories && stage.categories.length > 0) {
+                        stage.categories.forEach(category => {
+                            const categoryNode = {
+                                id: `category-${category.id}`,
+                                name: category.categoryType || 'Unnamed Category',
+                                type: 'Category',
+                                level: 2,
+                                _children: category.items ? category.items.map(item => ({
+                                    id: `item-${item.id}`,
+                                    name: item.name || 'Unnamed Item',
+                                    type: 'Item',
+                                    level: 3
+                                })) : []
+                            };
+                            stageNode._children.push(categoryNode);
+                        });
+                    }
+
+                    // Handle direct stage items (if present)
+                    if (stage.items && stage.items.length > 0) {
+                        const directItemsNode = {
+                            id: `stage-direct-items-${stage.id}`,
+                            name: 'Direct Stage Items',
+                            type: 'Direct Items',
+                            level: 2,
+                            _children: stage.items.map(item => ({
+                                id: `direct-item-${item.id}`,
+                                name: item.name || 'Unnamed Item',
+                                type: 'Item',
+                                level: 3
+                            }))
+                        };
+                        stageNode._children.push(directItemsNode);
+                    }
+
+                    // Add stage to department (even if it has no children)
+                    departmentNode._children.push(stageNode);
+                });
+
+                // Add departments to tree data
+                treeData.push(...Array.from(departmentMap.values()));
+                return treeData;
+
+                // Demonstration of transformations
+                console.log('Only Items Template:',
+                    transformTemplateToTreeData(templateExamples.onlyItemsTemplate));
+                console.log('Only Categories Template:',
+                    transformTemplateToTreeData(templateExamples.onlyCategoriesTemplate));
+                console.log('Mixed Template:',
+                    transformTemplateToTreeData(templateExamples.mixedTemplate));
+            }
+
+
+
+
+            $(document).ready(function () {
+                loadDesignationTemplates();
+            });
+
+                      // Function to get file icon class based on extension
+                    // Function to get file icon class based on extension
+            function getFileIconClass(fileName) {
+                const extension = fileName.split('.').pop().toLowerCase();
+                switch (extension) {
+                    case 'pdf':
+                        return 'bi bi-file-pdf text-danger'; // Red for PDF
+                    case 'jpg':
+                    case 'jpeg':
+                    case 'png':
+                    case 'gif':
+                        return 'bi bi-file-image text-primary'; // Blue for images
+                    case 'doc':
+                    case 'docx':
+                        return 'bi bi-file-word text-info'; // Light blue for Word
+                    case 'xls':
+                    case 'xlsx':
+                        return 'bi bi-file-excel text-success'; // Green for Excel
+                    case 'txt':
+                        return 'bi bi-file-text text-secondary'; // Gray for text
+                    default:
+                        return 'bi bi-file-earmark text-muted'; // Generic file icon
+                }
+            }
+
+            function openTemplateInfoSidebar(template) {
+                // Set the template ID and designation ID
+                $('#infoTemplateId').val(template.id).data('designationId', template.designationId);
+                $('#templateInfoSidebarLabel').text(template.isCopy ? `${template.designationName} (Copy)` : template.designationName);
+
+                // Fetch template details via AJAX
+                $.ajax({
+                    url: `/HandoverTemplate/GetTemplateDetails?designationId=${template.designationId}`,
+                    type: 'GET',
+                    success: function (response) {
+                        if (response.success) {
+                            const details = response.data || {};
+
+                            // Set Created Date
+                            let createdDate = '';
+                            if (details.dateAdded) {
+                                const date = new Date(details.dateAdded);
+                                if (!isNaN(date)) {
+                                    createdDate = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                                }
+                            }
+                            $('#createdDate').val(createdDate);
+
+                            // Set isActive for hidden input and toggle button
+                            const isActive = details.isActive !== undefined ? details.isActive : true; // Default to true if undefined
+                            $('#isActive').val(isActive); // Set hidden input value
+                            $('#isActiveToggle').attr('aria-pressed', isActive); // Update toggle button state
+
+                            // Dynamically set Activation/Deactivation labels and display current values
+                            const actionText = isActive ? 'Activation' : 'Deactivation';
+                            $('#purposeLabel').text(`${actionText} Purpose:`);
+                            $('#effectiveDateLabel').text(`${actionText} Effective Date:`);
+                            $('#remarksLabel').text(`${actionText} Remarks:`);
+
+                            // Display current values
+                            $('#purposeDisplay').text(details.purpose || 'Not set');
+                            $('#effectiveDateDisplay').text(
+                                details.effectiveDate
+                                    ? new Date(details.effectiveDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                                    : 'Not set'
+                            );
+                            $('#remarksDisplay').text(details.remarks || 'Not set');
+
+                            // Display saved attachments with icons and download links
+                            $('#attachmentsDisplay').empty();
+                            const $attachmentsPlaceholder = $('#attachmentsPlaceholder');
+                            if (details.attachments) {
+                                $attachmentsPlaceholder.hide();
+                                const attachments = details.attachments.split(',');
+                                attachments.forEach((filePath, index) => {
+                                    const fileName = filePath.split('/').pop();
+                                    const iconClass = getFileIconClass(fileName);
+                                    const encodedFilePath = encodeURIComponent(filePath);
+                                    const fileElement = $(`
+                                               <div class="d-flex align-items-center mb-1">
+            <i class="${iconClass} fs-5 me-2"></i>
+            <a href="/ExitInterview/DownloadTemplateAttachment?filePath=${encodedFilePath}"
+               class="text-success text-decoration-none small"
+               download="${fileName}">
+                ${fileName}
+            </a>
+        </div>
+
+                                    `);
+                                    $('#attachmentsDisplay').append(fileElement);
+                                });
+                            } else {
+                                $attachmentsPlaceholder.show();
+                            }
+
+                            // Populate input fields for editing
+                            $('#purpose').val(details.purpose || '');
+                            $('#remarks').val(details.remarks || '');
+
+                            // Initialize Flatpickr for Effective Date
+                            const currentDate = new Date().toISOString().split('T')[0];
+                            $('#effectiveDate').flatpickr({
+                                dateFormat: 'Y-m-d',
+                                altInput: true,
+                                altFormat: 'd-M-Y',
+                                defaultDate: details.effectiveDate || currentDate,
+                                locale: { firstDayOfWeek: 1 }
+                            });
+
+                            // Handle Attachments for upload
+                            $('#attachment').val('');
+                            $('#attachmentList').empty();
+                            uploadedFiles = []; // Clear uploaded files
+                            const $placeholder = $('#attachmentPlaceholder');
+                            if (details.attachments) {
+                                $placeholder.hide();
+                                const attachments = details.attachments.split(',');
+                                attachments.forEach((filePath, index) => {
+                                    const fileName = filePath.split('/').pop();
+                                    const fileId = `file-${Date.now()}-${index}`;
+                                    uploadedFiles.push({ id: fileId, name: fileName, path: filePath });
+                                    const fileElement = $(`
+                                               <div id="${fileId}" class="d-flex align-items-center mb-1">
+            <span class="small">${index + 1}. ${fileName}</span>
+            <button type="button" class="btn btn-sm btn-link p-1 ms-2" onclick="removeFile('${fileId}')">
+                <img src="/User/img/delete.svg" alt="Delete" class="img-fluid" style="width: 20px;">
+            </button>
+        </div>
+
+                                    `);
+                                    $('#attachmentList').append(fileElement);
+                                });
+                            } else {
+                                $placeholder.show();
+                            }
+
+                            // Show the sidebar
+                            $('#templateInfoSidebar').offcanvas('show');
+                        } else {
+                            toastr.error(response.message || 'Failed to load template details');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        toastr.error('An error occurred while loading template details');
+                        console.error('Error details:', error);
+                    }
+                });
+            }
+
+            $(document).ready(function () {
+                // Initialize toggle button state based on isActive hidden input
+                const isActive = $('#isActive').val() === 'true';
+                $('#isActiveToggle').attr('aria-pressed', isActive);
+
+                // Toggle button click handler
+                $('#isActiveToggle').on('click', function () {
+                    const isPressed = $(this).attr('aria-pressed') === 'true';
+                    const newState = !isPressed;
+                    $(this).attr('aria-pressed', newState);
+                    $('#isActive').val(newState); // Update hidden input
+                });
+
+                // Ensure the hidden input is updated when the sidebar is opened
+                $('#templateInfoSidebar').on('show.bs.offcanvas', function () {
+                    const isActive = $('#isActive').val() === 'true';
+                    $('#isActiveToggle').attr('aria-pressed', isActive);
+                });
+            });
+
+            // Update the saveTemplateInfo function to ensure isActive is sent correctly
+                    async function saveTemplateInfo() {
+                try {
+                    const templateId = $('#infoTemplateId').val();
+                    const designationId = $('#infoTemplateId').data('designationId');
+                    const purpose = $('#purpose').val().trim();
+                    const effectiveDate = $('#effectiveDate').val();
+                    const isActive = $('#isActive').val() === 'true'; // Use hidden input value
+                    const remarks = $('#remarks').val().trim();
+
+                    // Client-side validation
+                    if (!designationId) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Missing Designation',
+                            text: 'Designation ID is missing. Please ensure a valid template is selected.'
+                        });
+                        return;
+                    }
+                    if (!purpose) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Missing Purpose',
+                            text: 'Please enter a purpose for the template.'
+                        });
+                        $('#purpose').focus();
+                        return;
+                    }
+                    if (!effectiveDate) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Missing Effective Date',
+                            text: 'Please select an effective date.'
+                        });
+                        $('#effectiveDate').focus();
+                        return;
+                    }
+
+                    // Upload files first
+                    let attachmentPaths = '';
+                    const formData = new FormData();
+                    uploadedFiles.forEach(fileObj => {
+                        if (fileObj.file) {
+                            formData.append('files', fileObj.file);
+                        } else if (fileObj.path) {
+                            attachmentPaths += (attachmentPaths ? ',' : '') + fileObj.path;
+                        }
+                    });
+
+                    if (formData.has('files')) {
+                        const uploadResponse = await $.ajax({
+                            url: '/HandoverTemplate/UploadTemplateAttachments',
+                            type: 'POST',
+                            data: formData,
+                            contentType: false,
+                            processData: false
+                        });
+
+                        if (!uploadResponse.success) {
+                            throw new Error(uploadResponse.message || 'File upload failed.');
+                        }
+
+                        attachmentPaths += (attachmentPaths ? ',' : '') + uploadResponse.filePaths.join(',');
+                    }
+
+                    // Prepare data for saving
+                    const data = {
+                        Id: templateId,
+                        DesignationId: designationId,
+                        Purpose: purpose,
+                        EffectiveDate: effectiveDate || null,
+                        IsActive: isActive,
+                        Remarks: remarks || null,
+                        Attachment: attachmentPaths || null
+                    };
+
+                    // Send data to server
+                    const saveResponse = await $.ajax({
+                        url: '/HandoverTemplate/SaveTemplateDetails',
+                        type: 'POST',
+                        data: JSON.stringify(data),
+                        contentType: 'application/json'
+                    });
+
+                    if (saveResponse.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Saved!',
+                            text: 'Template details updated successfully.',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+
+                        // Close the sidebar
+                        $('#templateInfoSidebar').offcanvas('hide');
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Save Failed',
+                            text: saveResponse.message || 'Error saving template details.'
+                        });
+                    }
+                } catch (error) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: error.responseJSON?.message || error.message || 'An unexpected error occurred.'
+                    });
+                    console.error('Save error:', error);
+                }
+            }
+
+                // Array to store file objects and their names
+            let uploadedFiles = [];
+
+            // Handle file selection
+            $('#attachment').on('change', function(e) {
+                const files = e.target.files;
+                const $attachmentList = $('#attachmentList');
+                const $placeholder = $('#attachmentPlaceholder');
+
+                // Hide placeholder if files exist
+                if (files.length > 0 || uploadedFiles.length > 0) {
+                    $placeholder.hide();
+                }
+
+                // Process each newly selected file
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const fileId = 'file-' + Date.now() + '-' + i; // Unique ID for each file
+
+                    // Add file to the array
+                    uploadedFiles.push({ id: fileId, file: file, name: file.name });
+
+                    // Create file display element with remove icon, serially ordered
+                    const fileElement = $(`
+                             <div id="${fileId}" class="d-flex align-items-center mb-1">
+            <span class="small">${uploadedFiles.length}. ${file.name}</span>
+            <button type="button" class="btn btn-sm btn-link p-1 ms-2" onclick="removeFile('${fileId}')">
+                <img src="/User/img/delete.svg" alt="Remove" class="img-fluid" style="max-width: 20px;">
+            </button>
+        </div>
+
+                    `);
+
+                    // Append to the list
+                    $attachmentList.append(fileElement);
+                }
+
+                // Reset the file input to allow re-uploading the same file
+                $(this).val('');
+            });
+
+            // Function to remove a file
+                    // Function to remove a file (no Swal)
+            function removeFile(fileId) {
+                // Remove from array
+                uploadedFiles = uploadedFiles.filter(file => file.id !== fileId);
+
+                // Clear current list
+                $('#attachmentList').empty();
+
+                // Show placeholder if no files remain
+                if (uploadedFiles.length === 0) {
+                    $('#attachmentPlaceholder').show();
+                } else {
+                    // Rebuild the list serially
+                    uploadedFiles.forEach((fileObj, index) => {
+                        const fileElement = $(`
+                                   <div id="${fileObj.id}" class="d-flex align-items-center mb-1">
+            <span class="small">${index + 1}. ${fileObj.name}</span>
+            <button type="button" class="btn btn-sm btn-link p-1 ms-2" onclick="removeFile('${fileObj.id}')">
+                <img src="/User/img/delete.svg" alt="Remove" class="img-fluid" style="max-width: 20px;">
+            </button>
+        </div>
+
+                        `);
+                        $('#attachmentList').append(fileElement);
+                    });
+                }
+
+                // Optional toast
+                toastr.info('File removed');
+            }
+
+
+
+
+    </script>
+}

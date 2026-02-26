@@ -1,0 +1,142 @@
+﻿<div class="custom-container-box mt-2 p-4">
+    <form id="createDocumentTemplateForm">
+        <!-- Designation Dropdown -->
+
+
+
+
+        <div class="d-flex justify-content-start">
+            <a href='@Url.Action("ExpatDocumentTemplate", "Administration")' class="text-decoration-none text-dark d-flex align-items-center">
+                <i class="hgi hgi-stroke hgi-arrow-left-double me-2  fw-semibold fs-5"></i>
+                <span class="">Create Expat Document Template</span>
+            </a>
+        </div>
+
+
+        <div class="row mb-2 d-flex justify-content-center">
+            <div class="col-6 d-flex align-items-center">
+                <label for="designation" class="col-form-label custom-label me-2">Designation</label>
+                <select class="form-control w-75" id="designation">
+                    <option value="">Select designation</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Document Table -->
+        <div class="col-12 mt-2">
+            <div id="documentTable"></div>
+        </div>
+
+        <!-- Add Row Button -->
+        <div class="mt-3">
+            <button type="button" class="btn btn-primary" id="addRow">Add New Row</button>
+        </div>
+
+        <!-- Buttons -->
+        <div class="d-flex justify-content-end mt-3">
+            <button type="button" class="btn btn-secondary me-2">Cancel</button>
+            <button type="button" class="btn btn-primary" id="saveDocument">   
+                <i class="hgi hgi-stroke hgi-bookmark-01 me-1"></i>Save
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var comid = '@ViewBag.CompanyId';
+            var userid = '@ViewBag.UserId';
+
+        select2Initializer("#designation", '@Url.Action("SearchDesignation", "Designation")');
+
+            // Initialize Tabulator
+            var documentTable = new Tabulator("#documentTable", {
+                minHeight: 250,
+                layout: "fitColumns",
+                columns: [
+                    { title: "Document Name", field: "DocumentName", editor: "input", headerHozAlign: "center", widthGrow: 1 },
+                    {
+                        title: "Is Required", field: "IsRequired", hozAlign: "center", headerHozAlign: "center", widthGrow: 1,
+                        formatter: function (cell) {
+                            var checked = cell.getValue() ? "checked" : "";
+                            return `
+                                <div class="form-check d-flex justify-content-center">
+                                    <input class="form-check-input is-required-checkbox" type="checkbox" ${checked} data-id="${cell.getRow().getIndex()}">
+                                </div>`;
+                        },
+                        cellClick: function (e, cell) {
+                            var checkbox = $(e.target).closest('.is-required-checkbox');
+                            if (checkbox.length) {
+                                cell.setValue(checkbox.prop("checked"));
+                            }
+                        }
+                    }
+                ],
+                data: []
+            });
+
+            // Add new row
+            $("#addRow").on('click', function () {
+                documentTable.addRow({ DocumentName: "", IsRequired: false });
+            });
+
+            // Save Document Template
+            $("#saveDocument").on('click', function () {
+                var designationId = $("#designation").val();
+
+                if (!designationId) {
+                    toastr.warning("Please select a Designation before saving.");
+                    return;
+                }
+
+                var tableData = documentTable.getData();
+
+                if (tableData.length === 0) {
+                    toastr.warning("Please add at least one document.");
+                    return;
+                }
+
+                var formattedData = tableData.map(item => ({
+                    id: null,
+                    CompanyId: comid,
+                    UserId: userid,
+                    DesignationId: designationId,
+                    DocumentName: item.DocumentName,
+                    IsRequired: item.IsRequired
+                }));
+
+                console.log("Saving Document Template:", formattedData);
+
+                $.ajax({
+                    url: "/Administration/SaveExpatDocumentTemplates",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(formattedData),
+                    success: function (response) {
+                        if (!response.error) {
+                            Swal.fire({
+                                title: 'Success!',
+                                text: response.message || "Document Template saved successfully!",
+                                icon: 'success',
+                                showCancelButton: true,
+                                confirmButtonText: 'Create New',
+                                cancelButtonText: 'Back to Template Page'
+                            }).then((result) => {
+                                if (!result.isConfirmed) {
+                                    window.location.href = '@Url.Action("ExpatDocumentTemplate", "Administration")';
+                                }
+                            });
+                        } else {
+                            toastr.error(response.message || "Failed to save template.");
+                        }
+                    },
+                    error: function (xhr) {
+                        var errorMessage = xhr.responseJSON?.message || "An error occurred.";
+                        toastr.error(errorMessage);
+                    }
+                });
+            });
+        });
+    </script>
+}

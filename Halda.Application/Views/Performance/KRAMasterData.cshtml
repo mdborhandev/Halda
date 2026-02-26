@@ -1,0 +1,584 @@
+﻿@{
+    ViewData["Title"] = "KRAMasterData";
+}
+
+
+
+
+    <div class="card p-2">
+    <div class="row">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>KRA Master Data</span>
+        </div>
+        <div class="col-6 d-flex justify-content-end">
+            <button class="action-btn btn btn-outline-primary" data-bs-toggle="offcanvas" data-bs-target="#editKRAMasterOffcanvas" aria-controls="editKRAMasterOffcanvas" onclick="resetKRAMasterForm();">
+                <i class="hgi hgi-stroke hgi-add-square me-1"></i> Create New
+            </button>
+        </div>
+        <div class="col-12 mt-2">
+            <div class="row align-items-center">
+                <div class="col-4">
+                    <div class="input-group input-group-merge">
+                        <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                        <input id="SearchKRAMasterinpt" type="text" class="form-control" placeholder="Search..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+                    </div>
+                </div>
+                <div class="col-3"></div>
+                <div class="col-5">
+                    <div class="d-flex justify-content-end gap-2">
+                        <div class="dropdown1 custom-grid d-inline-block">
+                            <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                            </button>
+                            <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton1">
+                                <div class="row p-4 main-dropdown-size overflow-hidden">
+                                    <div class="col">
+                                        <span class="fw-bold ms-3">Columns</span>
+                                        <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                        <ul class="list-unstyled">
+                                            <li>
+                                                <div id="KRAMasterColumnList" class="custom-grid"></div>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="d-flex">
+                                    <div class="p-4">
+                                        <button id="saveKRAMasterFilter" class="btn btn-outline-primary"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save Filter</button>
+                                    </div>
+                                    <div class="p-4">
+                                        <button id="deleteKRAMasterFilter" class="btn btn-outline-danger" onclick="DeleteFilter_KRAMaster('KRAMaster')">Remove Filter</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-primary" onclick="window.location.href='/Performance/ExcelUploadKRAMasterData';" title="Excel Upload">
+                                <i class="hgi hgi-stroke hgi-cloud-upload fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="PDF">
+                                <i id="PDF" class="hgi hgi-stroke hgi-pdf-02 fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="Excel">
+                                <i id="EXEL" class="hgi hgi-stroke hgi-google-sheet fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="Print">
+                                <i id="PRINT" class="hgi hgi-stroke hgi-printer fs-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 mt-2">
+            <div id="kraMaster-table"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="editKRAMasterOffcanvas" aria-labelledby="editKRAMasterOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 id="editKRAMasterOffcanvasLabel" class="offcanvas-title">KRA Master Data Entry</h5>
+        <button type="button" class="btn-close text-reset" id="closeKRAMasterButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body mx-0 flex-grow-0">
+        <form>
+            <div class="mb-4">
+                <label for="kraMasterNameinpt" class="form-label">KRA Master Name<span class="text-danger ms-1">*</span></label>
+                <input type="text" class="form-control" id="kraMasterNameinpt" placeholder="Enter KRA Master Name">
+            </div>
+            <div class="demo-inline-spacing d-flex justify-content-end">
+                <button type="button" class="btn btn-outline-primary" id="SaveKRAMaster">Save</button>
+                <button type="button" class="btn btn-outline-primary d-none" id="EditKRAMaster">Update</button>
+                <button type="button" class="btn btn-outline-dark" id="cancelKRAMasterButton" data-bs-dismiss="offcanvas">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+   
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var editingKRAMasterId = null;
+
+        $(document).ready(function () {
+            KRAMasterGear();
+        });
+
+        var KRAMasterFields = [
+            { title: "KRA Master Name", field: "name", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                width: 100,
+                visible: true,
+                formatter: function(cell) {
+                    return `
+                        <button class="editKRAMasterBtn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                        </button>
+                        <button class="deleteKRAMasterBtn btn btn-outline-danger p-1">
+                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var KRAMasterTable;
+
+        function KRAMasterGear() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'KRAMaster' },
+                success: function(response) {
+                    if (response.success == 1 && response.data.keyValue) {
+                        KRAMasterFields = JSON.parse(response.data.keyValue).colDefs;
+                        KRAMasterFields = [
+                            { title: "KRA Master Name", field: "name", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                            ...KRAMasterFields.filter(col => !['name', 'actions'].includes(col.field)),
+                            {
+                                title: "Actions",
+                                field: "actions",
+                                headerHozAlign: "center",
+                                vertAlign: "middle",
+                                hozAlign: "center",
+                                frozen: true,
+                                width: 100,
+                                visible: true,
+                                formatter: function(cell) {
+                                    return `
+                                        <button class="editKRAMasterBtn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                                        </button>
+                                        <button class="deleteKRAMasterBtn btn btn-outline-danger p-1">
+                                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                        </button>
+                                    `;
+                                }
+                            }
+                        ];
+                    }
+                    populateCheckbox();
+                    KRAMasterList();
+                },
+                error: function(error) {
+                    console.error("Error fetching column settings:", error);
+                    populateCheckbox();
+                    KRAMasterList();
+                }
+            });
+        }
+
+        function populateCheckbox() {
+            let items = KRAMasterFields
+                .filter(x => !['kraName', 'actions'].includes(x.field))
+                .map(x => {
+                    return `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                            <span class="d-flex align-items-center" style="cursor: pointer;">
+                                <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                            </span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-column kraMaster-column" type="checkbox" role="switch"
+                                       id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                       onclick="showHideColumn('${x.field}')">
+                            </div>
+                        </li>`;
+                });
+
+            const columnList = document.getElementById('KRAMasterColumnList');
+            columnList.innerHTML = items.join('');
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            new Sortable(document.getElementById('KRAMasterColumnList'), {
+                animation: 200,
+                handle: '.handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: true,
+                fallbackTolerance: 5,
+                scroll: true,
+                scrollSensitivity: 30,
+                scrollSpeed: 10,
+                onEnd: function(evt) {
+                    updateColumnOrder();
+                }
+            });
+        }
+
+        function updateColumnOrder() {
+            let newOrder = [];
+            document.querySelectorAll('#KRAMasterColumnList .draggable-item').forEach(item => {
+                const field = item.getAttribute('data-field');
+                const title = item.querySelector('span').innerText.trim();
+                const visible = item.querySelector('input').checked;
+                newOrder.push({ field: field, title: title, visible: visible });
+            });
+
+            let allColumns = KRAMasterTable.getColumns().map(col => col.getDefinition());
+            let fixedColumns = allColumns.filter(col => ['kraMasterName', 'actions'].includes(col.field));
+            let newColumns = newOrder.map(col => {
+                let existingColumn = KRAMasterTable.getColumn(col.field);
+                return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+            });
+
+            newColumns = [
+                fixedColumns.find(col => col.field === 'kraMasterName'),
+                ...newColumns,
+                fixedColumns.find(col => col.field === 'actions')
+            ];
+
+            KRAMasterTable.setColumns(newColumns);
+
+            const columnList = document.getElementById('KRAMasterColumnList');
+            columnList.innerHTML = newOrder.map(x => `
+                <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item"
+                    data-field="${x.field}">
+                    <span class="d-flex align-items-center">
+                        <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                    </span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input toggle-column kraMaster-column" type="checkbox" role="switch"
+                               id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                               onclick="showHideColumn('${x.field}')">
+                    </div>
+                </li>
+            `).join('');
+            enableDragAndDrop();
+        }
+
+        function showHideColumn(colName) {
+            KRAMasterTable.toggleColumn(colName);
+        }
+
+        $("#saveKRAMasterFilter").on("click", function() {
+            var columnData = [];
+            var colDefs = KRAMasterTable.getColumnDefinitions();
+
+            $(".kraMaster-column").each(function() {
+                var field = $(this).val();
+                var isVisible = $(this).is(":checked");
+
+                colDefs.forEach(function(colDef) {
+                    if (colDef.field === field) {
+                        colDef.visible = isVisible;
+                    }
+                });
+            });
+
+            var filteredColDefs = colDefs.filter(colDef => !['kraMasterName', 'actions'].includes(colDef.field));
+            var finaldata = { colDefs: filteredColDefs };
+
+            var jsonData = JSON.stringify(finaldata);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'KRAMaster' }),
+                success: function(response) {
+                    toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                    KRAMasterGear();
+                },
+                error: function(error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        function DeleteFilter_KRAMaster(data) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: data },
+                success: function(response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                        KRAMasterGear();
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error(xhr.responseText);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        }
+
+        document.addEventListener("click", function(event) {
+            let dropdown = document.querySelector(".gear-dropdown1");
+            let button = document.getElementById("dropdownMenuButton1");
+            if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                dropdown.classList.remove("show");
+            }
+        });
+
+        document.querySelector(".gear-dropdown1").addEventListener("click", function(event) {
+            event.stopPropagation();
+        });
+
+        function KRAMasterList() {
+            var KRAMasterlisturl = '@Url.Action("GetKRAMasterList", "Performance")';
+            KRAMasterTable = new Tabulator("#kraMaster-table", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                placeholder: "No KRA  Master  Available",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                paginationCounter: "rows",
+                ajaxURL: KRAMasterlisturl,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                        ajaxResponse: function(url, params, response) {
+          console.log("Data from server:", response.data);
+          return {
+            data: response.data,
+            last_page: response.pageCount,           // total pages
+            last_row: response.totalRecordCount      // total records
+          };
+        },
+                columns: KRAMasterFields
+            });
+        }
+
+        $("#SearchKRAMasterinpt").on("input", function() {
+            var input = $(this).val();
+            var url = '@Url.Action("GetKRAMasterList", "Performance")?searchquery=' + encodeURIComponent(input);
+            KRAMasterTable.setData(url);
+        });
+
+        $("#SaveKRAMaster").on("click", function() {
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+
+            const model = {
+                Id: null,
+                CompanyId: comid,
+                UserId: userid,
+                Name: $("#kraMasterNameinpt").val().trim()
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.Name) {
+                isValid = addErrorMessage("kraMasterNameinpt", "KRA MAster Name is required.");
+            }
+
+
+
+            if (isValid) {
+                $.ajax({
+                    url: "/Performance/SaveKRAMaster",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function(response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Saved!",
+                                text: "KRA Master saved successfully."
+                            });
+                            toastr.success("KRA Master saved successfully.");
+                            $('#editKRAMasterOffcanvas').offcanvas('hide');
+                            resetKRAMasterForm();
+                            KRAMasterList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        });
+
+        function resetKRAMasterForm() {
+            $("#kraMasterNameinpt").val("");
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+            document.getElementById("SaveKRAMaster").classList.remove("d-none");
+            document.getElementById("EditKRAMaster").classList.add("d-none");
+            editingKRAMasterId = null;
+        }
+
+        $("#kraMaster-table").on("click", ".editKRAMasterBtn", function() {
+            var row = KRAMasterTable.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+
+            editingKRAMasterId = data.id;
+
+            $("#kraMasterNameinpt").val(data.name || "");
+
+            var offcanvas = new bootstrap.Offcanvas(document.getElementById('editKRAMasterOffcanvas'));
+            offcanvas.show();
+
+            document.getElementById("SaveKRAMaster").classList.add("d-none");
+            document.getElementById("EditKRAMaster").classList.remove("d-none");
+        });
+
+        function updateKRAMaster() {
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+
+            const model = {
+                Id: editingKRAMasterId,
+                CompanyId: comid,
+                UserId: userid,
+                Name: $("#kraMasterNameinpt").val().trim()
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.Name) {
+                isValid = addErrorMessage("kraMasterNameinpt", "KRA Master Name is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: "/Performance/SaveKRAMaster",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function(response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Updated!",
+                                text: "KRA Master updated successfully."
+                            });
+                            toastr.success("KRA Master updated successfully.");
+                            $('#editKRAMasterOffcanvas').offcanvas('hide');
+                            resetKRAMasterForm();
+                            KRAMasterList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        }
+
+        $("#EditKRAMaster").click(function() {
+            updateKRAMaster();
+        });
+
+        $("#cancelKRAMasterButton, #closeKRAMasterButton").on("click", function() {
+            resetKRAMasterForm();
+        });
+
+        $("#kraMaster-table").on("click", ".deleteKRAMasterBtn", function() {
+            var row = KRAMasterTable.getRow(this.closest(".tabulator-row"));
+            var kraMasterid = row.getData().id;
+
+            if (kraMasterid) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this KRA Master?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/Performance/DeleteKRAMaster',
+                            type: 'GET',
+                            data: { kraMasterid: kraMasterid },
+                            success: function(response) {
+                                if (response.success === "1") {
+                                    toastr.success(response.msg);
+                                    row.delete();
+                                } else {
+                                    toastr.error("Error: " + response.msg);
+                                }
+                            },
+                            error: function(xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the KRA Master.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No KRA Master found to delete.");
+            }
+        });
+
+        document.getElementById("PDF").addEventListener("click", function() {
+            KRAMasterTable.download("pdf", "KRAMaster.pdf", { title: "KRA Master List" });
+        });
+
+        document.getElementById("EXEL").addEventListener("click", function() {
+            KRAMasterTable.download("xlsx", "KRAMaster.xlsx", {
+                sheetName: "KRAMaster",
+                columnGroups: true,
+                rowGroups: true
+            });
+        });
+
+        document.getElementById("PRINT").addEventListener("click", function() {
+            KRAMasterTable.print(false, true);
+        });
+    </script>
+}

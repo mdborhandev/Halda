@@ -1,0 +1,566 @@
+@{
+    ViewData["Title"] = "Employee HR Assign";
+}
+
+<div class="card p-2">
+    <div class="row">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>Employee HR Assign</span>
+        </div>
+        <div class="col-6 d-flex justify-content-end">
+            <button class="action-btn btn btn-outline-primary" data-bs-toggle="offcanvas" data-bs-target="#assignHrOffcanvas" aria-controls="assignHrOffcanvas" onclick="resetAssignForm();">
+                <i class="hgi hgi-stroke hgi-add-square me-1"></i> Assign HR Employees
+            </button>
+        </div>
+        <div class="col-12 mt-2">
+            <div class="row align-items-center">
+                <div class="col-4">
+                    <!-- Search Input -->
+                    <div class="input-group input-group-merge">
+                        <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                        <input id="Searchinput" type="text" class="form-control" placeholder="Search by employee name or HR..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+                    </div>
+                </div>
+                <div class="col-8">
+                    <div class="d-flex justify-content-end gap-2">
+                        <div class="dropdown1 custom-grid d-inline-block">
+                            <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                            </button>
+                            <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton1">
+                                <div class="row p-4 main-dropdown-size overflow-hidden">
+                                    <div class="col">
+                                        <span class="fw-bold ms-3">Columns</span>
+                                        <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                        <ul class="list-unstyled">
+                                            <li>
+                                                <div id="EmpHrEmailColumnList" class="custom-grid"></div>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="d-flex">
+                                    <div class="p-4">
+                                        <button id="saveEmpHrEmailFilter" class="btn btn-outline-primary">Save Filter</button>
+                                    </div>
+                                    <div class="p-4">
+                                        <button id="deleteEmpHrEmailFilter" class="btn btn-outline-danger" onclick="DeleteFilter_EmpHrEmail('EmpHrEmail')">Remove Filter</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-primary">
+                                <i id="PDF" class="hgi hgi-stroke hgi-pdf-02 fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary">
+                                <i id="EXEL" class="hgi hgi-stroke hgi-google-sheet fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary">
+                                <i id="PRINT" class="hgi hgi-stroke hgi-printer fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" id="refreshTableBtn">
+                                <i class="bi bi-arrow-clockwise fs-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 mt-2">
+            <div id="employee-hr-email-table"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas for Assign HR Employees -->
+<div class="offcanvas offcanvas-end w-50" tabindex="-1" id="assignHrOffcanvas" aria-labelledby="assignHrOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="assignHrOffcanvasLabel">Assign HR Employees</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form id="assignHrForm" class="needs-validation" novalidate>
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label">HR Employees <span class="text-danger">*</span></label>
+                </div>
+
+                <div id="hrEmployeeFields">
+                    <!-- Initial HR employee field -->
+                    <div class="hr-employee-field">
+                        <select class="form-select hr-employee-select" data-index="0" required>
+                            <option value="" disabled selected>Select HR Employee</option>
+                        </select>
+                        <button type="button" class="remove-hr-field d-none" onclick="removeHrField(0)">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="button" class="add-hr-field btn btn-sm btn-outline-primary mt-2" onclick="addHrField()">
+                    <i class="bi bi-plus"></i> Add Another HR
+                </button>
+
+                <div class="hr-tags-container mt-3" id="hrTagsContainer">
+                    <small class="text-muted">Selected HR employees will appear here...</small>
+                </div>
+                <div class="invalid-feedback" id="hrInputFeedback">Please select at least one HR employee.</div>
+            </div>
+
+            <div class="mb-4 text-center">
+                <button type="button" class="btn btn-primary" id="loadEmployeesHrBtn">
+                    <i class="bi bi-people me-1"></i> Load Employees
+                </button>
+            </div>
+        </form>
+
+        <div id="hrFilterContainer" class="filter-container mb-3 d-none"></div>
+
+        <div id="hrEmployeeTableSection" class="d-none">
+            <div id="hrEmployeeTableContainer"></div>
+        </div>
+    </div>
+
+    <div class="offcanvas-footer d-flex justify-content-end p-3 d-none border-top">
+        <button type="button" class="btn btn-outline-dark me-2" data-bs-dismiss="offcanvas">Cancel</button>
+        <button type="button" class="btn btn-outline-primary" id="assignHrEmployeesBtn">Assign HR Employees</button>
+    </div>
+</div>
+
+<!-- Offcanvas for editing employee HR assignments -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="editHrCanvas" aria-labelledby="editHrCanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="editHrCanvasLabel">Edit Employee HR Assignment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form id="editHrForm" class="needs-validation" novalidate>
+            <input type="hidden" id="editEmployeeId" name="EmployeeId">
+
+            <div class="mb-3">
+                <label for="editEmployeeName" class="form-label">Employee</label>
+                <input type="text" class="form-control" id="editEmployeeName" readonly>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">HR Employees <span class="text-danger">*</span></label>
+
+                <div id="editHrEmployeeFields">
+                    <!-- HR employee fields will be populated here -->
+                </div>
+
+                <button type="button" class="add-hr-field btn btn-sm btn-outline-primary mt-2" onclick="addEditHrField()">
+                    <i class="bi bi-plus"></i> Add Another HR
+                </button>
+
+                <div class="hr-tags-container mt-3" id="editHrTagsContainer">
+                    <small class="text-muted">Selected HR employees will appear here...</small>
+                </div>
+                <div class="invalid-feedback">Please select at least one HR employee.</div>
+            </div>
+
+            <div class="demo-inline-spacing d-flex justify-content-end mt-4">
+                <button type="submit" class="btn btn-outline-primary">Update</button>
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="offcanvas">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/filter.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script>
+        var colorPalette = [
+            '#FFB3B3', // Soft Red
+            '#B3E5FC', // Light Blue
+            '#C8E6C9', // Pastel Green
+            '#FFF9C4', // Light Yellow
+            '#E1BEE7', // Soft Purple
+            '#FFCCBC', // Peach
+            '#B2EBF2', // Light Cyan
+            '#F8BBD0', // Light Pink
+            '#D7CCC8', // Warm Beige
+            '#DCEDC8'  // Soft Lime Green
+        ];
+
+        let employeeHrEmailTable;
+        let hrEmployeeTable;
+        let currentHrEmployees = [];
+        let editHrEmployees = [];
+        let searchTimeout;
+        let hrFieldCounter = 0;
+        let editHrFieldCounter = 0;
+
+        var TableFields = [
+            { title: "SL", formatter: "rownum", hozAlign: "center", width: 60, headerSort: false, visible: true },
+            {
+                title: "Employee",
+                field: "employeeName",
+                visible: true,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    var empName = data.employeeName || 'N/A';
+                    var department = data.departmentName || 'N/A';
+                    var designation = data.designationName || 'N/A';
+                    var photoPath = data.photoPath;
+
+                    var initials = empName.split(' ').map(part => part.charAt(0)).join('').toUpperCase().substring(0, 2);
+
+                    var nameHash = (empName === 'N/A') ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                    var colorIndex = nameHash % colorPalette.length;
+                    var selectedColor = colorPalette[colorIndex];
+
+                    var imageElement = photoPath ?
+                        `<img src="${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;"
+                            onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                        : '';
+
+                    var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                        background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center;
+                        justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">
+                        ${initials}
+                    </div>`;
+
+                    return `
+                    <div class="employee-info d-flex align-items-center gap-10px">
+                        <div class="position-relative">
+                            ${imageElement}
+                            ${letterAvatar}
+                        </div>
+                        <div class="employee-details d-flex flex-column text-start">
+                            <span class="employee-name fw-bold">${empName}</span>
+                            <span class="employee-department small text-muted">${department}</span>
+                            <span class="employee-designation small text-muted">${designation}</span>
+                        </div>
+                    </div>
+                    `;
+                }
+            },
+            {
+                title: "Assigned HR Employees",
+                field: "hrEmployees",
+                visible: true,
+                formatter: function (cell) {
+                    const hrEmployees = cell.getValue();
+                    if (!hrEmployees || hrEmployees.length === 0) return '<span class="text-muted">No HR employees assigned</span>';
+                    return `<div class="hr-tags-display">` + hrEmployees.map(hr => `<span class="badge bg-primary me-1 mb-1" title="${hr.hrDepartment}">${hr.hrName}</span>`).join('') + `</div>`;
+                }
+            },
+            { title: "Department", field: "departmentName", visible: false },
+            { title: "Designation", field: "designationName", visible: false },
+            {
+                title: "Actions",
+                field: "button",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                width: 100,
+                visible: true,
+                download: false,
+                print: false,
+                formatter: function (cell) {
+                    const data = cell.getRow().getData();
+                    const hasHrAssignments = data.hrEmployees && data.hrEmployees.length > 0;
+                    if (!hasHrAssignments) return "";
+                    return `
+                        <button class="editBtn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                        </button>
+                        <button class="deleteBtn btn btn-outline-danger p-1" aria-label="Delete">
+                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        $(document).ready(function () {
+            EmpHrEmailGear();
+
+            $('#Searchinput').on('input', function () {
+                const searchTerm = $(this).val().trim();
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    employeeHrEmailTable.setPage(1);
+                    employeeHrEmailTable.setData("@Url.Action("GetEmployeeHrEmails", "Administration")", { searchquery: searchTerm });
+                }, 500);
+            });
+
+            $('#refreshTableBtn').click(() => { employeeHrEmailTable.setPage(1); employeeHrEmailTable.replaceData(); });
+
+            $('#loadEmployeesHrBtn').click(function() {
+                if (!validateHrSelectionBeforeLoad()) return;
+                $("#hrFilterContainer").removeClass("d-none");
+                hrEmployeeTable = loadHrEmployeeTable();
+                $("#hrEmployeeTableSection").removeClass("d-none");
+                $(".offcanvas-footer").removeClass("d-none");
+            });
+
+            $('#assignHrEmployeesBtn').click(assignHrEmployeesToEmployees);
+
+            $('#editHrForm').submit(function(e) {
+                e.preventDefault();
+                if (!validateEditHrSelection()) { $(this).addClass('was-validated'); return; }
+                updateEmployeeHrAssignment();
+            });
+
+            $(document).on('change', '.hr-employee-select', function() { updateHrTags(); validateHrSelection(); });
+
+            $("#employee-hr-email-table").on("click", ".editBtn", function () {
+                openEditHrForm(employeeHrEmailTable.getRow(this.closest('.tabulator-row')).getData());
+            });
+
+            $("#employee-hr-email-table").on("click", ".deleteBtn", function () {
+                confirmDeleteHrAssignments(employeeHrEmailTable.getRow(this.closest('.tabulator-row')).getData());
+            });
+
+            document.getElementById("PDF").addEventListener("click", () => employeeHrEmailTable.download("pdf", "EmployeeHrAssign.pdf", { title: "Employee HR Assignment List" }));
+            document.getElementById("EXEL").addEventListener("click", () => employeeHrEmailTable.download("xlsx", "EmployeeHrAssign.xlsx", { sheetName: "EmployeeHrAssign" }));
+            document.getElementById("PRINT").addEventListener("click", () => employeeHrEmailTable.print(null, true));
+
+            fetchHrEmployees();
+        });
+
+        function EmpHrEmailGear() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                data: { type: 'EmpHrEmail' },
+                success: function (response) {
+                    if (response.success == 1 && response.data.keyValue) {
+                        let savedCols = JSON.parse(response.data.keyValue).colDefs;
+                        TableFields.forEach(col => {
+                            let saved = savedCols.find(s => s.field === col.field);
+                            if (saved) col.visible = saved.visible;
+                        });
+                    }
+                    populateCheckbox();
+                    initEmployeeHrEmailTable();
+                },
+                error: () => { populateCheckbox(); initEmployeeHrEmailTable(); }
+            });
+        }
+
+        function populateCheckbox() {
+            let items = TableFields.filter(x => !['rownum', 'button'].includes(x.field) && x.formatter !== "rownum").map(x => `
+                <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                    <span class="d-flex align-items-center"><i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}</span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input toggle-column emphremail-column" type="checkbox" role="switch" id="col-${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''} onclick="employeeHrEmailTable.toggleColumn('${x.field}')">
+                    </div>
+                </li>`);
+            document.getElementById('EmpHrEmailColumnList').innerHTML = items.join('');
+            new Sortable(document.getElementById('EmpHrEmailColumnList'), { animation: 200, handle: '.handle', onEnd: updateColumnOrder });
+        }
+
+        function updateColumnOrder() {
+            let newOrder = [];
+            document.querySelectorAll('#EmpHrEmailColumnList .draggable-item').forEach(item => {
+                newOrder.push({ field: item.getAttribute('data-field'), visible: item.querySelector('input').checked });
+            });
+            let all = employeeHrEmailTable.getColumns().map(col => col.getDefinition());
+            let fixed = all.filter(col => col.formatter === 'rownum' || col.field === 'button');
+            let sorted = [fixed.find(c => c.formatter === 'rownum'), ...newOrder.map(no => all.find(ac => ac.field === no.field)), fixed.find(c => c.field === 'button')].filter(c => c);
+            employeeHrEmailTable.setColumns(sorted);
+        }
+
+        $("#saveEmpHrEmailFilter").on("click", function () {
+            let colDefs = employeeHrEmailTable.getColumnDefinitions().filter(c => c.formatter !== 'rownum' && c.field !== 'button').map(c => ({ field: c.field, visible: c.visible }));
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: JSON.stringify({ colDefs }), type: 'EmpHrEmail' }),
+                success: () => { toastr.success("Filter saved successfully"); $('#dropdownMenuButton1').dropdown('hide'); }
+            });
+        });
+
+        function DeleteFilter_EmpHrEmail(data) {
+            $.ajax({ url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")', type: "GET", data: { type: data }, success: (res) => { if (res.success == "1") location.reload(); } });
+        }
+
+        function initEmployeeHrEmailTable() {
+            employeeHrEmailTable = new Tabulator("#employee-hr-email-table", {
+                ajaxURL: "@Url.Action("GetEmployeeHrEmails", "Administration")",
+                layout: "fitColumns",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                ajaxResponse: (url, params, response) => ({ data: response.data || [], last_page: response.last_page || 1, total: response.total_count || 0 }),
+                ajaxURLGenerator: (url, config, params) => {
+                    let q = new URLSearchParams({ page: params.page, size: params.size });
+                    let s = $('#Searchinput').val().trim();
+                    if (s) q.append('searchquery', s);
+                    return `${url}?${q.toString()}`;
+                },
+                columns: TableFields
+            });
+        }
+
+        function fetchHrEmployees() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredEmployees", "EmployeeAdmin")',
+                data: { searchTerm: '', empId: '', pageNo: 1, pageSize: 10000 },
+                success: (data) => { window.hrEmployeesData = data.employees || []; updateAllHrDropdowns(); }
+            });
+        }
+
+        function updateAllHrDropdowns() {
+            $('.hr-employee-select, .edit-hr-employee-select').each(function() {
+                let val = $(this).val();
+                $(this).empty().append('<option value="" disabled selected>Select HR Employee</option>');
+                if (window.hrEmployeesData) window.hrEmployeesData.forEach(e => $(this).append(`<option value="${e.id}">${e.name.split('\n')[0]} - ${e.department}</option>`));
+                if (val) $(this).val(val);
+                if (!$(this).hasClass('select2-hidden-accessible')) $(this).select2({ placeholder: 'Select HR Employee', allowClear: true, width: '100%', dropdownParent: $(this).closest('.offcanvas') });
+            });
+        }
+
+        function addHrField() {
+            hrFieldCounter++;
+            $('#hrEmployeeFields').append(`
+                <div class="hr-employee-field mt-2 row g-2 flex-nowrap align-items-center">
+                    <div class="col-10">
+                        <select class="form-select hr-employee-select" data-index="${hrFieldCounter}">
+                            <option value="" disabled selected>Select HR Employee</option>
+                        </select>
+                    </div>
+                    <div class="col-2 text-center">
+                        <button type="button" class="remove-hr-field btn btn-link text-danger p-0" onclick="removeHrField(${hrFieldCounter})">
+                            <i class="bi bi-trash fs-4"></i>
+                        </button>
+                    </div>
+                </div>`);
+            updateAllHrDropdowns();
+            updateRemoveButtons();
+        }
+
+        function removeHrField(idx) { $(`[data-index="${idx}"]`).closest('.hr-employee-field').remove(); updateRemoveButtons(); updateHrTags(); }
+        function updateRemoveButtons() { $('.remove-hr-field').toggleClass('d-none', $('.hr-employee-field').length <= 1); }
+
+        function updateHrTags() {
+            currentHrEmployees = [];
+            let ids = new Set();
+            $('.hr-employee-select').each(function() {
+                let v = $(this).val();
+                if (v && !ids.has(v)) { ids.add(v); currentHrEmployees.push({ id: v, name: $(this).find('option:selected').text() }); }
+                else if (v) { $(this).val('').trigger('change'); Swal.fire({ title: 'Duplicate!', text: 'Already selected', icon: 'warning', timer: 1500 }); }
+            });
+            $('#hrTagsContainer').html(currentHrEmployees.length ? currentHrEmployees.map(h => `<span class="badge bg-secondary me-1 p-2">${h.name}</span>`).join('') : '<small class="text-muted">Selected HR employees will appear here...</small>');
+        }
+
+        function validateHrSelection() { let ok = currentHrEmployees.length > 0; $('#hrInputFeedback').toggle(!ok); return ok; }
+        function validateHrSelectionBeforeLoad() { updateHrTags(); return validateHrSelection() || (Swal.fire({ title: 'Error', text: 'Select HR first', icon: 'warning' }) && false); }
+
+        function loadHrEmployeeTable() {
+            $("#hrEmployeeTableContainer").empty();
+            let table = new Tabulator("#hrEmployeeTableContainer", {
+                ajaxURL: '@Url.Action("GetEmployeeList", "EmployeeAdmin")',
+                layout: "fitColumns",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 5,
+                ajaxURLGenerator: (url, config, params) => {
+                    let q = new URLSearchParams({ page: params.page, size: params.size, isActive: true });
+                    if (window.hrTagFilter && window.hrTagFilter.currentSearchTerm) q.append('searchquery', window.hrTagFilter.currentSearchTerm);
+                    return `${url}?${q.toString()}`;
+                },
+                ajaxResponse: (url, params, response) => ({ data: response.data || [], last_page: response.last_page || 1 }),
+                columns: [
+                    { formatter: "rowSelection", titleFormatter: "rowSelection", width: 60 },
+                    { title: "Employee", field: "firstName", formatter: (cell) => {
+                        let d = cell.getRow().getData();
+                        return `<div class="d-flex align-items-center"><div class="fw-bold">${d.firstName} ${d.lastName}</div></div>`;
+                    }},
+                    { title: "Department", field: "deptName" }
+                ]
+            });
+            return table;
+        }
+
+        function assignHrEmployeesToEmployees() {
+            if (!validateHrSelectionBeforeLoad()) return;
+            let sel = hrEmployeeTable.getSelectedRows();
+            if (!sel.length) return Swal.fire({ title: 'Error', text: 'Select employees', icon: 'error' });
+            Swal.fire({ title: 'Assigning...', didOpen: () => Swal.showLoading() });
+            let fd = new FormData();
+            fd.append('hrEmployeeIds', JSON.stringify(currentHrEmployees.map(h => h.id)));
+            fd.append('employeeIds', JSON.stringify(sel.map(r => r.getData().id)));
+            $.ajax({ url: '@Url.Action("AssignHrEmployeesToEmployees", "Administration")', type: 'POST', data: fd, processData: false, contentType: false, success: (res) => { if (res.success) { Swal.fire('Success!', res.message, 'success'); bootstrap.Offcanvas.getInstance($('#assignHrOffcanvas')[0]).hide(); employeeHrEmailTable.replaceData(); } } });
+        }
+
+        function openEditHrForm(data) {
+            $('#editEmployeeId').val(data.employeeId);
+            $('#editEmployeeName').val(data.employeeName);
+            $('#editHrEmployeeFields').empty();
+            $.ajax({ url: `@Url.Action("GetEmployeeHrAssignments", "Administration")?employeeId=${data.employeeId}`, success: (res) => { if (res.success && res.data.length) res.data.forEach(h => addEditHrField(h.hrId)); else addEditHrField(); updateEditHrTags(); } });
+            new bootstrap.Offcanvas($('#editHrCanvas')[0]).show();
+        }
+
+        function addEditHrField(hrId = null) {
+            editHrFieldCounter++;
+            $('#editHrEmployeeFields').append(`
+                <div class="hr-employee-field mt-2 row g-2 flex-nowrap align-items-center">
+                    <div class="col-10">
+                        <select class="form-select edit-hr-employee-select" data-index="e-${editHrFieldCounter}">
+                            <option value="" disabled selected>Select HR Employee</option>
+                        </select>
+                    </div>
+                    <div class="col-2 text-center">
+                        <button type="button" class="btn btn-link text-danger p-0" onclick="$(this).closest('.hr-employee-field').remove(); updateEditHrTags();">
+                            <i class="bi bi-trash fs-4"></i>
+                        </button>
+                    </div>
+                </div>`);
+            updateAllHrDropdowns();
+            if (hrId) $(`.edit-hr-employee-select[data-index="e-${editHrFieldCounter}"]`).val(hrId).trigger('change');
+            $(`.edit-hr-employee-select[data-index="e-${editHrFieldCounter}"]`).on('change', updateEditHrTags);
+        }
+
+        function updateEditHrTags() {
+            editHrEmployees = [];
+            let ids = new Set();
+            $('.edit-hr-employee-select').each(function() {
+                let v = $(this).val();
+                if (v && !ids.has(v)) { ids.add(v); editHrEmployees.push({ id: v }); }
+            });
+            $('#editHrTagsContainer').html(editHrEmployees.length ? `<small class="text-success">${editHrEmployees.length} HR selected</small>` : '<small class="text-muted">None selected</small>');
+        }
+
+        function validateEditHrSelection() { return editHrEmployees.length > 0; }
+
+        function updateEmployeeHrAssignment() {
+            let fd = new FormData();
+            fd.append('employeeId', $('#editEmployeeId').val());
+            fd.append('hrEmployeeIds', JSON.stringify(editHrEmployees.map(h => h.id)));
+            $.ajax({ url: '@Url.Action("UpdateEmployeeHrAssignment", "Administration")', type: 'POST', data: fd, processData: false, contentType: false, success: (res) => { if (res.success) { Swal.fire('Updated!', res.message, 'success'); bootstrap.Offcanvas.getInstance($('#editHrCanvas')[0]).hide(); employeeHrEmailTable.replaceData(); } } });
+        }
+
+        function confirmDeleteHrAssignments(data) {
+            Swal.fire({ title: 'Are you sure?', text: `Remove assignments from ${data.employeeName}?`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Yes, delete!' }).then((r) => { if (r.isConfirmed) $.ajax({ url: '@Url.Action("DeleteEmployeeHrAssignment", "Administration")', type: 'POST', data: JSON.stringify({ employeeId: data.employeeId }), contentType: 'application/json', success: (res) => { if (res.success) { Swal.fire('Deleted!', res.message, 'success'); employeeHrEmailTable.replaceData(); } } }); });
+        }
+
+        function resetAssignForm() {
+            $('#assignHrForm').removeClass('was-validated');
+            currentHrEmployees = [];
+            $('#hrEmployeeFields').empty();
+            addHrField();
+            updateHrTags();
+            $("#hrFilterContainer, #hrEmployeeTableSection, .offcanvas-footer").addClass("d-none");
+        }
+    </script>
+    <style>
+        .hr-employee-field { display: flex; align-items: center; gap: 8px; }
+        .hr-tags-display { max-height: 60px; overflow-y: auto; }
+        .gear-dropdown1 { min-width: 250px; }
+        .gap-10px { gap: 10px; }
+    </style>
+}

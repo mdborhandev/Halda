@@ -1,0 +1,14 @@
+﻿using Halda.Core.DTO;
+using Halda.Core.Models.Variable;
+
+namespace Halda.DataAccess.Repositories.Interface
+{
+    public interface IGradeRepostiory : IRepository<Grade, string>
+    {
+        Task<List<Grade>> GetGradeListAsync(string searchterm, string companyId, CancellationToken token, int page = 1, int size = 5);
+        Task<int> GetTotalRecordCountAsync(string searchTerm, string companyId, CancellationToken token);
+
+        Task<List<SelectListdto>> GetAllGrade(string searchTerm, string companyId, string selectedvalue, CancellationToken token);
+        Task<string> GetOrCreateGradeIdAsync(string gradeName, string companyId, CancellationToken token);
+    }
+}

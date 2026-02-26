@@ -1,0 +1,385 @@
+﻿@{
+    ViewData["Title"] = "Edit Resource Templates";
+}
+
+
+
+    <div class="card p-2">
+
+    <div class="d-flex justify-content-start">
+        <a href='@Url.Action("ResourcesTemplate", "Administration")' class="text-decoration-none text-dark d-flex align-items-center">
+            <i class="hgi hgi-stroke hgi-arrow-left-double me-2 fw-semibold fs-4"></i>
+            <span class="">Edit Resource Template</span>
+        </a>
+    </div>
+
+
+        @* <h4 class="mb-3">Edit Resource Templates</h4> *@
+
+        <!-- Displaying Designation Name as Plain Text -->
+        <div class="mb-4 row">
+            @* <label class="col-md-2 d-flex align-items-center">Designation</label> *@
+            <div class="col-md-4">
+                <h5 id="designationText"></h5>
+            </div>
+        </div>
+
+        <!-- Table for displaying and editing resource templates -->
+        <div id="resources-table"></div>
+
+        <div class="text-end mt-4">
+            <button id="addResourceBtn" type="button" class="btn btn-outline-primary">
+                <i class="bi bi-plus-circle me-1"></i> Add
+            </button>
+            <button id="saveResourceBtn" type="button" class="btn btn-outline-primary">
+                    <i class="hgi hgi-stroke hgi-bookmark-01"></i>Save
+            </button>
+        </div>
+    </div>
+
+
+@section Scripts {
+    <script>
+        // Function to get URL parameters
+        function getQueryParam(param) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(param);
+        }
+
+        // Extract designationId and companyId from URL
+        const designationId = getQueryParam("designationId");
+        const companyId = getQueryParam("companyId");
+
+        if (!designationId || !companyId) {
+            toastr.error("Missing Designation ID or Company ID in URL.");
+        } else {
+            loadResourceTemplates(designationId, companyId);
+        }
+
+        // Function to load resources into Tabulator
+        function loadResourceTemplates(designationId, companyId) {
+            $.ajax({
+                url: `/Administration/GetResourceTemplates?designationId=${designationId}&companyId=${companyId}`,
+                type: "GET",
+                success: function (response) {
+                    if (response.success) {
+                        table.setData(response.data);
+                        // Set Designation Name in UI
+                        if (response.data.length > 0 && response.data[0].designationName) {
+                            $("#designationText").text(response.data[0].designationName);
+                        }
+                    } else {
+                        toastr.error(response.message);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error(error);
+                    toastr.error("Failed to load resource templates.");
+                }
+            });
+        }
+
+        // Function to format document column
+        function documentFormatter(cell) {
+            const filePath = cell.getValue();
+            const row = cell.getRow();
+            const data = row.getData();
+            const fileExtension = filePath ? filePath.split('.').pop().toLowerCase() : '';
+
+            const container = document.createElement('div');
+            container.style.display = 'flex';
+            container.style.alignItems = 'center';
+            container.style.justifyContent = 'center';
+            container.style.gap = '8px';
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = "application/pdf, image/*, .doc, .docx, .xls, .xlsx";
+            fileInput.style.display = 'none';
+
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files[0];
+                if (file) {
+                    data.documentFile = file;
+                    cell.setValue(file.name, true);
+                    data.documentName = file.name;
+                    row.update({ documentName: file.name });
+                }
+            });
+
+            if (filePath) {
+                let icon;
+                switch (fileExtension) {
+                    case 'pdf':
+                        icon = `<i class="bi bi-filetype-pdf fs-3 cursor-pointer text-danger me-2"></i>`;
+                        break;
+                    case 'jpg':
+                    case 'jpeg':
+                    case 'png':
+                    case 'gif':
+                        icon = `<i class="bi bi-file-image fs-3 cursor-pointer text-danger me-2"></i>`;
+                        break;
+                    case 'doc':
+                    case 'docx':
+                        icon = `<i class="bi bi-file-earmark-word fs-3 cursor-pointer text-danger me-2"></i>`;
+                        break;
+                    case 'xls':
+                    case 'xlsx':
+                        icon = `<i class="bi bi-file-earmark-excel fs-3 cursor-pointer text-danger me-2"></i>`;
+                        break;
+                    default:
+                        icon = `<i class="bi bi-file-earmark fs-3 cursor-pointer text-danger me-2"></i>`;
+                }
+
+                const iconWrapper = document.createElement('div');
+                iconWrapper.innerHTML = icon;
+
+                iconWrapper.querySelector("i").addEventListener("click", () => {
+                    if (data.documentFile) {
+                        const fileURL = URL.createObjectURL(data.documentFile);
+                        window.open(fileURL, "_blank");
+                    } else if (data.documentFilePath) {
+                        downloadFile(data.documentFilePath);
+                    }
+                });
+
+                const reuploadBtn = document.createElement('button');
+                reuploadBtn.className = 'btn btn-warning btn-sm';
+                reuploadBtn.textContent = 'Re-upload';
+                reuploadBtn.addEventListener('click', () => fileInput.click());
+
+                container.appendChild(iconWrapper);
+                container.appendChild(reuploadBtn);
+                container.appendChild(fileInput);
+            } else {
+                const uploadBtn = document.createElement('button');
+                uploadBtn.className = 'btn btn-outline-primary m-2 p-1';
+                uploadBtn.textContent = 'Upload File';
+                uploadBtn.addEventListener('click', () => fileInput.click());
+
+                container.appendChild(uploadBtn);
+                container.appendChild(fileInput);
+            }
+
+            return container;
+        }
+
+        // Function to download file
+        function downloadFile(filePath) {
+            fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`, {
+                method: 'GET',
+                headers: {
+                    'Accept': '*/*'
+                }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const contentType = response.headers.get('content-type') || 'application/octet-stream';
+                    const contentDisposition = response.headers.get('content-disposition');
+                    let filename = filePath.split('/').pop();
+                    if (contentDisposition) {
+                        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                        if (filenameMatch && filenameMatch[1]) {
+                            filename = filenameMatch[1].replace(/['"]/g, '');
+                        }
+                    }
+                    return response.blob().then(blob => ({
+                        blob: new Blob([blob], { type: contentType }),
+                        filename: filename
+                    }));
+                })
+                .then(({ blob, filename }) => {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => {
+                        URL.revokeObjectURL(link.href);
+                    }, 100);
+                })
+                .catch(error => {
+                    console.error('Error downloading file:', error);
+                    toastr.error('No Attachment File To Download');
+                });
+        }
+
+        // Initialize Tabulator
+        var table = new Tabulator("#resources-table", {
+            layout: "fitColumns",
+            columns: [
+                { title: "ID", field: "id", editor: "input", visible: false },
+                { title: "Resource Name", field: "resourceName", editor: "input" },
+                { title: "Description", field: "description", editor: "input" },
+                { title: "Onboarding Task", field: "onboardingTask", editor: "input" },
+                { title: "Designation ID", field: "designationId", visible: false },
+                { title: "Document File Path", field: "documentFilePath", visible: false },
+                {
+                    title: "Document",
+                    field: "documentFilePath",
+                    width: 150,
+                    headerHozAlign: "center",
+                    formatter: documentFormatter,
+                    widthGrow: 1
+                },
+                       {
+          title: "Download",
+          field: "documentFilePath",
+          headerHozAlign: "center",
+          hozAlign: "center",
+          headerSort: false,
+          formatter: function (cell) {
+            const attachDocument = cell.getRow().getData().documentFilePath;
+            if (attachDocument) {
+              return `
+                <div class="d-flex align-items-center justify-content-center h-100">
+                    <button class="btn-reset d-flex align-items-center justify-content-center">
+                    onclick="downloadFile('${attachDocument}')">
+                    <i class="hgi hgi-stroke hgi-download-01"></i>
+                  </button>
+                </div>`;
+            } else {
+              return "N/A";
+            }
+          }
+        },
+
+                {
+                    title: "Actions",
+                    field: "button",
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    frozen: true,
+                    width: 100,
+                    visible: true,
+                    formatter: function (cell) {
+                        const rowData = cell.getRow().getData();
+                        if (rowData.desigName === "N/A") {
+                            return "";
+                        }
+                        return `
+                                          <button class="deleteResourceBtn  btn btn-outline-danger m-1 p-1" title="Delete">
+                                                <i class="hgi hgi-stroke hgi-delete-02"></i>
+                                            </button>
+
+                        `;
+                    }
+                }
+            ]
+        });
+
+        // Delete resource button click handler
+        $("#resources-table").on("click", ".deleteResourceBtn", function () {
+            var row = table.getRow(this.closest(".tabulator-row"));
+            var singleResourceId = row.getData().id;
+
+            if (singleResourceId) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this Resource?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/Administration/DeleteSingleResourcebtn',
+                            type: 'GET',
+                            data: { singleResourceId: singleResourceId },
+                            success: function (response) {
+                                if (response.success === "1") {
+                                    toastr.success(response.msg);
+                                    row.delete();
+                                } else {
+                                    toastr.error("Error: " + response.msg);
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the Resource.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No Resource found to delete.");
+            }
+        });
+
+        // Add row to table
+        $("#addResourceBtn").click(function () {
+            table.addRow({ resourceName: "", description: "", onboardingTask: "", documentFilePath: "", designationId: designationId });
+        });
+
+        // Save resources
+        $("#saveResourceBtn").click(function () {
+            if (!designationId) {
+                toastr.error("Designation ID is required!");
+                return;
+            }
+
+            const resourceData = table.getData();
+            if (resourceData.length === 0) {
+                toastr.error("Please add at least one resource!");
+                return;
+            }
+
+            let isValid = true;
+            resourceData.forEach(row => {
+                if (!row.resourceName || !row.description || !row.onboardingTask || !row.documentFilePath) {
+                    toastr.error("Please fill all fields and upload a file for each resource!");
+                    isValid = false;
+                }
+            });
+
+            if (!isValid) {
+                return;
+            }
+
+            const formData = new FormData();
+            resourceData.forEach((row, index) => {
+                formData.append(`models[${index}].Id`, row.id || "");
+                formData.append(`models[${index}].ResourceName`, row.resourceName || "");
+                formData.append(`models[${index}].Description`, row.description || "");
+                formData.append(`models[${index}].OnboardingTask`, row.onboardingTask || "");
+                formData.append(`models[${index}].DesignationId`, row.designationId || designationId);
+
+                // Handle file upload
+                if (row.documentFile instanceof File) {
+                    formData.append(`models[${index}].File`, row.documentFile);
+                }
+                // Preserve existing file path if no new file is uploaded
+                if (row.documentFilePath && !(row.documentFile instanceof File)) {
+                    formData.append(`models[${index}].DocumentFilePath`, row.documentFilePath);
+                }
+            });
+
+            $.ajax({
+                url: "/Administration/SaveResourceTemplates",
+                type: "POST",
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success(response.message);
+                        loadResourceTemplates(designationId, companyId);
+                    } else {
+                        toastr.success(response.message);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error(error);
+                    toastr.error("Failed to save resource templates.");
+                }
+            });
+        });
+    </script>
+}

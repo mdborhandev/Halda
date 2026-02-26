@@ -1,0 +1,1221 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@{
+    ViewData["Title"] = "Advance Salary Process";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabulator/5.4.4/css/tabulator.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="~/js/filter.js"></script>
+
+<style>
+    /* Minimal custom styles that Bootstrap doesn't cover */
+    .tabulator .tabulator-header .tabulator-col {
+        background-color: #f8f9fa;
+    }
+
+    .advance-type-card, .basis-option {
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+
+        .advance-type-card.selected {
+            border-color: #198754 !important;
+            background-color: #d1e7dd !important;
+        }
+
+        .basis-option.selected {
+            border-color: #0d6efd !important;
+            background-color: #cfe2ff !important;
+        }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        right: -100%;
+        width: 900px;
+        max-width: 90vw;
+        height: 100%;
+        background-color: #fff;
+        box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
+        z-index: 2000;
+        transition: right 0.3s ease-in-out;
+        overflow-y: auto;
+    }
+
+        .sidebar.open {
+            right: 0;
+        }
+
+    @@media (max-width: 768px) {
+        .sidebar {
+            width: 100%;
+            max-width: 100%;
+        }
+    }
+
+    /* Milestone styles matching Maternity Leave */
+    .milestone {
+        transition: all 0.2s;
+    }
+
+        .milestone:hover {
+            background-color: #f8f9fa;
+        }
+
+    .status-img {
+        transition: all 0.2s;
+    }
+
+    .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+    }
+</style>
+
+<div class="card">
+    <div class="card-body">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <a href="javascript:history.back()" class="d-flex align-items-center me-2 text-dark text-decoration-none">
+                    <i class="bi bi-arrow-left-short fs-1"></i>
+                </a>
+                <h3 class="fs-5 fw-normal mb-0">Advance Salary Process</h3>
+            </div>
+            <a href="@Url.Action("AdvanceSalaryView", "AdvanceSalary")" class="btn btn-outline-primary">
+                <i class="bi bi-eye me-2"></i>View Records
+            </a>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("Index", "FestivalBonus")">Festival Bonus</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("MaternityLeave", "MaternityLeave")">Maternity Leave</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("EarnedLeave", "EarnedLeave")">Earned Leave</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("HolidayAllowance", "HolidayAllowance")">Holiday Allowance</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("CasualSalary", "CasualSalary")">Casual Salary</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("SalaryTax", "SalaryTax")">Salary Tax</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("ManualSalary", "ManualSalary")">Manual Salary</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link active" href="@Url.Action("AdvanceSalary", "AdvanceSalary")">Advance Salary</a>
+            </li>
+        </ul>
+
+        <div class="tab-content mt-4">
+            <!-- Step 1: Checklist Section -->
+            <div id="checklistSection">
+                <div class="container mt-4 d-flex flex-column" style="min-height: 20vh;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold">Advance Salary Pre-Process Checklist</h5>
+
+                    </div>
+                    <div class="row" id="checklistContainer">
+                        <!-- Checklist cards will be loaded here -->
+                    </div>
+
+                    <div class="d-flex justify-content-end">
+                        <button type="button" id="skipAll" class="btn btn-outline-warning btn-sm me-2" onclick="skipAllGlobalMilestones()">
+                            Skip All
+                        </button>
+                        <button type="button" id="saveChecklist" class="btn btn-success" onclick="saveMilestoneStatuses()">
+                            Continue
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Step 2: Configuration Section -->
+            <div id="configSection" class="d-none">
+                <h5 class="fw-bold mb-4">Configure Advance Salary Settings</h5>
+
+                <!-- Info Alert -->
+                <div class="alert alert-info border-start border-4 border-primary mb-4" role="alert">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <strong>How it works:</strong> Configure the advance salary calculation rules. You can choose to give a percentage of gross/basic salary or a fixed amount.
+                </div>
+
+                <form id="advanceSalaryConfigForm" class="needs-validation" novalidate>
+                    <input type="hidden" id="advanceSalarySettingId">
+
+                    <!-- Section 1: Advance Type Selection -->
+                    <div class="card border mb-4">
+                        <div class="card-body p-4">
+                            <h6 class="card-title fw-semibold border-bottom pb-3 mb-4">
+                                <i class="bi bi-1-circle-fill me-2 text-primary"></i>
+                                Select Advance Type
+                            </h6>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">
+                                        Advance Type <span class="text-danger">*</span>
+                                    </label>
+                                    <select class="form-select" id="advanceType" name="advanceType" required>
+                                        <option value="">-- Select Advance Type --</option>
+                                        <option value="Festival">Festival Advance</option>
+                                        <option value="Emergency">Emergency</option>
+                                        <option value="General">General Advance</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                    <div class="invalid-feedback">Please select an advance type.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Calculation Basis -->
+                    <div class="card border mb-4">
+                        <div class="card-body p-4">
+                            <h6 class="card-title fw-semibold border-bottom pb-3 mb-4">
+                                <i class="bi bi-2-circle-fill me-2 text-primary"></i>
+                                Calculation Basis
+                            </h6>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">
+                                        Calculation Basis <span class="text-danger">*</span>
+                                    </label>
+                                    <select class="form-select" id="advanceBasis" name="advanceBasis" required>
+                                        <option value="">-- Select Calculation Basis --</option>
+                                        <option value="gross">Gross Salary (Full salary)</option>
+                                        <option value="basic">Basic Salary (Base pay only)</option>
+                                        <option value="gross_half">Half Gross (50% of gross)</option>
+                                        <option value="basic_half">Half Basic (50% of basic)</option>
+                                        <option value="fixed">Fixed Amount (Set amount)</option>
+                                    </select>
+                                    <div class="invalid-feedback">Please select a calculation basis.</div>
+                                </div>
+                            </div>
+
+                            <!-- Amount Input Section -->
+                            <div class="row mt-4 d-none" id="amountInputSection">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold" id="amountLabel">
+                                        Percentage <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="advanceValue" name="advanceValue" min="0" step="0.01" required>
+                                        <span class="input-group-text" id="amountSuffix">%</span>
+                                    </div>
+                                    <div class="invalid-feedback">Please enter a valid value.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-end gap-2 mb-4">
+                        <button type="button" class="btn btn-outline-secondary" id="resetConfigBtn">
+                            <i class="bi bi-arrow-counterclockwise me-2"></i>Reset
+                        </button>
+                        <button type="button" class="btn btn-outline-danger d-none" id="deleteConfigBtn">
+                            <i class="bi bi-trash me-2"></i>Delete
+                        </button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-lg me-2"></i>Save & Continue
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Current Configuration Display -->
+                <div class="card bg-light border-0 mt-4 d-none" id="currentConfigDisplay">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3">
+                            <span class="badge bg-success rounded-pill px-3 py-2">Current Configuration</span>
+                        </h6>
+                        <div class="d-flex justify-content-between align-items-center py-3 border-bottom">
+                            <span class="fw-semibold text-secondary">Advance Type:</span>
+                            <span class="fw-medium" id="displayAdvanceType">-</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center py-3 border-bottom">
+                            <span class="fw-semibold text-secondary">Calculation Basis:</span>
+                            <span class="fw-medium" id="displayBasis">-</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center py-3">
+                            <span class="fw-semibold text-secondary">Value:</span>
+                            <span class="fw-medium" id="displayValue">-</span>
+                        </div>
+                        <div class="text-center mt-4">
+                            <button class="btn btn-primary btn-lg" onclick="openEmployeeSidebar()">
+                                <i class="bi bi-people me-2"></i>Select Employees to Process
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Employee Selection Sidebar -->
+<div id="employeeSidebar" class="sidebar p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+        <h5 class="mb-0"><i class="bi bi-people me-2"></i>Select Employees</h5>
+        <button class="btn-close" onclick="closeEmployeeSidebar()"></button>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label fw-bold">Date Range</label>
+        <div class="row g-2">
+            <div class="col-md-6">
+                <input type="text" class="form-control" id="fromDate" placeholder="From Date">
+            </div>
+            <div class="col-md-6">
+                <input type="text" class="form-control" id="toDate" placeholder="To Date">
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-info" role="alert">
+        <i class="bi bi-info-circle me-2"></i>
+        Select employees who will receive the advance salary. Use filters to narrow down your selection.
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <div class="filter-panel flex-grow-1"></div>
+        <div class="filter-container"></div>
+        <div>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAllEmployees()">
+                <i class="bi bi-check-all me-1"></i>Select All
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearAllSelections()">
+                <i class="bi bi-x-square me-1"></i>Clear All
+            </button>
+        </div>
+    </div>
+
+    <div id="employee-table"></div>
+
+    <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-secondary" onclick="closeEmployeeSidebar()">Cancel</button>
+        <div class="d-flex align-items-center gap-3">
+            <span class="badge bg-primary fs-6" id="selectedCount">0 employees selected</span>
+            <button type="button" class="btn btn-success btn-lg" onclick="processSelectedEmployees()">
+                <i class="bi bi-check-circle me-2"></i>Process Selected
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tabulator/5.4.4/js/tabulator.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        (function() {
+            'use strict';
+
+            // Global Variables
+            const companyId = '@ViewBag.CompanyId' || '';
+            const userId = '@ViewBag.UserId' || '';
+            const path = '@path';
+            const selectedIconUrl = "/User/img/checkmark_updated.svg";
+            const defaultIconUrl = "/User/img/Ellipse 21740.svg";
+            let checklistCategories = [];
+            let checklistStatuses = null;
+            let checklistExists = false;
+            let employeeTable;
+            let selectedEmployeeIds = [];
+            let currentSetting = null;
+            let selectedAdvanceType = '';
+            let selectedBasis = '';
+            let isLoadingAllEmployees = false;
+
+            // Initialize on page load
+            document.addEventListener('DOMContentLoaded', function() {
+                console.log('Initializing with companyId:', companyId, 'userId:', userId);
+
+                initializeChecklist();
+                setupAdvanceTypeSelection();
+                setupBasisSelection();
+                setupEventListeners();
+            });
+
+            // Initialize date pickers
+            const fromDatePicker = flatpickr("#fromDate", {
+                dateFormat: "Y-m-d",
+                defaultDate: "today",
+                onChange: function(selectedDates) {
+                    if (selectedDates.length > 0) {
+                        toDatePicker.set('minDate', selectedDates[0]);
+                    }
+                }
+            });
+
+            const toDatePicker = flatpickr("#toDate", {
+                dateFormat: "Y-m-d",
+                defaultDate: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0),
+                minDate: "today"
+            });
+
+            // Checklist Functions
+            function initializeChecklist() {
+                $.ajax({
+                    url: '/Variable/GetPreProcessChecklistVar',
+                    method: 'GET',
+                    data: { type: 'Salary' },
+                    success: function(response) {
+                        checklistCategories = response.data || [];
+                        checklistExists = response.checklistExists || false;
+
+                        if (checklistCategories.length === 0) {
+                            $('#checklistContainer').html(`
+                                <div class="col-12">
+                                    <div class="alert alert-warning">
+                                        <strong>No checklist configured.</strong> Please set up checklist in Variable settings.
+                                    </div>
+                                </div>
+                            `);
+                            return;
+                        }
+
+                        renderChecklist();
+                    },
+                    error: function(error) {
+                        console.error('Checklist load failed:', error);
+                        $('#checklistContainer').html(`
+                            <div class="col-12">
+                                <div class="alert alert-danger">Failed to load checklist. Please try again.</div>
+                            </div>
+                        `);
+                    }
+                });
+            }
+
+            function getMilestoneStatus(categoryName, milestoneId) {
+                if (!checklistStatuses) return null;
+                const categoryStatus = checklistStatuses.find(s => s.categoryName === categoryName);
+                if (!categoryStatus) return null;
+                const milestoneStatus = categoryStatus.milestones.find(m => m.milestoneId === milestoneId);
+                return milestoneStatus ? milestoneStatus.status : null;
+            }
+
+            function updateMilestoneStatus(index, milestoneIndex, status, shouldRender = true) {
+                const categoryName = checklistCategories[index].name;
+                const milestoneName = checklistCategories[index].milestones[milestoneIndex].name;
+                const milestoneId = checklistCategories[index].milestones[milestoneIndex].id;
+
+                if (checklistStatuses === null) {
+                    checklistStatuses = [];
+                }
+
+                let categoryStatus = checklistStatuses.find(s => s.categoryName === categoryName);
+                if (!categoryStatus) {
+                    categoryStatus = { categoryName: categoryName, milestones: [] };
+                    checklistStatuses.push(categoryStatus);
+                }
+
+                const milestoneStatus = categoryStatus.milestones.find(m => m.milestoneId === milestoneId);
+                if (milestoneStatus) {
+                    milestoneStatus.status = status;
+                } else {
+                    categoryStatus.milestones.push({
+                        milestoneName: milestoneName,
+                        milestoneId: milestoneId,
+                        status: status
+                    });
+                }
+
+                if (shouldRender) {
+                    renderChecklist();
+                }
+            }
+
+            function renderChecklist() {
+                const cardsHtml = checklistCategories.map((item, index) => renderChecklistCard(item, index)).join('');
+                $('#checklistContainer').html(cardsHtml);
+            }
+
+            function renderChecklistCard(item, index) {
+                const milestones = item.milestones.map((milestone, i) => {
+                    const status = getMilestoneStatus(item.name, milestone.id);
+                    const currentIcon = status === 4 ? selectedIconUrl : defaultIconUrl;
+                    return `
+                        <div class="milestone d-flex align-items-center border rounded p-2 mb-2"
+                             data-index="${index}"
+                             data-milestone="${i}">
+                            <div class="status-icon me-2">
+                                <img src="${currentIcon}" class="status-img" style="width: 24px; height: 24px;">
+                            </div>
+                            <span class="milestone-name flex-grow-1"
+                                  style="cursor: pointer;"
+                                  onclick="selectMilestone(${index}, ${i})">
+                                ${milestone.name}
+                            </span>
+                            ${checklistExists ? `
+                                <div class="milestone-actions">
+                                    <button class="btn btn-sm ${status === 5 ? 'btn-secondary' : 'btn-outline-secondary'}"
+                                           onclick="skipMilestone(${index}, ${i})">
+                                        ${status === 5 ? 'Skipped' : 'Skip'}
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+
+                const allSelected = item.milestones.every((milestone) => {
+                    const status = getMilestoneStatus(item.name, milestone.id);
+                    return status === 4;
+                });
+                const selectButtonText = allSelected ? "Unselect All" : "Select All";
+
+                return `
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-3">
+                                            <img src="/User/img/${item.avatarUrl}" style="width: 40px; height: 40px; border-radius: 50%;">
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">${item.name}</h6>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-sm btn-outline-primary"
+                                                data-index="${index}"
+                                                onclick="selectAllMilestones(${index})">
+                                            ${selectButtonText}
+                                        </button>
+                                        ${checklistExists ? `
+                                            <button class="btn btn-sm btn-outline-secondary"
+                                                    onclick="skipAllMilestones(${index})">
+                                                Skip All
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                                <div class="milestones">
+                                    ${milestones}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Make these functions globally accessible
+            window.selectMilestone = function(categoryIndex, milestoneIndex) {
+                const currentStatus = getMilestoneStatus(checklistCategories[categoryIndex].name,
+                                                       checklistCategories[categoryIndex].milestones[milestoneIndex].id);
+
+                // Toggle between selected (4) and unselected (null)
+                const newStatus = currentStatus === 4 ? null : 4;
+                updateMilestoneStatus(categoryIndex, milestoneIndex, newStatus, false);
+
+                // Update the "Select All" / "Unselect All" button text
+                const category = checklistCategories[categoryIndex];
+                const allSelected = category.milestones.every((milestone) => {
+                    const status = getMilestoneStatus(category.name, milestone.id);
+                    return status === 4;
+                });
+
+                const button = $(`button[data-index="${categoryIndex}"]`).first();
+                button.text(allSelected ? "Unselect All" : "Select All");
+
+                // Update the specific milestone icon without re-rendering the whole card
+                const milestoneElement = $(`[data-index="${categoryIndex}"][data-milestone="${milestoneIndex}"]`);
+                const statusImg = milestoneElement.find('.status-img');
+                statusImg.attr('src', newStatus === 4 ? selectedIconUrl : defaultIconUrl);
+            };
+
+            window.selectAllMilestones = function(categoryIndex) {
+                const category = checklistCategories[categoryIndex];
+                const allSelected = category.milestones.every((milestone) => {
+                    const status = getMilestoneStatus(category.name, milestone.id);
+                    return status === 4;
+                });
+
+                category.milestones.forEach((_, i) => {
+                    updateMilestoneStatus(categoryIndex, i, allSelected ? null : 4, false);
+                });
+
+                const button = $(`button[data-index="${categoryIndex}"]`).first();
+                button.text(allSelected ? "Select All" : "Unselect All");
+
+                // Update all milestone icons in this category
+                category.milestones.forEach((_, i) => {
+                    const milestoneElement = $(`[data-index="${categoryIndex}"][data-milestone="${i}"]`);
+                    const statusImg = milestoneElement.find('.status-img');
+                    statusImg.attr('src', !allSelected ? selectedIconUrl : defaultIconUrl);
+                });
+            };
+
+            window.skipMilestone = function(categoryIndex, milestoneIndex) {
+                updateMilestoneStatus(categoryIndex, milestoneIndex, 5);
+
+                // Update the button text
+                const category = checklistCategories[categoryIndex];
+                const allSelected = category.milestones.every((milestone) => {
+                    const status = getMilestoneStatus(category.name, milestone.id);
+                    return status === 4;
+                });
+
+                const button = $(`button[data-index="${categoryIndex}"]`).first();
+                button.text(allSelected ? "Unselect All" : "Select All");
+            };
+
+            window.skipAllMilestones = function(categoryIndex) {
+                checklistCategories[categoryIndex].milestones.forEach((_, i) => {
+                    updateMilestoneStatus(categoryIndex, i, 5, false);
+                });
+
+                // Update all milestone icons in this category
+                checklistCategories[categoryIndex].milestones.forEach((_, i) => {
+                    const milestoneElement = $(`[data-index="${categoryIndex}"][data-milestone="${i}"]`);
+                    const statusImg = milestoneElement.find('.status-img');
+                    statusImg.attr('src', defaultIconUrl);
+                });
+
+                // Update the button text
+                const button = $(`button[data-index="${categoryIndex}"]`).first();
+                button.text("Select All");
+            };
+
+            window.skipAllGlobalMilestones = function() {
+                checklistCategories.forEach((category, index) => {
+                    category.milestones.forEach((_, i) => {
+                        updateMilestoneStatus(index, i, 5, false);
+                    });
+
+                    // Update all milestone icons in this category
+                    category.milestones.forEach((_, i) => {
+                        const milestoneElement = $(`[data-index="${index}"][data-milestone="${i}"]`);
+                        const statusImg = milestoneElement.find('.status-img');
+                        statusImg.attr('src', defaultIconUrl);
+                    });
+
+                    // Update the button text
+                    const button = $(`button[data-index="${index}"]`).first();
+                    button.text("Select All");
+                });
+            };
+
+            window.saveMilestoneStatuses = function() {
+                if (checklistExists) {
+                    const allValid = checklistCategories.every(category =>
+                        category.milestones.every(milestone => {
+                            const status = getMilestoneStatus(category.name, milestone.id);
+                            return status === 4 || status === 5;
+                        })
+                    );
+                    if (allValid) {
+                        $('#checklistSection').addClass('d-none');
+                        $('#configSection').removeClass('d-none');
+                        initializeConfiguration();
+                    } else {
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Incomplete Checklist',
+                            text: 'Please ensure all checklists are either selected or skipped.'
+                        });
+                    }
+                } else {
+                    const allSelected = checklistCategories.every(category =>
+                        category.milestones.every(milestone => {
+                            const status = getMilestoneStatus(category.name, milestone.id);
+                            return status === 4;
+                        })
+                    );
+                    if (allSelected) {
+                        $('#checklistSection').addClass('d-none');
+                        $('#configSection').removeClass('d-none');
+                        initializeConfiguration();
+                    } else {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Incomplete Checklist',
+                            text: 'Please complete all checklist items before proceeding.'
+                        });
+                    }
+                }
+            };
+
+            // Configuration Functions
+            function setupAdvanceTypeSelection() {
+                $('#advanceType').on('change', function() {
+                    selectedAdvanceType = $(this).val();
+                });
+            }
+
+            function setupBasisSelection() {
+                $('#advanceBasis').on('change', function() {
+                    selectedBasis = $(this).val();
+
+                    if (selectedBasis) {
+                        $('#amountInputSection').removeClass('d-none');
+
+                        if (selectedBasis === 'fixed') {
+                            $('#amountLabel').text('Fixed Amount');
+                            $('#amountSuffix').text('৳');
+                        } else {
+                            $('#amountLabel').text('Percentage');
+                            $('#amountSuffix').text('%');
+                        }
+                    } else {
+                        $('#amountInputSection').addClass('d-none');
+                    }
+                });
+            }
+
+            function setupEventListeners() {
+                $('#advanceSalaryConfigForm').on('submit', function(e) {
+                    e.preventDefault();
+
+                    if (!selectedAdvanceType || !selectedBasis) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Incomplete Form',
+                            text: 'Please select advance type and calculation basis.'
+                        });
+                        return;
+                    }
+
+                    if (!this.checkValidity()) {
+                        e.stopPropagation();
+                        $(this).addClass('was-validated');
+                        return;
+                    }
+
+                    saveConfiguration();
+                });
+
+                $('#resetConfigBtn').on('click', resetConfiguration);
+                $('#deleteConfigBtn').on('click', deleteConfiguration);
+            }
+
+            function initializeConfiguration() {
+                loadCurrentConfiguration();
+            }
+
+            function loadCurrentConfiguration() {
+                $.ajax({
+                    url: '/AdvanceSalary/GetAdvanceSalarySetting',
+                    type: 'GET',
+                    data: { companyId: companyId },
+                    success: function(response) {
+                        if (response.success && response.data) {
+                            currentSetting = response.data;
+                            $('#advanceSalarySettingId').val(currentSetting.id);
+                            $('#deleteConfigBtn').removeClass('d-none');
+
+                            // Set advance type
+                            if (currentSetting.advanceType) {
+                                $('#advanceType').val(currentSetting.advanceType);
+                                selectedAdvanceType = currentSetting.advanceType;
+                            }
+
+                            // Set basis and trigger change to show amount section
+                            if (currentSetting.advanceBasis) {
+                                $('#advanceBasis').val(currentSetting.advanceBasis);
+                                selectedBasis = currentSetting.advanceBasis;
+
+                                // Show amount input section
+                                $('#amountInputSection').removeClass('d-none');
+
+                                // Update label and suffix based on basis
+                                if (selectedBasis === 'fixed') {
+                                    $('#amountLabel').text('Fixed Amount');
+                                    $('#amountSuffix').text('৳');
+                                } else {
+                                    $('#amountLabel').text('Percentage');
+                                    $('#amountSuffix').text('%');
+                                }
+                            }
+
+                            // Set the value (percentage or fixed amount)
+                            if (currentSetting.percentage) {
+                                $('#advanceValue').val(currentSetting.percentage);
+                            } else if (currentSetting.fixedAmount) {
+                                $('#advanceValue').val(currentSetting.fixedAmount);
+                            }
+
+                            displayConfiguration();
+                        }
+                    },
+                    error: function(error) {
+                        console.error('Failed to load configuration:', error);
+                    }
+                });
+            }
+
+            function saveConfiguration() {
+                if (!companyId) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Company information is missing. Please refresh the page.'
+                    });
+                    return;
+                }
+
+                if (!selectedAdvanceType) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Incomplete Form',
+                        text: 'Please select an advance type.'
+                    });
+                    return;
+                }
+
+                if (!selectedBasis) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Incomplete Form',
+                        text: 'Please select a calculation basis.'
+                    });
+                    return;
+                }
+
+                const advanceValue = $('#advanceValue').val();
+                if (!advanceValue || parseFloat(advanceValue) <= 0) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Invalid Value',
+                        text: selectedBasis === 'fixed' ? 'Please enter a valid fixed amount.' : 'Please enter a valid percentage.'
+                    });
+                    return;
+                }
+
+                const settingId = $('#advanceSalarySettingId').val();
+                const formData = {
+                    CompanyId: companyId,
+                    AdvanceType: selectedAdvanceType,
+                    AdvanceBasis: selectedBasis,
+                    Percentage: selectedBasis !== 'fixed' ? parseFloat(advanceValue) : null,
+                    FixedAmount: selectedBasis === 'fixed' ? parseFloat(advanceValue) : null
+                };
+
+                if (settingId) {
+                    formData.Id = settingId;
+                }
+
+                const btn = $('#advanceSalaryConfigForm button[type="submit"]');
+                const originalText = btn.html();
+                btn.prop('disabled', true).html('<i class="spinner-border spinner-border-sm me-2"></i>Saving...');
+
+                $.ajax({
+                    url: '/AdvanceSalary/SaveAdvanceSalarySetting',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(formData),
+                    success: function(response) {
+                        if (response.success) {
+                            currentSetting = response.data;
+                            $('#advanceSalarySettingId').val(response.data.id);
+                            $('#deleteConfigBtn').removeClass('d-none');
+
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Configuration Saved',
+                                text: 'Advance salary settings saved successfully!',
+                                timer: 2000
+                            });
+
+                            displayConfiguration();
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Save Failed',
+                                text: response.message || 'Failed to save configuration',
+                                html: response.errors ? '<ul>' + response.errors.map(e => '<li>' + e + '</li>').join('') + '</ul>' : undefined
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Save failed:', xhr, status, error);
+                        let errorMsg = 'An error occurred while saving';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMsg = xhr.responseJSON.message;
+                        }
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: errorMsg
+                        });
+                    },
+                    complete: function() {
+                        btn.prop('disabled', false).html(originalText);
+                    }
+                });
+            }
+
+            function displayConfiguration() {
+                if (!currentSetting) return;
+
+                $('#displayAdvanceType').text(currentSetting.advanceType || '-');
+                $('#displayBasis').text(formatBasisText(currentSetting.advanceBasis));
+
+                if (currentSetting.advanceBasis === 'fixed') {
+                    $('#displayValue').text('৳' + (currentSetting.fixedAmount || 0).toLocaleString());
+                } else {
+                    $('#displayValue').text((currentSetting.percentage || 0) + '%');
+                }
+
+                $('#currentConfigDisplay').removeClass('d-none');
+            }
+
+            function formatBasisText(basis) {
+                const map = {
+                    'gross': 'Gross Salary',
+                    'basic': 'Basic Salary',
+                    'gross_half': 'Half Gross',
+                    'basic_half': 'Half Basic',
+                    'fixed': 'Fixed Amount'
+                };
+                return map[basis] || basis;
+            }
+
+            function resetConfiguration() {
+                $('#advanceType').val('');
+                $('#advanceBasis').val('');
+                $('#advanceSalaryConfigForm')[0].reset();
+                $('#amountInputSection').addClass('d-none');
+                selectedAdvanceType = '';
+                selectedBasis = '';
+            }
+
+            function deleteConfiguration() {
+                Swal.fire({
+                    title: 'Delete Configuration?',
+                    text: 'This will remove the advance salary settings.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    confirmButtonText: 'Yes, delete it'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/AdvanceSalary/DeleteAdvanceSalarySetting',
+                            type: 'POST',
+                            data: { id: $('#advanceSalarySettingId').val() },
+                            success: function(response) {
+                                if (response.success) {
+                                    Swal.fire('Deleted!', 'Configuration deleted.', 'success');
+                                    resetConfiguration();
+                                    $('#deleteConfigBtn').addClass('d-none');
+                                    $('#currentConfigDisplay').addClass('d-none');
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+
+            // Employee Selection Functions
+            window.openEmployeeSidebar = function() {
+                if (!employeeTable) {
+                    initializeEmployeeTable();
+                }
+                $('#employeeSidebar').addClass('open');
+            };
+
+            window.closeEmployeeSidebar = function() {
+                $('#employeeSidebar').removeClass('open');
+            };
+
+            function initializeEmployeeTable() {
+                const EmployeeFields = [
+                    {
+                        title: "Select",
+                        field: "select",
+                        headerSort: false,
+                        hozAlign: "center",
+                        headerHozAlign: "center",
+                        width: 80,
+                        formatter: function(cell) {
+                            const empId = cell.getRow().getData().id;
+                            return `<input type="checkbox" class="form-check-input employee-checkbox" ${selectedEmployeeIds.includes(empId) ? 'checked' : ''}>`;
+                        },
+                        cellClick: function(e, cell) {
+                            e.stopPropagation();
+                            const empId = cell.getRow().getData().id;
+                            const cb = cell.getElement().querySelector('.employee-checkbox');
+                            cb.checked = !cb.checked;
+                            if (cb.checked) {
+                                if (!selectedEmployeeIds.includes(empId)) selectedEmployeeIds.push(empId);
+                            } else {
+                                selectedEmployeeIds = selectedEmployeeIds.filter(id => id !== empId);
+                            }
+                            updateSelectedCount();
+                        }
+                    },
+                    {
+                        title: "Employee",
+                        field: "employeeInfo",
+                        headerSort: false,
+                        widthGrow: 2,
+                        formatter: function(cell) {
+                            const d = cell.getRow().getData();
+                            const name = `${d.firstName} ${d.lastName}`.trim();
+                            const dept = d.deptName || '';
+                            const desig = d.desigName || '';
+                            const photo = d.photoPath;
+                            const initials = (d.firstName?.[0]?.toUpperCase() ?? '') + (d.lastName?.[0]?.toUpperCase() ?? '');
+                            const palette = ['#FFB3B3','#B3E5FC','#C8E6C9','#FFF9C4','#E1BEE7','#FFCCBC','#B2EBF2','#F8BBD0','#D7CCC8','#DCEDC8'];
+                            const color = palette[(name.split('').reduce((a,c)=>a+c.charCodeAt(0),0))%palette.length];
+
+                            return `
+                                <div class="d-flex align-items-center gap-2">
+                                    ${photo ?
+                                        `<img src="${path}${photo}" class="rounded-circle" style="width:50px;height:50px;object-fit:cover;" onerror="this.style.display='none';this.nextElementSibling.classList.remove('d-none');">
+                                         <div class="rounded-circle d-none d-flex align-items-center justify-content-center fw-medium text-dark" style="width:50px;height:50px;background-color:${color};">${initials}</div>`
+                                        :
+                                        `<div class="rounded-circle d-flex align-items-center justify-content-center fw-medium text-dark" style="width:50px;height:50px;background-color:${color};">${initials}</div>`
+                                    }
+                                    <div class="d-flex flex-column">
+                                        <span class="fw-semibold small">${name}</span>
+                                        <small class="text-muted">${dept}</small>
+                                        <small class="text-muted">${desig}</small>
+                                    </div>
+                                </div>`;
+                        }
+                    },
+                    { title: "Employee Code", field: "employeeCode", hozAlign: "center", width: 120 },
+                    { title: "Department", field: "deptName", hozAlign: "center", widthGrow: 1 },
+                    { title: "Designation", field: "desigName", hozAlign: "center", widthGrow: 1 }
+                ];
+
+                employeeTable = new Tabulator("#employee-table", {
+                    height: "500px",
+                    layout: "fitColumns",
+                    pagination: true,
+                    paginationMode: "remote",
+                    paginationSize: 10,
+                    ajaxURL: "/EmployeeAdmin/GetEmployeeList",
+                    ajaxParams: { isActive: 'all' },
+                    ajaxURLGenerator: function(url, config, params) {
+                        const filterParams = window.tagFilter ? {
+                            searchquery: window.tagFilter.currentSearchTerm,
+                            filterData: Object.keys(window.tagFilter.currentFilters).length > 0
+                                ? JSON.stringify(window.tagFilter.currentFilters)
+                                : null
+                        } : {};
+                        const sizeParam = params.size === true ? 999999 : params.size;
+                        return `${url}?${new URLSearchParams({
+                            page: params.page,
+                            size: sizeParam,
+                            ...filterParams
+                        })}`;
+                    },
+                    ajaxResponse: function(url, params, response) {
+                        return {
+                            data: response.data,
+                            last_page: response.pageCount,
+                            last_row: response.totalRecordCount
+                        };
+                    },
+                    columns: EmployeeFields
+                });
+
+                employeeTable.on("tableBuilt", function () {
+                    if (window.TabulatorTagFilter) {
+                        new TabulatorTagFilter(employeeTable, { container: '.filter-container' });
+                    }
+                });
+            }
+
+            function updateSelectedCount() {
+                const count = selectedEmployeeIds.length;
+                $('#selectedCount').text(`${count} employee${count !== 1 ? 's' : ''} selected`);
+
+                const processBtn = $('button[onclick="processSelectedEmployees()"]');
+                if (count > 0) {
+                    processBtn.prop('disabled', false);
+                } else {
+                    processBtn.prop('disabled', true);
+                }
+            }
+
+            // Select ALL employees (not just visible)
+            window.selectAllEmployees = function() {
+                if (!employeeTable || isLoadingAllEmployees) return;
+
+                isLoadingAllEmployees = true;
+                const btn = $('button[onclick="selectAllEmployees()"]');
+                const originalHtml = btn.html();
+                btn.prop('disabled', true).html('<i class="spinner-border spinner-border-sm me-1"></i>Loading...');
+
+                $.ajax({
+                    url: '/EmployeeAdmin/GetEmployeeList',
+                    type: 'GET',
+                    data: {
+                        page: 1,
+                        size: 999999,
+                        isActive: 'all',
+                        searchquery: window.tagFilter?.currentSearchTerm || '',
+                        filterData: window.tagFilter && Object.keys(window.tagFilter.currentFilters).length > 0
+                            ? JSON.stringify(window.tagFilter.currentFilters)
+                            : null
+                    },
+                    success: function(response) {
+                        if (response && response.data) {
+                            selectedEmployeeIds = [];
+
+                            response.data.forEach(emp => {
+                                if (emp.id && !selectedEmployeeIds.includes(emp.id)) {
+                                    selectedEmployeeIds.push(emp.id);
+                                }
+                            });
+
+                            if (employeeTable) {
+                                employeeTable.redraw(true);
+                            }
+
+                            updateSelectedCount();
+
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'All Employees Selected!',
+                                text: `${selectedEmployeeIds.length} employee(s) selected`,
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Failed to load all employees:', error);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Failed to load all employees. Please try again.'
+                        });
+                    },
+                    complete: function() {
+                        isLoadingAllEmployees = false;
+                        btn.prop('disabled', false).html(originalHtml);
+                    }
+                });
+            };
+
+            // Clear all selections
+            window.clearAllSelections = function() {
+                selectedEmployeeIds = [];
+                if (employeeTable) {
+                    employeeTable.redraw(true);
+                }
+                updateSelectedCount();
+            };
+
+            // Process Selected Employees
+            window.processSelectedEmployees = function() {
+                if (selectedEmployeeIds.length === 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'No Selection',
+                        text: 'Please select at least one employee to process.'
+                    });
+                    return;
+                }
+
+                const fromDate = document.getElementById('fromDate').value;
+                const toDate = document.getElementById('toDate').value;
+
+                if (!fromDate || !toDate) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Date Range Required',
+                        text: 'Please select both from and to dates.'
+                    });
+                    return;
+                }
+
+                Swal.fire({
+                    title: 'Confirm Processing',
+                    html: `Process advance salary for <strong>${selectedEmployeeIds.length}</strong> employee(s) from <strong>${fromDate}</strong> to <strong>${toDate}</strong>?`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Process',
+                    confirmButtonColor: '#198754'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        processAdvanceSalary(fromDate, toDate);
+                    }
+                });
+            };
+
+            function processAdvanceSalary(fromDate, toDate) {
+                const btn = $('button[onclick="processSelectedEmployees()"]');
+                const originalText = btn.html();
+                btn.prop('disabled', true).html('<i class="spinner-border spinner-border-sm me-2"></i>Processing...');
+
+                const formattedFromDate = new Date(fromDate).toISOString().split('T')[0];
+                const formattedToDate = new Date(toDate).toISOString().split('T')[0];
+
+                $.ajax({
+                    url: '/AdvanceSalary/ProcessAdvanceSalary',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        employeeIds: selectedEmployeeIds,
+                        fromDate: formattedFromDate,
+                        toDate: formattedToDate
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Processing Complete',
+                                text: response.message,
+                                confirmButtonText: 'View Records'
+                            }).then(() => {
+                                window.location.href = '/AdvanceSalary/AdvanceSalaryView';
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Processing Failed',
+                                text: response.message
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Processing failed:', xhr, status, error);
+                        let errorMessage = 'An error occurred during processing';
+
+                        if (xhr.responseJSON) {
+                            errorMessage = xhr.responseJSON.message || errorMessage;
+                        } else if (xhr.responseText) {
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                errorMessage = response.message || errorMessage;
+                            } catch (e) {
+                                errorMessage = xhr.responseText.substring(0, 200) + '...';
+                            }
+                        }
+
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: errorMessage
+                        });
+                    },
+                    complete: function() {
+                        btn.prop('disabled', false).html(originalText);
+                    }
+                });
+            }
+        })();
+    </script>
+}

@@ -1,0 +1,315 @@
+﻿@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@{
+    ViewData["Title"] = "Assesment";
+    Layout = "_LayoutAdminHalda";
+    var employeeId = HttpContextAccessor.HttpContext?.Request.Cookies["EmployeeId"]?.Trim();
+}
+
+<div class="container w-75 my-5 mx-auto bg-white p-4 p-md-5 rounded shadow-sm position-relative">
+    <div class="d-flex align-items-center justify-content-between gap-3 fw-bold fs-5 mb-4" onclick="goBack()" style="cursor: pointer;">
+        <div>
+            <i class="fas fa-arrow-left"></i>
+            <span>Assessments</span>
+        </div>
+        <p id="countdownTime" class="mb-0">Time Left: <span id="countdown"></span></p>
+    </div>
+</div>
+<div id="result-container-placeholder"></div>
+
+@section scripts{
+<script>
+    function goBack() {
+        window.history.back();
+    }
+
+    var correct_ans = null;
+
+    function getCorrectAnswers(questions) {
+        const result = {};
+        questions.forEach(question => {
+            const serial = `question_${question.question_serial}`;
+            if (question.question_type === "MCQ" || question.question_type === "Checkbox") {
+                const correctAnswerBinary = question.correct_ans;
+                const correctOptions = [];
+                for (let i = 0; i < correctAnswerBinary.length; i++) {
+                    if (correctAnswerBinary[i] === "1") {
+                        correctOptions.push((i + 1).toString());
+                    }
+                }
+                result[serial] = question.question_type === "MCQ" ? correctOptions[0] : correctOptions;
+            } else {
+                result[serial] = question.correct_ans;
+            }
+        });
+        return result;
+    }
+
+    $(document).ready(function () {
+        var passmark = 70;
+        var time = 20;
+        var courseId = "@ViewBag.courseId";
+
+        $.ajax({
+            url: "/getfinalassessment/" + courseId,
+            type: "GET",
+            dataType: "json",
+            success: function (data) {
+                if (!data || data.length === 0) {
+                    console.error("No assessment data received.");
+                    return;
+                }
+                data.sort((a, b) => a.question_serial - b.question_serial);
+                passmark = data[0].pass_Mark;
+                time = data[0].time;
+                correct_ans = getCorrectAnswers(data);
+                displayAssessments(data);
+
+                var countdownDate = new Date().getTime() + time * 60 * 1000;
+                var countdownFunction = setInterval(function () {
+                    var now = new Date().getTime();
+                    var distance = countdownDate - now;
+                    var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                    var seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+                    $("#countdown").html(`${minutes}m ${seconds}s`);
+
+                    if (distance < 0) {
+                        clearInterval(countdownFunction);
+                        $("#countdown").html("Time Up");
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Time Up',
+                            text: 'Your assessment will be submitted automatically.',
+                        });
+                        $('.submit-btn').click();
+                    }
+                }, 1000);
+            },
+            error: function (xhr, status, error) {
+                console.error("Error fetching assessments:", error);
+            }
+        });
+
+        function displayAssessments(assessments) {
+            const container = $('.container');
+            assessments.forEach(function (assessment, index) {
+                var questionType = assessment.question_type.toLowerCase();
+                var dataType = (questionType === "short" || questionType === "descriptive") ? "txt-q" : questionType;
+
+                var questionHTML = `
+                    <div class="mb-4" data-type="${dataType}" id="question_${assessment.question_serial}">
+                        <div class="d-flex justify-content-between align-items-center mb-3 fw-bold">
+                            <span>${index + 1}. ${assessment.question}</span>
+                            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis py-2 px-3">${assessment.point} Point</span>
+                        </div>
+                        <div class="question-image mb-3" id="question_image_${assessment.question_serial}"></div>
+                `;
+
+                if (assessment.question_image) {
+                    $.ajax({
+                        url: `/LearningAdmin/DisplayFile?fileName=${encodeURIComponent(assessment.question_image)}`,
+                        type: "GET",
+                        xhrFields: { responseType: "blob" },
+                        success: function (response) {
+                            const imageURL = URL.createObjectURL(response);
+                            $(`#question_image_${assessment.question_serial}`).html(`
+                                <img src="${imageURL}" alt="Question Image" class="img-fluid rounded" style="max-height: 250px; object-fit: contain;">
+                            `);
+                        }
+                    });
+                }
+
+                if (assessment.question_type === "MCQ" || assessment.question_type === "Checkbox") {
+                    for (var i = 1; i <= 4; i++) {
+                        if (assessment["option_" + i] && assessment["option_" + i] !== "None") {
+                            const optionId = `option_${assessment.question_serial}_${i}`;
+                            questionHTML += `
+                                <div class="form-check mb-2">
+                                    <label class="form-check-label d-flex align-items-center p-2" for="${optionId}">
+                                        <input class="form-check-input me-2" type="${assessment.question_type === 'MCQ' ? 'radio' : 'checkbox'}" name="question_${assessment.question_serial}" id="${optionId}" value="${i}">
+                                        ${assessment["option_" + i]}
+                                    </label>
+                                    <div class="option-image ps-4" id="option_image_${assessment.question_serial}_${i}"></div>
+                                </div>
+                            `;
+
+                            if (assessment["answer_image_" + i]) {
+                                (function (serial, idx, imageUrl) {
+                                    $.ajax({
+                                        url: `/LearningAdmin/DisplayFile?fileName=${encodeURIComponent(imageUrl)}`,
+                                        type: "GET",
+                                        xhrFields: { responseType: "blob" },
+                                        success: function (response) {
+                                            const imageURL = URL.createObjectURL(response);
+                                            const img = `<img src="${imageURL}" alt="Option ${idx} Image" class="img-fluid rounded ms-4 mt-2" style="max-height: 100px; max-width: 100px; object-fit: contain;">`;
+                                            $(`#option_image_${serial}_${idx}`).prev('label').append(img);
+                                        }
+                                    });
+                                })(assessment.question_serial, i, assessment["answer_image_" + i]);
+                            }
+                        }
+                    }
+                } else if (assessment.question_type === "Short") {
+                    questionHTML += `<input type="text" class="form-control" name="question_${assessment.question_serial}" placeholder="Write your answer here">`;
+                } else if (assessment.question_type === "Descriptive") {
+                    questionHTML += `<textarea class="form-control" name="question_${assessment.question_serial}" rows="4" placeholder="Write a detailed answer..."></textarea>`;
+                }
+
+                questionHTML += `</div>`;
+                container.append(questionHTML);
+            });
+
+            container.append(`
+                <div class="d-flex justify-content-end mt-4">
+                    <button class="btn btn-success fw-bold py-2 px-4 fs-5 submit-btn">Submit</button>
+                </div>
+            `);
+
+            $('.submit-btn').click(function () {
+                $(this).closest('.d-flex').remove();
+                $("#countdownTime").remove();
+
+                var userAnswers = {};
+                $('input[type="radio"]:checked, input[type="text"], textarea').each(function () {
+                    if ($(this).val()) userAnswers[$(this).attr('name')] = $(this).val();
+                });
+                $('input[type="checkbox"]:checked').each(function () {
+                    const name = $(this).attr('name');
+                    if (!userAnswers[name]) userAnswers[name] = [];
+                    userAnswers[name].push($(this).val());
+                });
+
+                for (const qId in correct_ans) {
+                    const questionDiv = $(`#${qId}`);
+                    const pointBadge = questionDiv.find('.badge');
+                    const points = parseInt(pointBadge.text().match(/\d+/)[0], 10);
+                    const dataType = questionDiv.data('type');
+                    const userAnswer = userAnswers[qId] || null;
+
+                    pointBadge.removeClass('bg-secondary-subtle text-secondary-emphasis');
+
+                    if (dataType === 'mcq') {
+                        const correctLabel = questionDiv.find(`label:has(input[value="${correct_ans[qId]}"])`);
+                        if (userAnswer == correct_ans[qId]) {
+                            pointBadge.addClass('bg-success-subtle text-success-emphasis').text(`${points}/${points} Point`);
+                            correctLabel.addClass('text-success fw-bold');
+                        } else {
+                            pointBadge.addClass('bg-danger-subtle text-danger-emphasis').text(`0/${points} Point`);
+                            correctLabel.addClass('text-success fw-bold');
+                            if (userAnswer) {
+                                questionDiv.find(`label:has(input[value="${userAnswer}"])`).addClass('text-danger');
+                            }
+                        }
+                    } else if (dataType === 'checkbox') {
+                        let chk_mark = 0;
+                        const checkboxes = questionDiv.find('input[type="checkbox"]');
+                        const point_per_ans = points / correct_ans[qId].length;
+
+                        checkboxes.each(function () {
+                            const isCorrect = correct_ans[qId].includes($(this).val());
+                            const isChecked = $(this).is(':checked');
+                            const label = $(this).parent('label');
+
+                            if (isCorrect) label.addClass('text-success fw-bold');
+
+                            if (isCorrect && isChecked) chk_mark += point_per_ans;
+                            else if (!isCorrect && isChecked) {
+                                chk_mark -= point_per_ans;
+                                label.removeClass('text-success fw-bold').addClass('text-danger');
+                            }
+                        });
+
+                        chk_mark = Math.max(0, chk_mark);
+                        pointBadge.text(`${chk_mark.toFixed(1)}/${points} Point`);
+                        if (chk_mark > 0) pointBadge.addClass('bg-success-subtle text-success-emphasis');
+                        else pointBadge.addClass('bg-danger-subtle text-danger-emphasis');
+
+                    } else if (dataType === 'txt-q') {
+                        const textInput = questionDiv.find('input[type="text"], textarea');
+                        if (userAnswer && userAnswer.trim().toLowerCase() === correct_ans[qId].trim().toLowerCase()) {
+                            pointBadge.addClass('bg-success-subtle text-success-emphasis').text(`${points}/${points} Point`);
+                            textInput.addClass('is-valid');
+                        } else {
+                            pointBadge.addClass('bg-danger-subtle text-danger-emphasis').text(`0/${points} Point`);
+                            textInput.addClass('is-invalid');
+                            textInput.after(`<div class="text-success fst-italic mt-1">Correct Answer: ${correct_ans[qId]}</div>`);
+                        }
+                    }
+                }
+
+                let upperSum = 0;
+                let lowerSum = 0;
+
+                $('.badge').each(function() {
+                    const match = $(this).text().match(/^(\d+(\.\d+)?)\/(\d+(\.\d+)?)/);
+                    if (match) {
+                        upperSum += parseFloat(match[1]);
+                        lowerSum += parseFloat(match[3]);
+                    }
+                });
+
+                const grade = lowerSum > 0 ? ((upperSum / lowerSum) * 100).toFixed(2) : 0;
+
+                let resultHTML = `
+                    <div class="container w-75 my-5 mx-auto text-center">
+                        <h3>Your Final Score</h3>
+                        <p class="fs-4">You scored <span class="fw-bold">${upperSum.toFixed(1)}/${lowerSum.toFixed(1)}</span> Points</p>
+                        <p class="fs-5">Grade: ${grade}%</p>
+                `;
+
+                if (grade >= parseFloat(passmark)) {
+                    resultHTML += `<h2 class="alert alert-success">Congratulations! You Passed.</h2>`;
+
+                     resultHTML += `
+                        <button class="btn btn-primary mt-3" id="claimCertificateBtn">
+                            Claim Certificate
+                        </button>
+                    `;
+
+                    $.ajax({
+                        url: "/updateEmployeeCourseStatus",
+                        type: "POST",
+                        data: { courseId: courseId, result: grade, status: 'Ongoing' }
+                    });
+
+                } else {
+                    resultHTML += `<h2 class="alert alert-danger">Unfortunately, you did not pass.</h2>`;
+                    resultHTML += `<button class="btn btn-info mt-3" onclick="window.location.href='/LearningUser/Assesment?courseId=${courseId}'">Re-attempt</button>`;
+                }
+                resultHTML += `</div>`;
+
+                $('#result-container-placeholder').html(resultHTML);
+
+                 $('#claimCertificateBtn').on('click', function() {
+                    const btn = $(this);
+                    btn.removeClass("btn-primary").addClass("btn-success").prop('disabled', true);
+                    btn.html('<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Generating...');
+
+                    $.ajax({
+                        url: "/LearningUser/GenerateCertificate",
+                        type: "GET",
+                        data: {
+                            employeeId: '@employeeId',
+                            courseId: courseId
+                        },
+                        success: function (response) {
+                             if (response.success === false) {
+                                toastr.error(response.message, 'Error');
+                                btn.removeClass("btn-success").addClass("btn-primary").prop('disabled', false).text('Claim Certificate');
+                                return;
+                            }
+                            window.location.href = `/LearningUser/Certificate?courseId=${courseId}&employeeId=@employeeId`;
+                        },
+                        error: function () {
+                           toastr.error('An error occurred while generating the certificate.', 'Error');
+                           btn.removeClass("btn-success").addClass("btn-primary").prop('disabled', false).text('Claim Certificate');
+                        }
+                    });
+                });
+
+                $('html, body').animate({ scrollTop: $(document).height() }, 'slow');
+            });
+        }
+    });
+</script>
+}

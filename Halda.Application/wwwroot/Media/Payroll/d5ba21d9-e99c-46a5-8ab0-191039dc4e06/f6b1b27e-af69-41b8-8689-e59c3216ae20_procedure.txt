@@ -1,0 +1,463 @@
+
+
+DECLARE
+    v_base NUMERIC(18,2);
+    v_per_day_salary NUMERIC(18,2);
+    v_service_length NUMERIC(18,2);
+    v_notice_day_served NUMERIC(18,2);
+    v_emp_id VARCHAR(128);
+    v_emp_release_id UUID;
+    v_finalsettlement_id UUID;
+    v_settlement_process_type INT;
+    v_additions NUMERIC(18,2)[] := ARRAY_FILL(NULL::NUMERIC(18,2), ARRAY[25]);
+    v_deductions NUMERIC(18,2)[] := ARRAY_FILL(NULL::NUMERIC(18,2), ARRAY[25]);
+    v_componentmappings JSONB := '{}';
+    v_total_addition NUMERIC(18,2);
+    v_total_deduction NUMERIC(18,2);
+    v_net_amount NUMERIC(18,2);
+    v_employee_ids_array TEXT[];
+    v_release_date TIMESTAMP;
+    v_month VARCHAR(50);
+    v_year VARCHAR(4);
+    v_formula TEXT;
+    v_amount NUMERIC(18,2);
+    v_calculated_value NUMERIC(18,2);
+    v_addition_count INT := 0;
+    v_deduction_count INT := 0;
+    v_condition_json JSONB;
+    v_conditions JSONB;
+    v_else_result TEXT;
+    v_condition_result NUMERIC(18,2);
+    v_condition_met BOOLEAN;
+    rec RECORD;
+    cond RECORD;
+BEGIN
+    v_employee_ids_array := string_to_array(p_employee_ids, ',');
+
+    SELECT id, settlementprocesstype INTO v_finalsettlement_id, v_settlement_process_type
+    FROM finalsettlements
+    WHERE templatename = p_template_name AND companyid = p_company_id
+    LIMIT 1;
+
+    IF v_finalsettlement_id IS NULL THEN
+        RAISE EXCEPTION 'No final settlement template found for template name % and company %', p_template_name, p_company_id;
+    END IF;
+
+    FOR i IN 1..array_length(v_employee_ids_array, 1)
+    LOOP
+        v_emp_id := v_employee_ids_array[i];
+
+        SELECT 
+            id, 
+            servicelength,
+            noticedayserved,
+            COALESCE(dateupdated, dateadded) AS release_date
+        INTO 
+            v_emp_release_id, 
+            v_service_length,
+            v_notice_day_served,
+            v_release_date
+        FROM empreleases
+        WHERE empid = v_emp_id AND companyid = p_company_id AND isdelete = FALSE
+        LIMIT 1;
+
+        IF v_emp_release_id IS NOT NULL THEN
+            IF v_settlement_process_type = 0 THEN
+                SELECT Base INTO v_base
+                FROM salaryprocesseddatas
+                WHERE empid = v_emp_id AND companyid = p_company_id
+                LIMIT 1;
+            ELSE
+                SELECT NetPayable INTO v_base
+                FROM salaryprocesseddatas
+                WHERE empid = v_emp_id AND companyid = p_company_id
+                LIMIT 1;
+            END IF;
+
+            IF v_base IS NULL OR v_base = 0 THEN
+                RAISE NOTICE 'No % value found for employee % in salary_processed_data. Skipping.', 
+                    CASE WHEN v_settlement_process_type = 0 THEN 'Base' ELSE 'NetPayable' END, 
+                    v_emp_id;
+                CONTINUE;
+            END IF;
+
+            RAISE NOTICE 'Base salary for employee %: %', v_emp_id, v_base;
+
+            v_per_day_salary := COALESCE(v_base / 30, 0);
+            RAISE NOTICE 'Calculated PerDaySalary for employee %: %', v_emp_id, v_per_day_salary;
+
+            IF v_per_day_salary = 0 THEN
+                RAISE NOTICE 'PerDaySalary is 0 for employee %. Check Base value or calculation.', v_emp_id;
+            END IF;
+
+            v_month := to_char(v_release_date, 'Month');
+            v_year := to_char(v_release_date, 'YYYY');
+
+            v_addition_count := 0;
+            v_deduction_count := 0;
+            v_additions := ARRAY_FILL(NULL::NUMERIC(18,2), ARRAY[25]);
+            v_deductions := ARRAY_FILL(NULL::NUMERIC(18,2), ARRAY[25]);
+            v_componentmappings := '{}';
+            v_total_addition := 0;
+            v_total_deduction := 0;
+
+            FOR rec IN (
+                SELECT 
+                    COALESCE(sc.salarycomponentname, nc.componentname, 'Unknown') AS component_name,
+                    COALESCE(fs.formula, '') AS formula, 
+                    COALESCE(fs.amount::NUMERIC(18,2), 0) AS amount,
+                    COALESCE(fs.condition, '{}') AS condition,
+                    fs.salarycomponentid,
+                    fs.newcomponentid
+                FROM finalsettlements fs
+                LEFT JOIN salarycomponents sc ON fs.salarycomponentid = sc.id
+                LEFT JOIN newcomponents nc ON fs.newcomponentid = nc.id
+                WHERE fs.templatename = p_template_name 
+                  AND fs.companyid = p_company_id 
+                  AND fs.finalsettlementtemplatetype = 0 
+                  AND fs.isdelete = FALSE
+                ORDER BY fs.dateadded
+            )
+            LOOP
+                IF v_addition_count < 25 THEN
+                    RAISE NOTICE 'Processing addition for employee %, template %, component_name: %, amount: %, formula: %, condition: %', 
+                        v_emp_id, p_template_name, rec.component_name, rec.amount, rec.formula, rec.condition;
+
+                    v_condition_json := rec.condition::JSONB;
+                    v_conditions := v_condition_json->'conditions';
+                    v_else_result := COALESCE(v_condition_json->>'elseResult', '0');
+                    v_condition_result := 0;
+                    v_condition_met := FALSE;
+
+                    IF v_conditions IS NOT NULL AND jsonb_array_length(v_conditions) > 0 THEN
+                        FOR cond IN
+                            SELECT value AS condition
+                            FROM jsonb_array_elements(v_conditions)
+                        LOOP
+                            DECLARE
+                                v_variable TEXT := cond.condition->>'variable';
+                                v_operator TEXT := cond.condition->>'operator';
+                                v_value NUMERIC := (cond.condition->>'value')::NUMERIC;
+                                v_result TEXT := cond.condition->>'result';
+                                v_variable_value NUMERIC;
+                            BEGIN
+                                IF v_variable = 'ServiceLength' THEN
+                                    v_variable_value := COALESCE(v_service_length, 0);
+                                ELSIF v_variable = 'NoticeDayServed' THEN
+                                    v_variable_value := COALESCE(v_notice_day_served, 0);
+                                ELSIF v_variable = 'Base' THEN
+                                    v_variable_value := COALESCE(v_base, 0);
+                                ELSIF v_variable = 'NetPayable' THEN
+                                    v_variable_value := COALESCE(v_base, 0);
+                                ELSIF v_variable = 'PerDaySalary' THEN
+                                    v_variable_value := COALESCE(v_per_day_salary, 0);
+                                ELSE
+                                    RAISE NOTICE 'Unknown variable % in condition for employee %', v_variable, v_emp_id;
+                                    CONTINUE;
+                                END IF;
+
+                                IF (v_operator = '<' AND v_variable_value < v_value) OR
+                                   (v_operator = '>' AND v_variable_value > v_value) OR
+                                   (v_operator = '<=' AND v_variable_value <= v_value) OR
+                                   (v_operator = '>=' AND v_variable_value >= v_value) OR
+                                   (v_operator = '=' AND v_variable_value = v_value) THEN
+                                    v_result := REPLACE(v_result, 'Base', COALESCE(v_base::TEXT, '0'));
+                                    v_result := REPLACE(v_result, 'NetPayable', COALESCE(v_base::TEXT, '0'));
+                                    v_result := REPLACE(v_result, 'ServiceLength', COALESCE(v_service_length::TEXT, '0'));
+                                    v_result := REPLACE(v_result, 'NoticeDayServed', COALESCE(ABS(v_notice_day_served)::TEXT, '0'));
+                                    v_result := REPLACE(v_result, 'PerDaySalary', COALESCE(v_per_day_salary::TEXT, '0'));
+                                    BEGIN
+                                        EXECUTE 'SELECT ' || v_result INTO v_condition_result;
+                                        v_condition_met := TRUE;
+                                        RAISE NOTICE 'Condition met for employee %, variable % % % = %', 
+                                            v_emp_id, v_variable, v_operator, v_value, v_condition_result;
+                                        EXIT;
+                                    EXCEPTION WHEN OTHERS THEN
+                                        RAISE NOTICE 'Error evaluating condition result % for employee %: %', 
+                                            v_result, v_emp_id, SQLERRM;
+                                        v_condition_result := 0;
+                                    END;
+                                END IF;
+                            END;
+                        END LOOP;
+                    END IF;
+
+                    IF NOT v_condition_met THEN
+                        BEGIN
+                            v_condition_result := v_else_result::NUMERIC;
+                            IF rec.salarycomponentid = 'system_NoticeDayServed' OR rec.newcomponentid = 'system_NoticeDayServed' THEN
+                                v_condition_result := ABS(v_condition_result);
+                            END IF;
+                            RAISE NOTICE 'No conditions met for employee %, using elseResult: %', 
+                                v_emp_id, v_condition_result;
+                        EXCEPTION WHEN OTHERS THEN
+                            RAISE NOTICE 'Error converting elseResult % to numeric for employee %: %', 
+                                v_else_result, v_emp_id, SQLERRM;
+                            v_condition_result := 0;
+                        END;
+                    END IF;
+
+                    IF rec.amount IS NOT NULL AND rec.amount <> 0 THEN
+                        v_calculated_value := rec.amount;
+                        IF rec.salarycomponentid = 'system_NoticeDayServed' OR rec.newcomponentid = 'system_NoticeDayServed' THEN
+                            v_calculated_value := ABS(v_calculated_value);
+                        END IF;
+                        RAISE NOTICE 'Using fixed amount % for addition for employee %', 
+                            v_calculated_value, v_emp_id;
+                    ELSIF rec.formula <> '' THEN
+                        v_formula := rec.formula;
+                        RAISE NOTICE 'Raw formula for addition: %', v_formula;
+
+                        v_formula := REPLACE(v_formula, 'Base', COALESCE(v_base::TEXT, '0'));
+                        v_formula := REPLACE(v_formula, 'NetPayable', COALESCE(v_base::TEXT, '0'));
+                        v_formula := REPLACE(v_formula, 'ServiceLength', COALESCE(v_service_length::TEXT, '0'));
+                        v_formula := REPLACE(v_formula, 'NoticeDayServed', COALESCE(ABS(v_notice_day_served)::TEXT, '0'));
+                        v_formula := REPLACE(v_formula, 'PerDaySalary', COALESCE(v_per_day_salary::TEXT, '0'));
+                        v_formula := REPLACE(v_formula, 'Result', COALESCE(v_condition_result::TEXT, '0'));
+
+                        RAISE NOTICE 'Replaced formula for addition: %', v_formula;
+
+                        BEGIN
+                            v_formula := REGEXP_REPLACE(v_formula, '\s+', '', 'g');
+                            IF v_formula ~ '^[0-9+\-*/(). ]+$' THEN
+                                EXECUTE 'SELECT ' || v_formula INTO v_calculated_value;
+                                IF v_calculated_value IS NULL THEN
+                                    RAISE NOTICE 'Formula % evaluated to NULL for addition for employee %', 
+                                        v_formula, v_emp_id;
+                                    v_calculated_value := 0;
+                                ELSE
+                                    IF rec.salarycomponentid = 'system_NoticeDayServed' OR rec.newcomponentid = 'system_NoticeDayServed' THEN
+                                        v_calculated_value := ABS(v_calculated_value);
+                                    END IF;
+                                    RAISE NOTICE 'Formula % evaluated to % for addition for employee %', 
+                                        v_formula, v_calculated_value, v_emp_id;
+                                END IF;
+                            ELSE
+                                RAISE NOTICE 'Invalid formula syntax % for employee %', v_formula, v_emp_id;
+                                v_calculated_value := 0;
+                            END IF;
+                        EXCEPTION WHEN OTHERS THEN
+                            RAISE NOTICE 'Error evaluating formula % for employee %: %', 
+                                v_formula, v_emp_id, SQLERRM;
+                            v_calculated_value := 0;
+                        END;
+                    ELSE
+                        v_calculated_value := v_condition_result;
+                        IF rec.salarycomponentid = 'system_NoticeDayServed' OR rec.newcomponentid = 'system_NoticeDayServed' THEN
+                            v_calculated_value := ABS(v_calculated_value);
+                        END IF;
+                        RAISE NOTICE 'Using condition result % for addition for employee % (no amount or formula)', 
+                            v_calculated_value, v_emp_id;
+                    END IF;
+
+                    v_additions[v_addition_count + 1] := v_calculated_value;
+                    v_componentmappings := v_componentmappings || jsonb_build_object(
+                        'add' || (v_addition_count + 1)::TEXT, rec.component_name
+                    );
+                    v_total_addition := v_total_addition + v_calculated_value;
+                    v_addition_count := v_addition_count + 1;
+                END IF;
+            END LOOP;
+
+            FOR rec IN (
+                SELECT 
+                    COALESCE(sc.salarycomponentname, nc.componentname, 'Unknown') AS component_name,
+                    COALESCE(fs.formula, '') AS formula, 
+                    COALESCE(fs.amount::NUMERIC(18,2), 0) AS amount,
+                    COALESCE(fs.condition, '{}') AS condition,
+                    fs.salarycomponentid,
+                    fs.newcomponentid
+                FROM finalsettlements fs
+                LEFT JOIN salarycomponents sc ON fs.salarycomponentid = sc.id
+                LEFT JOIN newcomponents nc ON fs.newcomponentid = nc.id
+                WHERE fs.templatename = p_template_name 
+                  AND fs.companyid = p_company_id 
+                  AND fs.finalsettlementtemplatetype = 1 
+                  AND fs.isdelete = FALSE
+                ORDER BY fs.dateadded
+            )
+            LOOP
+                IF v_deduction_count < 25 THEN
+                    RAISE NOTICE 'Processing deduction for employee %, template %, component_name: %, amount: %, formula: %, condition: %', 
+                        v_emp_id, p_template_name, rec.component_name, rec.amount, rec.formula, rec.condition;
+
+                    v_condition_json := rec.condition::JSONB;
+                    v_conditions := v_condition_json->'conditions';
+                    v_else_result := COALESCE(v_condition_json->>'elseResult', '0');
+                    v_condition_result := 0;
+                    v_condition_met := FALSE;
+
+                    IF v_conditions IS NOT NULL AND jsonb_array_length(v_conditions) > 0 THEN
+                        FOR cond IN
+                            SELECT value AS condition
+                            FROM jsonb_array_elements(v_conditions)
+                        LOOP
+                            DECLARE
+                                v_variable TEXT := cond.condition->>'variable';
+                                v_operator TEXT := cond.condition->>'operator';
+                                v_value NUMERIC := (cond.condition->>'value')::NUMERIC;
+                                v_result TEXT := cond.condition->>'result';
+                                v_variable_value NUMERIC;
+                            BEGIN
+                                IF v_variable = 'ServiceLength' THEN
+                                    v_variable_value := COALESCE(v_service_length, 0);
+                                ELSIF v_variable = 'NoticeDayServed' THEN
+                                    v_variable_value := COALESCE(v_notice_day_served, 0);
+                                ELSIF v_variable = 'Base' THEN
+                                    v_variable_value := COALESCE(v_base, 0);
+                                ELSIF v_variable = 'NetPayable' THEN
+                                    v_variable_value := COALESCE(v_base, 0);
+                                ELSIF v_variable = 'PerDaySalary' THEN
+                                    v_variable_value := COALESCE(v_per_day_salary, 0);
+                                ELSE
+                                    RAISE NOTICE 'Unknown variable % in condition for employee %', v_variable, v_emp_id;
+                                    CONTINUE;
+                                END IF;
+
+                                IF (v_operator = '<' AND v_variable_value < v_value) OR
+                                   (v_operator = '>' AND v_variable_value > v_value) OR
+                                   (v_operator = '<=' AND v_variable_value <= v_value) OR
+                                   (v_operator = '>=' AND v_variable_value >= v_value) OR
+                                   (v_operator = '=' AND v_variable_value = v_value) THEN
+                                    v_result := REPLACE(v_result, 'Base', COALESCE(v_base::TEXT, '0'));
+                                    v_result := REPLACE(v_result, 'NetPayable', COALESCE(v_base::TEXT, '0'));
+                                    v_result := REPLACE(v_result, 'ServiceLength', COALESCE(v_service_length::TEXT, '0'));
+                                    v_result := REPLACE(v_result, 'NoticeDayServed', COALESCE(ABS(v_notice_day_served)::TEXT, '0'));
+                                    v_result := REPLACE(v_result, 'PerDaySalary', COALESCE(v_per_day_salary::TEXT, '0'));
+                                    BEGIN
+                                        EXECUTE 'SELECT ' || v_result INTO v_condition_result;
+                                        v_condition_met := TRUE;
+                                        RAISE NOTICE 'Condition met for employee %, variable % % % = %', 
+                                            v_emp_id, v_variable, v_operator, v_value, v_condition_result;
+                                        EXIT;
+                                    EXCEPTION WHEN OTHERS THEN
+                                        RAISE NOTICE 'Error evaluating condition result % for employee %: %', 
+                                            v_result, v_emp_id, SQLERRM;
+                                        v_condition_result := 0;
+                                    END;
+                                END IF;
+                            END;
+                        END LOOP;
+                    END IF;
+
+                    IF NOT v_condition_met THEN
+                        BEGIN
+                            v_condition_result := v_else_result::NUMERIC;
+                            IF rec.salarycomponentid = 'system_NoticeDayServed' OR rec.newcomponentid = 'system_NoticeDayServed' THEN
+                                v_condition_result := ABS(v_condition_result);
+                            END IF;
+                            RAISE NOTICE 'No conditions met for employee %, using elseResult: %', 
+                                v_emp_id, v_condition_result;
+                        EXCEPTION WHEN OTHERS THEN
+                            RAISE NOTICE 'Error converting elseResult % to numeric for employee %: %', 
+                                v_else_result, v_emp_id, SQLERRM;
+                            v_condition_result := 0;
+                        END;
+                    END IF;
+
+                    IF rec.amount IS NOT NULL AND rec.amount <> 0 THEN
+                        v_calculated_value := rec.amount;
+                        IF rec.salarycomponentid = 'system_NoticeDayServed' OR rec.newcomponentid = 'system_NoticeDayServed' THEN
+                            v_calculated_value := ABS(v_calculated_value);
+                        END IF;
+                        RAISE NOTICE 'Using fixed amount % for deduction for employee %', 
+                            v_calculated_value, v_emp_id;
+                    ELSIF rec.formula <> '' THEN
+                        v_formula := rec.formula;
+                        RAISE NOTICE 'Raw formula for deduction: %', v_formula;
+
+                        v_formula := REPLACE(v_formula, 'Base', COALESCE(v_base::TEXT, '0'));
+                        v_formula := REPLACE(v_formula, 'NetPayable', COALESCE(v_base::TEXT, '0'));
+                        v_formula := REPLACE(v_formula, 'ServiceLength', COALESCE(v_service_length::TEXT, '0'));
+                        v_formula := REPLACE(v_formula, 'NoticeDayServed', COALESCE(ABS(v_notice_day_served)::TEXT, '0'));
+                        v_formula := REPLACE(v_formula, 'PerDaySalary', COALESCE(v_per_day_salary::TEXT, '0'));
+                        v_formula := REPLACE(v_formula, 'Result', COALESCE(v_condition_result::TEXT, '0'));
+
+                        RAISE NOTICE 'Replaced formula for deduction: %', v_formula;
+
+                        BEGIN
+                            v_formula := REGEXP_REPLACE(v_formula, '\s+', '', 'g');
+                            IF v_formula ~ '^[0-9+\-*/(). ]+$' THEN
+                                EXECUTE 'SELECT ' || v_formula INTO v_calculated_value;
+                                IF v_calculated_value IS NULL THEN
+                                    RAISE NOTICE 'Formula % evaluated to NULL for deduction for employee %', 
+                                        v_formula, v_emp_id;
+                                    v_calculated_value := 0;
+                                ELSE
+                                    IF rec.salarycomponentid = 'system_NoticeDayServed' OR rec.newcomponentid = 'system_NoticeDayServed' THEN
+                                        v_calculated_value := ABS(v_calculated_value);
+                                    END IF;
+                                    RAISE NOTICE 'Formula % evaluated to % for deduction for employee %', 
+                                        v_formula, v_calculated_value, v_emp_id;
+                                END IF;
+                            ELSE
+                                RAISE NOTICE 'Invalid formula syntax % for employee %', v_formula, v_emp_id;
+                                v_calculated_value := 0;
+                            END IF;
+                        EXCEPTION WHEN OTHERS THEN
+                            RAISE NOTICE 'Error evaluating formula % for employee %: %', 
+                                v_formula, v_emp_id, SQLERRM;
+                            v_calculated_value := 0;
+                        END;
+                    ELSE
+                        v_calculated_value := v_condition_result;
+                        IF rec.salarycomponentid = 'system_NoticeDayServed' OR rec.newcomponentid = 'system_NoticeDayServed' THEN
+                            v_calculated_value := ABS(v_calculated_value);
+                        END IF;
+                        RAISE NOTICE 'Using condition result % for deduction for employee % (no amount or formula)', 
+                            v_calculated_value, v_emp_id;
+                    END IF;
+
+                    v_deductions[v_deduction_count + 1] := v_calculated_value;
+                    v_componentmappings := v_componentmappings || jsonb_build_object(
+                        'ded' || (v_deduction_count + 1)::TEXT, rec.component_name
+                    );
+                    v_total_deduction := v_total_deduction + v_calculated_value;
+                    v_deduction_count := v_deduction_count + 1;
+                END IF;
+            END LOOP;
+
+            v_net_amount := v_total_addition - v_total_deduction;
+
+            INSERT INTO settlement_process_datas (
+                id, empid, empreleaseid, finalsettlementid, month, year,
+                add1, add2, add3, add4, add5, add6, add7, add8, add9, add10,
+                add11, add12, add13, add14, add15, add16, add17, add18, add19, add20,
+                add21, add22, add23, add24, add25,
+                ded1, ded2, ded3, ded4, ded5, ded6, ded7, ded8, ded9, ded10,
+                ded11, ded12, ded13, ded14, ded15, ded16, ded17, ded18, ded19, ded20,
+                ded21, ded22, ded23, ded24, ded25,
+                componentmappings,
+                totaladdition, totaldeduction, netamount,
+                companyid, dateadded, isdelete
+            )
+            VALUES (
+                gen_random_uuid(),
+                v_emp_id,
+                v_emp_release_id,
+                v_finalsettlement_id,
+                v_month,
+                v_year,
+                v_additions[1], v_additions[2], v_additions[3], v_additions[4], v_additions[5],
+                v_additions[6], v_additions[7], v_additions[8], v_additions[9], v_additions[10],
+                v_additions[11], v_additions[12], v_additions[13], v_additions[14], v_additions[15],
+                v_additions[16], v_additions[17], v_additions[18], v_additions[19], v_additions[20],
+                v_additions[21], v_additions[22], v_additions[23], v_additions[24], v_additions[25],
+                v_deductions[1], v_deductions[2], v_deductions[3], v_deductions[4], v_deductions[5],
+                v_deductions[6], v_deductions[7], v_deductions[8], v_deductions[9], v_deductions[10],
+                v_deductions[11], v_deductions[12], v_deductions[13], v_deductions[14], v_deductions[15],
+                v_deductions[16], v_deductions[17], v_deductions[18], v_deductions[19], v_deductions[20],
+                v_deductions[21], v_deductions[22], v_deductions[23], v_deductions[24], v_deductions[25],
+                v_componentmappings,
+                v_total_addition,
+                v_total_deduction,
+                v_net_amount,
+                p_company_id,
+                CURRENT_TIMESTAMP,
+                FALSE
+            );
+        END IF;
+    END LOOP;
+
+    RAISE NOTICE 'Settlement processed successfully';
+END;

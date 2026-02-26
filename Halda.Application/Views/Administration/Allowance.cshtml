@@ -1,0 +1,774 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@{
+    ViewData["Title"] = "Allowance";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+
+    <div class="card p-2">
+        <div class="row align-items-center">
+
+
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <div class="d-flex align-items-center gap-1" style="cursor: pointer;">
+                        <a href='@Url.Action("generalsetting", "Administration")' class="text-decoration-none text-dark d-flex align-items-center">
+                    <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                    <span class="">Back</span>
+                </div>
+
+                <div class="d-flex align-items-center ms-auto">
+                    <a href="@Url.Action("CreateAllowance", "Administration")" class="btn btn-outline-primary me-2">
+                    <i class="hgi hgi-stroke hgi-add-01 me-1"></i>Create
+                    </a>
+                    <button class="btn btn-outline-primary"
+                            data-bs-toggle="offcanvas"
+                            data-bs-target="#assignAllowanceOffcanvas"
+                            aria-controls="assignAllowanceOffcanvas">
+                        <i class="fa-solid fa-user-plus me-1"></i> Assign Allowance
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-2">
+                <div id="allowanceTablesContainer" class="row"></div>
+            </div>
+        </div>
+    </div>
+
+
+
+<!-- Offcanvas for Assign to Employees -->
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="assignAllowanceOffcanvas" aria-labelledby="assignAllowanceOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="assignAllowanceOffcanvasLabel">Assign Allowance to Employees</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="mb-3">
+            <label for="templateDropdown" class="form-label">Select Allowance Template</label>
+            <select class="form-select" id="templateDropdown">
+                <option value="">-- Select Template --</option>
+            </select>
+        </div>
+
+        <div id="allowanceItemsSection" class="mb-3 d-none">
+            <h5>Template Allowances</h5>
+            <div id="allowanceItemsContainer" class="mt-3">
+                <!-- Allowance items will be added here dynamically -->
+            </div>
+        </div>
+
+        <!-- Load Employees Button -->
+        <div class="mb-3 text-end">
+            <button type="button" class="btn border d-none" id="loadEmployeesBtn">
+                Load Employees
+            </button>
+        </div>
+
+        <!-- Deactivation date range (hidden initially) -->
+        <div id="deactivationSection" class="mb-3 d-none">
+            <label for="datePicker" class="form-label">Deactivation Date Range</label>
+            <input type="text" class="form-control" id="datePicker" placeholder="Select date range">
+            <input type="hidden" id="deactivateFrom">
+            <input type="hidden" id="deactivateTo">
+        </div>
+
+        <!-- Filter search container (hidden initially) -->
+        <div id="filterContainer" class="filter-container mb-3 d-none" ></div>
+
+        <!-- Employee table container (hidden initially) -->
+        <div id="employeeTableSection" class="d-none">
+            <div id="employeeTableContainer"></div>
+        </div>
+
+        <div id="referenceFileSection" class="mt-4 d-none" >
+            <label for="referenceFile" class="form-label">Reference File</label>
+            <input type="file" class="form-control" id="referenceFile" name="referenceFile">
+            <div class="form-text">Attach any relevant documentation for this bonus assignment.</div>
+            <div id="referenceFileContainer" class="mt-2"></div>
+        </div>
+    </div>
+
+    <!-- Offcanvas footer (hidden initially) -->
+    <div class="offcanvas-footer d-flex justify-content-end p-3 d-none">
+        <button type="button" class="btn btn-outline-dark" data-bs-dismiss="offcanvas">Cancel</button>
+        <button type="button" class="btn btn-outline-primary" id="AssignAll">Assign Allowance</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/filter.js"></script>
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        $(document).ready(function () {
+
+            function fetchAllowanceData() {
+                $.ajax({
+                    url: '@Url.Action("GetAllowanceTemplateList", "Administration")',
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function (response) {
+                        if (response.success) {
+                            console.log('Data fetched successfully:', response.data);
+                            initializeAllowanceTables(response.data);
+                            populateTemplateDropdown(response.data);
+                        } else {
+                            console.error('Error fetching data:', response.message);
+                            alert(response.message);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('AJAX Error:', error);
+                        alert("An error occurred: " + error);
+                    }
+                });
+            }
+
+            function initializeAllowanceTables(data) {
+                if (data.length === 0) {
+                    console.warn('No data to display.');
+                    return;
+                }
+
+                var container = $("#allowanceTablesContainer");
+                container.empty();
+
+                data.forEach((template) => {
+                    var tableId = "table_" + template.templateName.replace(/\s+/g, '_');
+
+                    var tableHTML = `
+                        <div class="col-md-6 mb-3">
+                            <div class="card shadow-sm rounded">
+                                <div class="d-flex justify-content-between align-items-center p-2 rounded-top-10 fw-medium border-bottom border-light-subtle">
+                                    <h5 class="mb-0 fs-4 fw-medium">${template.templateName}</h5>
+                                    <div>
+                                    <i class="hgi hgi-stroke hgi-edit-04 btn btn-outline-primary m-1 p-1" onclick="editAllowance('${template.templateName}')"></i>
+                                    <i class="hgi hgi-stroke hgi-delete-02 btn btn-outline-danger m-1 p-1" onclick="deleteAllowance('${template.templateName}')"></i>
+                                    </div>
+                                </div>
+                                <div class="card-body p-1" >
+                                    <div id="${tableId}" class="mt-3"></div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    container.append(tableHTML);
+
+        var columns = [
+            { title: "Allowance Name", field: "allowanceName", headerHozAlign: "center", widthGrow: 1 },
+            { title: "Allowance Short Name", field: "staffShortName", headerHozAlign: "center", widthGrow: 1 },
+            { title: "Has Allowance", field: "hasAllowance", formatter: "tickCross", headerHozAlign: "center", widthGrow: 1, hozAlign: "center" },
+            { title: "Is Fixed", field: "isFixed", formatter: "tickCross", headerHozAlign: "center", widthGrow: 1, hozAlign: "center" },
+
+        ];
+
+                    new Tabulator("#" + tableId, {
+                        height: 250,
+                        layout: "fitColumns",
+                        columns: columns,
+                        data: template.allowances
+                    });
+                });
+            }
+
+            function populateTemplateDropdown(data) {
+                // Get the dropdown element
+                var dropdown = $("#templateDropdown");
+                dropdown.empty();
+                dropdown.append('<option value="">-- Select Template --</option>');
+
+                // Create a Set to store unique template names
+                var uniqueTemplateNames = new Set();
+
+                // Add unique template names to the Set
+                data.forEach(template => {
+                    uniqueTemplateNames.add(template.templateName);
+                });
+
+                // Convert Set to Array and sort alphabetically
+                Array.from(uniqueTemplateNames).sort().forEach(templateName => {
+                    dropdown.append(`<option value="${templateName}">${templateName}</option>`);
+                });
+            }
+
+            fetchAllowanceData();
+
+            window.editAllowance = function (templateName) {
+                window.location.href = '@Url.Action("AllowanceDetails", "Administration")?templateName=' + encodeURIComponent(templateName);
+            };
+
+        // Initialize Flatpickr
+        flatpickr("#datePicker", {
+            dateFormat: "Y-m-d",
+            allowInput: true,
+            disableMobile: false,
+            mode: "range",
+            inline: false,
+            onChange: function(selectedDates, dateStr, instance) {
+                if (selectedDates.length === 2) {
+                    // When a range is selected, update the hidden fields
+                    $('#deactivateFrom').val(formatDate(selectedDates[0]));
+                    $('#deactivateTo').val(formatDate(selectedDates[1]));
+                    console.log("Date Range Selected:", formatDate(selectedDates[0]), "to", formatDate(selectedDates[1]));
+                }
+            }
+        });
+
+        // Helper function to format date in YYYY-MM-DD format
+        function formatDate(date) {
+            let year = date.getFullYear();
+            let month = (date.getMonth() + 1).toString().padStart(2, '0');
+            let day = date.getDate().toString().padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+            // Initialize the offcanvas
+                 var assignAllowanceOffcanvas = document.getElementById('assignAllowanceOffcanvas');
+        assignAllowanceOffcanvas.addEventListener('show.bs.offcanvas', function () {
+            console.log('Offcanvas is showing');
+            // Clear date fields when offcanvas opens
+            const datePickerInstance = document.querySelector("#datePicker")._flatpickr;
+            if (datePickerInstance) {
+                datePickerInstance.clear();
+            }
+            $("#deactivateFrom").val('');
+            $("#deactivateTo").val('');
+        });
+
+                       var employeeTable;
+
+                 $("#templateDropdown").change(function() {
+            const selectedTemplate = $(this).val();
+
+            // Hide load employees button and other sections initially
+            $("#loadEmployeesBtn").toggle(!!selectedTemplate);
+
+            // Hide other sections until Load Employees is clicked
+            $("#deactivationSection, #employeeTableSection, #allowanceItemsSection, .offcanvas-footer").hide();
+
+            // If a template is selected, fetch its allowances
+            if (selectedTemplate) {
+                fetchTemplateAllowances(selectedTemplate);
+            }
+        });
+
+        function fetchTemplateAllowances(templateName) {
+            $.ajax({
+                url: '/Administration/GetTemplateAllowances',
+                type: 'GET',
+                data: { templateName: templateName },
+                success: function(response) {
+                    if (response.success && response.allowances) {
+                        // Clear previous allowances
+                        console.log("allowances: ",response);
+                        $("#allowanceItemsContainer").empty();
+
+                        // Add each allowance to the container with checkbox
+                        response.allowances.forEach(function(allowance) {
+                            const allowanceItem = `
+                            <div class="card mb-2 allowance-item" data-allowance-id="${allowance.allowanceId}">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="d-flex align-items-center">
+                                            <div class="form-check me-3">
+                                                <input class="form-check-input allowance-checkbox" type="checkbox"
+                                                       ${allowance.hasAllowance ? 'checked' : ''}
+                                                       id="allowance-${allowance.allowanceId}">
+                                                <label class="form-check-label" for="allowance-${allowance.allowanceId}">
+
+                                                </label>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-0">${allowance.name || 'Unnamed Allowance'}</h6>
+                                                <small class="text-muted">${allowance.isFixed ? 'Fixed amount: ' + allowance.amount : 'Formula based'}</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2 deactivation-date-container">
+                                        <label class="form-label">Deactivation Date Range (Optional)</label>
+                                        <input type="text" class="form-control allowance-date-picker" placeholder="Select date range">
+                                        <input type="hidden" class="deactivate-from" value="">
+                                        <input type="hidden" class="deactivate-to" value="">
+                                    </div>
+                                </div>
+                            </div>`;
+
+                            $("#allowanceItemsContainer").append(allowanceItem);
+                        });
+
+                        // Initialize date pickers for each allowance
+                        initializeAllowanceDatePickers();
+
+                        // Show the allowances section
+                        $("#allowanceItemsSection").show();
+                    } else {
+                        console.error("Failed to fetch template allowances:", response.message || "Unknown error");
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error fetching template allowances:", error);
+                }
+            });
+        }
+
+        function initializeAllowanceDatePickers() {
+            $(".allowance-date-picker").each(function() {
+                const $picker = $(this);
+                const $container = $picker.closest('.deactivation-date-container');
+                const $fromInput = $container.find('.deactivate-from');
+                const $toInput = $container.find('.deactivate-to');
+
+                flatpickr($picker, {
+                    dateFormat: "Y-m-d",
+                    allowInput: true,
+                    disableMobile: false,
+                    mode: "range",
+                    inline: false,
+                    onChange: function(selectedDates, dateStr, instance) {
+                        if (selectedDates.length === 2) {
+                            // When a range is selected, update the hidden fields
+                            $fromInput.val(formatDate(selectedDates[0]));
+                            $toInput.val(formatDate(selectedDates[1]));
+                        }
+                    }
+                });
+            });
+        }
+
+            // Handle reference file selection
+        $('#referenceFile').on('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // Create the file preview elements
+                let fileContainer = $('#referenceFileContainer');
+                if (fileContainer.find('.file-preview').length === 0) {
+                    fileContainer.html(`
+                        <div class="d-flex align-items-center file-preview">
+                            <i class="fas fa-file me-2"></i>
+                            <span class="file-name"></span>
+                        </div>
+                    `);
+                }
+
+                const filePreview = fileContainer.find('.file-preview');
+                filePreview.removeClass('d-none');
+                filePreview.find('.file-name').text(file.name);
+            }
+        });
+
+        $("#loadEmployeesBtn").click(function() {
+
+            const selectedTemplate = $("#templateDropdown").val();
+
+            if (selectedTemplate) {
+                // No need for global deactivation section, as we're using individual ones
+                // $("#deactivationSection").show();
+                 $("#filterContainer").show();
+
+                // Load employee table
+                employeeTable = loadEmployeeTable(selectedTemplate);
+
+                // Show employee table container and offcanvas footer
+                $("#employeeTableSection").show();
+
+                setTimeout(function() {
+            $("#referenceFileSection").show();
+                },300);
+
+                $(".offcanvas-footer").show();
+            } else {
+                alert("Please select a template first.");
+            }
+        });
+
+            function loadEmployeeTable(templateName) {
+            // Clear the container before initializing a new table
+            $("#employeeTableContainer").empty();
+
+            // Initialize the employee table
+            let table = new Tabulator("#employeeTableContainer", {
+                ajaxURL: '@Url.Action("GetEmployeeList", "EmployeeAdmin")',
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                layout: "fitColumns",
+                movableColumns: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                paginationCounter: function(pageSize, currentRow, currentPage, totalRows, totalPages) {
+                    const startRow = (currentPage - 1) * pageSize + 1;
+                    const endRow = Math.min(currentPage * pageSize, totalRows);
+                    return `Results: ${startRow}-${endRow} of ${totalRows}`;
+                },
+                filterMode: "remote",
+                ajaxURLGenerator: function(url, config, params) {
+                    // Create base params first
+                    const filterParams = window.tagFilter ? {
+                        searchquery: window.tagFilter.currentSearchTerm,
+                        filterData: Object.keys(window.tagFilter.currentFilters).length > 0
+                            ? JSON.stringify(window.tagFilter.currentFilters)
+                            : null
+                    } : {};
+
+                    return `${url}?${new URLSearchParams({
+                        page: params.page || 1,
+                        size: params.size || 10,
+                        templateName: templateName,
+                        ...filterParams
+                    })}`;
+                },
+                langs: {
+                    "default": {
+                        pagination: {
+                            prev: "<i class='bx bx-chevron-left'></i>",
+                            prev_title: "Previous Page",
+                            next: "<i class='bx bx-chevron-right'></i>",
+                            next_title: "Next Page",
+                        },
+                    },
+                },
+                ajaxResponse: function(url, params, response) {
+                    // Ensure data is an array and last_page is a number
+                    const data = Array.isArray(response.data) ? response.data : [];
+                    const last_page = typeof response.last_page === 'number' ? response.last_page : 0;
+                    table.setMaxPage(last_page);
+                    console.log("Processed Data:", data);
+                    console.log("Last Page:", last_page);
+                    return {
+                        data: data,
+                        last_page: last_page
+                    };
+                },
+                columns: [
+                    {
+                        formatter: "rowSelection",
+                        titleFormatter: "rowSelection",
+                        titleFormatterParams: {selectAll: true},
+                        hozAlign: "center",
+                        headerSort: false,
+                        width: 60
+                    },
+                    // Employee Info column - extracted from your EmployeeFields array
+                            {
+            title: "Employee",
+            field: "employeeInfo", // Changed from "employeeInfo" to "firstName"
+            headerSort: false,   // Changed from false to true
+            widthGrow: 2,
+            visible: true,
+            hozAlign: "center",
+            headerHozAlign: "center",
+            formatter: function (cell) {
+                var data = cell.getRow().getData();
+                var empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                var designation = data.desigName || 'N/A';
+                var department = data.deptName || 'N/A';
+                var photoPath = data.photoPath;
+
+                // Get first letters of firstName and lastName
+                var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                var initials = (firstLetter + lastLetter) || 'N/A';
+
+                // If photoPath is missing, show the initials by default
+                var imageElement = photoPath ?
+                    `<img src="@path${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;"
+                        onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                    : '';
+
+                // Fallback avatar for missing images
+                var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                    background-color: #D4D4D4; display: ${photoPath ? 'none' : 'flex'}; align-items: center;
+                    justify-content: center; font-size: 20px; color: #414042; font-weight: bold;">
+                    ${initials}
+                </div>`;
+
+                return `
+                <div class="employee-info d-flex align-items-center gap-10px">
+                <div class="position-relative">
+                        ${imageElement}
+                        ${letterAvatar}
+                    </div>
+                    <div class="employee-details">
+                        <span class="employee-name">${empName}</span>
+                        <span class="employee-department">${department}</span>
+                        <span class="employee-designation">${designation}</span>
+                    </div>
+                </div>
+                `;
+            },
+            cellClick: function (e, cell) {
+                e.stopPropagation();
+            }
+        },
+                    {
+                        title: "Department",
+                        field: "deptName",
+                        hozAlign: "left",
+                        headerHozAlign: "center"
+                    },
+                    {
+                        title: "Designation",
+                        field: "desigName",
+                        hozAlign: "left",
+                        headerHozAlign: "center"
+                    }
+                ]
+            });
+
+            // Initialize the tag filter after table is loaded
+            table.on("tableBuilt", function() {
+                try {
+                    // First check if the tagFilter exists and has a destroy method
+                    if (window.tagFilter && typeof window.tagFilter.destroy === 'function') {
+                        window.tagFilter.destroy();
+                    }
+
+                    // Initialize the tag filter
+                            window.tagFilter = new TabulatorTagFilter(table, {
+            container: document.getElementById('filterContainer'), // ADD THIS LINE
+            excludeColumns: ['button', 'actions'] // Exclude non-filterable columns
+        });
+
+                    // Register filter change callback
+                    if (window.tagFilter.onFilterChange) {
+                        window.tagFilter.onFilterChange(function() {
+                            table.setPage(1); // Reset to first page when filter changes
+                            table.replaceData(); // Reload data with new filters
+                        });
+                    }
+                } catch (error) {
+                    console.error("Error initializing tag filter:", error);
+                }
+            });
+
+            // Add double-click functionality
+            // table.on("rowDblClick", function(e, row){
+            //     var data = row.getData();
+            //     var editUrl = '@Url.Action("EmployeeChecklist", "EmployeeAdmin")?employeeId=' + data.id;
+            //     window.location.href = editUrl;
+            // });
+
+            return table;
+        }
+
+        $("#AssignAll").click(function() {
+                    assignAllowanceToEmployees();
+                });
+
+                function assignAllowanceToEmployees() {
+            // Get selected data
+            const currentTemplate = $("#templateDropdown").val();
+            const referenceFile = $('#referenceFile')[0].files[0];
+
+            // Run all validations first
+            if (!currentTemplate) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Please select an allowance template first.',
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            // Check if employeeTable is initialized
+            if (!employeeTable) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Employee table is not properly initialized.',
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            const selectedEmployees = employeeTable.getSelectedRows();
+            if (selectedEmployees.length === 0) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Please select at least one employee.',
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            // Extract employee IDs
+            const employeeIds = selectedEmployees.map(row => row.getData().id);
+
+            // Collect allowance data with individual deactivation dates
+            const allowanceData = [];
+            $('.allowance-item').each(function() {
+            const $item = $(this);
+            const allowanceId = $item.data('allowance-id');
+            const deactivateFrom = $item.find('.deactivate-from').val() || null;
+            const deactivateTo = $item.find('.deactivate-to').val() || null;
+            const hasAllowance = $item.find('.allowance-checkbox').is(':checked');
+
+            allowanceData.push({
+                allowanceId: allowanceId,
+                deactivateFrom: deactivateFrom,
+                deactivateTo: deactivateTo,
+                hasAllowance: hasAllowance
+            });
+        });
+
+                if (allowanceData.length === 0) {
+            Swal.fire({
+                title: 'Error!',
+                text: 'Please select at least one allowance to assign.',
+                icon: 'error',
+                confirmButtonText: 'OK'
+            });
+            return;
+        }
+
+            if (allowanceData.length === 0) {
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Please select at least one allowance to assign.',
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            // Show loading indicator
+            Swal.fire({
+                title: 'Processing...',
+                text: 'Assigning allowances to selected employees',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            // Create FormData object for file upload
+            const formData = new FormData();
+
+            // Add template name
+            formData.append('templateName', currentTemplate);
+
+            // Add allowance data as JSON string
+            formData.append('allowanceData', JSON.stringify(allowanceData));
+
+            // Add employee IDs as JSON string
+            formData.append('employeeIds', JSON.stringify(employeeIds));
+
+            // Add reference file if selected
+            if (referenceFile) {
+                formData.append('referenceFile', referenceFile);
+            }
+
+            // For debugging
+            console.log("Sending templateName:", currentTemplate);
+            console.log("Sending allowanceData:", JSON.stringify(allowanceData));
+            console.log("Sending employeeIds:", JSON.stringify(employeeIds));
+
+            // Send the assignment request
+            $.ajax({
+                url: '/Administration/AssignAllowanceToEmployees',
+                type: 'POST',
+                data: formData,
+                processData: false,  // Important for FormData
+                contentType: false,  // Important for FormData
+                success: function(response) {
+                    // Handle success response
+                    if (response.success) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message || 'Allowances assigned successfully.',
+                            icon: 'success',
+                            confirmButtonText: 'OK'
+                        });
+
+                        // Close the offcanvas and reload
+                        var myOffcanvas = document.getElementById('assignAllowanceOffcanvas');
+                        var offcanvasInstance = bootstrap.Offcanvas.getInstance(myOffcanvas);
+                        offcanvasInstance.hide();
+                        location.reload();
+                    } else {
+                        Swal.fire({
+                            title: 'Error!',
+                            text: response.message || 'Failed to assign allowance.',
+                            icon: 'error',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error response:", xhr.responseText);
+                    Swal.fire({
+                        title: 'Error!',
+                        text: 'An error occurred while assigning allowances.',
+                        icon: 'error',
+                        confirmButtonText: 'OK'
+                    });
+                }
+            });
+        }
+
+        });
+
+        function deleteAllowance(templateName) {
+            // Show SweetAlert confirmation dialog
+            Swal.fire({
+                title: 'Are you sure?',
+                text: `You are about to delete the allowance template for ${templateName}.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'No, keep it',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Make the AJAX call to delete the allowance template
+                    $.ajax({
+                        url: `/Administration/DeleteAllowanceTemplatesByTemplateName`, // URL of the controller action
+                        type: 'GET',
+                        data: { templateName: templateName },
+                        success: function (data) {
+                            if (data.success === true) {
+                                Swal.fire({
+                                    title: 'Deleted!',
+                                    text: 'Allowance template has been deleted.',
+                                    icon: 'success',
+                                    confirmButtonText: 'OK'
+                                });
+                                location.reload();
+                                // Fetch the updated list after deletion, if applicable
+                                fetchAllowanceData();// Replace with your function to refresh the list
+
+                            } else {
+                                Swal.fire({
+                                    title: 'Error!',
+                                    text: 'An error occurred while trying to delete the allowance template.',
+                                    icon: 'error',
+                                    confirmButtonText: 'OK'
+                                });
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            console.error('Error:', error);
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'An error occurred while trying to delete the allowance template.',
+                                icon: 'error',
+                                confirmButtonText: 'OK'
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+    </script>
+
+}

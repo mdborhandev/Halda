@@ -1,0 +1,1680 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+
+@{
+    ViewData["Title"] = "Appraisal Cycle Create";
+    var mediaServerPath = config.GetValue<string>("MediaServer");
+    var currentDateTime = DateTime.Now;
+}
+
+<style>
+    .form-switch .form-check-input:checked {
+        background-color: #4AA147 !important;
+        border-color: #4AA147 !important;
+    }
+
+    input[type="checkbox"]:checked::after {
+        content: "" !important;
+    }
+
+    #employeeTable .tabulator-cell,
+    #reviewerTable .tabulator-cell,
+    #employeeSelectionTable .tabulator-cell,
+    #reviewerSelectionTable .tabulator-cell {
+        vertical-align: middle;
+    }
+
+    .custom-container-box {
+        min-height: 0px;
+    }
+
+    .custom-label {
+        font-weight: 500;
+        color: #344054;
+    }
+
+    .custom-input, .form-control {
+        border: 1px solid #D0D5DD;
+        border-radius: 8px;
+        padding: 8px;
+    }
+
+    .employee-preview, .reviewer-preview {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .employee-tag, .reviewer-tag {
+        background-color: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 20px;
+        padding: 5px 12px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+        .employee-tag .remove-btn, .reviewer-tag .remove-btn {
+            color: #dc3545;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+            .employee-tag .remove-btn:hover, .reviewer-tag .remove-btn:hover {
+                color: #a71e2a;
+            }
+
+    .more-tag {
+        background-color: #e7f3ff;
+        border: 1px solid #0066cc;
+        border-radius: 20px;
+        padding: 5px 12px;
+        font-size: 14px;
+        cursor: pointer;
+        color: #0066cc;
+    }
+
+        .more-tag:hover {
+            background-color: #cce7ff;
+            border-color: #0052a3;
+        }
+
+    .add-employee-btn, .add-reviewer-btn {
+        background-color: #e7f3ff;
+        border: 2px dashed #0066cc;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 10px;
+    }
+
+        .add-employee-btn:hover, .add-reviewer-btn:hover {
+            background-color: #cce7ff;
+            border-color: #0052a3;
+        }
+
+        .add-employee-btn i, .add-reviewer-btn i {
+            font-size: 24px;
+            color: #0066cc;
+            margin-bottom: 5px;
+        }
+
+    .employee-info, .reviewer-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .employee-avatar, .reviewer-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: #414042;
+        font-weight: 500;
+    }
+
+    .employee-details, .reviewer-details {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .employee-name, .reviewer-name {
+        font-weight: 500;
+        color: #1f2937;
+    }
+
+    .employee-department, .employee-designation, .reviewer-department, .reviewer-designation {
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    .tabulator .tabulator-header {
+        display: block !important;
+        background-color: #F9F9F9 !important;
+        font-weight: 600;
+        color: #1f2937;
+        border-bottom: 1px solid #D0D5DD;
+    }
+
+        .tabulator .tabulator-header .tabulator-col {
+            background-color: #F9F9F9 !important;
+            overflow: visible;
+            padding: 10px;
+            font-size: 14px;
+        }
+
+    .tabulator-row .tabulator-cell {
+        background: #FBFBFB !important;
+        overflow: hidden;
+        padding: 10px;
+    }
+
+    .tabulator-row.tabulator-selected {
+        background-color: #e6f3ff !important;
+    }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 15px;
+    }
+
+    .section-title {
+        font-weight: 600;
+        color: #1f2937;
+        margin: 0;
+    }
+
+    .employee-count, .reviewer-count {
+        background-color: #4AA147;
+        color: white;
+        border-radius: 12px;
+        padding: 2px 8px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .tabulator-row .tabulator-cell .tabulator-row-selection {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .employee-list-item, .reviewer-list-item {
+        padding: 10px;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+        .employee-list-item:last-child, .reviewer-list-item:last-child {
+            border-bottom: none;
+        }
+
+    .custom-pills .nav-link {
+        color: #414042;
+        font-weight: 400;
+        font-size: 14px;
+        padding: 9px 10px;
+        background-color: transparent !important;
+        border: 0.8px solid #D0D5DD;
+        border-radius: 6px;
+        margin-right: 8px;
+    }
+
+        .custom-pills .nav-link:hover {
+            background-color: #f0f0f0 !important;
+        }
+
+        .custom-pills .nav-link.active {
+            background-color: #4AA147 !important;
+            color: #FBFBFB !important;
+            font-weight: 400 !important;
+        }
+
+    #employeeTable, #reviewerTable, #employeeSelectionTable, #reviewerSelectionTable {
+        min-height: 100px;
+    }
+</style>
+
+<div class="container-fluid p-4">
+    <div class="custom-container-box card p-3">
+        <input type="hidden" id="appraisalId" value="@ViewBag.AppraisalId" />
+        <div class="p-2">
+            <ul class="nav custom-pills mb-3" id="custom-tabs" role="tablist" style="border-bottom: 0.5px solid #D4D4D4;">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="employees-tab" data-bs-toggle="tab" href="#employees" role="tab" aria-controls="employees" aria-selected="true">Employees</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="reviewers-tab" data-bs-toggle="tab" href="#reviewers" role="tab" aria-controls="reviewers" aria-selected="false">Reviewers</button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="tab-content" id="custom-tabs-content">
+            <div class="tab-pane fade show active" id="employees" role="tabpanel" aria-labelledby="employees-tab">
+                <div class="row px-3">
+                    <div class="col-12 p-3">
+                        <div class="section-header">
+                            <h6 class="section-title">Assign Employees</h6>
+                            <span class="employee-count" id="employeeCount">0</span>
+                        </div>
+                        <div class="add-employee-btn" onclick="openEmployeeOffcanvas()">
+                            <i class="bi bi-person-plus"></i>
+                            <div>Add Employees</div>
+                            <small class="text-muted">Click to select employees</small>
+                        </div>
+                        <div class="employee-preview" id="employeePreview"></div>
+                        <div id="debugButtonContainer"></div>
+                        <div id="employeeTable" class="mt-3"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="reviewers" role="tabpanel" aria-labelledby="reviewers-tab">
+                <div class="row px-6">
+                    <div class="col-12 p-3">
+                        <div class="section-header">
+                            <h6 class="section-title">Assign Reviewers</h6>
+                            <span class="reviewer-count" id="reviewerCount">0</span>
+                        </div>
+                        <div class="add-reviewer-btn" onclick="openReviewerOffcanvas()">
+                            <i class="bi bi-person-check"></i>
+                            <div>Add Reviewers</div>
+                            <small class="text-muted">Click to select reviewers</small>
+                        </div>
+                        <div class="reviewer-preview" id="reviewerPreview"></div>
+                        <div id="debugButtonReviewerContainer"></div>
+                        <div id="reviewerTable" class="mt-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Employee Selection Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="employeeOffcanvas" aria-labelledby="employeeOffcanvasLabel" style="width: 900px;">
+    <div class="offcanvas-header">
+        <h5 id="employeeOffcanvasLabel">Select Employees</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="mb-3">
+            <div class="filter-container" id="employeeFilterContainer"></div>
+        </div>
+        <div id="updateDebugButtonContainer"></div>
+        <div id="employeeSelectionTable"></div>
+        <div class="d-flex justify-content-end mt-3">
+            <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="offcanvas">Cancel</button>
+            <button type="button" class="btn btn-success" id="saveSelectedEmployees">Save Selection</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reviewer Selection Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="reviewerOffcanvas" aria-labelledby="reviewerOffcanvasLabel" style="width: 900px;">
+    <div class="offcanvas-header">
+        <h5 id="reviewerOffcanvasLabel">Select Reviewers</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="mb-3">
+            <div class="filter-container" id="reviewerFilterContainer"></div>
+        </div>
+        <div id="debugButtonReviewerContainer"></div>
+        <div id="reviewerSelectionTable"></div>
+        <div class="d-flex justify-content-end mt-3">
+            <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="offcanvas">Cancel</button>
+            <button type="button" class="btn btn-success" id="saveSelectedReviewers">Save Selection</button>
+        </div>
+    </div>
+</div>
+
+<!-- Employee Details Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="employeeDetailsOffcanvas" aria-labelledby="employeeDetailsOffcanvasLabel" style="width: 500px;">
+    <div class="offcanvas-header">
+        <h5 id="employeeDetailsOffcanvasLabel">Employee Goal Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="mb-3">
+            <label for="EmployeeCycleName" class="form-label">Cycle Name</label>
+            <input type="text" class="form-control" id="EmployeeCycleName" placeholder="Enter cycle name">
+        </div>
+        <div class="d-flex justify-content-end mt-3">
+            <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="offcanvas">Cancel</button>
+            <button type="button" class="btn btn-success" onclick="saveEmployeeCycle()">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Employee List Modal -->
+<div class="modal fade" id="employeeListModal" tabindex="-1" aria-labelledby="employeeListModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="employeeListModalLabel">All Selected Employees</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="employeeList" class="employee-list"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reviewer List Modal -->
+<div class="modal fade" id="reviewerListModal" tabindex="-1" aria-labelledby="reviewerListModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reviewerListModalLabel">All Selected Reviewers</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="reviewerList" class="reviewer-list"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let employeeTable;
+        let reviewerTable;
+        let selectedEmployees = [];
+        let selectedReviewers = [];
+        const mediaServerPath = '@mediaServerPath';
+
+        // Define EmployeeFields with editing disabled
+        const EmployeeFields = [
+            {
+                title: "EmployeeInfo",
+                field: "employeeInfo",
+                headerSort: true,
+                widthGrow: 2,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    try {
+                        const data = cell.getRow().getData();
+                        console.log('Rendering employeeInfo with data:', data); // Debug log at render time
+                        const empName = (data.firstName + " " + data.lastName).trim() || 'N/A';
+                        const designation = data.desigName || 'N/A';
+                        const department = data.deptName || 'N/A';
+                        const photoPath = data.photoPath;
+                        const initials = (data.firstName?.charAt(0).toUpperCase() || '') + (data.lastName?.charAt(0).toUpperCase() || '') || 'N/A';
+                        const colorPalette = ['#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7', '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'];
+                        const nameHash = empName === 'N/A' ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                        const selectedColor = colorPalette[nameHash % colorPalette.length];
+                        const imageElement = photoPath ? `<img src="${mediaServerPath}${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">` : '';
+                        const letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%; background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center; justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">${initials}</div>`;
+                        const html = `
+                            <div class="employee-info" style="display: flex; align-items: center; gap: 10px;">
+                                <div style="position: relative;">${imageElement}${letterAvatar}</div>
+                                <div class="employee-details">
+                                    <span class="employee-name">${empName}</span>
+                                    <span class="employee-department">${department}</span>
+                                    <span class="employee-designation">${designation}</span>
+                                </div>
+                            </div>`;
+                        cell.getElement().innerHTML = html; // Forcefully set the HTML content
+                        return html;
+                    } catch (error) {
+                        console.error("Error in employeeInfo formatter:", error);
+                        return '<div>Error rendering employee info</div>';
+                    }
+                },
+                cellClick: function (e, cell) {
+                    e.stopPropagation();
+                    const data = cell.getRow().getData();
+                    console.log('Row data on click:', data);
+                    const employeeId = data.employeeId || data.id || 'default';
+                    window.location.href = `/Performance/EmployeeInfoDetailsPerform?employeeId=${employeeId}`;
+                }
+            },
+            { title: "Id", field: "id", visible: false },
+            { title: "First Name", field: "firstName", visible: true, editor: false },
+            { title: "Last Name", field: "lastName", visible: true, editor: false },
+            { title: "Employee Code", field: "employeeCode", visible: true, editor: false },
+            { title: "Designation Name", field: "desigName", visible: true, editor: false },
+            { title: "Department Name", field: "deptName", visible: true, editor: false },
+            { title: "Employee Type", field: "employeeType", visible: true, editor: false },
+            { title: "Primary Email", field: "primaryEmail", visible: true, editor: false },
+            { title: "Joining Date", field: "joiningDate", visible: true, editor: false },
+            { title: "Shift Name", field: "shiftName", visible: true, editor: false },
+            { title: "Line Name", field: "lineName", visible: true, editor: false },
+            { title: "Floor Name", field: "floorName", visible: true, editor: false },
+            { title: "Section Name", field: "secName", visible: true, editor: false },
+            { title: "Unit Name", field: "unitName", visible: true, editor: false },
+            { title: "Sub Section Name", field: "subSectionName", visible: true, editor: false },
+            { title: "Job Title", field: "jobTitle", visible: true, editor: false },
+            { title: "Father Name", field: "fatherName", visible: true, editor: false },
+            { title: "Mother Name", field: "motherName", visible: true, editor: false },
+            { title: "Old Finger Id", field: "oldFinger125Id", visible: true, editor: false },
+            { title: "Nationality", field: "nationality", visible: true, editor: false },
+            { title: "Blood Group", field: "bloodGroup", visible: true, editor: false },
+            { title: "Gender", field: "gender", visible: true, editor: false },
+            { title: "Religion", field: "religion", visible: true, editor: false },
+            { title: "Marital Status", field: "meritalStatus", visible: true, editor: false },
+            { title: "NID", field: "nid", visible: true, editor: false },
+            { title: "Employee User Id", field: "empUserId", visible: true, editor: false },
+            { title: "Passport Number", field: "passportNumber", visible: true, editor: false },
+            { title: "Passport Issue Date", field: "passportIssueDate", visible: true, editor: false },
+            { title: "Primary Mobile No", field: "primaryMNo", visible: true, editor: false },
+            { title: "Secondary Mobile No", field: "secMNo", visible: true, editor: false },
+            { title: "Emergency Contact", field: "emergencyContact", visible: true, editor: false },
+            { title: "Location", field: "location", visible: true, editor: false },
+            { title: "Employee Skill", field: "empSkill", visible: true, editor: false },
+            { title: "Unit Id", field: "unitId", visible: true, editor: false },
+            { title: "Increment Date", field: "incrementDate", visible: true, editor: false },
+            { title: "Confirmation Date", field: "confirmationDate", visible: true, editor: false },
+            { title: "Promotion Date", field: "promotionDate", visible: true, editor: false },
+            { title: "Card No", field: "cardNo", visible: true, editor: false },
+            { title: "Rate", field: "rate", visible: true, editor: false },
+            {
+                title: "Action",
+                field: "action",
+                headerSort: false,
+                frozen: true,
+                hozAlign: "center",
+                formatter: function (cell) {
+                    return `<i class="bi bi-info-circle fs-5" style="cursor: pointer; color: #4AA147;"></i>`;
+                },
+                cellClick: function (e, cell) {
+                    try {
+                        const row = cell.getRow();
+                        const rowData = row.getData();
+                        const empName = (rowData.firstName + " " + rowData.lastName).trim() || 'N/A';
+                        console.log(`Selected Employee ID: ${rowData.id}`);
+
+                        employeeTable.deselectRow();
+                        row.select();
+
+                        const employeeDetailsOffcanvas = new bootstrap.Offcanvas(document.getElementById('employeeDetailsOffcanvas'));
+                        employeeDetailsOffcanvas.show();
+
+                        $("#EmployeeCycleName").data("employeeId", rowData.id).val("").trigger("change");
+                    } catch (error) {
+                        console.error("Error in action icon click:", error);
+                        toastr.error("Error opening employee goal details.");
+                    }
+                }
+            }
+        ];        
+        // Define ReviewerFields for reviewerTable (subset of EmployeeFields)
+        const ReviewerFields = [
+            {
+                title: "ReviewerInfo",
+                field: "reviewerInfo",
+                headerSort: true,
+                widthGrow: 2,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    try {
+                        const data = cell.getRow().getData();
+                        const empName = (data.firstName + " " + data.lastName).trim() || 'N/A';
+                        const designation = data.desigName || 'N/A';
+                        const department = data.deptName || 'N/A';
+                        const photoPath = data.photoPath || '';
+                        const initials = (data.firstName?.charAt(0).toUpperCase() || '') + (data.lastName?.charAt(0).toUpperCase() || '') || 'N/A';
+                        const colorPalette = ['#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7', '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'];
+                        const nameHash = empName === 'N/A' ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                        const selectedColor = colorPalette[nameHash % colorPalette.length];
+                        const imageElement = photoPath ? `<img src="${mediaServerPath}${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">` : '';
+                        const letterAvatar = `<div class="reviewer-avatar" style="width: 50px; height: 50px; border-radius: 50%; background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center; justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">${initials}</div>`;
+                        return `
+                            <div class="reviewer-info" style="display: flex; align-items: center; gap: 10px;">
+                                <div style="position: relative;">${imageElement}${letterAvatar}</div>
+                                <div class="reviewer-details">
+                                    <span class="reviewer-name">${empName}</span>
+                                    <span class="reviewer-department">${department}</span>
+                                    <span class="reviewer-designation">${designation}</span>
+                                </div>
+                            </div>`;
+                    } catch (error) {
+                        console.error("Error in reviewerInfo formatter:", error);
+                        return '<div>Error rendering reviewer info</div>';
+                    }
+                },
+                cellClick: function (e, cell) {
+                    e.stopPropagation();
+                    const data = cell.getRow().getData();
+                    console.log('Row data on click:', data);
+                    const employeeId = data.employeeId || data.id || 'default';
+                    window.location.href = `/Performance/EmployeeInfoDetailsPerform?employeeId=${employeeId}`;
+                }
+            },
+            { title: "Id", field: "id", visible: false },
+            { title: "First Name", field: "firstName", visible: true, editor: false },
+            { title: "Last Name", field: "lastName", visible: true, editor: false },
+            { title: "Employee Code", field: "employeeCode", visible: true, editor: false },
+            { title: "Employee Type", field: "employeeType", visible: true, editor: false },
+            { title: "Primary Email", field: "primaryEmail", visible: true, editor: false },
+            { title: "Joining Date", field: "joiningDate", visible: true, editor: false },
+            { title: "Shift Name", field: "shiftName", visible: true, editor: false },
+            { title: "Line Name", field: "lineName", visible: true, editor: false },
+            { title: "Floor Name", field: "floorName", visible: true, editor: false },
+            { title: "Department Name", field: "deptName", visible: true, editor: false },
+            { title: "Section Name", field: "secName", visible: true, editor: false },
+            { title: "Designation Name", field: "desigName", visible: true, editor: false },
+            { title: "Unit Name", field: "unitName", visible: true, editor: false },
+            { title: "Sub Section Name", field: "subSectionName", visible: true, editor: false },
+            { title: "Job Title", field: "jobTitle", visible: true, editor: false },
+            { title: "Father Name", field: "fatherName", visible: true, editor: false },
+            { title: "Mother Name", field: "motherName", visible: true, editor: false },
+            { title: "Old Finger Id", field: "oldFinger125Id", visible: true, editor: false },
+            { title: "Nationality", field: "nationality", visible: true, editor: false },
+            { title: "Blood Group", field: "bloodGroup", visible: true, editor: false },
+            { title: "Gender", field: "gender", visible: true, editor: false },
+            { title: "Religion", field: "religion", visible: true, editor: false },
+            { title: "Marital Status", field: "meritalStatus", visible: true, editor: false },
+            { title: "NID", field: "nid", visible: true, editor: false },
+            { title: "Employee User Id", field: "empUserId", visible: true, editor: false },
+            { title: "Passport Number", field: "passportNumber", visible: true, editor: false },
+            { title: "Passport Issue Date", field: "passportIssueDate", visible: true, editor: false },
+            { title: "Primary Mobile No", field: "primaryMNo", visible: true, editor: false },
+            { title: "Secondary Mobile No", field: "secMNo", visible: true, editor: false },
+            { title: "Emergency Contact", field: "emergencyContact", visible: true, editor: false },
+            { title: "Location", field: "location", visible: true, editor: false },
+            { title: "Employee Skill", field: "empSkill", visible: true, editor: false },
+            { title: "Unit Id", field: "unitId", visible: true, editor: false },
+            { title: "Increment Date", field: "incrementDate", visible: true, editor: false },
+            { title: "Confirmation Date", field: "confirmationDate", visible: true, editor: false },
+            { title: "Promotion Date", field: "promotionDate", visible: true, editor: false },
+            { title: "Card No", field: "cardNo", visible: true, editor: false },
+            { title: "Rate", field: "rate", visible: true, editor: false },
+            {
+                title: "Action",
+                field: "action",
+                headerSort: false,
+                frozen: true,
+                hozAlign: "center",
+                formatter: function (cell) {
+                    return `<i class="bi bi-info-circle fs-5" style="cursor: pointer; color: #4AA147;"></i>`;
+                },
+                cellClick: function (e, cell) {
+                    try {
+                        const row = cell.getRow().rowData();;
+                         // const data = cell.getRow()
+                    console.log('Row data:', row); // Debug the data
+                    const employeeId = data.employeeId || data.id || 'default';
+                    window.location.href = `/Performance/EmployeeInfoDetailsPerform?employeeId=${employeeId}`;
+                        const rowData = row.getData();
+                        const empName = (rowData.firstName + " " + rowData.lastName).trim() || 'N/A';
+                        console.log(`Selected Reviewer ID: ${rowData.id}`);
+
+                        reviewerTable.deselectRow();
+                        row.select();
+
+                        const employeeDetailsOffcanvas = new bootstrap.Offcanvas(document.getElementById('employeeDetailsOffcanvas'));
+                        employeeDetailsOffcanvas.show();
+
+                        $("#EmployeeCycleName").data("employeeId", rowData.id).val("").trigger("change");
+                    } catch (error) {
+                        console.error("Error in action icon click:", error);
+                        toastr.error("Error opening reviewer goal details.");
+                    }
+                }
+            }
+        ];
+        // Load employees from API with pagination support
+        function loadEmployeesFromAPI(searchTerm = '', page = 1, size = 10) {
+            const params = new URLSearchParams({
+                searchquery: searchTerm,
+                page: page,
+                size: size
+            });
+
+            return fetch(`/EmployeeAdmin/GetActiveEmployeeList?${params}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .catch(error => {
+                    console.error('Error loading employees:', error);
+                    toastr.error('Failed to load employees');
+                    return { success: false, data: [], totalRecordCount: 0, pageCount: 0 };
+                });
+        }
+
+        // Initialize active employee table (for selection tables)
+        function initializeActiveEmployeeTable(tableId, selectAllId, debugButtonContainerId, context, filterContainer) {
+            const EMPURL = '@Url.Action("GetActiveEmployeeList", "EmployeeAdmin")';
+            const table = new Tabulator(tableId, {
+                layout: "fitData",
+                filterMode: "remote",
+                selectable: true,
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 5,
+                paginationSizeSelector: [5, 10, 20, 50, 100],
+                ajaxURL: EMPURL,
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                ajaxParams: function (params = {}) {
+                    const filters = window[`tagFilter_${context}`] ? window[`tagFilter_${context}`].currentFilters : {};
+                    const searchquery = window[`tagFilter_${context}`] ? window[`tagFilter_${context}`].currentSearchTerm : "";
+                    return {
+                        searchquery: searchquery,
+                        filterData: Object.keys(filters).length > 0 ? JSON.stringify(filters) : null,
+                        size: params.size || 0,
+                        context: context
+                    };
+                },
+                ajaxResponse: function (url, params, response) {
+                    try {
+                        console.log(`AJAX URL (${tableId}):`, url);
+                        console.log(`AJAX Params (${tableId}):`, params);
+                        if (response.success) {
+                            return {
+                                data: response.data,
+                                last_page: response.last_page,
+                                total: response.totalRecordCount
+                            };
+                        }
+                        console.error(`Data loading error (${tableId}):`, response.message);
+                        return { data: [], last_page: 0 };
+                    } catch (error) {
+                        console.error(`Error in ajaxResponse (${tableId}):`, error);
+                        return { data: [], last_page: 0 };
+                    }
+                },
+                columns: context === "Employee" ? EmployeeFields : ReviewerFields,
+                ajaxURLGenerator: function (url, config, params) {
+                    const urlParams = new URLSearchParams({
+                        page: params.page || 1,
+                        size: params.size || 5,
+                        ...(params.searchquery && { searchquery: params.searchquery }),
+                        ...(params.filterData && { filterData: params.filterData }),
+                        ...(params.context && { context: params.context })
+                    });
+                    return `${url}?${urlParams.toString()}`;
+                },
+                autoResize: false,
+                width: "100%",
+                maxWidth: "100%",
+                headerVisible: true
+            });
+
+            document.querySelector(tableId).style.overflowX = "auto";
+            document.querySelector(tableId).style.whiteSpace = "nowrap";
+
+            table.on("tableBuilt", function () {
+                try {
+                    console.log(`Table built successfully (${tableId}) with headers:`, table.getColumns().map(col => col.getDefinition().title));
+                    if (!document.querySelector(filterContainer)) {
+                        console.error(`Filter container (${filterContainer}) not found for ${tableId}`);
+                        toastr.error("Filter container not found.");
+                        return;
+                    }
+                    if (window[`tagFilter_${context}`] && typeof window[`tagFilter_${context}`].destroy === 'function') {
+                        window[`tagFilter_${context}`].destroy();
+                    }
+                    window[`tagFilter_${context}`] = new TabulatorTagFilter(table, {
+                        container: filterContainer,
+                        useRemoteFiltering: true,
+                        excludeColumns: ['select', context === "Employee" ? 'employeeInfo' : 'reviewerInfo', 'action'],
+                        fields: [
+                            { field: "employeeCode", title: "Employee Code", type: "text" },
+                            { field: "firstName", title: "First Name", type: "text" },
+                            { field: "lastName", title: "Last Name", type: "text" },
+                            { field: "deptName", title: "Department", type: "text" },
+                            { field: "desigName", title: "Designation", type: "text" },
+                            { field: "joiningDate", title: "Joining Date", type: "date" }
+                        ],
+                        onFilterApplied: function (searchTerm, filters) {
+                            console.log(`Filters applied (${tableId}):`, { searchTerm, filters });
+                            table.setData();
+                        }
+                    });
+                    updateSelectionState(tableId, selectAllId, debugButtonContainerId);
+                } catch (error) {
+                    console.error(`Error in tableBuilt (${tableId}):`, error);
+                    toastr.error("Failed to initialize filter bar.");
+                }
+            });
+
+            return table;
+        }
+
+        // Update selection state for table
+        function updateSelectionState(tableId, selectAllId, debugButtonContainerId) {
+            const table = Tabulator.findTable(tableId)[0];
+            if (!table) {
+                console.error(`Table not found for ${tableId}`);
+                return;
+            }
+
+            table.getRows().forEach(row => {
+                const rowData = row.getData();
+                if (tableId === "#employeeTable" && selectedEmployees.some(emp => emp.id === rowData.id)) {
+                    row.select();
+                } else if (tableId === "#employeeSelectionTable" && selectedEmployees.some(emp => emp.id === rowData.id)) {
+                    row.select();
+                } else if (tableId === "#reviewerTable" && selectedReviewers.some(reviewer => reviewer.id === rowData.id)) {
+                    row.select();
+                } else if (tableId === "#reviewerSelectionTable" && selectedReviewers.some(reviewer => reviewer.id === rowData.id)) {
+                    row.select();
+                }
+            });
+
+            const allSelected = table.getRows().every(row => row.isSelected());
+            try {
+                $(`#${selectAllId}`).prop('checked', allSelected);
+            } catch (error) {
+                console.error(`Error updating selectAll checkbox for ${selectAllId}:`, error);
+            }
+        }
+
+        // Initialize employee table to show only selectedEmployees
+        function initializeEmployeeTable() {
+            const tableElement = document.querySelector("#employeeTable");
+            if (!tableElement) {
+                console.error('Element #employeeTable not found in DOM');
+                toastr.error('Employee table element not found');
+                return false;
+            }
+
+            try {
+                if (employeeTable) {
+                    employeeTable.destroy();
+                    console.log('Destroyed existing employeeTable to reinitialize');
+                }
+
+                employeeTable = new Tabulator("#employeeTable", {
+                    layout: "fitData",
+                    data: selectedEmployees,
+                    columns: EmployeeFields,
+                    placeholder: "No employees selected for this appraisal",
+                    autoResize: true,
+                    width: "100%",
+                    maxWidth: "100%",
+                    headerVisible: true,
+                    headerSort: true,
+                    pagination: true, // Enable pagination
+                    paginationSize: 5, // Default number of rows per page
+                    paginationSizeSelector: [5, 10, 20, 50, 100], // Options for rows per page
+                    layoutColumnsOnNewData: true // Ensure columns adjust on new data
+                });
+
+                tableElement.style.overflowX = "auto";
+                tableElement.style.whiteSpace = "nowrap";
+
+                employeeTable.on("tableBuilt", function() {
+                    console.log("employeeTable built with headers:", employeeTable.getColumns().map(col => col.getDefinition().title));
+                    console.log("employeeTable initial data:", employeeTable.getData());
+                });
+
+                employeeTable.on("dataLoaded", function(data) {
+                    console.log("employeeTable data loaded:", data);
+                    updateSelectionState("#employeeTable", "selectAll", "debugButtonContainer");
+                });
+
+                return true;
+            } catch (error) {
+                console.error("Error initializing employeeTable:", error);
+                toastr.error("Failed to initialize employee table.");
+                return false;
+            }
+        }
+
+        // function initializeReviewerTable() {
+        //     const tableElement = document.querySelector("#reviewerTable");
+        //     if (!tableElement) {
+        //         console.error('Element #reviewerTable not found in DOM');
+        //         toastr.error('Reviewer table element not found');
+        //         return false;
+        //     }
+
+        //     try {
+        //         if (reviewerTable) {
+        //             reviewerTable.destroy();
+        //             console.log('Destroyed existing reviewerTable to reinitialize');
+        //         }
+
+        //         reviewerTable = new Tabulator("#reviewerTable", {
+        //             layout: "fitData",
+        //             data: selectedReviewers,
+        //             columns: ReviewerFields,
+        //             placeholder: "No reviewers selected for this appraisal",
+        //             autoResize: true,
+        //             width: "100%",
+        //             maxWidth: "100%",
+        //             headerVisible: true,
+        //             headerSort: true,
+        //             pagination: true, Enable pagination
+        //             paginationSize: 5, Default number of rows per page
+        //             paginationSizeSelector: [5, 10, 20, 50, 100], Options for rows per page
+        //             layoutColumnsOnNewData: true Ensure columns adjust on new data
+        //         });
+
+        //         tableElement.style.overflowX = "auto";
+        //         tableElement.style.whiteSpace = "nowrap";
+
+        //         reviewerTable.on("tableBuilt", function() {
+        //             console.log("reviewerTable built with headers:", reviewerTable.getColumns().map(col => col.getDefinition().title));
+        //             console.log("reviewerTable initial data:", reviewerTable.getData());
+        //         });
+
+        //         reviewerTable.on("dataLoaded", function(data) {
+        //             console.log("reviewerTable data loaded:", data);
+        //             updateSelectionState("#reviewerTable", "selectAllReviewerMain", "debugButtonReviewerContainer");
+        //         });
+
+        //         return true;
+        //     } catch (error) {
+        //         console.error("Error initializing reviewerTable:", error);
+        //         toastr.error("Failed to initialize reviewer table.");
+        //         return false;
+        //     }
+        // }
+
+        function updateEmployeePreview() {
+            const preview = document.getElementById('employeePreview');
+            const count = document.getElementById('employeeCount');
+            if (!preview || !count) {
+                console.error('Employee preview or count element not found in DOM');
+                toastr.error('Employee preview elements missing');
+                return;
+            }
+            console.log('Updating employeePreview with selectedEmployees:', JSON.stringify(selectedEmployees, null, 2));
+            preview.innerHTML = '';
+            selectedEmployees = Array.from(new Map(selectedEmployees.map(emp => [emp.id, emp])).values());
+            count.textContent = selectedEmployees.length;
+            const displayEmployees = selectedEmployees.slice(0, 5);
+            displayEmployees.forEach(emp => {
+                if (!emp.id || !emp.firstName || !emp.lastName) {
+                    console.warn('Invalid employee data:', emp);
+                    return;
+                }
+                const tag = document.createElement('div');
+                tag.className = 'employee-tag';
+                tag.innerHTML = `
+                    <span>${emp.employeeCode || 'N/A'} - ${emp.firstName} ${emp.lastName}</span>
+                    <span class="remove-btn" onclick="removeEmployee('${emp.id}')">&times;</span>
+                `;
+                preview.appendChild(tag);
+            });
+            if (selectedEmployees.length > 5) {
+                const moreTag = document.createElement('div');
+                moreTag.className = 'more-tag';
+                moreTag.innerHTML = `+${selectedEmployees.length - 5} more`;
+                moreTag.onclick = openEmployeeListModal;
+                preview.appendChild(moreTag);
+            }
+            const setTableData = () => {
+                if (employeeTable && employeeTable.initialized && document.querySelector("#employeeTable")) {
+                    console.log('Setting employeeTable data:', selectedEmployees);
+                    employeeTable.setData(selectedEmployees).then(() => {
+                        console.log('employeeTable data updated successfully');
+                        employeeTable.redraw(true); // Force redraw
+                        updateSelectionState("#employeeTable", "selectAll", "debugButtonContainer");
+                    }).catch(error => {
+                        console.error('Error updating employeeTable data:', error);
+                        toastr.error('Failed to update employee table data');
+                    });
+                } else {
+                    console.warn('employeeTable not initialized or element missing, initializing now');
+                    const initialized = initializeEmployeeTable();
+                    if (initialized) {
+                        setTimeout(() => {
+                            if (employeeTable && employeeTable.initialized && document.querySelector("#employeeTable")) {
+                                console.log('Setting employeeTable data after initialization:', selectedEmployees);
+                                employeeTable.setData(selectedEmployees).then(() => {
+                                    console.log('employeeTable data updated successfully after initialization');
+                                    employeeTable.redraw(true); // Force redraw
+                                    updateSelectionState("#employeeTable", "selectAll", "debugButtonContainer");
+                                }).catch(error => {
+                                    console.error('Error updating employeeTable data after initialization:', error);
+                                    toastr.error('Failed to update employee table data');
+                                });
+                            }
+                        }, 200);
+                    }
+                }
+            };
+            if (document.readyState === 'complete') {
+                setTableData();
+            } else {
+                window.addEventListener('load', setTableData);
+            }
+        }
+        function updateReviewerPreview() {
+            const preview = document.getElementById('reviewerPreview');
+            const count = document.getElementById('reviewerCount');
+
+            if (!preview || !count) {
+                console.error('Reviewer preview or count element not found in DOM');
+                toastr.error('Reviewer preview elements missing');
+                return;
+            }
+
+            console.log('Updating reviewerPreview with selectedReviewers:', JSON.stringify(selectedReviewers, null, 2));
+            preview.innerHTML = '';
+            selectedReviewers = Array.from(new Map(selectedReviewers.map(reviewer => [reviewer.id, reviewer])).values());
+            count.textContent = selectedReviewers.length;
+
+            const displayReviewers = selectedReviewers.slice(0, 5);
+            displayReviewers.forEach(reviewer => {
+                if (!reviewer.id || !reviewer.firstName || !reviewer.lastName) {
+                    console.warn('Invalid reviewer data:', reviewer);
+                    return;
+                }
+                const tag = document.createElement('div');
+                tag.className = 'reviewer-tag';
+                tag.innerHTML = `
+                    <span>${reviewer.employeeCode || 'N/A'} - ${reviewer.firstName} ${reviewer.lastName}</span>
+                    <span class="remove-btn" onclick="removeReviewer('${reviewer.id}')">&times;</span>
+                `;
+                preview.appendChild(tag);
+            });
+
+            if (selectedReviewers.length > 5) {
+                const moreTag = document.createElement('div');
+                moreTag.className = 'more-tag';
+                moreTag.innerHTML = `+${selectedReviewers.length - 5} more`;
+                moreTag.onclick = openReviewerListModal;
+                preview.appendChild(moreTag);
+            }
+
+            console.log('reviewerTable state before setData:', {
+                exists: !!reviewerTable,
+                initialized: reviewerTable?.initialized,
+                element: document.querySelector("#reviewerTable")
+            });
+
+            const setTableData = () => {
+                if (reviewerTable && reviewerTable.initialized && document.querySelector("#reviewerTable")) {
+                    console.log('Setting reviewerTable data:', selectedReviewers);
+                    reviewerTable.setData(selectedReviewers).then(() => {
+                        console.log('reviewerTable data updated successfully');
+                        updateSelectionState("#reviewerTable", "selectAllReviewerMain", "debugButtonReviewerContainer");
+                    }).catch(error => {
+                        console.error('Error updating reviewerTable data:', error);
+                        toastr.error('Failed to update reviewer table data');
+                    });
+                } else {
+                    console.warn('reviewerTable not initialized or element missing, initializing now');
+                    const initialized = initializeReviewerTable();
+                    if (initialized) {
+                        setTimeout(() => {
+                            if (reviewerTable && reviewerTable.initialized && document.querySelector("#reviewerTable")) {
+                                console.log('Setting reviewerTable data after initialization:', selectedReviewers);
+                                reviewerTable.setData(selectedReviewers).then(() => {
+                                    console.log('reviewerTable data updated successfully after initialization');
+                                    updateSelectionState("#reviewerTable", "selectAllReviewerMain", "debugButtonReviewerContainer");
+                                }).catch(error => {
+                                    console.error('Error updating reviewerTable data after initialization:', error);
+                                    toastr.error('Failed to update reviewer table data');
+                                });
+                            } else {
+                                console.error('reviewerTable still not initialized or element missing after attempt');
+                                toastr.error('Failed to initialize reviewer table');
+                            }
+                        }, 200);
+                    } else {
+                        console.error('Failed to initialize reviewerTable');
+                    }
+                }
+            };
+
+            if (document.readyState === 'complete') {
+                setTableData();
+            } else {
+                window.addEventListener('load', setTableData);
+            }
+        }
+        // Initialize reviewer table to show only selectedReviewers
+        function initializeReviewerTable() {
+            const tableElement = document.querySelector("#reviewerTable");
+            if (!tableElement) {
+                console.error('Element #reviewerTable not found in DOM');
+                toastr.error('Reviewer table element not found');
+                return false;
+            }
+
+            try {
+                if (reviewerTable) {
+                    reviewerTable.destroy();
+                    console.log('Destroyed existing reviewerTable to reinitialize');
+                }
+
+                reviewerTable = new Tabulator("#reviewerTable", {
+                    layout: "fitData",
+                    data: selectedReviewers,
+                    columns: ReviewerFields,
+                    placeholder: "No reviewers selected for this appraisal",
+                    autoResize: true, // Align with employeeTable
+                    width: "100%",
+                    maxWidth: "100%",
+                    headerVisible: true,
+                    headerSort: true,
+                    pagination: true, // Enable pagination
+                    paginationSize: 5, // Default number of rows per page
+                    paginationSizeSelector: [5, 10, 20, 50, 100], // Add page size selector
+                    layoutColumnsOnNewData: true // Ensure columns adjust on new data
+                });
+
+                tableElement.style.overflowX = "auto";
+                tableElement.style.whiteSpace = "nowrap";
+
+                reviewerTable.on("tableBuilt", function() {
+                    console.log("reviewerTable built with headers:", reviewerTable.getColumns().map(col => col.getDefinition().title));
+                    console.log("reviewerTable initial data:", reviewerTable.getData());
+                });
+
+                reviewerTable.on("dataLoaded", function(data) {
+                    console.log("reviewerTable data loaded:", data);
+                    updateSelectionState("#reviewerTable", "selectAllReviewerMain", "debugButtonReviewerContainer");
+                });
+
+                return true;
+            } catch (error) {
+                console.error("Error initializing reviewerTable:", error);
+                toastr.error("Failed to initialize reviewer table.");
+                return false;
+            }
+        }
+        // Initialize selection tables for employees and reviewers
+        function initializeSelectionTable(tableId, context, offcanvasId, selectedItems, updatePreviewFn) {
+            const selectAllId = context === "Employee" ? "selectAllEmployee" : "selectAllReviewer";
+            const debugButtonContainerId = context === "Employee" ? "updateDebugButtonContainer" : "debugButtonReviewerContainer";
+            const table = initializeActiveEmployeeTable(
+                tableId,
+                selectAllId,
+                debugButtonContainerId,
+                context,
+                context === "Employee" ? "#employeeFilterContainer" : "#reviewerFilterContainer"
+            );
+
+            document.getElementById(`saveSelected${context}s`).addEventListener('click', function() {
+                try {
+                    const selectedData = table.getSelectedData();
+                    const allRows = table.getRows();
+                    const toRemoveIds = [];
+                    allRows.forEach(row => {
+                        const rowData = row.getData();
+                        if (selectedItems.some(s => s.id === rowData.id) && !row.isSelected()) {
+                            toRemoveIds.push(rowData.id);
+                        }
+                    });
+
+                    if (context === "Employee") {
+                        selectedEmployees = selectedEmployees.filter(s => !toRemoveIds.includes(s.id));
+                        selectedEmployees.push(...selectedData
+                            .filter(d => !selectedEmployees.some(s => s.id === d.id))
+                            .map(d => ({
+                                id: d.id || '',
+                                employeeCode: d.employeeCode || '',
+                                firstName: d.firstName || '',
+                                lastName: d.lastName || '',
+                                deptName: d.deptName || '',
+                                desigName: d.desigName || '',
+                                photoPath: d.photoPath || '',
+                                primaryEmail: d.primaryEmail || '',
+                                primaryMNo: d.primaryMNo || '',
+                                employeeType: d.employeeType || '',
+                                joiningDate: d.joiningDate || '',
+                                shiftName: d.shiftName || '',
+                                lineName: d.lineName || '',
+                                floorName: d.floorName || '',
+                                secName: d.secName || '',
+                                unitName: d.unitName || '',
+                                subSectionName: d.subSectionName || '',
+                                jobTitle: d.jobTitle || '',
+                                fatherName: d.fatherName || '',
+                                motherName: d.motherName || '',
+                                oldFinger125Id: d.oldFinger125Id || '',
+                                nationality: d.nationality || '',
+                                bloodGroup: d.bloodGroup || '',
+                                gender: d.gender || '',
+                                religion: d.religion || '',
+                                meritalStatus: d.meritalStatus || '',
+                                nid: d.nid || '',
+                                empUserId: d.empUserId || '',
+                                passportNumber: d.passportNumber || '',
+                                passportIssueDate: d.passportIssueDate || '',
+                                secMNo: d.secMNo || '',
+                                emergencyContact: d.emergencyContact || '',
+                                location: d.location || '',
+                                empSkill: d.empSkill || '',
+                                unitId: d.unitId || '',
+                                incrementDate: d.incrementDate || '',
+                                confirmationDate: d.confirmationDate || '',
+                                promotionDate: d.promotionDate || '',
+                                cardNo: d.cardNo || '',
+                                rate: d.rate || ''
+                            })));
+                        selectedEmployees = Array.from(new Map(selectedEmployees.map(item => [item.id, item])).values());
+                    } else {
+                        selectedReviewers = selectedReviewers.filter(s => !toRemoveIds.includes(s.id));
+                        selectedReviewers.push(...selectedData
+                            .filter(d => !selectedReviewers.some(s => s.id === d.id))
+                            .map(d => ({
+                                id: d.id || '',
+                                employeeCode: d.employeeCode || '',
+                                firstName: d.firstName || '',
+                                lastName: d.lastName || '',
+                                deptName: d.deptName || '',
+                                desigName: d.desigName || '',
+                                photoPath: d.photoPath || ''
+                            })));
+                        selectedReviewers = Array.from(new Map(selectedReviewers.map(item => [item.id, item])).values());
+                    }
+
+                    console.log(`Updated ${context}s:`, context === "Employee" ? selectedEmployees : selectedReviewers);
+                    updatePreviewFn();
+                    bootstrap.Offcanvas.getInstance(document.getElementById(offcanvasId)).hide();
+                    toastr.success(`${(context === "Employee" ? selectedEmployees : selectedReviewers).length} ${context.toLowerCase()}s selected`);
+
+                    table.setData().then(() => {
+                        updateSelectionState(tableId, selectAllId, debugButtonContainerId);
+                    }).catch(error => {
+                        console.error(`Error refreshing ${context} table:`, error);
+                        toastr.error(`Failed to refresh ${context} table`);
+                    });
+                } catch (error) {
+                    console.error(`Error saving selected ${context}s:`, error);
+                    toastr.error(`Failed to save selected ${context}s`);
+                }
+            });
+
+            return table;
+        }
+
+        function openEmployeeOffcanvas() {
+            const offcanvas = new bootstrap.Offcanvas(document.getElementById('employeeOffcanvas'));
+            offcanvas.show();
+        }
+
+        function openReviewerOffcanvas() {
+            const offcanvas = new bootstrap.Offcanvas(document.getElementById('reviewerOffcanvas'));
+            offcanvas.show();
+        }
+
+        function openEmployeeListModal() {
+            const modal = new bootstrap.Modal(document.getElementById('employeeListModal'));
+            const employeeList = document.getElementById('employeeList');
+            employeeList.innerHTML = '';
+
+            selectedEmployees.forEach(emp => {
+                const listItem = document.createElement('div');
+                listItem.className = 'employee-list-item';
+                listItem.innerHTML = `
+                    <span>${emp.employeeCode || 'N/A'} - ${emp.firstName} ${emp.lastName}</span>
+                    <span class="remove-btn" onclick="removeEmployee('${emp.id}')">&times;</span>
+                `;
+                employeeList.appendChild(listItem);
+            });
+
+            modal.show();
+        }
+
+        function openReviewerListModal() {
+            const modal = new bootstrap.Modal(document.getElementById('reviewerListModal'));
+            const reviewerList = document.getElementById('reviewerList');
+            reviewerList.innerHTML = '';
+
+            selectedReviewers.forEach(reviewer => {
+                const listItem = document.createElement('div');
+                listItem.className = 'reviewer-list-item';
+                listItem.innerHTML = `
+                    <span>${reviewer.employeeCode || 'N/A'} - ${reviewer.firstName} ${reviewer.lastName}</span>
+                    <span class="remove-btn" onclick="removeReviewer('${reviewer.id}')">&times;</span>
+                `;
+                reviewerList.appendChild(listItem);
+            });
+
+            modal.show();
+        }
+
+        function saveEmployeeCycle() {
+            try {
+                const employeeId = $("#EmployeeCycleName").data("employeeId");
+                const cycleName = $("#EmployeeCycleName").val().trim();
+                if (!cycleName) {
+                    toastr.error("Please enter a cycle name.");
+                    return;
+                }
+                console.log(`Saving cycle for employee ID: ${employeeId}, Cycle Name: ${cycleName}`);
+                bootstrap.Offcanvas.getInstance(document.getElementById('employeeDetailsOffcanvas')).hide();
+                toastr.success("Cycle saved successfully.");
+            } catch (error) {
+                console.error("Error saving employee cycle:", error);
+                toastr.error("Failed to save employee cycle.");
+            }
+        }
+
+        function updateEmployeePreview() {
+          const preview = document.getElementById('employeePreview');
+          const count = document.getElementById('employeeCount');
+          if (!preview || !count) {
+            console.error('Employee preview or count element not found in DOM');
+            toastr.error('Employee preview elements missing');
+            return;
+          }
+          console.log('Updating employeePreview with selectedEmployees:', JSON.stringify(selectedEmployees, null, 2));
+          preview.innerHTML = '';
+          selectedEmployees = Array.from(new Map(selectedEmployees.map(emp => [emp.id, emp])).values());
+          count.textContent = selectedEmployees.length;
+          const displayEmployees = selectedEmployees.slice(0, 5);
+          displayEmployees.forEach(emp => {
+            if (!emp.id || !emp.firstName || !emp.lastName) {
+              console.warn('Invalid employee data:', emp);
+              return;
+            }
+            const tag = document.createElement('div');
+            tag.className = 'employee-tag';
+            tag.innerHTML = `
+              <span>${emp.employeeCode || 'N/A'} - ${emp.firstName} ${emp.lastName}</span>
+              <span class="remove-btn" onclick="removeEmployee('${emp.id}')">&times;</span>
+            `;
+            preview.appendChild(tag);
+          });
+          if (selectedEmployees.length > 5) {
+            const moreTag = document.createElement('div');
+            moreTag.className = 'more-tag';
+            moreTag.innerHTML = `+${selectedEmployees.length - 5} more`;
+            moreTag.onclick = openEmployeeListModal;
+            preview.appendChild(moreTag);
+          }
+          const setTableData = () => {
+            if (employeeTable && employeeTable.initialized && document.querySelector("#employeeTable")) {
+              console.log('Setting employeeTable data:', selectedEmployees);
+              employeeTable.setData(selectedEmployees).then(() => {
+                console.log('employeeTable data updated successfully');
+                updateSelectionState("#employeeTable", "selectAll", "debugButtonContainer");
+              }).catch(error => {
+                console.error('Error updating employeeTable data:', error);
+                toastr.error('Failed to update employee table data');
+              });
+            } else {
+              console.warn('employeeTable not initialized or element missing, initializing now');
+              const initialized = initializeEmployeeTable();
+              if (initialized) {
+                setTimeout(() => {
+                  if (employeeTable && employeeTable.initialized && document.querySelector("#employeeTable")) {
+                    console.log('Setting employeeTable data after initialization:', selectedEmployees);
+                    employeeTable.setData(selectedEmployees).then(() => {
+                      console.log('employeeTable data updated successfully after initialization');
+                      updateSelectionState("#employeeTable", "selectAll", "debugButtonContainer");
+                    }).catch(error => {
+                      console.error('Error updating employeeTable data after initialization:', error);
+                      toastr.error('Failed to update employee table data');
+                    });
+                  }
+                }, 200);
+              }
+            }
+          };
+          if (document.readyState === 'complete') {
+            setTableData();
+          } else {
+            window.addEventListener('load', setTableData);
+          }
+        }
+        function updateReviewerPreview() {
+            const preview = document.getElementById('reviewerPreview');
+            const count = document.getElementById('reviewerCount');
+
+            if (!preview || !count) {
+                console.error('Reviewer preview or count element not found in DOM');
+                toastr.error('Reviewer preview elements missing');
+                return;
+            }
+
+            console.log('Updating reviewerPreview with selectedReviewers:', selectedReviewers);
+            preview.innerHTML = '';
+            selectedReviewers = Array.from(new Map(selectedReviewers.map(reviewer => [reviewer.id, reviewer])).values());
+            count.textContent = selectedReviewers.length;
+
+            const displayReviewers = selectedReviewers.slice(0, 5);
+            displayReviewers.forEach(reviewer => {
+                if (!reviewer.id || !reviewer.firstName || !reviewer.lastName) {
+                    console.warn('Invalid reviewer data:', reviewer);
+                    return;
+                }
+                const tag = document.createElement('div');
+                tag.className = 'reviewer-tag';
+                tag.innerHTML = `
+                    <span>${reviewer.employeeCode || 'N/A'} - ${reviewer.firstName} ${reviewer.lastName}</span>
+                    <span class="remove-btn" onclick="removeReviewer('${reviewer.id}')">&times;</span>
+                `;
+                preview.appendChild(tag);
+            });
+
+            if (selectedReviewers.length > 5) {
+                const moreTag = document.createElement('div');
+                moreTag.className = 'more-tag';
+                moreTag.innerHTML = `+${selectedReviewers.length - 5} more`;
+                moreTag.onclick = openReviewerListModal;
+                preview.appendChild(moreTag);
+            }
+
+            if (reviewerTable) {
+                console.log('Setting reviewerTable data:', selectedReviewers);
+                reviewerTable.setData(selectedReviewers).then(() => {
+                    console.log('reviewerTable data updated successfully');
+                    updateSelectionState("#reviewerTable", "selectAllReviewerMain", "debugButtonReviewerContainer");
+                }).catch(error => {
+                    console.error('Error updating reviewerTable data:', error);
+                    toastr.error('Failed to update reviewer table data');
+                });
+            } else {
+                console.warn('reviewerTable not initialized, initializing now');
+                initializeReviewerTable();
+            }
+        }
+
+        function removeEmployee(id) {
+            selectedEmployees = selectedEmployees.filter(emp => emp.id !== id);
+            updateEmployeePreview();
+            if (employeeTable) {
+                employeeTable.destroy();
+                console.log('Destroyed existing employeeTable');
+                initializeEmployeeTable();
+                setTimeout(() => {
+                    if (employeeTable && employeeTable.initialized) {
+                        employeeTable.setData(selectedEmployees).then(() => {
+                            console.log('employeeTable data updated successfully');
+                            updateSelectionState("#employeeTable", "selectAll", "debugButtonContainer");
+                        }).catch(error => {
+                            console.error('Error updating employeeTable data:', error);
+                            toastr.error('Failed to update employee table data');
+                        });
+                    }
+                }, 100);
+            } 
+            else {
+                console.warn('employeeTable not initialized, initializing now');
+                initializeEmployeeTable();
+                setTimeout(() => {
+                    if (employeeTable && employeeTable.initialized) {
+                        employeeTable.setData(selectedEmployees).then(() => {
+                            console.log('employeeTable data updated successfully after initialization');
+                            updateSelectionState("#employeeTable", "selectAll", "debugButtonContainer");
+                        }).catch(error => {
+                            console.error('Error updating employeeTable data after initialization:', error);
+                            toastr.error('Failed to update employee table data');
+                        });
+                    }
+                }, 100);
+            }
+        const modalElement = document.getElementById('employeeListModal');
+            if (modalElement.classList.contains('show')) {
+                setTimeout(() => {
+                    const employeeList = document.getElementById('employeeList');
+                    employeeList.innerHTML = '';
+                    selectedEmployees.forEach(emp => {
+                        const listItem = document.createElement('div');
+                        listItem.className = 'employee-list-item';
+                        listItem.innerHTML = `
+                            <span>${emp.employeeCode || 'N/A'} - ${emp.firstName} ${emp.lastName}</span>
+                            <span class="remove-btn" onclick="removeEmployee('${emp.id}')">&times;</span>
+                        `;
+                        employeeList.appendChild(listItem);
+                    });
+                    if (selectedEmployees.length === 0) {
+                        bootstrap.Modal.getInstance(modalElement).hide();
+                    }
+                }, 100);
+            }
+        }
+
+        function removeReviewer(id) {
+            selectedReviewers = selectedReviewers.filter(reviewer => reviewer.id !== id);
+            updateReviewerPreview();
+            if (reviewerTable) {
+                const row = reviewerTable.getRows().find(row => row.getData().id === id);
+                if (row) row.deselect();
+                updateSelectionState("#reviewerTable", "selectAllReviewerMain", "debugButtonReviewerContainer");
+            }
+            const modalElement = document.getElementById('reviewerListModal');
+            if (modalElement.classList.contains('show')) {
+                setTimeout(() => {
+                    const reviewerList = document.getElementById('reviewerList');
+                    reviewerList.innerHTML = '';
+                    selectedReviewers.forEach(reviewer => {
+                        const listItem = document.createElement('div');
+                        listItem.className = 'reviewer-list-item';
+                        listItem.innerHTML = `
+                            <span>${reviewer.employeeCode || 'N/A'} - ${reviewer.firstName} ${reviewer.lastName}</span>
+                            <span class="remove-btn" onclick="removeReviewer('${reviewer.id}')">&times;</span>
+                        `;
+                        reviewerList.appendChild(listItem);
+                    });
+                    if (selectedReviewers.length === 0) {
+                        bootstrap.Modal.getInstance(modalElement).hide();
+                    }
+                }, 100);
+            }
+        }
+
+        // Fetch appraisal cycle by ID
+        function fetchAppraisalCycleById(id) {
+            return new Promise((resolve, reject) => {
+                console.log('Fetching appraisal cycle for ID:', id);
+                $.ajax({
+                    url: `/Performance/GetAppraisalCycleById?id=${id}`,
+                    type: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    success: function(result) {
+                        console.log('fetchAppraisalCycleById Raw Response:', JSON.stringify(result, null, 2)); // Log raw response
+                        if (result && result.success && result.data) {
+                            selectedEmployees = result.data.employees?.map(item => {
+                                const empData = item.emp || {};
+                                // Log missing fields for debugging
+                                console.warn('Missing employee fields for empId:', item.empId, {
+                                    deptName: empData.deptName === undefined,
+                                    desigName: empData.desigName === undefined,
+                                    photoPath: empData.photoPath === undefined,
+                                    joiningDate: empData.joiningDate === undefined
+                                });
+                                return {
+                                    id: empData.id || item.id || '',
+                                    employeeCode: empData.employeeCode || item.employeeCode || '',
+                                    firstName: empData.firstName || item.firstName || '',
+                                    lastName: empData.lastName || item.lastName || '',
+                                    employeeType: empData.employeeType || '',
+                                    primaryEmail: empData.primaryEmail || '',
+                                    joiningDate: empData.joiningDate || '',
+                                    shiftName: empData.shiftName || '',
+                                    lineName: empData.lineName || '',
+                                    floorName: empData.floorName || '',
+                                    secName: empData.secName || '',
+                                    desigName: empData.desigName || (empData.desigName === null ? 'N/A' : ''), // Only 'N/A' if explicitly null
+                                    unitName: empData.unitName || '',
+                                    subSectionName: empData.subSectionName || '',
+                                    jobTitle: empData.jobTitle || '',
+                                    fatherName: empData.fatherName || '',
+                                    motherName: empData.motherName || '',
+                                    oldFinger125Id: empData.oldFinger125Id || '',
+                                    nationality: empData.nationality || '',
+                                    bloodGroup: empData.bloodGroup || '',
+                                    gender: empData.gender || '',
+                                    religion: empData.religion || '',
+                                    meritalStatus: empData.meritalStatus || '',
+                                    nid: empData.nid || '',
+                                    empUserId: empData.empUserId || '',
+                                    passportNumber: empData.passportNumber || '',
+                                    passportIssueDate: empData.passportIssueDate || '',
+                                    primaryMNo: empData.primaryMNo || '',
+                                    secMNo: empData.secMNo || '',
+                                    emergencyContact: empData.emergencyContact || '',
+                                    location: empData.location || '',
+                                    empSkill: empData.empSkill || '',
+                                    unitId: empData.unitId || '',
+                                    incrementDate: empData.incrementDate || '',
+                                    confirmationDate: empData.confirmationDate || '',
+                                    promotionDate: empData.promotionDate || '',
+                                    cardNo: empData.cardNo || '',
+                                    rate: empData.rate || ''
+                                };
+                            }) || [];
+
+                            selectedReviewers = result.data.reviewers?.map(item => ({
+                                id: item.reviewerEmp?.id || item.emp?.id || item.id || '',
+                                employeeCode: item.reviewerEmp?.employeeCode || item.emp?.employeeCode || item.employeeCode || '',
+                                firstName: item.reviewerEmp?.firstName || item.emp?.firstName || item.firstName || '',
+                                lastName: item.reviewerEmp?.lastName || item.emp?.lastName || item.lastName || '',
+                                deptName: item.reviewerEmp?.deptName || item.emp?.deptName || item.deptName || '',
+                                desigName: item.reviewerEmp?.desigName || item.emp?.desigName || item.desigName || '',
+                                photoPath: item.reviewerEmp?.photoPath || item.emp?.photoPath || item.photoPath || ''
+                            })) || [];
+
+                            console.log('Populated selectedEmployees:', JSON.stringify(selectedEmployees, null, 2));
+                            console.log('Populated selectedReviewers:', JSON.stringify(selectedReviewers, null, 2));
+                            resolve(result);
+                        } else {
+                            console.error('Invalid or empty API response:', result);
+                            toastr.error('Failed to load appraisal cycle data');
+                            selectedEmployees = [];
+                            selectedReviewers = [];
+                            resolve({ success: false, data: null });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error fetching appraisal cycle:', error, xhr);
+                        toastr.error('An error occurred while fetching the appraisal cycle');
+                        resolve({ success: false, data: null });
+                    }
+                });
+            });
+        }        // Initialize tables and load data
+        document.addEventListener("DOMContentLoaded", function() {
+            const tableElement = document.querySelector("#employeeTable");
+            if (!tableElement) {
+                console.error('Element #employeeTable not found in DOM on load');
+                toastr.error('Employee table element not found');
+                return;
+            }
+
+            // Observe changes to #employeeTable
+            const observer = new MutationObserver((mutations) => {
+                mutations.forEach((mutation) => {
+                    if (mutation.type === 'childList' || mutation.type === 'attributes') {
+                        console.warn('DOM changes detected for #employeeTable:', mutation);
+                        if (!document.querySelector("#employeeTable")) {
+                            console.error('#employeeTable was removed from DOM');
+                            toastr.error('Employee table element was removed');
+                            observer.disconnect();
+                        }
+                    }
+                });
+            });
+
+            observer.observe(tableElement.parentNode, {
+                childList: true,
+                subtree: true,
+                attributes: true
+            });
+
+            // Rest of your DOMContentLoaded code...
+            const initializeTables = () => {
+                console.log('Initializing employeeTable with selectedEmployees:', selectedEmployees);
+                initializeEmployeeTable();
+                console.log('Initializing reviewerTable with selectedReviewers:', selectedReviewers);
+                initializeReviewerTable();
+                initializeSelectionTable("#employeeSelectionTable", "Employee", "employeeOffcanvas", selectedEmployees, updateEmployeePreview);
+                initializeSelectionTable("#reviewerSelectionTable", "Reviewer", "reviewerOffcanvas", selectedReviewers, updateReviewerPreview);
+                updateEmployeePreview();
+                updateReviewerPreview();
+            };
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const appraisalCycleId = urlParams.get('id') || $('#appraisalId').val();
+            console.log('Appraisal Cycle ID:', appraisalCycleId);
+
+            if (appraisalCycleId) {
+                fetchAppraisalCycleById(appraisalCycleId).then(result => {
+                    if (result && result.success && result.data) {
+                        selectedEmployees = result.data.employees?.map(item => ({
+                            id: item.emp?.id || item.id || '',
+                            employeeCode: item.emp?.employeeCode || item.employeeCode || '',
+                            firstName: item.emp?.firstName || item.firstName || '',
+                            lastName: item.emp?.lastName || item.lastName || '',
+                            employeeType: item.emp?.employeeType || item.employeeType || '',
+                            primaryEmail: item.emp?.primaryEmail || item.primaryEmail || '',
+                            joiningDate: item.emp?.joiningDate || item.joiningDate || '',
+                            shiftName: item.emp?.shiftName || item.shiftName || '',
+                            lineName: item.emp?.lineName || item.lineName || '',
+                            floorName: item.emp?.floorName || item.floorName || '',
+                            deptName: item.emp?.deptName || item.deptName || 'N/A', // Default to 'N/A'
+                            secName: item.emp?.secName || item.secName || '',
+                            desigName: item.emp?.desigName || item.desigName || 'N/A', // Default to 'N/A'
+                            unitName: item.emp?.unitName || item.unitName || '',
+                            subSectionName: item.emp?.subSectionName || item.subSectionName || '',
+                            jobTitle: item.emp?.jobTitle || item.jobTitle || '',
+                            fatherName: item.emp?.fatherName || item.fatherName || '',
+                            motherName: item.emp?.motherName || item.motherName || '',
+                            oldFinger125Id: item.emp?.oldFinger125Id || item.oldFinger125Id || '',
+                            nationality: item.emp?.nationality || item.nationality || '',
+                            bloodGroup: item.emp?.bloodGroup || item.bloodGroup || '',
+                            gender: item.emp?.gender || item.gender || '',
+                            religion: item.emp?.religion || item.religion || '',
+                            meritalStatus: item.emp?.meritalStatus || item.meritalStatus || '',
+                            nid: item.emp?.nid || item.nid || '',
+                            empUserId: item.emp?.empUserId || item.empUserId || '',
+                            passportNumber: item.emp?.passportNumber || item.passportNumber || '',
+                            passportIssueDate: item.emp?.passportIssueDate || item.passportIssueDate || '',
+                            primaryMNo: item.emp?.primaryMNo || item.primaryMNo || '',
+                            secMNo: item.emp?.secMNo || item.secMNo || '',
+                            emergencyContact: item.emp?.emergencyContact || item.emergencyContact || '',
+                            location: item.emp?.location || item.location || '',
+                            empSkill: item.emp?.empSkill || item.empSkill || '',
+                            unitId: item.emp?.unitId || item.unitId || '',
+                            incrementDate: item.emp?.incrementDate || item.incrementDate || '',
+                            confirmationDate: item.emp?.confirmationDate || item.confirmationDate || '',
+                            promotionDate: item.emp?.promotionDate || item.promotionDate || '',
+                            cardNo: item.emp?.cardNo || item.cardNo || '',
+                            rate: item.emp?.rate || item.rate || ''
+                        })) || [];
+                        selectedReviewers = result.data.reviewers?.map(item => ({
+                            id: item.reviewerEmp?.id || item.emp?.id || item.id || '',
+                            employeeCode: item.reviewerEmp?.employeeCode || item.emp?.employeeCode || item.employeeCode || '',
+                            firstName: item.reviewerEmp?.firstName || item.emp?.firstName || item.firstName || '',
+                            lastName: item.reviewerEmp?.lastName || item.emp?.lastName || item.lastName || '',
+                            deptName: item.reviewerEmp?.deptName || item.emp?.deptName || item.deptName || '',
+                            desigName: item.reviewerEmp?.desigName || item.emp?.desigName || item.desigName || '',
+                            photoPath: item.reviewerEmp?.photoPath || item.emp?.photoPath || item.photoPath || ''
+                        })) || [];
+
+                        console.log('Populated selectedEmployees:', selectedEmployees);
+                        console.log('Populated selectedReviewers:', selectedReviewers);
+                        initializeTables();
+                    } else {
+                        console.error('Invalid or empty API response:', result);
+                        toastr.error('Failed to load appraisal cycle data');
+                        selectedEmployees = [];
+                        selectedReviewers = [];
+                        initializeTables();
+                    }
+                }).catch(error => {
+                    console.error('Error fetching appraisal cycle:', error);
+                    toastr.error('Error fetching appraisal cycle data');
+                    selectedEmployees = [];
+                    selectedReviewers = [];
+                    initializeTables();
+                });
+            } else {
+                console.log('No appraisal cycle ID provided, initializing with empty data');
+                selectedEmployees = [];
+                selectedReviewers = [];
+                initializeTables();
+            }
+        });
+    </script>
+}
+
+
+

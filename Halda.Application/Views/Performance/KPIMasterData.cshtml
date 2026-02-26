@@ -1,0 +1,632 @@
+﻿@{
+    ViewData["Title"] = "KPIMasterData";
+}
+
+
+  
+
+
+    <div class="card p-2">
+    <div class="row">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>KPI Master Data</span>
+        </div>
+        <div class="col-6 d-flex justify-content-end">
+            <button class="action-btn btn btn-outline-primary" data-bs-toggle="offcanvas" data-bs-target="#editKPIMasterOffcanvas" aria-controls="editKPIMasterOffcanvas" onclick="resetKPIMasterForm();">
+                <i class="hgi hgi-stroke hgi-add-square me-1"></i> Create New
+            </button>
+        </div>
+        <div class="col-12 mt-2">
+            <div class="row align-items-center">
+                <div class="col-4">
+                    <div class="input-group input-group-merge">
+                        <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                        <input id="SearchKPIMasterinpt" type="text" class="form-control" placeholder="Search..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+                    </div>
+                </div>
+                <div class="col-3"></div>
+                <div class="col-5">
+                    <div class="d-flex justify-content-end gap-2">
+                        <div class="dropdown1 custom-grid d-inline-block">
+                            <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                            </button>
+                            <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton1">
+                                <div class="row p-4 main-dropdown-size overflow-hidden">
+                                    <div class="col">
+                                        <span class="fw-bold ms-3">Columns</span>
+                                        <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                        <ul class="list-unstyled">
+                                            <li>
+                                                <div id="KPIMasterColumnList" class="custom-grid"></div>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="d-flex">
+                                    <div class="p-4">
+                                        <button id="saveKPIMasterFilter" class="btn btn-outline-primary"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save Filter</button>
+                                    </div>
+                                    <div class="p-4">
+                                        <button id="deleteKPIMasterFilter" class="btn btn-outline-danger" onclick="DeleteFilter_KPIMaster('KPIMaster')">Remove Filter</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-primary" onclick="window.location.href='/Performance/ExcelUploadKPIMasterData';" title="Excel Upload">
+                                <i class="hgi hgi-stroke hgi-cloud-upload fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="PDF">
+                                <i id="PDF" class="hgi hgi-stroke hgi-pdf-02 fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="Excel">
+                                <i id="EXEL" class="hgi hgi-stroke hgi-google-sheet fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="Print">
+                                <i id="PRINT" class="hgi hgi-stroke hgi-printer fs-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 mt-2">
+            <div id="kpiMaster-table"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="editKPIMasterOffcanvas" aria-labelledby="editKPIMasterOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 id="editKPIMasterOffcanvasLabel" class="offcanvas-title">KPI Master Data Entry</h5>
+        <button type="button" class="btn-close text-reset" id="closeKPIMasterButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body mx-0 flex-grow-0">
+        <form>
+            <div class="mb-4">
+                <label for="kpiMasterNameinpt" class="form-label">KPI Name<span class="text-danger ms-1">*</span></label>
+                <input type="text" class="form-control" id="kpiMasterNameinpt" placeholder="Enter KPI Name">
+            </div>
+            <div class="mb-4">
+                <label for="descriptioninpt" class="form-label">Description</label>
+                <textarea class="form-control" id="descriptioninpt" placeholder="Enter Description"></textarea>
+            </div>
+            <div class="mb-4">
+                <label for="isActiveinpt" class="form-label">Is Active</label>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="isActiveinpt" checked>
+                </div>
+            </div>
+            <div class="demo-inline-spacing d-flex justify-content-end">
+                <button type="button" class="btn btn-outline-primary" id="saveKPIMaster">Save</button>
+                <button type="button" class="btn btn-outline-primary d-none" id="editKPIMaster">Update</button>
+                <button type="button" class="btn btn-outline-dark" id="cancelKPIMasterButton" data-bs-dismiss="offcanvas">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var editingKPIMasterId = null;
+
+        $(document).ready(function () {
+            KPIMasterGear();
+        });
+
+        var KPIMasterFields = [
+            { title: "KPI Name", field: "name", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            { title: "Description", field: "description", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            { title: "Is Active", field: "isActive",  headerHozAlign: "center",
+                    formatter: function(cell, formatterParams, onRendered) {
+                        // Create a Bootstrap-style switch for display
+                        var value = cell.getValue();
+                        var div = document.createElement("div");
+                        div.className = "form-check form-switch d-flex justify-content-center align-items-center";
+                        div.style.height = "100%";
+
+                        var input = document.createElement("input");
+                        input.type = "checkbox";
+                        input.className = "form-check-input";
+                        input.checked = value === true;
+                        input.disabled = true; // Disable for display-only
+                        input.style.cursor = "pointer";
+
+                        div.appendChild(input);
+                        return div;
+                    },
+                    validator: "boolean",
+                    widthGrow: 1,
+                    vertAlign: "middle",
+                    hozAlign: "center"},
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                widthGrow: 1,
+                visible: true,
+                formatter: function (cell) {
+                    return `
+                        <button class="editKPIMasterBtn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                        </button>
+                        <button class="deleteKPIMasterBtn btn btn-outline-danger p-1">
+                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var KPIMasterTable;
+
+        function KPIMasterGear() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'KPIMaster' },
+                success: function (response) {
+                    if (response.success == 1 && response.data.keyValue) {
+                        KPIMasterFields = JSON.parse(response.data.keyValue).colDefs;
+                        KPIMasterFields = [
+                            { title: "KPI Name", field: "name", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                            ...KPIMasterFields.filter(col => !['name', 'description',  'isActive', 'actions'].includes(col.field)),
+                            { title: "Description", field: "description", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                            { title: "Is Active", field: "isActive", headerHozAlign: "center", width: 100, vertAlign: "middle", hozAlign: "center", visible: true, formatter: "tickCross" },
+                            {
+                                title: "Actions",
+                                field: "actions",
+                                headerHozAlign: "center",
+                                vertAlign: "middle",
+                                hozAlign: "center",
+                                frozen: true,
+                                width: 100,
+                                visible: true,
+                                formatter: function (cell) {
+                                    return `
+                                        <button class="editKPIMasterBtn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                                        </button>
+                                        <button class="deleteKPIMasterBtn btn btn-outline-danger p-1">
+                                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                        </button>
+                                    `;
+                                }
+                            }
+                        ];
+                    }
+                    populateCheckbox();
+                    KPIMasterList();
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                    populateCheckbox();
+                    KPIMasterList();
+                }
+            });
+        }
+
+        function populateCheckbox() {
+            let items = KPIMasterFields
+                .filter(x => !['name', 'actions'].includes(x.field))
+                .map(x => {
+                    return `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                            <span class="d-flex align-items-center" style="cursor: pointer;">
+                                <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                            </span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-column kpiMaster-column" type="checkbox" role="switch"
+                                       id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                       onclick="showHideColumn('${x.field}')">
+                            </div>
+                        </li>`;
+                });
+
+            const columnList = document.getElementById('KPIMasterColumnList');
+            columnList.innerHTML = items.join('');
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            new Sortable(document.getElementById('KPIMasterColumnList'), {
+                animation: 200,
+                handle: '.handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: true,
+                fallbackTolerance: 5,
+                scroll: true,
+                scrollSensitivity: 30,
+                scrollSpeed: 10,
+                onEnd: function (evt) {
+                    updateColumnOrder();
+                }
+            });
+        }
+
+        function updateColumnOrder() {
+            let newOrder = [];
+            document.querySelectorAll('#KPIMasterColumnList .draggable-item').forEach(item => {
+                const field = item.getAttribute('data-field');
+                const title = item.querySelector('span').innerText.trim();
+                const visible = item.querySelector('input').checked;
+                newOrder.push({ field: field, title: title, visible: visible });
+            });
+
+            let allColumns = KPIMasterTable.getColumns().map(col => col.getDefinition());
+            let fixedColumns = allColumns.filter(col => ['name', 'actions'].includes(col.field));
+            let newColumns = newOrder.map(col => {
+                let existingColumn = KPIMasterTable.getColumn(col.field);
+                return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+            });
+
+            newColumns = [
+                fixedColumns.find(col => col.field === 'name'),
+                ...newColumns,
+                fixedColumns.find(col => col.field === 'actions')
+            ];
+
+            KPIMasterTable.setColumns(newColumns);
+
+            const columnList = document.getElementById('KPIMasterColumnList');
+            columnList.innerHTML = newOrder.map(x => `
+                <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item"
+                    data-field="${x.field}">
+                    <span class="d-flex align-items-center">
+                        <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                    </span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input toggle-column kpiMaster-column" type="checkbox" role="switch"
+                               id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                               onclick="showHideColumn('${x.field}')">
+                    </div>
+                </li>
+            `).join('');
+            enableDragAndDrop();
+        }
+
+        function showHideColumn(colName) {
+            KPIMasterTable.toggleColumn(colName);
+        }
+
+        $("#saveKPIMasterFilter").on("click", function () {
+            var columnData = [];
+            var colDefs = KPIMasterTable.getColumnDefinitions();
+
+            $(".kpiMaster-column").each(function () {
+                var field = $(this).val();
+                var isVisible = $(this).is(":checked");
+
+                colDefs.forEach(function (colDef) {
+                    if (colDef.field === field) {
+                        colDef.visible = isVisible;
+                    }
+                });
+            });
+
+            var filteredColDefs = colDefs.filter(colDef => !['name', 'actions'].includes(colDef.field));
+            var finaldata = { colDefs: filteredColDefs };
+
+            var jsonData = JSON.stringify(finaldata);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'KPIMaster' }),
+                success: function (response) {
+                    toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                    KPIMasterGear();
+                },
+                error: function (error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        function DeleteFilter_KPIMaster(data) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: data },
+                success: function (response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                        KPIMasterGear();
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error(xhr.responseText);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        }
+
+        document.addEventListener("click", function (event) {
+            let dropdown = document.querySelector(".gear-dropdown1");
+            let button = document.getElementById("dropdownMenuButton1");
+            if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                dropdown.classList.remove("show");
+            }
+        });
+
+        document.querySelector(".gear-dropdown1").addEventListener("click", function (event) {
+            event.stopPropagation();
+        });
+
+        function KPIMasterList() {
+            var kpiMasterListUrl = '@Url.Action("GetKPIMasterList", "Performance")';
+            KPIMasterTable = new Tabulator("#kpiMaster-table", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                placeholder: "No KPI Master Available",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 5,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                paginationCounter: "rows",
+                ajaxURL: kpiMasterListUrl,
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                ajaxParams: { size: 5 },
+                ajaxResponse: function (url, params, response) {
+                    if (!response.success) {
+                        toastr.error(response.message);
+                        return { data: [], last_page: 0, last_row: 0 };
+                    }
+                    return {
+                        data: response.data,
+                        last_page: response.pageCount,
+                        last_row: response.totalRecordCount
+                    };
+                },
+                columns: KPIMasterFields
+            });
+        }
+
+        $("#SearchKPIMasterinpt").on("input", function () {
+            var input = $(this).val();
+            var url = '@Url.Action("GetKPIMasterList", "Performance")' + '?searchquery=' + encodeURIComponent(input);
+            KPIMasterTable.setData(url);
+        });
+
+        $("#saveKPIMaster").on("click", function () {
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+
+            const model = {
+                Id: null,
+                CompanyId: comid,
+                UserId: userid,
+                Name: $("#kpiMasterNameinpt").val().trim(),
+                Description: $("#descriptioninpt").val().trim(),
+                IsActive: $("#isActiveinpt").is(":checked")
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.Name) {
+                isValid = addErrorMessage("kpiMasterNameinpt", "KPI Name is required.");
+            }
+            if (model.Name.length > 200) {
+                isValid = addErrorMessage("kpiMasterNameinpt", "KPI Name cannot exceed 200 characters.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: '@Url.Action("SaveKPIMaster", "Performance")',
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function (response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Saved!",
+                                text: response.message
+                            });
+                            toastr.success(response.message);
+                            $('#editKPIMasterOffcanvas').offcanvas('hide');
+                            resetKPIMasterForm();
+                            KPIMasterList();
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + (xhr.responseJSON?.message || xhr.responseText)
+                        });
+                        toastr.error("An error occurred while saving the KPI Master.");
+                    }
+                });
+            }
+        });
+
+        function resetKPIMasterForm() {
+            $("#kpiMasterNameinpt").val("");
+            $("#descriptioninpt").val("");
+            $("#isActiveinpt").prop("checked", true);
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+            document.getElementById("saveKPIMaster").classList.remove("d-none");
+            document.getElementById("editKPIMaster").classList.add("d-none");
+            document.getElementById("editKPIMasterOffcanvasLabel").innerText = "Create KPI Master";
+            editingKPIMasterId = null;
+        }
+
+        $("#kpiMaster-table").on("click", ".editKPIMasterBtn", function () {
+            var row = KPIMasterTable.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+
+            editingKPIMasterId = data.id;
+
+            $("#kpiMasterNameinpt").val(data.name || "");
+            $("#descriptioninpt").val(data.description || "");
+            $("#isActiveinpt").prop("checked", data.isActive !== false);
+            document.getElementById("editKPIMasterOffcanvasLabel").innerText = "Edit KPI Master";
+
+            var offcanvas = new bootstrap.Offcanvas(document.getElementById('editKPIMasterOffcanvas'));
+            offcanvas.show();
+
+            document.getElementById("saveKPIMaster").classList.add("d-none");
+            document.getElementById("editKPIMaster").classList.remove("d-none");
+        });
+
+        $("#editKPIMaster").on("click", function () {
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+
+            const model = {
+                Id: editingKPIMasterId,
+                CompanyId: comid,
+                UserId: userid,
+                Name: $("#kpiMasterNameinpt").val().trim(),
+                Description: $("#descriptioninpt").val().trim(),
+                IsActive: $("#isActiveinpt").is(":checked")
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.Name) {
+                isValid = addErrorMessage("kpiMasterNameinpt", "KPI Name is required.");
+            }
+            if (model.Name.length > 200) {
+                isValid = addErrorMessage("kpiMasterNameinpt", "KPI Name cannot exceed 200 characters.");
+            }
+
+
+            if (isValid) {
+                $.ajax({
+                    url: '@Url.Action("SaveKPIMaster", "Performance")',
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function (response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Updated!",
+                                text: response.message
+                            });
+                            toastr.success(response.message);
+                            $('#editKPIMasterOffcanvas').offcanvas('hide');
+                            resetKPIMasterForm();
+                            KPIMasterList();
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + (xhr.responseJSON?.message || xhr.responseText)
+                        });
+                        toastr.error("An error occurred while updating the KPI Master.");
+                    }
+                });
+            }
+        });
+
+        $("#cancelKPIMasterButton, #closeKPIMasterButton").on("click", function () {
+            resetKPIMasterForm();
+        });
+
+        $("#kpiMaster-table").on("click", ".deleteKPIMasterBtn", function () {
+            var row = KPIMasterTable.getRow(this.closest(".tabulator-row"));
+            var kpiMasterId = row.getData().id;
+
+            if (kpiMasterId) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this KPI Master?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '@Url.Action("DeleteKPIMaster", "Performance")',
+                            type: 'GET',
+                            data: { kpiMasterId: kpiMasterId },
+                            success: function (response) {
+                                if (response.success === "1") {
+                                    toastr.success(response.msg);
+                                    row.delete();
+                                } else {
+                                    toastr.error("Error: " + response.msg);
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the KPI Master.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No KPI Master found to delete.");
+            }
+        });
+
+        document.getElementById("PDF").addEventListener("click", function () {
+            KPIMasterTable.download("pdf", "KPIMaster.pdf", { title: "KPI Master List" });
+        });
+
+        document.getElementById("EXEL").addEventListener("click", function () {
+            KPIMasterTable.download("xlsx", "KPIMaster.xlsx", {
+                sheetName: "KPIMaster",
+                columnGroups: true,
+                rowGroups: true
+            });
+        });
+
+        document.getElementById("PRINT").addEventListener("click", function () {
+            KPIMasterTable.print(false, true);
+        });
+    </script>
+}

@@ -1,0 +1,373 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@{
+    ViewData["Title"] = "Earned Leave Setup";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="col-md-6 col-6 d-flex align-items-center justify-content-start">
+            <h3 style="font-size: 22px; font-weight: 500;">
+                Earned Leave Setup
+            </h3>
+        </div>
+        <div>
+            <a href="@Url.Action("EarnedLeave", "EarnedLeave")" class="btn btn-secondary">
+                <i class="bi bi-arrow-left" style="margin-right:6px;"></i> Back to Process
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 mt-3">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="FestivalBonus" asp-action="Index" role="tab" aria-selected="false">
+                        Festival Bonus
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="MaternityLeave" asp-action="MaternityLeave" role="tab" aria-selected="false">
+                        Maternity Leave
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link active" asp-area="" asp-controller="EarnedLeave" asp-action="EarnedLeaveSetup" role="tab" aria-selected="true">
+                        Earned Leave
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="HolidayAllowance" asp-action="HolidayAllowance" role="tab" aria-selected="false">
+                        Holiday Allowance
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="SalaryTax" asp-action="SalaryTax" role="tab" aria-selected="false">
+                        Salary Tax
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link " asp-area="" asp-controller="CasualSalary" asp-action="CasualSalary" role="tab" aria-selected="false">
+                        Casual Salary
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="ManualSalary" asp-action="ManualSalary" role="tab" aria-selected="false">
+                        Manual Salary
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" asp-area="" asp-controller="AdvanceSalary" asp-action="AdvanceSalary" role="tab" aria-selected="false">
+                        Advance Salary
+                    </a>
+                </li>
+            </ul>
+
+            <div class="tab-content mt-3" id="setupTabContent">
+                <div class="tab-pane fade show active" id="earned-leave-setup" role="tabpanel">
+                    <div class="container mt-4">
+                        <h5 class="fw-bold mb-4">Earned Leave Configuration</h5>
+                        <div class="card p-4">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="elDivisor" class="form-label">EL Accrual Divisor</label>
+                                    <input type="number" class="form-control" id="elDivisor" value="18" min="1" required>
+                                    <small class="text-muted">Number of days worked to earn 1 day of earned leave</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="carryForwardUnusedEL" class="form-label">Carry Forward Unused EL</label>
+                                    <select class="form-select" id="carryForwardUnusedEL" onchange="togglePaymentPolicy()">
+                                        <option value="1" selected>Yes</option>
+                                        <option value="0">No</option>
+                                    </select>
+                                    <small class="text-muted">Allow unused earned leave to be carried forward</small>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="multiplierEnabled" class="form-label">Enable Multiplier (Double/Triple EL)</label>
+                                    <select class="form-select" id="multiplierEnabled" onchange="toggleMultiplierFields()">
+                                        <option value="0" selected>No</option>
+                                        <option value="1">Yes</option>
+                                    </select>
+                                    <small class="text-muted">Enable EL multiplication based on service years</small>
+                                </div>
+                                <div class="col-md-3 d-none" id="multiplierFactorContainer">
+                                    <label for="multiplierFactor" class="form-label">Multiplier Factor</label>
+                                    <input type="number" class="form-control" id="multiplierFactor" value="2" min="1">
+                                    <small class="text-muted">2 = Double, 3 = Triple</small>
+                                </div>
+                                <div class="col-md-3 d-none" id="multiplierServiceYearsContainer">
+                                    <label for="multiplierServiceYears" class="form-label">Min Service Years</label>
+                                    <input type="number" class="form-control" id="multiplierServiceYears" value="2" min="0">
+                                    <small class="text-muted">Minimum years to qualify</small>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="paymentPolicy" class="form-label">Payment Policy</label>
+                                    <select class="form-select" id="paymentPolicy" onchange="toggleCustomSplit()">
+                                        <option value="HalfPayHalfCarry" selected>Half Pay / Half Carry</option>
+                                        <option value="FullPay">Full Pay</option>
+                                        <option value="FullCarry">Full Carry</option>
+                                        <option value="CustomSplit">Custom Split</option>
+                                    </select>
+                                    <small class="text-muted">How to handle unused earned leave</small>
+                                </div>
+                                <div class="col-md-6 d-none" id="customSplitContainer">
+                                    <label for="customSplitPercentage" class="form-label">Pay Percentage (%)</label>
+                                    <input type="number" class="form-control" id="customSplitPercentage" value="50" min="0" max="100" step="1">
+                                    <small class="text-muted">Percentage to pay (remainder will be carried forward)</small>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="processingMode" class="form-label">Processing Mode</label>
+                                    <select class="form-select" id="processingMode">
+                                        <option value="0" selected>Yearly</option>
+                                        <option value="1">Monthly (Anniversary)</option>
+                                    </select>
+                                    <small class="text-muted">Process earned leave yearly or monthly</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="salaryType" class="form-label">Salary Type for Calculation</label>
+                                    <select class="form-select" id="salaryType">
+                                        <option value="Gross" selected>Gross</option>
+                                        <option value="Basic">Basic</option>
+                                    </select>
+                                    <small class="text-muted">Which salary component to use for calculation</small>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label class="form-label fw-bold">Attendance Statuses to Count</label>
+                                    <small class="text-muted d-block mb-2">Select which attendance statuses should count towards earned leave accrual</small>
+                                    <div id="attendanceStatusContainer" class="d-flex flex-wrap gap-3">
+                                        <!-- Checkboxes will be dynamically loaded here -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end mt-4">
+                                <button type="button" onclick="saveCompanySettings()" class="btn btn-success">
+                                    <i class="bi bi-check-circle" style="margin-right:6px;"></i> Save Configuration
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const companyId = '@ViewBag.CompanyId';
+
+        // Map salary type string to enum values
+        const salaryTypeMap = {
+            'Gross': 0,
+            'Basic': 1
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCompanySettings();
+            togglePaymentPolicy();
+            toggleMultiplierFields();
+            toggleCustomSplit();
+        });
+
+        function toggleMultiplierFields() {
+            const isEnabled = $('#multiplierEnabled').val() === '1';
+            $('#multiplierFactorContainer').toggleClass('d-none', !isEnabled);
+            $('#multiplierServiceYearsContainer').toggleClass('d-none', !isEnabled);
+        }
+
+        function toggleCustomSplit() {
+            const isCustomSplit = $('#paymentPolicy').val() === 'CustomSplit' && $('#carryForwardUnusedEL').val() === '1';
+            $('#customSplitContainer').toggleClass('d-none', !isCustomSplit);
+        }
+
+        function togglePaymentPolicy() {
+            const carryForward = $('#carryForwardUnusedEL').val() === '1';
+            if (!carryForward) {
+                $('#paymentPolicy').val('FullPay').prop('disabled', true);
+                $('#customSplitContainer').addClass('d-none');
+            } else {
+                $('#paymentPolicy').prop('disabled', false);
+                toggleCustomSplit();
+            }
+        }
+
+        function loadAttendanceStatuses(callback) {
+            $.ajax({
+                url: '@Url.Action("GetAttendanceStatusVariableData", "Administration")',
+                method: 'POST',
+                data: { companyId: companyId },
+                success: function(response) {
+                    if (response.error || !response.data) {
+                        $('#attendanceStatusContainer').html('<div class="alert alert-warning">No attendance statuses found.</div>');
+                        return;
+                    }
+                    const statuses = response.data;
+                    const checkboxesHtml = statuses.map(status => `
+                        <div class="form-check">
+                            <input class="form-check-input attendance-status" type="checkbox" value="${status.value}" id="status_${status.value}">
+                            <label class="form-check-label" for="status_${status.value}">
+                                ${status.value1 || status.localName}
+                            </label>
+                        </div>
+                    `).join('');
+                    $('#attendanceStatusContainer').html(checkboxesHtml);
+
+                    if (callback && typeof callback === 'function') {
+                        callback();
+                    }
+                },
+                error: function(xhr, status, error) {
+                    $('#attendanceStatusContainer').html('<div class="alert alert-danger">Failed to load attendance statuses.</div>');
+                }
+            });
+        }
+
+        function loadCompanySettings() {
+            $.ajax({
+                url: '@Url.Action("GetEarnedLeaveSettings", "EarnedLeave")',
+                method: 'GET',
+                data: { companyId: companyId },
+                success: function(response) {
+                    if (response.success && response.data) {
+                        $('#elDivisor').val(response.data.elDivisor || 18);
+                        $('#carryForwardUnusedEL').val(response.data.carryForwardUnusedEL ? "1" : "0");
+                        $('#multiplierEnabled').val(response.data.multiplierEnabled ? "1" : "0");
+                        $('#multiplierFactor').val(response.data.multiplierFactor || 2);
+                        $('#multiplierServiceYears').val(response.data.multiplierServiceYears || 2);
+                        $('#paymentPolicy').val(response.data.carryForwardUnusedEL ? (response.data.paymentPolicy || "HalfPayHalfCarry") : "FullPay");
+                        $('#customSplitPercentage').val(response.data.customSplitPercentage ? (response.data.customSplitPercentage * 100) : 50);
+                        $('#processingMode').val(response.data.processingMode ? "1" : "0");
+
+                        // Handle SalaryType
+                        const salaryTypeValue = response.data.salaryType;
+                        let salaryTypeString = "Gross";
+                        if (typeof salaryTypeValue === 'number') {
+                            salaryTypeString = salaryTypeValue === 0 ? "Gross" : "Basic";
+                        } else if (typeof salaryTypeValue === 'string') {
+                            salaryTypeString = salaryTypeValue;
+                        }
+                        $('#salaryType').val(salaryTypeString);
+
+                        loadAttendanceStatuses(function() {
+                            if (response.data.attendanceStatuses) {
+                                const selectedStatuses = response.data.attendanceStatuses.split(',');
+                                $('.attendance-status').each(function() {
+                                    if (selectedStatuses.includes($(this).val())) {
+                                        $(this).prop('checked', true);
+                                    }
+                                });
+                            }
+                        });
+
+                        togglePaymentPolicy();
+                        toggleMultiplierFields();
+                        toggleCustomSplit();
+                    } else {
+                        loadAttendanceStatuses();
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error fetching company settings:", error);
+                    loadAttendanceStatuses();
+                    toastr.warning("Could not load saved settings");
+                }
+            });
+        }
+
+        function saveCompanySettings() {
+            if (!companyId) {
+                console.error("CompanyId is missing");
+                toastr.error("Company ID is missing");
+                return;
+            }
+
+            const elDivisor = parseInt($("#elDivisor").val());
+            const carryForwardUnusedEL = parseInt($("#carryForwardUnusedEL").val()) === 1;
+            const multiplierEnabled = parseInt($("#multiplierEnabled").val()) === 1;
+            const multiplierFactor = multiplierEnabled ? parseInt($("#multiplierFactor").val()) : null;
+            const multiplierServiceYears = multiplierEnabled ? parseInt($("#multiplierServiceYears").val()) : null;
+            const paymentPolicy = carryForwardUnusedEL ? $("#paymentPolicy").val() : "FullPay";
+            const customSplitPercentage = carryForwardUnusedEL && paymentPolicy === "CustomSplit" ? parseFloat($("#customSplitPercentage").val()) / 100 : null;
+            const processingMode = parseInt($("#processingMode").val()) === 1;
+            const attendanceStatuses = $('.attendance-status:checked').map((_, el) => el.value).get().join(',');
+            const salaryTypeString = $("#salaryType").val();
+
+            if (!['Gross', 'Basic'].includes(salaryTypeString)) {
+                console.error("Invalid salary type selected:", salaryTypeString);
+                toastr.error("Please select a valid salary type (Gross or Basic).");
+                return;
+            }
+
+            const salaryType = salaryTypeMap[salaryTypeString];
+
+            if (typeof salaryType === 'undefined') {
+                console.error("Salary type mapping failed for:", salaryTypeString);
+                toastr.error("Error mapping salary type.");
+                return;
+            }
+
+            if (isNaN(elDivisor) || elDivisor < 1) {
+                toastr.error("Please enter a valid EL Accrual Divisor (minimum 1).");
+                return;
+            }
+
+            const settings = {
+                companyId: companyId,
+                elDivisor: elDivisor,
+                carryForwardUnusedEL: carryForwardUnusedEL,
+                multiplierEnabled: multiplierEnabled,
+                multiplierFactor: multiplierFactor,
+                multiplierServiceYears: multiplierServiceYears,
+                paymentPolicy: paymentPolicy,
+                customSplitPercentage: customSplitPercentage,
+                processingMode: processingMode,
+                attendanceStatuses: attendanceStatuses,
+                salaryType: salaryType,
+                dateAdded: new Date().toISOString(),
+                dateUpdated: new Date().toISOString()
+            };
+
+            console.log("Saving settings:", settings);
+
+            $.ajax({
+                url: '@Url.Action("SaveEarnedLeaveSettings", "EarnedLeave")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(settings),
+                success: function(response) {
+                    if (response.success) {
+                        console.log("Company settings saved successfully");
+                        toastr.success("Settings saved successfully!");
+
+                        // Optionally redirect back to process page
+                        setTimeout(function() {
+                            window.location.href = '@Url.Action("EarnedLeave", "EarnedLeave")';
+                        }, 1500);
+                    } else {
+                        console.error("Error saving settings:", response.message);
+                        toastr.error(response.message || "Error saving settings");
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error saving company settings:", error);
+                    console.error("Response:", xhr.responseText);
+                    toastr.error("Error saving company settings: " + error);
+                }
+            });
+        }
+    </script>
+}

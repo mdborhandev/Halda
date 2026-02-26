@@ -1,0 +1,865 @@
+﻿@{
+    ViewData["Title"] = "Loan Details";
+}
+<script src="~/js/filter.js"></script>
+
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="card-header border-bottom bg-transparent">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h5 class="mb-0 fw-semibold">Loan Details</h5>
+                <p class="text-muted mb-0 small">View Approved and Closed loans with installment details</p>
+            </div>
+           <div class="col-md-6 text-end">
+    <button type="button" class="btn btn-outline-primary rounded-2 me-2" onclick="printAllLoans()">
+        <i class="bi bi-printer"></i> Print
+    </button>
+    
+    <button type="button" class="btn btn-outline-primary rounded-2 me-2" onclick="exportToExcel()">
+        <i class="bi bi-file-earmark-excel"></i> Export Excel
+    </button>
+
+    <button type="button" class="btn btn-outline-primary rounded-2" onclick="goBack()">
+        <i class="bi bi-arrow-left me-1"></i> Back
+    </button>
+</div>
+
+        </div>
+    </div>
+
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <div class="filter-container"></div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-12">
+                <div id="loan-details-table" class="w-100" style="min-height: 500px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loan Details Modal -->
+<div class="modal fade" id="loan-modal" tabindex="-1" aria-labelledby="loan-modal-label" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header d-flex justify-content-between align-items-center">
+                <h5 id="loan-modal-label" class="fw-bold mb-0">Loan Details - <span id="loan-type"></span></h5>
+                <button type="button" class="btn-outline-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="card p-4 shadow-sm border-0">
+                    <h5 class="fw-bold">Total Loan: <span id="loan-total-amount"></span></h5>
+                    <h5 class="fw-bold">Principle Amount: <span id="loan-principle-amount"></span></h5>
+                    <div class="row mt-3">
+                        <div class="col-6">
+                            <p><strong class="fw-semibold">Start on:</strong><br> <span id="loan-start-date"></span></p>
+                        </div>
+                        <div class="col-6 text-end">
+                            <p><strong class="fw-semibold">Amount Repaid:</strong><br> <span id="loan-repaid-amount"></span></p>
+                        </div>
+                        <div class="col-6">
+                            <p><strong class="fw-semibold">End Date:</strong><br> <span id="loan-end-date"></span></p>
+                        </div>
+                        <div class="col-6 text-end">
+                            <p><strong class="fw-semibold">Remaining Amount:</strong><br> <span id="loan-remaining-amount"></span></p>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-6">
+                            <p><strong class="fw-semibold">Total Interest:</strong><br> <span id="loan-interest-amount"></span></p>
+                        </div>
+                    </div>
+                    <hr>
+                    <div>
+                        <h6 class="fw-bold fs-4" id="emp-name"></h6>
+                        <p class="mb-0 text-muted small">Employee ID: <span id="emp-code"></span></p>
+                        <p class="mb-0 text-muted small" id="emp-designation"></p>
+                        <p class="mb-0 text-muted small" id="emp-department"></p>
+                    </div>
+                    <hr>
+                    <div class="mb-3">
+                        <h6 class="fw-bold">Loan Progress</h6>
+                        <div class="progress" role="progressbar" aria-label="Loan payment progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="height: 20px;">
+                            <div id="loan-progress-bar" class="progress-bar h-100">0%</div>
+                        </div>
+                    </div>
+                    <hr>
+
+                    <h5 class="fw-bold mt-4">Installments</h5>
+                    <div class="table-responsive" style="max-height: 620px;">
+                        <table class="table table-hover table-bordered align-middle text-center mb-0">
+                            <thead class=" text-white sticky-top">
+                                <tr class="text-uppercase small">
+                                    <th class="fw-bold py-4" style="min-width: 90px; height: 70px;">#</th>
+                                    <th class="fw-bold py-4" style="min-width: 270px; height: 70px;">Duration</th>
+                                    <th class="fw-bold py-4" style="min-width: 160px; height: 70px;">Begin Balance</th>
+                                    <th class="fw-bold py-4" style="min-width: 140px; height: 70px;">Principle</th>
+                                    <th class="fw-bold py-4" style="min-width: 140px; height: 70px;">Interest</th>
+                                    <th class="fw-bold py-4" style="min-width: 160px; height: 70px;">Amount</th>
+                                    <th class="fw-bold py-4" style="min-width: 160px; height: 70px;">End Balance</th>
+                                    <th class="fw-bold py-4" style="min-width: 150px; height: 70px;">Return Amount Distributed</th>
+                                    <th class="fw-bold py-4" style="min-width: 130px; height: 70px;">Status</th>
+                                    <th class="fw-bold py-4" style="min-width: 170px; height: 70px;">Paid On</th>
+                                </tr>
+                            </thead>
+                            <tbody id="installment-table-body" class="table-group-divider">
+                                <!-- Rows will be added here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+       /* Checkbox styling */
+#selectAllCheckbox:indeterminate {
+    opacity: 0.5;
+}
+
+.row-checkbox {
+    cursor: pointer;
+    width: 18px;
+    height: 18px;
+}
+
+#selectAllCheckbox {
+    cursor: pointer;
+    width: 18px;
+    height: 18px;
+}
+           
+
+@@media print {
+    body * {
+        visibility: hidden;
+    }
+
+            #print-content, #print-content * {
+                visibility: visible;
+            }
+
+            #print-content {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .loan-page {
+                page-break-after: always;
+                page-break-inside: avoid;
+            }
+
+                .loan-page:last-child {
+                    page-break-after: auto;
+                }
+
+            table {
+                page-break-inside: auto;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+
+            @@page {
+                margin: 1cm;
+                size: A4;
+            }
+        }
+    </style>
+
+    <script>
+        function goBack() {
+            window.location.href = '@Url.Action("Index", "LoanManagement")';
+        }
+
+        async function printAllLoans() {
+            const selectedIds = getSelectedLoanIds();
+    
+            if (selectedIds.length === 0) {
+                toastr.warning('Please select at least one loan to print');
+                return;
+            }
+    
+            toastr.info(`Preparing detailed loan report for ${selectedIds.length} loan(s)...`);
+
+            const tableData = loanDetailsTable.getData();
+            const selectedLoans = tableData.filter(loan => selectedIds.includes(loan.id));
+
+            const detailedLoans = [];
+            for (const loan of selectedLoans) {
+                if (loan.hasInstallments) {
+                    try {
+                        const response = await fetch(`/LoanManagement/GetLoanDetailsById?loanMainId=${loan.id}`);
+                        const data = await response.json();
+                        if (data.success) detailedLoans.push(data.data);
+                    } catch (error) {
+                        console.error('Error fetching loan details:', error);
+                    }
+                }
+            }
+
+            if (detailedLoans.length === 0) {
+                toastr.warning('No detailed loan data available to print');
+                return;
+            }
+
+            let printContent = `<div id="print-content" class="font-monospace">`;
+
+            detailedLoans.forEach((loan, index) => {
+                // 🚨 CORRECTED: Use actual progress calculation from loan data
+                const totalLoanAmount = parseFloat(loan.loanTotalAmount) || 0;
+                const repaidAmount = parseFloat(loan.amountRepaid) || 0;
+                const principleAmount = parseFloat(loan.principleAmount) || 0;
+        
+                // Calculate progress percentage same way as in the modal
+                let overallProgressPercentage = 0;
+                if (totalLoanAmount > 0) {
+                    overallProgressPercentage = Math.round((repaidAmount / totalLoanAmount) * 100);
+                }
+                overallProgressPercentage = Math.min(overallProgressPercentage, 100);
+        
+                // Calculate total interest properly
+                const totalInterest = totalLoanAmount - principleAmount;
+
+                console.log('Print Progress Calculation:', {
+                    loanId: loan.id,
+                    totalLoanAmount: totalLoanAmount,
+                    repaidAmount: repaidAmount,
+                    principleAmount: principleAmount,
+                    calculatedProgress: overallProgressPercentage + '%'
+                });
+
+                printContent += `
+                    <div class="loan-page p-5">
+                        <!-- Header -->
+                        <div class="border-bottom border-dark border-2 pb-3 mb-4">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h1 class="fs-3 text-dark mb-1">Loan Details Report</h1>
+                                    <p class="text-secondary small mb-0">
+                                        Generated: ${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} at ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                                    </p>
+                                </div>
+                                <div class="text-end">
+                                    <p class="small text-secondary mb-1">Report No: ${index + 1} of ${detailedLoans.length}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Employee & Loan Info -->
+                        <div class="mb-4">
+                            <table class="table table-bordered border-dark mb-0">
+                                <tr>
+                                    <td class="fw-bold bg-light p-2 w-25">Employee Name</td>
+                                    <td class="p-2">${loan.employeeName || 'N/A'}</td>
+                                    <td class="fw-bold bg-light p-2 w-25">Employee ID</td>
+                                    <td class="p-2">${loan.empCode || 'N/A'}</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold bg-light p-2">Designation</td>
+                                    <td class="p-2">${loan.designationName || 'N/A'}</td>
+                                    <td class="fw-bold bg-light p-2">Department</td>
+                                    <td class="p-2">${loan.departmentName || 'N/A'}</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold bg-light p-2">Loan Type</td>
+                                    <td class="p-2" colspan="3">${loan.loanType}</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Financial Details with Progress -->
+                        <div class="mb-4">
+                            <h3 class="fs-5 fw-bold text-dark mb-3">Loan Financial Details</h3>
+                            <div class="row row-cols-2 g-3 small">
+                                <div class="col">
+                                    <div class="fw-bold text-secondary">Principle Amount</div>
+                                    <div class="text-dark">${formatCurrency(principleAmount.toFixed(2))}</div>
+                                </div>
+                                <div class="col">
+                                    <div class="fw-bold text-secondary">Total Interest</div>
+                                    <div class="text-dark">${formatCurrency(totalInterest.toFixed(2))}</div>
+                                </div>
+                                <div class="col">
+                                    <div class="fw-bold text-secondary">Total Loan Amount</div>
+                                    <div class="text-dark fw-bold">${formatCurrency(totalLoanAmount.toFixed(2))}</div>
+                                </div>
+                                <div class="col">
+                                    <div class="fw-bold text-secondary">Amount Paid</div>
+                                    <div class="text-dark">${formatCurrency(repaidAmount.toFixed(2))}</div>
+                                </div>
+                                <div class="col">
+                                    <div class="fw-bold text-secondary">Remaining Amount</div>
+                                    <div class="text-dark">${formatCurrency((totalLoanAmount - repaidAmount).toFixed(2))}</div>
+                                </div>
+                                <div class="col">
+                                    <div class="fw-bold text-secondary">Progress</div>
+                                    <div class="text-dark fw-bold">${overallProgressPercentage}% Complete</div>
+                                </div>
+                                <div class="col">
+                                    <div class="fw-bold text-secondary">Start Date</div>
+                                    <div class="text-dark">${formatDate(loan.startDate)}</div>
+                                </div>
+                                <div class="col">
+                                    <div class="fw-bold text-secondary">End Date</div>
+                                    <div class="text-dark">${formatDate(loan.endDate)}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Installment Schedule -->
+                         <div class="mb-4">
+                            <h3 class="fs-6 fw-bold text-dark mb-2">Installment Schedule</h3>
+                            <table class="table table-bordered table-sm border-dark small">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="text-center fw-bold p-2">No.</th>
+                                        <th class="fw-bold p-2">Duration</th>
+                                        <th class="text-end fw-bold p-2">Beginning Balance</th>
+                                        <th class="text-end fw-bold p-2">Principle</th>
+                                        <th class="text-end fw-bold p-2">Interest</th>
+                                        <th class="text-end fw-bold p-2">Paid Amount</th>
+                                        <th class="text-end fw-bold p-2">Ending Balance</th>
+                                        <th class="text-end fw-bold p-2">Return Distributed</th>
+                                        <th class="text-center fw-bold p-2">Status</th>
+                                        <th class="text-center fw-bold p-2">Paid On</th>
+                                    </tr>
+                                </thead>
+                                <tbody>`;
+
+                            if (loan.installments && loan.installments.length > 0) {
+                                loan.installments.forEach(inst => {
+                                    // 🚨 CHANGED: Use instAmountPerMonth instead of installmentAmount
+                                    const instAmountPerMonth = inst.instAmountPerMonth || inst.amount || 0;
+                                    const paidAmount = inst.insPaidAmount || 0;
+                                    const progressPercentage = instAmountPerMonth > 0 ? Math.round((paidAmount / instAmountPerMonth) * 100) : 0;
+                                    const isFullyPaid = inst.isPaid || progressPercentage >= 100;
+                                    const isPartiallyPaid = !isFullyPaid && progressPercentage > 0;
+                                    const status = isFullyPaid ? 'Paid' : isPartiallyPaid ? 'Partial' : 'Pending';
+        
+                                    printContent += `
+                                        <tr>
+                                            <td class="text-center p-2">${inst.installmentNumber}</td>
+                                            <td class="p-2" style="font-size: 0.7rem;">${formatDate(inst.installmentStartDate)} to ${formatDate(inst.installmentEndDate)}</td>
+                                            <td class="text-end p-2">${formatCurrency((inst.beginningBalance || 0).toFixed(2))}</td>
+                                            <td class="text-end p-2">${formatCurrency((inst.principle || 0).toFixed(2))}</td>
+                                            <td class="text-end p-2">${formatCurrency((inst.interest || 0).toFixed(2))}</td>
+                                            <td class="text-end fw-bold p-2">${formatCurrency(instAmountPerMonth.toFixed(2))}</td>
+                                            <td class="text-end p-2">${formatCurrency((inst.endingBalance || 0).toFixed(2))}</td>
+                                            <td class="text-end p-2">${formatCurrency((inst.returnAmountDistributed || 0).toFixed(2))}</td>
+                                            <td class="text-center p-2">${status}</td>
+                                            <td class="text-center p-2" style="font-size: 0.7rem;">${isFullyPaid && inst.paidOn ? formatDate(inst.paidOn) : (isPartiallyPaid ? 'Partial' : '-')}</td>
+                                        </tr>`;
+                                });
+                            } else {
+                                printContent += `<tr><td colspan="10" class="text-center text-muted p-3">No installment data available</td></tr>`;
+                            }
+
+                            printContent += `
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- Footer -->
+                                    <div class="mt-5 pt-3 border-top border-dark">
+                                        <div class="d-flex justify-content-between small text-secondary">
+                                            <div>Generated by Loan Management System</div>
+                                            <div>Page ${index + 1} of ${detailedLoans.length}</div>
+                                        </div>
+                                    </div>
+                                </div>`;
+                        });
+
+                        printContent += `</div>`;
+
+                        const printWindow = document.createElement('div');
+                        printWindow.innerHTML = printContent;
+                        document.body.appendChild(printWindow);
+
+                        setTimeout(() => {
+                            window.print();
+                            setTimeout(() => document.body.removeChild(printWindow), 1000);
+                        }, 500);
+                    }
+
+                    function formatDate(dateString) {
+                        if (!dateString || dateString === "N/A") return "N/A";
+                        const date = new Date(dateString);
+                        if (isNaN(date)) return "N/A";
+                        return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                    }
+
+                    function loadLoanData() {
+                        const filters = window.loanDetailsTagFilter ? window.loanDetailsTagFilter.currentFilters : {};
+                        const searchTerm = window.loanDetailsTagFilter ? window.loanDetailsTagFilter.currentSearchTerm : "";
+
+                        $.ajax({
+                            url: '@Url.Action("GetAllLoansForDetails", "LoanManagement")',
+                            type: 'GET',
+                            data: {
+                                searchTerm: searchTerm,
+                                filters: Object.keys(filters).length > 0 ? JSON.stringify(filters) : null,
+                                size: 0
+                            },
+                            success: function(response) {
+                                if (response.success) {
+                                    loanDetailsTable.setData(response.data);
+                                    setTimeout(() => loanDetailsTable.redraw(true), 100);
+                                } else {
+                                    toastr.error(response.message || 'Failed to load loan details data.');
+                                }
+                            },
+                            error: function() {
+                                toastr.error('An error occurred while loading loan details data.');
+                            }
+                        });
+                    }
+
+                    const tableColumns = [
+                        {
+                            title: "<input type='checkbox' id='selectAllCheckbox' onclick='toggleSelectAll(this)'>",
+                            field: "select",
+                            hozAlign: "center",
+                            width: 60,
+                            minWidth: 60,
+                            headerSort: false,
+                            formatter: function(cell) {
+                                const rowData = cell.getData();
+                                return rowData.hasInstallments 
+                                    ? `<input type='checkbox' class='row-checkbox' data-id='${rowData.id}' onchange='handleRowSelection()'>`
+                                    : `<span class="text-muted">-</span>`;
+                            }
+                        },
+                    { title: "Emp. Code", field: "empCode", headerFilter: true, width: 120, minWidth: 120 },
+                    {
+                        title: "Employee", field: "employeeName", width: 250, minWidth: 250,
+                        formatter: function(cell) {
+                            const data = cell.getData();
+                            const imageUrl = data.imagePath
+                                ? `/Home/GetPhoto?photoPath=${encodeURIComponent(data.imagePath)}`
+                                : '/Media/Photos/default-profile.jpg';
+                            return `
+                                <div class="d-flex align-items-center">
+                                    <img src="${imageUrl}" class="rounded-circle object-fit-cover me-2" alt="${data.employeeName}" onerror="handleImageError(this)" width="40" height="40" />
+                                    <div>
+                                        <div class="fw-medium text-truncate" style="max-width: 180px;" title="${data.employeeName}">${data.employeeName}</div>
+                                        <div class="text-muted small text-truncate" title="${data.designationName}">${data.designationName}</div>
+                                        <div class="text-muted small text-truncate" title="${data.department}">${data.department}</div>
+                                    </div>
+                                </div>`;
+                        }
+                    },
+                    { title: "Loan Type", field: "loanType", headerFilter: true, width: 150, minWidth: 150 },
+                    { title: "Principle Amount", field: "principleAmount", hozAlign: "center", width: 140, minWidth: 140, formatter: c => c.getValue() != null ? formatCurrency(parseFloat(c.getValue()).toFixed(2)) : "$0.00" },
+                    { title: "Loan Amount", field: "loanAmount", hozAlign: "center", width: 140, minWidth: 140, formatter: c => c.getValue() != null ? formatCurrency(parseFloat(c.getValue()).toFixed(2)) : "$0.00" },
+                    { title: "Installments", field: "installments", hozAlign: "center", width: 120, minWidth: 120 },
+                    { title: "Amount Repaid", field: "amountRepaid", hozAlign: "center", width: 140, minWidth: 140, formatter: c => c.getValue() != null ? formatCurrency(parseFloat(c.getValue()).toFixed(2)) : "$0.00" },
+                    { title: "Remaining Amount", field: "remainingAmount", hozAlign: "center", width: 140, minWidth: 140, formatter: c => c.getValue() != null ? formatCurrency(parseFloat(c.getValue()).toFixed(2)) : "$0.00" },
+                    { title: "Start Date", field: "startDate", width: 120, minWidth: 120, formatter: c => c.getValue() ? formatDate(c.getValue()) : "N/A" },
+                    { title: "End Date", field: "endDate", width: 120, minWidth: 120, formatter: c => c.getValue() ? formatDate(c.getValue()) : "N/A" },
+                    {
+                        title: "Status", field: "status", hozAlign: "center", width: 100, minWidth: 100,
+                        formatter: cell => {
+                            const status = cell.getValue();
+                            const badgeClass = status === 'Active' ? 'bg-success' : 'bg-secondary';
+                            return `<span class="badge ${badgeClass} rounded-pill">${status}</span>`;
+                        }
+                    },
+                    {
+                        title: "Action",
+                        field: "id",
+                        hozAlign: "center",
+                        width: 100,
+                        minWidth: 100,
+                        formatter: cell => {
+                            const d = cell.getData();
+                            return d.hasInstallments
+                                ? `<button class="p-0 bg-transparent border-0" onclick="handleViewLoan('${d.id}')" 
+                                            style="cursor:pointer;">
+                                        <i class="bi bi-eye" style="font-size:1.4rem;"></i>
+                                   </button>`
+                                : `<span class="text-muted">-</span>`;
+                        }
+                    }
+
+                ];
+
+                const loanDetailsTable = new Tabulator("#loan-details-table", {
+                    layout: "fitDataTable",
+                    columns: tableColumns,
+                    pagination: "local",
+                    paginationSize: 10,
+                    paginationSizeSelector: [5, 10, 20, 50],
+                    movableColumns: true,
+                    resizableRows: false,
+                    data: [],
+                    renderHorizontal: "virtual"
+                });
+
+                function initializeFilter() {
+                    if (typeof TabulatorTagFilter !== 'undefined') {
+                        if (window.loanDetailsTagFilter && typeof window.loanDetailsTagFilter.destroy === 'function') {
+                            window.loanDetailsTagFilter.destroy();
+                        }
+                        window.loanDetailsTagFilter = new TabulatorTagFilter(loanDetailsTable, {
+                            useRemoteFiltering: true,
+                            onFilterApplied: loadLoanData
+                        });
+                        loadLoanData();
+                    } else {
+                        setTimeout(initializeFilter, 100);
+                    }
+                }
+
+                loanDetailsTable.on("tableBuilt", initializeFilter);
+
+                function handleViewLoan(loanMainId) {
+                    fetch(`/LoanManagement/GetLoanDetailsById?loanMainId=${loanMainId}`)
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.success) populateModal(data.data);
+                            else toastr.error(data.message || 'Failed to load loan details');
+                        })
+                        .catch(() => toastr.error('Error loading loan details'));
+                }
+
+                // Checkbox selection functions
+                function toggleSelectAll(checkbox) {
+                    const allCheckboxes = document.querySelectorAll('.row-checkbox');
+                    allCheckboxes.forEach(cb => {
+                        cb.checked = checkbox.checked;
+                    });
+                    handleRowSelection();
+                }
+
+                function handleRowSelection() {
+                    const selectedCount = document.querySelectorAll('.row-checkbox:checked').length;
+                    const totalCount = document.querySelectorAll('.row-checkbox').length;
+                    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    
+                    if (selectAllCheckbox) {
+                        selectAllCheckbox.checked = selectedCount === totalCount && totalCount > 0;
+                        selectAllCheckbox.indeterminate = selectedCount > 0 && selectedCount < totalCount;
+                    }
+    
+                    updateButtonLabels(); // Add this line
+                }
+
+                function getSelectedLoanIds() {
+                    const selectedCheckboxes = document.querySelectorAll('.row-checkbox:checked');
+                    return Array.from(selectedCheckboxes).map(cb => cb.getAttribute('data-id'));
+                }
+
+                function updateButtonLabels() {
+                    const selectedCount = document.querySelectorAll('.row-checkbox:checked').length;
+                    const printBtn = document.querySelector('[onclick="printAllLoans()"]');
+                    const excelBtn = document.querySelector('[onclick="exportToExcel()"]');
+    
+                    if (printBtn) {
+                        if (selectedCount > 0) {
+                            printBtn.innerHTML = `<i class="bi bi-printer"></i> Print (${selectedCount})`;
+                        } else {
+                            printBtn.innerHTML = `<i class="bi bi-printer"></i> Print`;
+                        }
+                    }
+    
+                    if (excelBtn) {
+                        if (selectedCount > 0) {
+                            excelBtn.innerHTML = `<i class="bi bi-file-earmark-excel"></i> Export Excel (${selectedCount})`;
+                        } else {
+                            excelBtn.innerHTML = `<i class="bi bi-file-earmark-excel"></i> Export Excel`;
+                        }
+                    }
+                }
+
+                async function exportToExcel() {
+                    const selectedIds = getSelectedLoanIds();
+    
+                    if (selectedIds.length === 0) {
+                        toastr.warning('Please select at least one loan to export');
+                        return;
+                    }
+    
+                    toastr.info(`Preparing Excel export for ${selectedIds.length} loan(s)...`);
+
+                    const tableData = loanDetailsTable.getData();
+                    const selectedLoans = tableData.filter(loan => selectedIds.includes(loan.id));
+
+                    const detailedLoans = [];
+                    for (const loan of selectedLoans) {
+                        if (loan.hasInstallments) {
+                                    try {
+                                        const response = await fetch(`/LoanManagement/GetLoanDetailsById?loanMainId=${loan.id}`);
+                                        const data = await response.json();
+                                        if (data.success) detailedLoans.push(data.data);
+                                    } catch (error) {
+                                        console.error('Error fetching loan details:', error);
+                                    }
+                                }
+                            }
+
+                            if (detailedLoans.length === 0) {
+                                toastr.warning('No detailed loan data available to export');
+                                return;
+                            }
+
+                            // Create workbook
+                            const workbook = XLSX.utils.book_new();
+
+                            detailedLoans.forEach((loan, index) => {
+                                const totalLoanAmount = parseFloat(loan.loanTotalAmount) || 0;
+                                const repaidAmount = parseFloat(loan.amountRepaid) || 0;
+                                const principleAmount = parseFloat(loan.principleAmount) || 0;
+                                const totalInterest = totalLoanAmount - principleAmount;
+        
+                                let overallProgressPercentage = 0;
+                                if (totalLoanAmount > 0) {
+                                    overallProgressPercentage = Math.round((repaidAmount / totalLoanAmount) * 100);
+                                }
+                                overallProgressPercentage = Math.min(overallProgressPercentage, 100);
+
+                                // Create worksheet data
+                                const wsData = [];
+        
+                                // Header
+                                wsData.push(['LOAN DETAILS REPORT']);
+                                wsData.push([`Generated: ${new Date().toLocaleDateString('en-GB')} at ${new Date().toLocaleTimeString('en-GB')}`]);
+                                wsData.push([]);
+        
+                                // Employee Information
+                                wsData.push(['EMPLOYEE INFORMATION']);
+                                wsData.push(['Employee Name', loan.employeeName || 'N/A']);
+                                wsData.push(['Employee ID', loan.empCode || 'N/A']);
+                                wsData.push(['Designation', loan.designationName || 'N/A']);
+                                wsData.push(['Department', loan.departmentName || 'N/A']);
+                                wsData.push(['Loan Type', loan.loanType]);
+                                wsData.push([]);
+        
+                                // Financial Details
+                                wsData.push(['FINANCIAL DETAILS']);
+                                wsData.push(['Principle Amount', principleAmount.toFixed(2)]);
+                                wsData.push(['Total Interest', totalInterest.toFixed(2)]);
+                                wsData.push(['Total Loan Amount', totalLoanAmount.toFixed(2)]);
+                                wsData.push(['Amount Paid', repaidAmount.toFixed(2)]);
+                                wsData.push(['Remaining Amount', (totalLoanAmount - repaidAmount).toFixed(2)]);
+                                wsData.push(['Progress', `${overallProgressPercentage}%`]);
+                                wsData.push(['Start Date', formatDate(loan.startDate)]);
+                                wsData.push(['End Date', formatDate(loan.endDate)]);
+                                wsData.push([]);
+        
+                                // Installment Schedule Header
+                                wsData.push(['INSTALLMENT SCHEDULE']);
+                                wsData.push([
+                                    'No.',
+                                    'Start Date',
+                                    'End Date',
+                                    'Beginning Balance',
+                                    'Principle',
+                                    'Interest',
+                                    'Paid Amount',
+                                    'Ending Balance',
+                                    'Return Distributed',
+                                    'Status',
+                                    'Paid On'
+                                ]);
+        
+                                // Installment Data
+                                if (loan.installments && loan.installments.length > 0) {
+                                    loan.installments.forEach(inst => {
+                                        const instAmountPerMonth = inst.instAmountPerMonth || inst.amount || 0;
+                                        const paidAmount = inst.insPaidAmount || 0;
+                                        const progressPercentage = instAmountPerMonth > 0 ? Math.round((paidAmount / instAmountPerMonth) * 100) : 0;
+                                        const isFullyPaid = inst.isPaid || progressPercentage >= 100;
+                                        const isPartiallyPaid = !isFullyPaid && progressPercentage > 0;
+                                        const status = isFullyPaid ? 'Paid' : isPartiallyPaid ? 'Partial' : 'Pending';
+                
+                                        wsData.push([
+                                            inst.installmentNumber,
+                                            formatDate(inst.installmentStartDate),
+                                            formatDate(inst.installmentEndDate),
+                                            (inst.beginningBalance || 0).toFixed(2),
+                                            (inst.principle || 0).toFixed(2),
+                                            (inst.interest || 0).toFixed(2),
+                                            instAmountPerMonth.toFixed(2),
+                                            (inst.endingBalance || 0).toFixed(2),
+                                            (inst.returnAmountDistributed || 0).toFixed(2),
+                                            status,
+                                            isFullyPaid && inst.paidOn ? formatDate(inst.paidOn) : (isPartiallyPaid ? 'Partial' : '-')
+                                        ]);
+                                    });
+                                } else {
+                                    wsData.push(['No installment data available']);
+                                }
+        
+                                // Create worksheet
+                                const ws = XLSX.utils.aoa_to_sheet(wsData);
+        
+                                // Set column widths
+                                ws['!cols'] = [
+                                    { wch: 15 },  // No.
+                                    { wch: 15 },  // Start Date
+                                    { wch: 15 },  // End Date
+                                    { wch: 18 },  // Beginning Balance
+                                    { wch: 15 },  // Principle
+                                    { wch: 15 },  // Interest
+                                    { wch: 15 },  // Paid Amount
+                                    { wch: 18 },  // Ending Balance
+                                    { wch: 18 },  // Return Distributed
+                                    { wch: 12 },  // Status
+                                    { wch: 15 }   // Paid On
+                                ];
+        
+                                // Add worksheet to workbook
+                                const sheetName = `Loan_${loan.empCode || index + 1}`.substring(0, 31);
+                                XLSX.utils.book_append_sheet(workbook, ws, sheetName);
+                            });
+
+                            // Generate Excel file
+                            const timestamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+                            const filename = `Loan_Details_Report_${timestamp}.xlsx`;
+    
+                            XLSX.writeFile(workbook, filename);
+                            toastr.success('Excel file downloaded successfully!');
+                        }
+
+                        function populateModal(loanDetails) {
+                            $('#loan-modal-label').contents().filter(function() { return this.nodeType === 3; }).remove();
+                            $('#loan-modal-label').append(`Loan Details - ${loanDetails.loanType}`);
+                            $('#loan-total-amount').text(formatCurrency(loanDetails.loanTotalAmount));
+                            $('#loan-principle-amount').text(formatCurrency(loanDetails.principleAmount || 0));
+                            $('#loan-start-date').text(formatDate(loanDetails.startDate));
+                            $('#loan-end-date').text(formatDate(loanDetails.endDate));
+                            $('#loan-repaid-amount').text(formatCurrency(loanDetails.amountRepaid));
+                            $('#loan-remaining-amount').text(formatCurrency(loanDetails.remainingAmount));
+                            $('#emp-name').text(loanDetails.employeeName);
+                            $('#emp-code').text(loanDetails.empCode);
+                            $('#emp-designation').text(loanDetails.designationName);
+                            $('#emp-department').text(loanDetails.departmentName);
+
+                            let totalInterest = 0;
+                            let totalLoanAmount = parseFloat(loanDetails.loanTotalAmount) || 0;
+                            let totalPaidAmount = parseFloat(loanDetails.amountRepaid) || 0;
+
+                            // Calculate progress based on actual monetary amounts
+                            let overallProgressPercentage = 0;
+                            if (totalLoanAmount > 0) {
+                                overallProgressPercentage = Math.round((totalPaidAmount / totalLoanAmount) * 100);
+                            }
+
+                            // Ensure progress percentage doesn't exceed 100%
+                            overallProgressPercentage = Math.min(overallProgressPercentage, 100);
+
+                            console.log('Progress Calculation:', {
+                                totalLoanAmount: totalLoanAmount,
+                                totalPaidAmount: totalPaidAmount,
+                                progressPercentage: overallProgressPercentage + '%'
+                            });
+
+                            // Update the Loan Progress section
+                            const progressBar = $('#loan-progress-bar');
+                            progressBar.removeClass().addClass(`progress-bar ${getProgressBarClass(overallProgressPercentage)}`);
+                            progressBar.css('width', `${overallProgressPercentage}%`)
+                            .text(`${overallProgressPercentage}%`)
+                            .attr('aria-valuenow', overallProgressPercentage);
+
+                            const tbody = $('#installment-table-body').empty();
+                            if (!loanDetails.installments || loanDetails.installments.length === 0) {
+                                tbody.append('<tr><td colspan="10" class="text-center text-muted py-4" style="height: 60px;">No installment data available</td></tr>');
+                            } else {
+                                // 🔥 FIX: Sort installments by installmentNumber to ensure they appear in correct serial order (1, 2, 3, ...)
+                                loanDetails.installments.sort((a, b) => (a.installmentNumber || 0) - (b.installmentNumber || 0));
+
+                                let totalInterest = 0;
+
+                                loanDetails.installments.forEach(inst => {
+                                    totalInterest += inst.interest || 0;
+
+                                    const instAmountPerMonth = inst.instAmountPerMonth || inst.amount || 0;
+                                    const paidAmount = inst.insPaidAmount || 0;
+                                    const progressPercentage = instAmountPerMonth > 0 ? Math.round((paidAmount / instAmountPerMonth) * 100) : 0;
+                                    const isFullyPaid = inst.isPaid || progressPercentage >= 100;
+                                    const isPartiallyPaid = !isFullyPaid && progressPercentage > 0;
+
+                                    const beginningBalance = inst.beginningBalance || 0;
+                                    const endingBalance = inst.endingBalance || 0;
+                                    const principle = inst.principle || 0;
+                                    const interest = inst.interest || 0;
+                                    const returnAmountDistributed = inst.returnAmountDistributed || 0;
+
+                                    const tr = $('<tr>').css({
+                                        'height': '55px',
+                                        'min-height': '55px'
+                                    });
+
+                                    if (isFullyPaid) {
+                                        tr.addClass('fw-semibold bg-light');
+                                    } else if (isPartiallyPaid) {
+                                        tr.addClass('fw-semibold');
+                                    }
+
+                                    tr.html(`
+                                        <td class="fw-medium align-middle" style="height: 55px;">${inst.installmentNumber || '-'}</td>
+                                        <td class="align-middle" style="height: 55px;">${formatDate(inst.installmentStartDate)} - ${formatDate(inst.installmentEndDate)}</td>
+                                        <td class="text-end align-middle" style="height: 55px;">${formatCurrency(parseFloat(beginningBalance).toFixed(2))}</td>
+                                        <td class="text-end align-middle" style="height: 55px;">${formatCurrency(parseFloat(principle).toFixed(2))}</td>
+                                        <td class="text-end align-middle" style="height: 55px;">${formatCurrency(parseFloat(interest).toFixed(2))}</td>
+                                        <td class="text-end align-middle fw-bold" style="height: 55px;">${formatCurrency(instAmountPerMonth.toFixed(2))}</td>
+                                        <td class="text-end align-middle" style="height: 55px;">${formatCurrency(parseFloat(endingBalance).toFixed(2))}</td>
+                                        <td class="text-end align-middle" style="height: 55px;">${formatCurrency(parseFloat(returnAmountDistributed).toFixed(2))}</td>
+                                        <td class="text-center align-middle" style="height: 55px;">
+                                            <span class="badge ${isFullyPaid ? 'bg-success' : isPartiallyPaid ? 'bg-warning' : 'bg-secondary'} p-2">
+                                                ${isFullyPaid ? 'Paid' : isPartiallyPaid ? 'Partial' : 'Pending'}
+                                            </span>
+                                        </td>
+                                        <td class="text-center align-middle" style="height: 55px;">${inst.isPaid && inst.paidOn ? formatDate(inst.paidOn) : (isPartiallyPaid ? 'Partial' : '-')}</td>
+                                    `);
+                                    tbody.append(tr);
+                                });
+
+                                $('#loan-interest-amount').text(formatCurrency(totalInterest.toFixed(2)));
+                            }
+                            new bootstrap.Modal(document.getElementById('loan-modal')).show();
+                        }
+
+                        // Helper function to get progress bar color based on percentage
+                        function getProgressBarClass(percentage) {
+                            if (percentage >= 100) return 'bg-success';
+                            if (percentage >= 75) return 'bg-info';
+                            if (percentage >= 50) return 'bg-primary';
+                            if (percentage >= 25) return 'bg-warning';
+                            return 'bg-danger';
+                        }
+
+                        // Helper function for print progress bar colors
+                        function getProgressBarColor(percentage) {
+                            if (percentage >= 100) return '#198754';
+                            if (percentage >= 75) return '#0dcaf0';
+                            if (percentage >= 50) return '#0d6efd';
+                            if (percentage >= 25) return '#ffc107';
+                            return '#dc3545';
+                        }
+
+                        function handleImageError(img) {
+                            img.src = '/Media/Photos/default-profile.jpg';
+                            img.onerror = null;
+                        }
+    </script>
+}

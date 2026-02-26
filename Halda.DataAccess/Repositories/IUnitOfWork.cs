@@ -1,0 +1,220 @@
+using Halda.DataAccess.Repositories.Implementation;
+using Halda.DataAccess.Repositories.Interface;
+using Halda.DataAccess.Repositories.Interface.PerformanceInterface;
+
+namespace Halda.DataAccess.Repositories
+{
+    public interface IUnitOfWork : IAsyncDisposable
+    {
+        ITrainingModuleStatusRepository trainingModuleStatusRepository { get; }
+        ITrainingModuleRepository trainingModuleRepository { get; }
+        ITrainingRepository trainingRepository { get; }
+        IPathsRepository pathsRepository { get; }
+        IEmplopyeeTrainingRepository employeeTrainingRepository { get; }
+        IEmployeeCourseRepository employeeCourseRepository { get; }
+        // ICourseModuleStatusRepository courseModuleStatusRepository { get; }
+
+        ICourseModuleRepository courseModuleRepository { get; }
+        ICourse_materialRepository course_MaterialRepository { get; }
+        ICourseRepository courseRepository { get; }
+        IAssessmentRepository assessmentRepository { get; }
+        ICareerProgressRepository careerProgressRepository { get; }
+        ICareerPathRepository careerPathRepository { get; }
+        IFAQRepository fAQRepository { get; }
+        ICompanyRepository companyRepository { get; }
+        IUserRepository userRepository { get; }
+        IAssignmentRepository assignmentRepository { get; }
+        IDesignationRepository designationRepository { get; }
+        IRecruitmentVariableRepository recruitmentVariableRepository { get; }
+        IJobDescriptionTemplateRepository jobDescriptionTemplateRepository { get; }
+        IJobPostRepository jobPostRepository { get; }
+        IApplicantRepository applicantRepository { get; }
+        IEmployeeRepository employeeRepository { get; }
+        IExpenseRepository expenseRepository { get; }
+        IEmployeeEducationRepository employeeeduRepository { get; }
+        IEmployeeAddressRepository employeeAddRepo { get; }
+        IDepartmentRepository departmentRepository { get; }
+        IVariableRepository variableRepository { get; }
+        ISectionRepository sectionRepository { get; }
+        ILineRepository lineRepository { get; }
+        IFloorRepository floorRepository { get; }
+        IEmployeeBankRepository employeeBankRepository { get; }
+        IEmployeeTaxRepository employeeTaxRepository { get; }
+        ILeaveRepository leaveRepository { get; }
+        IEmpOrganizationRepository empOrganizationRepository { get; }
+        IShiftRepository shiftRepository { get; }
+        IHolidayRepository holidayRepository { get; }
+        ITeamMemberRepository teamMemberRepository { get; }
+        IBankDetailsRepository bankDetailsRepository { get; }
+        ITaxDetailsRepository taxDetailsRepository { get; }
+        ILeaveAdjustRepository leaveAdjustRepository { get; }
+        IDocumentRepository documentRepository { get; }
+        IHiringBudgetTemplateRepository hiringBudgetTemplateRepository { get; }
+        IShiftAdjustRepository shiftAdjustRepository { get; }
+        IEmpLeaveableRepository empLeaveableRepository { get; }
+        IEmpLeaveBalanceRepository empLeaveBalanceRepository { get; }
+        IApplicantApplicationRepository applicantApplicationRepository { get; }
+        IEmpChecklistRepository empChecklistRepository { get; }
+        IExitInterviewRepository exitInterviewRepository { get; }
+        IHandOverTemplateRepository handoverTemplateRepository { get; }
+        IResignRequestRepository resignRequestRepository { get; }
+        ISalaryAdditionRepository SalaryAdditionRepository { get; }
+        ISalaryComponentRepository salaryComponentRepository { get; }
+        ISalaryColumnRepository salaryColumnRepository { get; }
+        ISalaryTemplateRepository salaryTemplateRepository { get; }
+        ISalaryTemplateNameRepository salaryTemplateNameRepository { get; }
+        ISalaryTemplateComponentRepository salaryTemplateComponentRepository { get; }
+        IEmpSalCalculationRepository empSalCalculationRepository { get; }
+        IEmpSalRepository empSalRepository { get; }
+        IEmpSalComponentRepository empSalComponentRepository { get; }
+        ISalaryProcessedDataRepository salaryProcessedDataRepository { get; }
+        ISalaryProcessedData_BuyerRepository salaryProcessedData_BuyerRepository { get; }
+        IIncrementRepository incrementRepository { get; }
+        ISalaryHoldRepository salaryHoldRepository { get; }
+        IRawDataUploadRepository RawDataUploadRepository { get; }
+        IGradeRepostiory gradeRepostiory { get; }
+        IUnitRepository unitRepository { get; }
+        IBankRepository bankRepository { get; }
+        IStampRepository stampRepository { get; }
+        ISubSectionRepository subSectionRepository { get; }
+        IEmpSkillRepository empSkillRepository { get; }
+        IEmployeeChecklistAdminRepository empChecklistAdminRepository { get; }
+        IEmpReleaseRepository empReleaseRepository { get; }
+        IUserHandoverTemplateRepository userHandoverTemplateRepository { get; }
+        IPoliceStationRepository policeStationRepository { get; }
+        IDistrictRepository districtRepository { get; }
+        IPostOfficeRepository postOfficeRepository { get; }
+        ICountryRepository countryRepository { get; }
+        IVerificationRepository verificationRepository { get; }
+        IEmpVerificationsRepository empVerificationsRepository { get; }
+        IAllowanceRepository allowanceRepository { get; }
+        IEmpAllowanceRepository empAllowanceRepository { get; }
+        IEmpweekdaysRepository empweekdaysRepository { get; }
+        IEmailConfigRepository emailConfigRepository { get; }
+        IExpatDocumentRepository expatDocumentRepository { get; }
+        IApprovalLevelRepository approvalLevelRepository { get; }
+        IsubapprovalLevelRepository subapprovalLevelRepository { get; }
+        IBudgetingRepository budgetingRepository { get; }
+        IForecastingRepository forecastingRepository { get; }
+        IRequisitionRepository requisitionRepository { get; }
+        ILoanManagementRepository loanManagementRepository { get; }
+        IFixedAttendanceRepository fixedAttendanceRepository { get; }
+        IBankbranchRepository bankbranchRepository { get; }
+        IBusStopRepository busstopRepository { get; }
+        IProcessLockRepository processLockRepository { get; }
+        IFiscalDayRepository fiscalDayRepository { get; }
+        IFiscalMonthRepository fiscalMonthRepository { get; }
+        IApprovalDataReposiotry approvalDataReposiotry { get; }
+        IResourceTemplatesRepository resourceTemplatesRepository { get; }
+        IEmpResourcesRepository empResourcesRepository { get; }
+        IColumnFilterRepository columnFilterRepository { get; }
+        IDyDashBoardRepository dyDashBoardRepository { get; }
+        IDyDashVariableRepository dyDashVariableRepository { get; }
+        IDashBoardLayoutOrderRepository dashBoardLayoutOrderRepository { get; }
+        IDocTypeRepository docTypeRepository { get; }
+        IDocumentPrefixRepository documentPrefixRepository { get; }
+        IEmpContactInfoRepository empContactInfoRepository { get; }
+        IDocumentTemplateRepository documentTemplateRepository { get; }
+        IEmpDocumentRepository empDocumentRepository { get; }
+        ISalarySetupRepository salarySetupRepository { get; }
+        IBuyerOTSettingRepository buyerOTSettingRepository { get; }
+
+        IAttendanceAndLeaveSetupRepository attendanceAndLeaveSetupRepository { get; }
+        IQueryProcessHistoryRepository queryProcessHistoryRepository { get; }
+        IOvertimeSettingsRepository overtimeSettingsRepository { get; }
+        IExpertReviewRepository expertReviewRepository { get; }
+        ICourseInstructorRepository courseInstructorRepository { get; }
+        IOffboardingChecklistRepository OffboardingChecklistRepository { get; }
+
+        IEmployee_course_moduleRepository employee_Course_ModuleRepository { get; }
+        IEmployee_course_materialRepository employee_Course_MaterialRepository { get; }
+        IOrganizationHierarchyRepository organizationHierarchyRepository { get; }
+        IProjectHierarchyRepository projectHierarchyRepository { get; }
+        ITeamHierarchyRepository teamHierarchyRepository { get; }
+
+        IFinalSettlementRepository finalSettlementRepository { get; }
+        IAllowanceVariableRepository allowanceVariableRepository { get; }
+        IReportRepository reportRepository { get; }
+        IReportGroupRepository reportGroupRepository { get; }
+        IReportUserTrackingRepository reportUserTrackingRepository { get; }
+
+        IAttendanceBonusRepository attendanceBonusRepository { get; }
+        IEmployeeAttendanceBonusRepository employeeAttendanceBonusRepository { get; }
+
+        IAbsentDeductionRepository absentDeductionRepository { get; }
+        ILateDeductionRepository lateDeductionRepository { get; }
+        IReocurrenceRepository reocurrenceRepository { get; }
+        IExpatDocTempRepository expatDocTempRepository { get; }
+        IHelpLinkInfoRepository helpLinkInfoRepository { get; }
+        IKRAMasterRepository kraMasterRepository { get; }
+        IKPIMasterRepository kpiMasterRepository { get; }
+        ISummaryQuestionnaireRepository summaryQuestionnaireRepository { get; }
+        IKRATemplateRepository kraTemplateRepository { get; }
+        IKPITemplateRepository kpiTemplateRepository { get; }
+        ISKILLTemplateRepository skillTemplateRepository { get; }
+        IEmpKRARepository empKRARepository { get; }
+
+        IEmpHrMailRepository empHrMailRepository { get; }
+
+        ISkillMasterRepository skillMasterRepository { get; }
+        IGoalEmpRepository goalEmpRepository { get; }
+        IAppraisalCycleRepository appraisalCycleRepository { get; }
+        IAppraisalCycleModuleConfigRepository appraisalCycleModuleConfigRepository { get; }
+        IAppraisalCycleEmployeeRepository appraisalCycleEmployeeRepository { get; }
+        IAppraisalReviewerRepository appraisalReviewerRepository { get; }
+        IAppraisalModuleScoreDetailRepository appraisalModuleScoreDetailRepository { get; }
+        IAppraisalCycleDocumentRepository appraisalCycleDocumentRepository { get; }
+        IKRAvsGoalRepository kRAvsGoalRepository { get; }
+        IProjectAppraisalRepository projectappraisalRepository { get; }
+        IProjectContributorRepository projectcontributorRepository { get; }
+        IFormLabelRepository formLabelRepository { get; }
+        IPreonboardingQuizRepository preonboardingQuizRepository { get; }
+        ICompetencyTemplatesRepository competencyTemplatesRepository { get; }
+        IAttendanceRecordRepository attendanceRecordRepository { get; }
+        IProductionTemplatesRepository productionTemplatesRepository { get; }
+        IDisciplineTemplatesRepository disciplineTemplatesRepository { get; }
+        IEmpDisciplineRepository empDisciplineRepository { get; }
+        IEmpCompetencyRepository empCompetencyRepository { get; }
+        ILeavesDevRepository leavesDevRepository { get; }
+        IEmpLeaveBalancesDevRepository empLeaveBalancesDevRepository { get; }
+        IKpiEmpRepository kpiEmpRepository { get; }
+        IEmployeeSkillRepository employeeSkillRepository { get; }
+        IEmpProductionRecordRepository empProductionRecordRepository { get; }
+        IReportTemplateRepository reportTemplateRepository { get; }
+        IReportPermissionRepository reportPermissionRepository { get; }
+        IReportArchiveRepository reportArchiveRepository { get; }
+        IAppraisalDocumentModuleRepository appraisalDocumentModuleRepository { get; }
+        IAppraisalEmployeeScoreRepository appraisalEmployeeScoreRepository { get; }
+        IAppraisalEmployeeModuleScoreRepository appraisalEmployeeModuleScoreRepository { get; }
+        IAppraisalReviewerScoreRepository appraisalReviewerScoreRepository { get; }
+        IPerformanceBoxSetupRepository performanceBoxSetupRepository { get; }
+        IPerformanceBoxConfigRepository performanceBoxConfigRepository { get; }
+        ISummaryQuestionnaireTemplateRepository SummaryQuestionnaireTemplateRepository { get; }
+        IEmployeeSummaryRepository employeeSummaryRepository { get; }
+        IFeedbackRepository feedbackRepository { get; }
+        IMaternityLeaveRepository maternityLeaveRespository {  get; }
+        IFestivalBonusRepository festivalBonusRepository { get; }
+        ISalaryImpactRepository salaryImpactRepository { get; }
+        ISalaryIncrementTemplateRepository SalaryIncrementTemplateRepository { get; }
+        ISalaryIncrementTemplateRuleRepository SalaryIncrementTemplateRuleRepository { get; }
+        ISalaryIncrementTemplateAssignmentRepository SalaryIncrementTemplateAssignmentRepository { get; }
+        IEarnedLeaveRepository earnedLeaveRepository { get; }
+        IEarnedLeaveSettingsRepository earnedLeaveSettingsRepository { get; }
+        IHolidayAllowanceRepository holidayAllowanceRepository { get; }
+        ICasualSalaryRepository casualSalaryRepository { get; }
+        ISalaryTaxRepository salaryTaxRepository { get; }
+        IManualSalaryRepository manualSalaryRepository { get; }
+        IAdvanceSalaryRepository advanceSalaryRepository { get; }
+        INeedToProcessRepository NeedToProcessRepository { get; }
+        IRatingConfigsRepository ratingConfigsRepository { get; }
+        IPerformanceDashboardRepository performanceDashboardRepository { get; }
+        IComweekdaysRepository comweekdaysRepository { get; }
+
+        IPmsQuestionnaireTemplateRepository pmsQuestionnaireTemplateRepository { get; }
+        IPmsQuestionnaireTemplateQuestionRepository pmsQuestionnaireTemplateQuestionRepository { get; }
+        IPmsQuestionnaireTemplateAssignmentRepository pmsQuestionnaireTemplateAssignmentRepository { get; }
+
+        IAuditLogRepository auditLogRepository { get; }
+        Task SaveAsync(CancellationToken token);
+    }
+}

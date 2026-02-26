@@ -1,0 +1,198 @@
+﻿@{
+    ViewData["Title"] = "Home";
+    // Layout = "_LayoutAdmin";
+}
+
+<div class="card p-2">
+    <div class="row mb-3">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>Fiscal Entry</span>
+        </div>
+    </div>
+
+    <!-- Fiscal Day Section -->
+    <div class="row mb-3 mx-5">
+        <div class="col-12">
+            <h5>Fiscal Day</h5>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="StartDay" class="form-label">Start Day</label>
+            <select id="StartDay" class="form-select">
+                @for (int i = 1; i <= 31; i++)
+                {
+                    <option value="@i">@i</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="EndDay" class="form-label">End Day</label>
+            <select id="EndDay" class="form-select">
+                @for (int i = 1; i <= 31; i++)
+                {
+                    <option value="@i">@i</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <!-- Fiscal Month Section -->
+    <div class="row mb-3 mx-5">
+        <div class="col-12">
+            <h5>Fiscal Month</h5>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="StartMonth" class="form-label">Start Month</label>
+            <select id="StartMonth" class="form-select">
+                @foreach (var month in System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.MonthNames.Where(m => !string.IsNullOrEmpty(m)))
+                {
+                    <option value="@month">@month</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="EndMonth" class="form-label">End Month</label>
+            <select id="EndMonth" class="form-select">
+                @foreach (var month in System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.MonthNames.Where(m => !string.IsNullOrEmpty(m)))
+                {
+                    <option value="@month">@month</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <input type="hidden" id="FiscalDayId" value="" />
+    <input type="hidden" id="FiscalMonthId" value="" />
+
+    <!-- Action Buttons -->
+    <div class="row mx-5">
+        <div class="col-12 d-flex justify-content-end">
+            <button type="button" class="btn btn-outline-primary me-2" onclick="saveFiscalEntry()">Save</button>
+            <a href="@Url.Action("generalsetting", "Administration")" class="btn btn-outline-dark">Cancel</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        $(document).ready(function () {
+            // Fetch Fiscal Day data
+            $.ajax({
+                url: '/Administration/GetFiscalDayByCompanyId',
+                type: 'GET',
+                success: function (response) {
+                    console.log(response);
+                    if (!response.error) {
+                        // Populate the StartDay and EndDay dropdowns
+                        $('#StartDay').val(response.fiscalDay.startDay);
+                        $('#EndDay').val(response.fiscalDay.endDay);
+                        $('#FiscalDayId').val(response.fiscalDay.id);
+                    } else {
+                        toastr.error(response.message, 'Error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching Fiscal Day:', error);
+                    toastr.error('An error occurred while fetching the Fiscal Day data.', 'Error');
+                }
+            });
+
+            // Fetch Fiscal Month data
+            $.ajax({
+                url: '/Administration/GetFiscalMonthByCompanyId',
+                type: 'GET',
+                success: function (response) {
+                    console.log(response);
+                    if (!response.error) {
+                        // Populate the StartMonth and EndMonth dropdowns
+                        $('#StartMonth').val(response.fiscalMonth.startMonth);
+                        $('#EndMonth').val(response.fiscalMonth.endMonth);
+                        $('#FiscalMonthId').val(response.fiscalMonth.id);
+                    } else {
+                        toastr.error(response.message, 'Error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching Fiscal Month:', error);
+                    toastr.error('An error occurred while fetching the Fiscal Month data.', 'Error');
+                }
+            });
+        });
+
+        function saveFiscalEntry() {
+            // Collect data for Fiscal Day
+            const startDay = document.getElementById('StartDay').value;
+            const endDay = document.getElementById('EndDay').value;
+            const fiscalDayId = document.getElementById('FiscalDayId').value;
+
+            // Collect data for Fiscal Month
+            const startMonth = document.getElementById('StartMonth').value;
+            const endMonth = document.getElementById('EndMonth').value;
+            const fiscalMonthId = document.getElementById('FiscalMonthId').value;
+
+            // Prepare data payloads
+            const fiscalDayData = {
+                Id: fiscalDayId,
+                StartDay: startDay,
+                EndDay: endDay,
+                CompanyId: comid,
+                UserId: userid
+            };
+
+            const fiscalMonthData = {
+                Id: fiscalMonthId,
+                StartMonth: startMonth,
+                EndMonth: endMonth,
+                CompanyId: comid,
+                UserId: userid
+            };
+
+            // Send Fiscal Day data via AJAX
+            $.ajax({
+                url: '/Administration/SaveFiscalDay',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(fiscalDayData),
+                success: function (response) {
+                    if (response.error) {
+                        toastr.error(`Fiscal Day Error: ${response.message}`, 'Error');
+                    } else {
+                        console.log('Fiscal Day saved successfully:', response.message);
+
+                        // Send Fiscal Month data via AJAX
+                        $.ajax({
+                            url: '/Administration/SaveFiscalMonth',
+                            type: 'POST',
+                            contentType: 'application/json',
+                            data: JSON.stringify(fiscalMonthData),
+                            success: function (response) {
+                                if (response.error) {
+                                    toastr.error(`Fiscal Month Error: ${response.message}`, 'Error');
+                                } else {
+                                    console.log('Fiscal Month saved successfully:', response.message);
+                                    toastr.success('Fiscal Entry saved successfully!', 'Success');
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error saving Fiscal Month:', error);
+                                toastr.error('An error occurred while saving the Fiscal Month.', 'Error');
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error saving Fiscal Day:', error);
+                    toastr.error('An error occurred while saving the Fiscal Day.', 'Error');
+                }
+            });
+        }
+    </script>
+
+}

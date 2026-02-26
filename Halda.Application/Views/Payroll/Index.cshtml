@@ -1,0 +1,1760 @@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+@{
+    ViewData["Title"] = "Home";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    /* Tabulator Header 14px */
+    .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+
+    /* Tabulator Row Data 12px */
+    .tabulator .tabulator-table .tabulator-row .tabulator-cell {
+        font-size: 12px !important;
+    }
+
+    /* Specific for #department-table */
+    #department-table .tabulator-header .tabulator-col .tabulator-col-content {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+
+    #department-table .tabulator-table .tabulator-row .tabulator-cell {
+        font-size: 12px !important;
+    }
+</style>
+
+<div class="card p-2">
+
+    <div class="row">
+        <div class="col-md-6">
+            <h5 class="mb-0">Payroll & Finance</h5>
+        </div>
+        <div class="col-md-6 text-end">
+
+            <button type="button" class="btn border rounded-circle p-2" id="showHelpVideoBtn" title="Help Video">
+                <i class="bi bi-play-circle"></i>
+            </button>
+            <button type="button" class="btn border rounded-circle p-2" id="showHelpInfoBtn" title="Help Info">
+                <i class="bi bi-info-circle"></i>
+            </button>
+        </div>
+
+
+    </div>
+    <div class="row">
+        <div class="col-md-12">
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <button class="nav-link active fs-6" data-bs-toggle="tab" data-bs-target="#payroll-tab" type="button" role="tab">Payroll</button>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "LoanManagement")">Loan Management</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Salary")">Salary</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Increment")">Increment</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "SalaryHold")">Salary Hold</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("BuyerProcess", "Salary")">Buyer</a>
+                </li>
+            </ul>
+        </div>
+
+    </div>
+
+    <div class="tab-content mt-2">
+        <div class="tab-pane fade show active" id="payroll-tab" role="tabpanel">
+            <h6 class="pt-4 fw-bold px-2 mb-3">Payroll Summary List</h6>
+
+            <!-- Help Video Modal -->
+            <div class="modal fade" id="helpVideoModal" tabindex="-1" aria-labelledby="helpVideoModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="helpVideoModalLabel">Help Video</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body" id="helpVideoContent"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Help Info Modal -->
+            <div class="modal fade" id="helpInfoModal" tabindex="-1" aria-labelledby="helpInfoModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content border-0">
+                        <div class="modal-header bg-success bg-opacity-25 border-0">
+                            <h5 class="modal-title text-success">
+                                <i class="fas fa-circle-info me-2"></i>Help Info
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body bg-success bg-opacity-10" id="helpInfoContent">
+                            <!-- Help info content will load here dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-column">
+                <!-- Time Filter aligned to the right -->
+                <div class="d-flex justify-content-end mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="btn-group time-filter border">
+                            <button value="monthly" class="btn btn-success">Monthly</button>
+                            <button value="quarterly" class="btn btn-outline-success">Quarterly</button>
+                            <button value="annually" class="btn btn-outline-success">Annually</button>
+                        </div>
+                        <div>
+                            <select id="month-select-payroll" class="form-select border">
+                                <option value="" disabled selected>Select Month</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="year-select-payroll" class="form-select border">
+                                <option value="" disabled selected>Select Year</option>
+                            </select>
+                        </div>
+
+                        <div class="dropdown d-inline-block">
+                            <button class="btn btn-success dropdown-toggle" id="customizePayrollSummaryTable" data-bs-toggle="dropdown" aria-expanded="false">
+                                <img class="cursor-pointer" alt="Settings" src="/User/img/Custom.svg" width="20">
+                            </button>
+                            <ul class="dropdown-menu" id="customizeOptions">
+                                <!-- Options will be added dynamically -->
+                            </ul>
+                        </div>
+
+                        <button id="printSummaryTable" class="btn btn-outline-success">
+                            Print
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Table below the filter -->
+                <div id="department-table"></div>
+            </div>
+
+            <div class="row g-0 p-3 mt-4 rounded shadow-sm">
+                <!-- Left Section -->
+                <div class="col-md-8 d-flex align-items-center gap-3">
+                    <img alt="calendar" src="/User/img/calender.png" class="img-fluid" width="36" height="36">
+                    <h5 class="mb-0 fw-semibold">Salary</h5>
+                    <!-- Filter Container -->
+                    <div class="filter-container flex-grow-1" style="max-width: 400px;"></div>
+                </div>
+
+                <!-- Right Section -->
+                <div class="col-md-4 d-flex justify-content-end align-items-center gap-3">
+                    <div class="d-flex gap-2">
+                        <!-- Month Dropdown -->
+                        <select id="month-select" class="form-select form-select-sm border">
+                            <option value="" disabled selected>Month</option>
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+
+                        <!-- Year Dropdown -->
+                        <select id="year-select" class="form-select form-select-sm border">
+                            <option value="" disabled selected>Year</option>
+                            <!-- Populate dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Action Icons -->
+                    <div class="d-flex gap-2 align-items-center">
+                        <div class="dropdown">
+                            <button type="button" class="btn border dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="hgi hgi-stroke hgi-printer"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" id="download-xlsx"><img src="/User/img/dowload-009.svg" width="20" class="me-2"> Excel</a></li>
+                                <li><a class="dropdown-item" id="download-csv"><img src="/User/img/csv.svg" width="20" class="me-2"> CSV</a></li>
+                                <li><a class="dropdown-item" id="print-data"><i class="hgi hgi-stroke hgi-printer me-2"></i>Print/Pdf</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <input type="hidden" id="company-name" value="@ViewBag.companyName" />
+
+                <!-- Table Section -->
+                <div class="col-12 mt-3">
+                    <div id="salary-overview-table"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @*     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"> *@
+    <script src="~/js/filter.js"></script>
+    <script>
+        var summaryTable = "";
+        let isInitialized = false;
+
+         $(document).ready(function () {
+
+
+             EmployeeList();
+             initializePayrollDashboard();
+
+         });
+
+
+         var employeeTable;
+
+
+        var EmployeeFields = [
+                   {
+            title: "Name",
+            field: "employeeInfo",
+            widthGrow: 3,
+            hozAlign: "left",
+            headerHozAlign: "left",
+            formatter: function (cell) {
+                const data = cell.getRow().getData();
+                const empName = `${data.firstName || ''} ${data.lastName || ''}`.trim() || 'N/A';
+                const designation = data.desigName || 'N/A';
+                const department = data.deptName || 'N/A';
+                const photoPath = (data.photoPath && data.photoPath.trim() !== "")
+                    ? `/Media/Photos?photoPath=${encodeURIComponent(data.photoPath)}`
+                    : '/Media/Photos/default-profile.jpg';
+
+                return `
+                    <div class="employee-info">
+                        <img src="${photoPath}"
+                             alt="${empName}"
+                             class="emp-list-img rounded-circle"
+                             onerror="this.onerror=null; this.src='/Media/Photos/default-profile.jpg';" />
+                        <div class="employee-details">
+                            <p class="employee-name mb-0 fw-bold user-select-all" onclick="navigateToDetails('${data.id}')">
+                                ${empName}
+                            </p>
+                            <p class="employee-designation mb-0 text-muted small">${designation}</p>
+                            <p class="employee-department mb-0 text-muted small">${department}</p>
+                        </div>
+                    </div>
+                `;
+            },
+            cellClick: function (e, cell) {
+                e.stopPropagation();
+            }
+        },
+            {
+                title: "Department",
+                field: "deptName",
+                headerHozAlign: "left",
+                widthGrow: 2,
+                visible: false
+            },
+            {
+                title: "Designation",
+                field: "desigName",
+                headerHozAlign: "left",
+                widthGrow: 2,
+                visible: false
+            },
+            {
+                title: "Earnings",
+                field: "maxEarning",
+                headerHozAlign: "left",
+                widthGrow: 2,
+                formatter: function(cell) {
+                    return formatCurrency(cell.getValue() || 0);
+                }
+            },
+            {
+                title: "Additions",
+                field: "addition",
+                headerHozAlign: "right",
+                hozAlign: "right",
+                widthGrow: 2,
+                formatter: function(cell) {
+                    return formatCurrency(cell.getValue() || 0);
+                }
+            },
+            {
+                title: "Deductions",
+                field: "deduction",
+                headerHozAlign: "right",
+                hozAlign: "right",
+                widthGrow: 2,
+                formatter: function(cell) {
+                    return formatCurrency(cell.getValue() || 0);
+                }
+            },
+            {
+                title: "Net Pay",
+                field: "final",
+                headerHozAlign: "right",
+                hozAlign: "right",
+                widthGrow: 2,
+                formatter: function(cell) {
+                    return formatCurrency(cell.getValue() || 0);
+                }
+            },
+            {
+                title: "Actions",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                widthGrow: 1,
+                formatter: function (cell) {
+                    return `
+                        <div class="d-flex justify-content-center">
+                            <button class="btn sal-edit-btn" aria-label="Edit">
+                                <i class="hgi hgi-stroke hgi-edit-04"></i>
+                            </button>
+                            <button class="btn btn-sm sal-delete-btn" aria-label="Delete">
+                                <i class="hgi hgi-stroke hgi-delete-02"></i>
+                            </button>
+                        </div>
+                    `;
+                },
+                cellClick: function (e, cell) {
+                    const target = e.target;
+                    const data = cell.getData();
+
+                    if (target.closest('.sal-edit-btn') || target.closest('.hgi-edit-04')) {
+                        navigateToDetails(data.id);
+                    } else if (target.closest('.sal-delete-btn') || target.closest('.hgi-delete-02')) {
+                        if (confirm("Are you sure you want to delete this employee's salary?")) {
+                            DeleteEmpSalary(data.id);
+                        }
+                    }
+                }
+            }
+        ];
+
+        function DeleteEmpSalary(employeeId) {
+            $.ajax({
+                url: '@Url.Action("DeleteEmployeeSalary", "Payroll")',
+                type: 'POST',
+                data: { id: employeeId },
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success(response.message);
+                        let month = $('#month-select').val();
+                        let year = $('#year-select').val();
+
+                        const today = new Date();
+                        if (!month) {
+                            month = today.getMonth();
+                            if (month === 0) {
+                                month = 12;
+                                year = today.getFullYear() - 1;
+                            }
+                        }
+                        if (!year) {
+                            year = today.getFullYear();
+                        }
+                        employeeTable.setData(`@Url.Action("GetEmployeeSalaryList", "Payroll")?month=${month}&year=${year}`);
+                    } else {
+                        toastr.error(response.message);
+                    }
+                },
+                error: function (error) {
+                    toastr.error('Error deleting employee salary.');
+                }
+            });
+        }
+
+        function navigateToDetails(employeeId) {
+            var detailsUrl = '@Url.Action("Individual_details", "Payroll")' + '?empId=' + employeeId;
+            window.open(detailsUrl, '_blank');
+            console.log("link: ", detailsUrl);
+        }
+
+        $("#searchInput").on("input", function () {
+            var input = $(this).val();
+            let month = $('#month-select').val();
+            let year = $('#year-select').val();
+
+            const today = new Date();
+            if (!month) {
+                month = today.getMonth();
+                if (month === 0) {
+                    month = 12;
+                    year = today.getFullYear() - 1;
+                }
+            }
+            if (!year) {
+                year = today.getFullYear();
+            }
+
+            var url = `@Url.Action("GetEmployeeSalaryList", "Payroll")` + `?month=${encodeURIComponent(month)}&year=${encodeURIComponent(year)}&searchquery=${encodeURIComponent(input)}`;
+
+            employeeTable.setData(url);
+        });
+
+        function EmployeeList() {
+            let month = $('#month-select').val();
+            let year = $('#year-select').val();
+
+            const today = new Date();
+            if (!month) {
+                month = today.getMonth();
+                if (month === 0) {
+                    month = 12;
+                    year = today.getFullYear() - 1;
+                }
+            }
+            if (!year) {
+                year = today.getFullYear();
+            }
+
+            var EMPURL = `@Url.Action("GetEmployeeSalaryList", "Payroll")`;
+            employeeTable = new Tabulator("#salary-overview-table", {
+                dataTree: true,
+                movableColumns: true,
+                dataTreeStartExpanded: true,
+                dataTreeChildField: "children",
+                layout: "fitColumns",
+                selectableRows: 1,
+                ajaxURL: EMPURL,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                pagination: true,
+                paginationMode: "remote",
+                filterMode: "remote",
+                paginationSize: 5,
+                paginationSizeSelector: [10, 20, 50, 100, 1000],
+                langs: {
+                    "default": {
+                        pagination: {
+                            prev: "<i class='bx bx-chevron-left'></i>",
+                            prev_title: "Previous Page",
+                            next: "<i class='bx bx-chevron-right'></i>",
+                            next_title: "Next Page",
+                        },
+                    },
+                },
+                ajaxURLGenerator: function(url, config, params) {
+                    const filterParams = window.tagFilter ? {
+                        searchquery: window.tagFilter.currentSearchTerm,
+                        filterData: Object.keys(window.tagFilter.currentFilters).length > 0
+                            ? JSON.stringify(window.tagFilter.currentFilters)
+                            : null
+                    } : {};
+
+                    return `${url}?${new URLSearchParams({
+                        month: month,
+                        year: year,
+                        page: params.page,
+                        size: params.size,
+                        ...filterParams
+                    })}`;
+                },
+                ajaxResponse: function (url, params, response) {
+                    if (!response.data || response.data.length === 0) {
+                        document.querySelector("#salary-overview-table").innerHTML =
+                            '<div class="text-center p-5 fw-bold text-muted">' +
+                            'No Data Found' +
+                            '</div>';
+                        return {
+                            data: [],
+                            last_page: 0,
+                        };
+                    }
+
+                    employeeTable.setMaxPage(response.pageCount);
+                    dataLoadExpense = response.data;
+                    console.log("dataLoadExpense abc:", dataLoadExpense);
+
+                    return {
+                        data: response.data,
+                        last_page: response.pageCount,
+                    };
+                },
+                columns: EmployeeFields,
+                dataBound: function () {
+                    var rows = employeeTable.getRows();
+                    if (rows.length > 0) {
+                        var cells = rows[0].getCells();
+                        cells.forEach(cell => {
+                            cell.freeze();
+                        });
+                    }
+                },
+            });
+
+            employeeTable.on("tableBuilt", function() {
+                window.tagFilter = new TabulatorTagFilter(employeeTable, {
+                    containerSelector: '.filter-container',
+                    excludeColumns: ['actions'],
+                    useRemoteFiltering: true
+                });
+            });
+        }
+
+        $("#print-data").off("click").on("click", function () {
+            let tableHtml;
+            if (typeof employeeTable.getHtml === "function") {
+                tableHtml = employeeTable.getHtml(false, true);
+            } else {
+                tableHtml = employeeTable.element.outerHTML;
+            }
+
+            const $monthSelect = $('#month-select');
+            const $yearSelect = $('#year-select');
+            const monthText = $monthSelect.find('option:selected').text() || $monthSelect.val();
+            const yearText = $yearSelect.find('option:selected').text() || $yearSelect.val();
+
+            const printWindow = window.open('', '', 'height=600,width=800');
+            const printDoc = printWindow.document;
+
+            printDoc.title = 'Employee Payroll Summary';
+
+            // Create header container with Bootstrap classes
+            const headerContainer = printDoc.createElement('div');
+            headerContainer.className = 'd-flex justify-content-between align-items-start mb-3';
+
+            const header = printDoc.createElement('div');
+            header.className = 'text-start fs-3 fw-bold';
+            header.textContent = "@ViewBag.companyName";
+
+            const headerDate = printDoc.createElement('div');
+            headerDate.className = 'text-end text-body-tertiary ms-4';
+            headerDate.textContent = `${monthText || '-'} - ${yearText || '-'}`;
+
+            headerContainer.appendChild(header);
+            headerContainer.appendChild(headerDate);
+            printDoc.body.appendChild(headerContainer);
+
+            // Table
+            const tableContainer = printDoc.createElement('div');
+            tableContainer.innerHTML = tableHtml;
+            printDoc.body.appendChild(tableContainer);
+
+            // Copy all stylesheets from current document to print window
+            const stylesheets = document.styleSheets;
+            for (let i = 0; i < stylesheets.length; i++) {
+                try {
+                    if (stylesheets[i].href) {
+                        const cssLink = printDoc.createElement('link');
+                        cssLink.rel = 'stylesheet';
+                        cssLink.href = stylesheets[i].href;
+                        printDoc.head.appendChild(cssLink);
+                    } else if (stylesheets[i].cssRules) {
+                        const styleElement = printDoc.createElement('style');
+                        for (let j = 0; j < stylesheets[i].cssRules.length; j++) {
+                            styleElement.appendChild(printDoc.createTextNode(stylesheets[i].cssRules[j].cssText));
+                        }
+                        printDoc.head.appendChild(styleElement);
+                    }
+                } catch (e) {
+                    // Ignore CORS-restricted stylesheets
+                }
+            }
+
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+                printWindow.close();
+            }, 1000);
+        });
+
+
+         $("#download-csv").off("click").on("click", function () {
+             // Get current data from the table
+             const currentData = employeeTable.getData();
+
+             // Prepare data for export with proper field names
+             const exportData = currentData.map(row => {
+                 return {
+                     "Employee Name": `${row.firstName || ''} ${row.lastName || ''}`.trim() || 'N/A',
+                     "Designation": row.desigName || 'N/A',
+                     "Department": row.deptName || 'N/A',
+                     "Earnings": formatCurrency(row.maxEarning || 0),
+                     "Additions": formatCurrency(row.addition || 0),
+                     "Deductions": formatCurrency(row.deduction || 0),
+                     "Net Pay": formatCurrency(row.final || 0)
+                 };
+             });
+
+             // Convert to CSV
+             let csvContent = Object.keys(exportData[0]).join(",") + "\n";
+             exportData.forEach(row => {
+                 csvContent += Object.values(row).map(value => `"${value}"`).join(",") + "\n";
+             });
+
+             // Create and trigger download
+             downloadFile(csvContent, "payroll_summary.csv", "text/csv");
+         });
+
+                 $("#download-xlsx").off("click").on("click", function () {
+             // Get current data from the table
+             const currentData = employeeTable.getData();
+
+             // Prepare Excel data
+             const excelData = currentData.map(row => {
+                 return {
+                     "Employee Name": `${row.firstName || ''} ${row.lastName || ''}`.trim() || 'N/A',
+                     "Designation": row.desigName || 'N/A',
+                     "Department": row.deptName || 'N/A',
+                     "Earnings": row.maxEarning || 0,
+                     "Additions": row.addition || 0,
+                     "Deductions": row.deduction || 0,
+                     "Net Pay": row.final || 0
+                 };
+             });
+
+             // Use SheetJS (xlsx) library to create Excel file
+             const worksheet = XLSX.utils.json_to_sheet(excelData);
+             const workbook = XLSX.utils.book_new();
+             XLSX.utils.book_append_sheet(workbook, worksheet, "Payroll Summary");
+
+             // Generate Excel file
+             const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+             const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+             // Create and trigger download
+             const url = URL.createObjectURL(blob);
+             const a = document.createElement("a");
+             a.href = url;
+             a.download = "payroll_summary.xlsx";
+             document.body.appendChild(a);
+             a.click();
+             setTimeout(() => {
+                 document.body.removeChild(a);
+                 URL.revokeObjectURL(url);
+             }, 100);
+         });
+
+
+
+         // Helper function to handle file downloads
+         function downloadFile(content, fileName, contentType) {
+             const blob = new Blob([content], {type: contentType});
+             const url = URL.createObjectURL(blob);
+             const a = document.createElement("a");
+             a.href = url;
+             a.download = fileName;
+             document.body.appendChild(a);
+             a.click();
+             setTimeout(() => {
+                 document.body.removeChild(a);
+                 URL.revokeObjectURL(url);
+             }, 100);
+         }
+
+
+
+
+
+         //         function PayrollList() {
+         //     // Use jQuery Ajax to fetch department and employee count data
+         //     $.ajax({
+         //         url: '@Url.Action("GetDepartmentEmployeeCount", "Payroll")',
+         //         type: 'GET',
+         //         dataType: 'json',
+         //         success: function (data) {
+         //             // Initialize the Tabulator with the fetched data
+         //               var salaryTable = new Tabulator("#salary-table", {
+         //                 data: data,
+         //                 layout: "fitColumns",           // Fit columns to width of table
+         //                 columns: salaryColumn,          // Make sure each column has headerFilter:true set
+         //                 pagination: "local",            // Enable local pagination
+         //                 paginationSize: 10,             // Increased to show more records per page
+         //                 paginationSizeSelector: [10, 20, 50, 100], // Let users choose how many to display
+         //                 headerFilterPlaceholder: "Filter...", // Placeholder for header filters
+         //                 headerFilterLiveFilter: true,   // Live filtering as you type
+         //                 movableColumns: true,           // Allow column reordering
+         //                 resizableRows: true,            // Allow row resizing
+         //                 printAsHtml: true,              // Print formatted HTML
+         //                 printStyled: true,              // Include styles in print view
+         //             });
+
+         //             // Add download buttons if needed
+         //             $("#download-csv").on("click", function(){
+         //                 salaryTable.download("csv", "payroll_data.csv");
+         //             });
+
+         //             $("#download-xlsx").on("click", function(){
+         //                 salaryTable.download("xlsx", "payroll_data.xlsx");
+         //             });
+
+         //             $("#download-pdf").on("click", function(){
+         //                 salaryTable.download("pdf", "payroll_data.pdf", {
+         //                     orientation: "landscape", // Set page orientation
+         //                     title: "Payroll Department Summary" // Add title to the PDF
+         //                 });
+         //             });
+
+         //             // Add print button
+         //             $("#print-table").on("click", function(){
+         //                 salaryTable.print();
+         //             });
+         //         },
+         //         error: function (xhr, status, error) {
+         //             console.error('Error fetching department data:', error);
+         //             // Show error message to user
+         //             $("#salary-table").html('<div class="alert alert-danger">Failed to load department data. Please try again later.</div>');
+
+         //             // Optionally, load static data as fallback
+         //             if (tableDataOne) {
+         //                 var salaryTable = new Tabulator("#salary-table", {
+         //                     data: tableDataOne,
+         //                     layout: "fitColumns",
+         //                     columns: salaryColumn,
+         //                 });
+         //             }
+         //         }
+         //     });
+         // }
+
+         //        var salaryColumn = [
+         //     { title: "Department", field: "department", hozAlign: "center", width: 120, headerFilter: "input" },
+         //     { title: "Employees", field: "employees", hozAlign: "center", width: 90, bottomCalc: "sum", headerFilter: "number" },
+         //     { title: "Gross Salary", field: "grossSalary", hozAlign: "center", width: 120, bottomCalc: "sum" },
+         //     { title: "Total OT Amt", field: "totalOTAmt", hozAlign: "center", width: 110, bottomCalc: "sum" },
+         //     { title: "OT Hour", field: "otHour", hozAlign: "center", width: 100, bottomCalc: "sum" },
+         //     { title: "Att Bonus", field: "attBonus", hozAlign: "center", width: 100, bottomCalc: "sum" },
+         //     { title: "Conv Allow", field: "convAllow", hozAlign: "center", width: 100, bottomCalc: "sum" },
+         //     { title: "Food Allow", field: "foodAllow", hozAlign: "center", width: 100, bottomCalc: "sum" },
+         //     { title: "Other Allow", field: "otherAllow", hozAlign: "center", width: 110, bottomCalc: "sum" },
+         //     { title: "Net Amount", field: "netAmount", hozAlign: "center", width: 120, bottomCalc: "sum" },
+         //     { title: "Absent", field: "absent", hozAlign: "center", width: 90, bottomCalc: "sum" },
+         //     { title: "PF", field: "pf", hozAlign: "center", width: 90, bottomCalc: "sum" },
+         //     { title: "Adv", field: "adv", hozAlign: "center", width: 90, bottomCalc: "sum" },
+         //     { title: "Other Deduct", field: "otherDeduct", hozAlign: "center", width: 110, bottomCalc: "sum" },
+         //     { title: "Stamp", field: "stamp", hozAlign: "center", width: 90, bottomCalc: "sum" },
+         //     { title: "Lunch Deduct", field: "lunchDeduct", hozAlign: "center", width: 110, bottomCalc: "sum" },
+         //     { title: "Total Deduct", field: "totalDeduct", hozAlign: "center", width: 110, bottomCalc: "sum" },
+         //     { title: "Net Payable", field: "netPayable", hozAlign: "center", width: 120, bottomCalc: "sum" },
+         // ];
+
+
+                     // Function to get month name
+             function getMonthName(monthNumber) {
+                 const months = ["January", "February", "March", "April", "May", "June",
+                                 "July", "August", "September", "October", "November", "December"];
+                 return months[monthNumber - 1] || "Unknown";
+             }
+
+             // Load payroll data with async/await
+         async function loadPayrollData() {
+
+             const filterType = $('.time-filter button.btn-primary').val(); // Get selected filter: monthly/quarterly/annually
+             const selectedMonthOrQuarter = $('#month-select-payroll').val();
+             const selectedYear = $('#year-select-payroll').val();
+
+
+             let fromDate, toDate;
+
+             if (filterType === 'monthly') {
+                 if (!selectedMonthOrQuarter) {
+                     toastr.warning('Please select a month.');
+                     return;
+                 }
+                 const month = parseInt(selectedMonthOrQuarter);
+                 fromDate = new Date(selectedYear, month - 1, 1);
+                 toDate = new Date(selectedYear, month, 0); // Last day of the month
+             } else if (filterType === 'quarterly') {
+                 if (!selectedMonthOrQuarter) {
+                     toastr.warning('Please select a quarter.');
+                     return;
+                 }
+                 let startMonth, endMonth;
+                 if (selectedMonthOrQuarter === 'Q1') {
+                     startMonth = 0; endMonth = 2;
+                 } else if (selectedMonthOrQuarter === 'Q2') {
+                     startMonth = 3; endMonth = 5;
+                 } else if (selectedMonthOrQuarter === 'Q3') {
+                     startMonth = 6; endMonth = 8;
+                 } else if (selectedMonthOrQuarter === 'Q4') {
+                     startMonth = 9; endMonth = 11;
+                 }
+                 fromDate = new Date(selectedYear, startMonth, 1);
+                 toDate = new Date(selectedYear, endMonth + 1, 0); // Last day of endMonth
+             } else if (filterType === 'annually') {
+                 fromDate = new Date(selectedYear, 0, 1); // Jan 1
+                 toDate = new Date(selectedYear, 11, 31); // Dec 31
+             }
+
+         const formatDate = (date) => {
+             const nextDay = new Date(date);
+             nextDay.setDate(date.getDate() + 1);
+             return nextDay.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+         };
+             try {
+                 const response = await $.ajax({
+                     url: '/Payroll/GetPayrollSummaryList',
+                     type: 'GET',
+                     dataType: 'json',
+                     data: {
+                     fromDate: formatDate(fromDate),
+                     toDate: formatDate(toDate)
+                     }
+                 });
+                 return response;
+             } catch (error) {
+                 console.error('Error fetching payroll data:', error);
+                 return {
+                     error: true,
+                     message: 'Failed to load payroll data'
+                 };
+             }
+         }
+
+
+             // Initialize table columns
+         function generateTableColumns(columns, salaryComponents) {
+             const tableColumns = [
+                 {
+                     title: "Department",
+                     field: "departmentName",
+                     sorter: "string",
+                     frozen: true,
+                     hozAlign: "left",
+                     formatter: "text"
+                 },
+                 {
+                     title: "Employees",
+                     field: "employeeCount",
+                     sorter: "number",
+                     hozAlign: "right",
+                     formatter: "number"
+                 }
+             ];
+
+             // Add earnings columns - These are money type
+             salaryComponents.earnings?.forEach(earning => {
+                 tableColumns.push({
+                     title: earning,
+                     field: `earningBreakdown.${earning}`,
+                     sorter: "number",
+                     hozAlign: "right",
+                     formatter: function(cell) {
+                         return formatCurrency(cell.getValue() || 0);
+                     }
+                 });
+             });
+
+             // Add additions columns - These are money type
+             salaryComponents.additions?.forEach(addition => {
+                 tableColumns.push({
+                     title: addition,
+                     field: `additionBreakdown.${addition}`,
+                     sorter: "number",
+                     hozAlign: "right",
+                     formatter: function(cell) {
+                         return formatCurrency(cell.getValue() || 0);
+                     }
+                 });
+             });
+
+             // Add deductions columns - These are money type
+             salaryComponents.deductions?.forEach(deduction => {
+                 tableColumns.push({
+                     title: deduction,
+                     field: `deductionBreakdown.${deduction}`,
+                     sorter: "number",
+                     hozAlign: "right",
+                     formatter: function(cell) {
+                         return formatCurrency(cell.getValue() || 0);
+                     }
+                 });
+             });
+
+             // Add allowances columns - These are money type
+             salaryComponents.allowances?.forEach(allowance => {
+                 tableColumns.push({
+                     title: allowance,
+                     field: `allowanceBreakdown.${allowance}`,
+                     sorter: "number",
+                     hozAlign: "right",
+                     formatter: function(cell) {
+                         return formatCurrency(cell.getValue() || 0);
+                     }
+                 });
+             });
+
+             // Add standard financial columns - Apply formatCurrency only to "money" type columns
+          columns.forEach(col => {
+             if (col.field !== "departmentName" && col.field !== "employeeCount") {
+                 const columnDef = {
+                     title: col.title,
+                     field: col.field,
+                     sorter: "number",
+                     hozAlign: "right"
+                 };
+
+                 // Apply formatCurrency for money type columns
+                 if (col.type === "money") {
+                     columnDef.formatter = function(cell) {
+                         return formatCurrency(cell.getValue() || 0);
+                     };
+                 } else {
+                     columnDef.formatter = function(cell) {
+                         const value = cell.getValue();
+                         return value || value === 0 ? value : 0;
+                     };
+                 }
+
+                 tableColumns.push(columnDef);
+             }
+         });
+
+             return tableColumns;
+         }
+
+             // Calculate totals
+             function calculateTotals(departments, companySummary, salaryComponents) {
+                 const totals = {
+                     departmentName: "Total",
+                     employeeCount: companySummary.totalEmployees || 0,
+                     totalNetPayable: companySummary.totalNetPayable || 0,
+                     totalAdditions: companySummary.totalAdditions || 0,
+                     totalDeductions: companySummary.totalDeductions || 0,
+                     totalAllowances: companySummary.totalAllowances || 0,
+                     totalOTHours: companySummary.totalOTHours || 0,
+                     totalOTAmount: companySummary.totalOTAmount || 0,
+                     attBonus: companySummary.attBonus || 0,
+                     earningBreakdown: {},
+                     additionBreakdown: {},
+                     deductionBreakdown: {},
+                     allowanceBreakdown: {}
+                 };
+
+                 // Initialize breakdown objects
+                 salaryComponents.earnings?.forEach(earning => totals.earningBreakdown[earning] = 0);
+                 salaryComponents.additions?.forEach(add => totals.additionBreakdown[add] = 0);
+                 salaryComponents.deductions?.forEach(ded => totals.deductionBreakdown[ded] = 0);
+                 salaryComponents.allowances?.forEach(allw => totals.allowanceBreakdown[allw] = 0);
+
+                 // Sum up breakdowns
+                 departments.forEach(dept => {
+                     // Earnings
+                     for (const [key, value] of Object.entries(dept.earningBreakdown || {})) {
+                         totals.earningBreakdown[key] = (totals.earningBreakdown[key] || 0) + (value || 0);
+                     }
+                     // Additions
+                     for (const [key, value] of Object.entries(dept.additionBreakdown || {})) {
+                         totals.additionBreakdown[key] = (totals.additionBreakdown[key] || 0) + (value || 0);
+                     }
+                     // Deductions
+                     for (const [key, value] of Object.entries(dept.deductionBreakdown || {})) {
+                         totals.deductionBreakdown[key] = (totals.deductionBreakdown[key] || 0) + (value || 0);
+                     }
+                     // Allowances
+                     for (const [key, value] of Object.entries(dept.allowanceBreakdown || {})) {
+                         totals.allowanceBreakdown[key] = (totals.allowanceBreakdown[key] || 0) + (value || 0);
+                     }
+                 });
+
+                 return totals;
+             }
+
+             // Generate column selectors
+             function generateColumnSelectors(columns, table) {
+                 const selectorDiv = $("#column-selector").empty();
+                 selectorDiv.append("<h4>Select Columns to Display:</h4>");
+
+                 const checkboxContainer = $("<div></div>");
+                 columns.forEach((column, index) => {
+                     const isMandatory = index <= 1;
+                     const checkboxId = `col-${index}`;
+                     const checkbox = $(`
+                         <label for="${checkboxId}">
+                             <input type="checkbox" id="${checkboxId}" data-field="${column.field}"
+                                    ${isMandatory ? 'checked disabled' : 'checked'}>
+                             ${column.title}
+                         </label>
+                     `);
+                     checkboxContainer.append(checkbox);
+                 });
+
+                 selectorDiv.append(checkboxContainer);
+
+                 // Handle column visibility
+                 checkboxContainer.on("change", "input[type=checkbox]", function() {
+                     const field = $(this).data("field");
+                     table.toggleColumn(field);
+                 });
+             }
+
+             // Main initialization function
+             async function initializePayrollDashboard() {
+                 const payrollData = await loadPayrollData();
+
+                 if (payrollData.error) {
+                     $("#department-table").html("<p>Error loading payroll data. Please try again later.</p>");
+                     return;
+                 }
+
+                 const { departments, companySummary, columns, salaryComponents } = payrollData;
+
+                 // Set payroll period
+                 $("#payroll-period").text(`${getMonthName(companySummary.month)} ${companySummary.year}`);
+
+                 // Generate table columns and totals
+                 const tableColumns = generateTableColumns(columns, salaryComponents);
+                 const totals = calculateTotals(departments, companySummary, salaryComponents);
+
+                 // Initialize Tabulator table
+                 summaryTable = new Tabulator("#department-table", {
+                     data: [...departments, totals],
+                     layout: "fitDataStretch",
+                     pagination: false,
+                     columns: tableColumns,
+                     columnDefaults: {
+                         resizable: true,
+                         headerSort: true
+                     },
+                     rowFormatter: function(row) {
+                         if (row.getData().departmentName === "Total") {
+                             row.getElement().style.fontWeight = "bold";
+                             row.getElement().style.backgroundColor = "#f0f0f0";
+                         }
+                     }
+                 });
+
+                 // Generate column selectors
+                 generateColumnSelectors(tableColumns, summaryTable);
+
+                 // Render company summary
+                 let summaryHtml = `
+                     <p><strong>Total Employees:</strong> ${companySummary.totalEmployees || 0}</p>
+                     <p><strong>Payroll Period:</strong> ${getMonthName(companySummary.month)} ${companySummary.year}</p>
+                 `;
+
+                 // Add earnings breakdown
+                 for (const [key, value] of Object.entries(totals.earningBreakdown || {})) {
+                     summaryHtml += `<p><strong>${key}:</strong> ${value || 0}</p>`;
+                 }
+
+                 // Add financial totals
+                         summaryHtml += `
+             <p><strong>Total Additions:</strong> ${formatCurrency(companySummary.totalAdditions || 0)}</p>
+             <p><strong>Total Deductions:</strong> ${formatCurrency(companySummary.totalDeductions || 0)}</p>
+             <p><strong>Total Allowances:</strong> ${formatCurrency(companySummary.totalAllowances || 0)}</p>
+             <p><strong>Total OT Hours:</strong> ${companySummary.totalOTHours || 0}</p> <!-- Not money type -->
+             <p><strong>Total Net Payable:</strong> ${formatCurrency(companySummary.totalNetPayable || 0)}</p>
+         `;
+
+                 $("#company-summary").html(summaryHtml);
+                 loadColumnSettings();
+             }
+
+
+                     // Function to populate months with last month as default
+         function populateMonths() {
+             const months = [
+                 'January', 'February', 'March', 'April', 'May', 'June',
+                 'July', 'August', 'September', 'October', 'November', 'December'
+             ];
+             const currentDate = new Date();
+             const currentMonth = currentDate.getMonth(); // 0-based (0 = Jan, 11 = Dec)
+             const lastMonth = currentMonth === 0 ? 11 : currentMonth - 1; // December if January, else previous month
+             const defaultMonthValue = lastMonth + 1; // 1-based for dropdown
+
+             $('#month-select-payroll').empty();
+             $('#month-select').empty();
+             months.forEach((month, index) => {
+                 $('#month-select-payroll').append(`<option value="${index + 1}">${month}</option>`);
+                 $('#month-select').append(`<option value="${index + 1}">${month}</option>`);
+             });
+             $('#month-select-payroll').val(defaultMonthValue);
+             $('#month-select-payroll').show();
+             $('#month-select').val(defaultMonthValue);
+             $('#month-select').show();
+         }
+
+         // Function to populate quarters (unchanged)
+         function populateQuarters() {
+             const quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
+             $('#month-select-payroll').empty();
+             quarters.forEach((q, index) => {
+                 $('#month-select-payroll').append(`<option value="${q}">${q}</option>`);
+             });
+             $('#month-select-payroll').show();
+         }
+
+         // Function to populate years with current year as default
+         function populateYears() {
+             const currentDate = new Date();
+             const currentYear = currentDate.getFullYear();
+             const currentMonth = currentDate.getMonth();
+             const defaultYear = currentMonth === 0 ? currentYear - 1 : currentYear; // Previous year if January
+
+             $('#year-select-payroll').empty();
+             $('#year-select').empty();
+             $('#year-select-payroll').append(`<option value="" disabled>Select Year</option>`);
+             $('#year-select').append(`<option value="" disabled>Select Year</option>`);
+             for (let i = 0; i < 5; i++) {
+                 $('#year-select-payroll').append(`<option value="${currentYear - i}">${currentYear - i}</option>`);
+                 $('#year-select').append(`<option value="${currentYear - i}">${currentYear - i}</option>`);
+             };
+             $('#year-select-payroll').val(defaultYear);
+             $('#year-select').val(defaultYear);
+         }
+
+         // Initial populate
+         populateMonths();
+         populateYears();
+
+         // Button click event
+         $('.time-filter button').click(function () {
+             $('.time-filter button').removeClass('btn-primary');
+             $(this).addClass('btn-primary');
+
+             const selected = $(this).val();
+             if (selected === 'monthly') {
+                 populateMonths();
+                 populateYears();
+                 $('#month-select-payroll').show();
+                 $('#year-select-payroll').show();
+                 initializePayrollDashboard();
+             }
+             else if (selected === 'quarterly') {
+                 populateQuarters();
+                 populateYears();
+                 $('#month-select-payroll').show();
+                 $('#year-select-payroll').show();
+                 initializePayrollDashboard();
+             }
+             else if (selected === 'annually') {
+                 populateYears();
+                 $('#month-select-payroll').hide();
+                 $('#year-select-payroll').show();
+                 initializePayrollDashboard();
+             }
+         });
+
+             $('#month-select-payroll, #year-select-payroll').change(function() {
+                 initializePayrollDashboard();
+
+         });
+
+                 // Trigger on change
+         $('#month-select, #year-select').on('change', function () {
+             EmployeeList();
+         });
+
+                  // Print functionality
+         $("#printSummaryTable").off("click").on("click", function () {
+
+             summaryTable.print(false, true);
+         });
+
+                 // Initialize the customization dropdown
+         document.getElementById("customizePayrollSummaryTable").addEventListener("click", function() {
+             populateSalarySheetCustomView();
+         });
+
+                      // Populate the column options dropdown with column groups
+              function populateSalarySheetCustomView() {
+                  const columnList = document.createElement('div');
+                  columnList.id = "salarySheetColumnList";
+                  columnList.className = "p-4";
+
+                  // Create header and instructions
+                  // const header = document.createElement('div');
+                  // header.className = "fw-bold mb-2";
+                  // header.textContent = "Column Visibility";
+
+                  // const instructions = document.createElement('div');
+                  // instructions.className = "text-muted small mb-3";
+                  // instructions.textContent = "Toggle switches to show/hide columns. Drag columns to reorder them.";
+
+                  // Add header and instructions
+                  // columnList.appendChild(header);
+                  // columnList.appendChild(instructions);
+
+                  // Create a horizontal rule
+                  const hr = document.createElement('hr');
+                  hr.className = "m-0 mb-3";
+                  columnList.appendChild(hr);
+
+                  // Get column groups from the table
+                   const columnGroups = summaryTable.getColumns().reduce((groups, col) => {
+                      const def = col.getDefinition();
+                      if (!def.title) return groups;
+
+                      // Find parent group if any
+                      let groupName = "General";
+                      if (def._group && def._group.field) {
+                          groupName = def._group.title || def._group.field;
+                      }
+
+                      if (!groups[groupName]) {
+                          groups[groupName] = [];
+                      }
+
+                      groups[groupName].push({
+                          field: def.field,
+                          title: def.title,
+                          visible: col.isVisible(),
+                          originalDef: def
+                      });
+
+                      return groups;
+                  }, {});
+
+                  // Create an accordion for column groups
+                  const accordion = document.createElement('div');
+                  accordion.className = "accordion";
+                  accordion.id = "salarySheetColumnGroups";
+
+                  let groupIndex = 0;
+
+                  // Create a section for each column group
+                  Object.keys(columnGroups).forEach(groupName => {
+                      const groupId = `columnGroup${groupIndex}`;
+                      const columns = columnGroups[groupName];
+
+                      const accordionItem = document.createElement('div');
+                      accordionItem.className = "accordion-item";
+
+                      // Header for group
+                      const accordionHeader = document.createElement('h2');
+                      accordionHeader.className = "accordion-header";
+
+                      const accordionButton = document.createElement('button');
+                      accordionButton.className = "accordion-button";
+                      accordionButton.type = "button";
+                      accordionButton.setAttribute("data-bs-toggle", "collapse");
+                      accordionButton.setAttribute("data-bs-target", `#${groupId}`);
+                      accordionButton.textContent = groupName + ` (${columns.length})`;
+
+                      // Collapse by default, unless it's the first group
+                      if (groupIndex > 0) {
+                          accordionButton.className += " collapsed";
+                      }
+
+                      // Create column list for this group
+                      const accordionCollapse = document.createElement('div');
+                      accordionCollapse.id = groupId;
+                      accordionCollapse.className = "accordion-collapse collapse" + (groupIndex === 0 ? " show" : "");
+
+                      // Column list content
+                      const accordionBody = document.createElement('div');
+                      accordionBody.className = "accordion-body p-0";
+
+                      // Create a grid container for columns, 4 per row
+                      const gridContainer = document.createElement('div');
+                      gridContainer.className = "column-grid-container";
+                      gridContainer.setAttribute("data-group", groupName);
+                      gridContainer.id = `column-grid-${groupId}`;
+
+                      // Create columns in the grid layout - 4 per row
+                      columns.forEach(column => {
+                          if (!column.field) return; // Skip columns without field
+
+                          const gridItem = document.createElement('div');
+                          gridItem.className = "column-grid-item draggable-item";
+                          gridItem.dataset.field = column.field;
+
+                          // Create item inner content
+                          const item = document.createElement('div');
+                          item.className = "d-flex justify-content-between align-items-center column-item";
+
+                          // Add grid/drag handle icon
+                          const handle = document.createElement('i');
+                          handle.className = "bi bi-grip-vertical me-2 handle";
+                          handle.title = "Drag to reorder column";
+
+                          // Column title with handle
+                          const titleContainer = document.createElement('div');
+                          titleContainer.className = "d-flex align-items-center";
+
+                          const columnTitle = document.createElement('span');
+                          columnTitle.className = "column-title";
+                          columnTitle.textContent = column.title || column.field;
+
+                          titleContainer.appendChild(handle);
+                          titleContainer.appendChild(columnTitle);
+
+                          // Toggle switch
+                          const toggleSwitch = document.createElement('div');
+                          toggleSwitch.className = "form-check form-switch";
+
+                          const checkbox = document.createElement('input');
+                          checkbox.className = "form-check-input toggle-salary-column";
+                          checkbox.type = "checkbox";
+                          checkbox.checked = column.visible;
+                          checkbox.dataset.field = column.field;
+                          checkbox.dataset.group = groupName;
+
+                          toggleSwitch.appendChild(checkbox);
+
+                          // Add elements to item
+                          item.appendChild(titleContainer);
+                          item.appendChild(toggleSwitch);
+
+                          // Add item to grid
+                          gridItem.appendChild(item);
+                          gridContainer.appendChild(gridItem);
+                      });
+
+                      // Assemble accordion item
+                      accordionHeader.appendChild(accordionButton);
+                      accordionBody.appendChild(gridContainer);
+                      accordionCollapse.appendChild(accordionBody);
+
+                      accordionItem.appendChild(accordionHeader);
+                      accordionItem.appendChild(accordionCollapse);
+
+                      // Add completed accordion item to accordion
+                      accordion.appendChild(accordionItem);
+
+                      groupIndex++;
+                  });
+
+                  // Add accordion to column list
+                  columnList.appendChild(accordion);
+
+                  // Add save and reset buttons
+                  const buttonContainer = document.createElement('div');
+                  buttonContainer.className = "d-flex p-3";
+
+                  const saveButton = document.createElement('button');
+                  saveButton.id = "savePayrollSummary";
+                  saveButton.className = "btn btn-success";
+                  saveButton.textContent = "Save View";
+
+                  const resetButton = document.createElement('button');
+                  resetButton.id = "resetPayrollSummary";
+                  resetButton.className = "btn btn-danger ms-2";
+                  resetButton.textContent = "Reset";
+
+                  buttonContainer.appendChild(saveButton);
+                  buttonContainer.appendChild(resetButton);
+
+                  columnList.appendChild(buttonContainer);
+
+                  // Clear and append the customization dropdown
+                  const customizeOptions = document.getElementById("customizeOptions");
+                  customizeOptions.innerHTML = '';
+                  customizeOptions.classList.add("dropdown-menu-end"); // Align dropdown to right
+                  customizeOptions.style.minWidth = "650px"; // Wider to fit 4 columns
+                  customizeOptions.style.maxHeight = "80vh"; // Set maximum height
+                  customizeOptions.style.overflowY = "auto"; // Allow scrolling
+                  customizeOptions.appendChild(columnList);
+
+                  // Add event listeners to toggle checkboxes
+                  document.querySelectorAll('.toggle-salary-column').forEach(checkbox => {
+                      checkbox.addEventListener('change', function() {
+                          const field = this.getAttribute('data-field');
+                           summaryTable.getColumn(field).toggle();
+                      });
+                  });
+
+                  // Enable drag and drop functionality for each group's grid
+                  document.querySelectorAll('.column-grid-container').forEach(container => {
+                      enableDragAndDropForSalaryGrid(container);
+                  });
+
+                    customizeOptions.addEventListener('click', function (e) {
+                        const tag = e.target.tagName.toLowerCase();
+                        const isInteractive = ['button', 'input', 'label', 'i', 'span'].includes(tag) || e.target.closest('.form-check');
+
+                        if (!isInteractive) {
+                            e.stopPropagation();
+                        }
+                    });
+
+              }
+
+                           // Function to enable drag and drop for salary sheet columns
+              function enableDragAndDropForSalaryGrid(container) {
+                  new Sortable(container, {
+                      animation: 200,
+                      handle: '.handle', // Dragging by the handle icon only
+                      ghostClass: 'sortable-ghost', // Faded style while dragging
+                      chosenClass: 'sortable-chosen', // Style when item is picked up
+                      dragClass: 'sortable-drag', // Style when item is moving
+                      forceFallback: true, // Ensures proper drag behavior
+                      fallbackTolerance: 5, // Reduces lag when picking up the item
+                      scroll: true, // Allows smooth scrolling when dragging near edges
+                      scrollSensitivity: 30, // When to start scrolling
+                      scrollSpeed: 10, // Speed of scrolling
+                      onEnd: function(evt) {
+                          updateSalaryColumnOrder(container);
+                      }
+                  });
+              }
+
+                           // Function to update column order in the table based on drag and drop
+              function updateSalaryColumnOrder(container) {
+                  const groupName = container.getAttribute('data-group');
+                  console.log(`Updating column order for group: ${groupName}`);
+
+                  // Get all columns from the table
+                let allColumns = summaryTable.getColumns()
+                    .filter(col => !!col.getField()) // Skip columns without a field
+                    .map(col => {
+                        const def = col.getDefinition();
+                        return {
+                            field: def.field,
+                            title: def.title || def.field,
+                            formatter: def.formatter,
+                            frozen: def.frozen ?? false,
+                            headerSort: def.headerSort ?? true,
+                            headerWordWrap: def.headerWordWrap ?? false,
+                            resizable: def.resizable ?? true,
+                            visible: col.isVisible(), // current visibility
+                            minWidth: def.minWidth,
+                            hozAlign: def.hozAlign,
+                            sorter: def.sorter
+                        };
+                    });
+
+
+                  // Get the new order of columns from the grid container
+                  let newOrderInGroup = [];
+                  container.querySelectorAll('.draggable-item').forEach(item => {
+                      const field = item.getAttribute('data-field');
+                      newOrderInGroup.push(field);
+                  });
+
+                  console.log('New order in group:', newOrderInGroup);
+
+                  // Create a map to store the index of each field in the new order
+                  let newOrderMap = {};
+                  newOrderInGroup.forEach((field, index) => {
+                      newOrderMap[field] = index;
+                  });
+
+                  // Filter columns that belong to the current group
+                  let groupColumns = allColumns.filter(col => {
+                      if (!col._group) return groupName === "General";
+                      return (col._group.title || col._group.field) === groupName;
+                  });
+
+                  // Sort group columns according to new order
+                  groupColumns.sort((a, b) => {
+                      return newOrderMap[a.field] - newOrderMap[b.field];
+                  });
+
+                  // Replace old group columns with new ordered ones
+                  let newColumns = [];
+                  let groupInserted = false;
+
+                  // Find where this group starts and ends in the original column array
+                  let groupStartIndex = -1;
+                  let groupEndIndex = -1;
+
+                  for (let i = 0; i < allColumns.length; i++) {
+                      const col = allColumns[i];
+                      const colGroupName = (col._group && (col._group.title || col._group.field)) || "General";
+
+                      if (colGroupName === groupName && groupStartIndex === -1) {
+                          groupStartIndex = i;
+                      } else if (groupStartIndex !== -1 && colGroupName !== groupName && groupEndIndex === -1) {
+                          groupEndIndex = i - 1;
+                          break;
+                      }
+                  }
+
+                  if (groupEndIndex === -1 && groupStartIndex !== -1) {
+                      groupEndIndex = allColumns.length - 1;
+                  }
+
+                  // Create the new column array with the reordered group
+                  for (let i = 0; i < allColumns.length; i++) {
+                      if (i === groupStartIndex) {
+                          // Insert all reordered group columns
+                          newColumns = newColumns.concat(groupColumns);
+                          i = groupEndIndex; // Skip to end of group
+                      } else {
+                          newColumns.push(allColumns[i]);
+                      }
+                  }
+
+                  // Set the new column order in the table
+                   summaryTable.setColumns(newColumns);
+              }
+
+
+                           // Save column settings to the server
+              function saveColumnSettings() {
+                  // Get all columns with their visibility settings
+                   const allColumns = summaryTable.getColumns();
+                  const colDefs = [];
+
+                  // Build definitions
+                  allColumns.forEach(col => {
+                      const def = col.getDefinition();
+                      if (!def.field) return; // Skip columns without fields
+
+                      // Only save essential properties
+                      const simpleDef = {
+                          field: def.field,
+                          title: def.title || def.field,
+                          visible: col.isVisible(),
+                          width: def.width || null
+                      };
+
+                      colDefs.push(simpleDef);
+                  });
+
+                  // Create the final data structure
+                  const finalData = {
+                      colDefs: colDefs
+                  };
+
+                  // Send data via AJAX
+                  $.ajax({
+                      url: '/EmployeeAdmin/ColumnFilterCreation',
+                      type: 'POST',
+                      contentType: 'application/json',
+                      data: JSON.stringify({
+                          keyValue: JSON.stringify(finalData),
+                          type: 'PayrollSummary' // Unique identifier for this table
+                      }),
+                      success: function(response) {
+                          toastr.success(response.ex, "", {
+                              "toastClass": "toast-green",
+                          });
+                      },
+                      error: function(error) {
+                          console.error("Error saving settings:", error);
+                          toastr.error("Failed to save column settings", "", {
+                              "toastClass": "toast-red",
+                          });
+                      }
+                  });
+              }
+
+              // Load column settings from server
+        function loadColumnSettings() {
+
+            $.ajax({
+                url: '/EmployeeAdmin/GetFilteredColumn',
+                type: 'GET',
+                contentType: 'json',
+                data: { type: 'PayrollSummary' },
+                success: function (response) {
+                    if (response.success == 1 && response.data && response.data.keyValue) {
+                        try {
+                            const savedSettings = JSON.parse(response.data.keyValue);
+
+                            if (savedSettings.colDefs && savedSettings.colDefs.length > 0) {
+                                // Step 1: Apply visibility & width
+                                savedSettings.colDefs.forEach(savedDef => {
+                                    if (!savedDef.field) return;
+
+                                    const column = summaryTable.getColumn(savedDef.field);
+                                    if (column) {
+                                        if (savedDef.visible === false) {
+                                            column.hide();
+                                        } else {
+                                            column.show();
+                                        }
+
+                                        if (savedDef.width) {
+                                            column.setWidth(savedDef.width);
+                                        }
+                                    }
+                                });
+
+                                const orderedFields = savedSettings.colDefs.map(def => def.field).filter(f => !!f);
+
+                                // Get current full column definitions
+                                const currentDefs = summaryTable.getColumnDefinitions();
+
+                                // Rebuild reordered definitions based on saved settings
+                                const reorderedDefs = orderedFields.map(field => {
+                                    const def = currentDefs.find(d => d.field === field);
+                                    const saved = savedSettings.colDefs.find(s => s.field === field);
+
+                                    if (def && saved) {
+                                        return {
+                                            ...def,
+                                            visible: saved.visible !== false,  // default to true if not explicitly false
+                                            width: saved.width || def.width    // optionally restore width
+                                        };
+                                    }
+                                    return def;
+                                }).filter(Boolean);
+
+                                // Include any new columns not in saved list
+                                const remainingDefs = currentDefs
+                                    .filter(def => !orderedFields.includes(def.field))
+                                    .map(def => ({ ...def, visible: true }));
+
+                                const finalDefs = reorderedDefs.concat(remainingDefs);
+
+                                // Set columns with updated order and visibility
+                                summaryTable.setColumns(finalDefs);
+
+
+                            }
+
+                        } catch (e) {
+                            console.error("Error parsing saved settings:", e);
+                        }
+                    }
+
+                },
+                error: function (error) {
+                    console.error("Error fetching column settings:", error);
+                }
+            });
+        }
+
+
+              // Reset columns to their original state
+              function resetColumns() {
+                  // Get all columns
+                   const allColumns = summaryTable.getColumns();
+
+                  // Show all columns (except for any that should be hidden by default)
+                  allColumns.forEach(col => {
+                      const def = col.getDefinition();
+                      if (def.field) {
+                          col.show(); // Make all columns visible
+                      }
+                  });
+
+                  // Redraw table
+                   summaryTable.redraw(true);
+
+                  // Update the dropdown if it's open
+                  if (document.getElementById("salaryComponentsTableColumnList")) {
+                      populateSalarySheetCustomView();
+                  }
+
+                  // Also save this state to the server
+                  saveColumnSettings();
+
+                  toastr.success("Table view has been reset", "", {
+                      "toastClass": "toast-green"
+                  });
+              }
+
+              // Setup event listener for customize button
+              const customizeButton = document.getElementById('customizePayrollSummaryTable');
+              if (customizeButton) {
+                  customizeButton.addEventListener('click', function() {
+                      try {
+                          populateSalarySheetCustomView();
+                      } catch (e) {
+                          console.error("Error in customizeSalaryComponentsTable click handler:", e);
+                          toastr.error("Failed to open column customization", "", {
+                              "toastClass": "toast-red",
+                          });
+                      }
+                  });
+              } else {
+                  console.error("Could not find customizeSalaryComponentsTable button");
+              }
+
+              // Setup event listeners for save and reset buttons - use delegate pattern to avoid duplicates
+                $(document).off('click', '#savePayrollSummary, #resetPayrollSummary')
+                    .on('click', '#savePayrollSummary, #resetPayrollSummary', function(e) {
+                       if (e.target.id === 'savePayrollSummary') {
+                          saveColumnSettings();
+                       } else if (e.target.id === 'resetPayrollSummary') {
+                          resetColumns();
+                      }
+                  });
+
+
+
+
+              // Help modal Script
+
+              // Set the pageKey for this page
+              var pageKey = "Payroll"; // Change this value for each page
+
+              function getEmbedUrl(url) {
+                  if (!url) return "";
+                  // Convert YouTube watch URL to embed URL if needed
+                  var match = url.match(/(?:https?:\/\/)?(?:www\.)?youtube\.com\/watch\?v=([^&]+)/);
+                  if (match) {
+                      return "https://www.youtube.com/embed/" + match[1];
+                  }
+                  // Also handle youtu.be short links
+                  match = url.match(/(?:https?:\/\/)?youtu\.be\/([^?&]+)/);
+                  if (match) {
+                      return "https://www.youtube.com/embed/" + match[1];
+                  }
+                  return url; // Return as is for already-embed or other video providers
+              }
+
+              function fetchHelpInfo(callback) {
+                  $.ajax({
+                      url: '/System/GetPageHelp',
+                      type: 'GET',
+                      data: { pageKey: pageKey },
+                      success: function (response) {
+                          if (response.error) {
+                              console.error("Error fetching help info:", response.message);
+                              callback(null);
+                              return;
+                          }
+                          callback(response.data);
+                      },
+                      error: function (xhr) {
+                          console.error("Ajax error:", xhr.responseText);
+                          callback(null);
+                      }
+                  });
+              }
+
+              $("#showHelpVideoBtn").on("click", function () {
+                  fetchHelpInfo(function (data) {
+                      if (data && data.videoUrl) {
+                          var embedUrl = getEmbedUrl(data.videoUrl);
+                          $("#helpVideoContent").html(
+                              `<div class="ratio ratio-16x9">
+                                  <iframe src="${embedUrl}" frameborder="0" allowfullscreen></iframe>
+                              </div>`
+                          );
+                      } else {
+                          $("#helpVideoContent").html(
+                              `<div class="alert alert-info">
+                                  No video tutorial is available for this page yet.
+                                  Please check back later or contact support for assistance.
+                              </div>`
+                          );
+                      }
+                      var modal = new bootstrap.Modal(document.getElementById('helpVideoModal'));
+                      modal.show();
+                  });
+              });
+
+              $("#showHelpInfoBtn").on("click", function () {
+                  fetchHelpInfo(function (data) {
+                      if (data && data.pageInfo) {
+                          $("#helpInfoContent").html(data.pageInfo);
+                      } else {
+                          $("#helpInfoContent").html(
+                              `<div class="alert alert-info">
+                                  No help information is available for this page yet.
+                                  Please check back later or contact support for assistance.
+                              </div>`
+                          );
+                      }
+                      var modal = new bootstrap.Modal(document.getElementById('helpInfoModal'));
+                      modal.show();
+                  });
+              });
+    </script>
+}

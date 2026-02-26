@@ -1,0 +1,183 @@
+﻿@{
+    ViewData["Title"] = "Document Template";
+}
+
+<style>
+    /* Your existing styles remain unchanged */
+</style>
+
+
+
+    <div class="card p-2">
+        <div class="row align-items-center">
+            <div class="col-6 d-flex align-items-center">
+            <div class="d-flex align-items-center gap-1 me-3" style="cursor: pointer;">
+                        <a href='@Url.Action("generalsetting", "Administration")' class="text-decoration-none text-dark d-flex align-items-center">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span class="">Back</span>
+            </div>
+            </div>
+
+            <div class="col-12 d-flex justify-content-end">
+                <a href="@Url.Action("CreateDocumentTemplate", "Administration")" class="btn btn-outline-primary">
+                    <i class="hgi hgi-stroke hgi-add-01 me-1"></i>Create
+                </a>
+            </div>
+            <div class="mt-2">
+                <div id="documentTemplateTablesContainer" class="row"></div>
+            </div>
+        </div>
+    </div>
+
+
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        $(document).ready(function () {
+            function fetchDocumentTemplateData() {
+                $.ajax({
+                    url: '@Url.Action("GetDocumentTemplateList", "Administration")',
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function (response) {
+                        if (response.success) {
+                            console.log('Data fetched successfully:', response.data);
+                            initializeDocumentTemplateTables(response.data);
+                        } else {
+                            console.error('Error fetching data:', response.message);
+                           
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('AJAX Error:', error);
+                        alert("An error occurred: " + error);
+                    }
+                });
+            }
+
+            function initializeDocumentTemplateTables(data) {
+                // if (data.length === 0) {
+                //     console.warn('No data to display.');
+                //     return;
+                // }
+
+                        if (!data || data.length === 0) {
+          $("#documentTemplateTablesContainer").html(`
+            <div class="col-12">
+              <div class="card p-4 text-center">
+                <h5>No document templates yet</h5>
+                <p class="text-muted mb-3">Click “Create New” to add your first template.</p>
+                <a href="@Url.Action("CreateDocumentTemplate", "Administration")" class="btn btn-success">
+                  <i class="fa-solid fa-plus me-1"></i> Create New
+                </a>
+              </div>
+            </div>
+          `);
+          return;
+        }
+
+
+                var container = $("#documentTemplateTablesContainer");
+                container.empty();
+
+                        data.forEach((template) => {
+          var tableId = "table_" + template.designationName.replace(/[^a-zA-Z0-9_]/g, '_');
+
+            var tableHTML = `
+                <div class="col-md-6 mb-3">
+                    <div class="card shadow-sm rounded">
+                        <div class="d-flex justify-content-between align-items-center p-2 rounded-top-10 fw-medium border-bottom border-light-subtle"
+                            <h5 class="mb-0 fs-4 fw-medium">
+                                ${template.designationName} <!-- Display Designation Name here -->
+                            </h5>
+                            <div>
+        <i class="hgi hgi-stroke hgi-edit-04 btn btn-outline-primary m-1 p-1" onclick="editDocumentTemplate('${template.designationId}')"></i>
+           <i class="hgi hgi-stroke hgi-delete-02 btn btn-outline-danger m-1 p-1"  onclick="deleteDocumentTemplate('${template.designationId }')"></i>
+                            </div>
+                        </div>
+                        <div class="card-body p-1">
+                            <div id="${tableId}" class="mt-3"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            container.append(tableHTML);
+
+            var columns = [
+                { title: "Document Name", field: "documentName", headerHozAlign: "center", widthGrow: 1 },
+                { title: "Is Required", field: "isRequired", formatter: "tickCross", headerHozAlign: "center", widthGrow: 1, hozAlign: "center" }
+            ];
+
+            new Tabulator("#" + tableId, {
+                height: 250,
+                layout: "fitColumns",
+                columns: columns,
+                data: template.documentTemplates
+            });
+        });
+            }
+
+            fetchDocumentTemplateData();
+
+            window.editDocumentTemplate = function (templateName) {
+                window.location.href = '@Url.Action("EditDocumentTemplate", "Administration")?designationId=' + encodeURIComponent(templateName);
+            };
+
+            window.deleteDocumentTemplate = function (templateName) {
+                // Show SweetAlert confirmation dialog
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: `You are about to delete the document template .`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, delete it!',
+                    cancelButtonText: 'No, keep it',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        // Make the AJAX call to delete the document template
+                        $.ajax({
+                            url: `/Administration/DeleteDocumentTemplatesByDesignationId`, // URL of the controller action
+                            type: 'GET',
+                            data: { designationId: templateName },
+                            success: function (data) {
+                                if (data.success === true) {
+                                    Swal.fire({
+                                        title: 'Deleted!',
+                                        text: 'Document template has been deleted.',
+                                        icon: 'success',
+                                        confirmButtonText: 'OK'
+                                    });
+
+                                    // Fetch the updated list after deletion, if applicable
+                                    fetchDocumentTemplateData(); // Replace with your function to refresh the list
+                                } else {
+                                    Swal.fire({
+                                        title: 'Error!',
+                                        text: 'An error occurred while trying to delete the document template.',
+                                        icon: 'error',
+                                        confirmButtonText: 'OK'
+                                    });
+                                }
+                            },
+                            error: function (xhr, status, error) {
+                                console.error('Error:', error);
+                                Swal.fire({
+                                    title: 'Error!',
+                                    text: 'An error occurred while trying to delete the document template.',
+                                    icon: 'error',
+                                    confirmButtonText: 'OK'
+                                });
+                            }
+                        });
+                    }
+                });
+            };
+
+        });
+    </script>
+}

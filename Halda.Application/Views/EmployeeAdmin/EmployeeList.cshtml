@@ -1,0 +1,2724 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@{
+    ViewData["Title"] = "Home";
+    // Layout = "_LayoutAdmin";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    .summary-card {
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .summary-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+</style>
+
+<div class="card p-3">
+
+    <div class="row" >
+        <!-- Define a height for better centering -->
+        <div class="col-md-6 col-6" >
+            <h5 class="">
+                <!-- Remove margin -->
+               Onboarding Management
+            </h5>
+        </div>
+        <div class="col-md-6 mb-3 col-6 text-end">
+            <div class="dropdown d-none">
+                <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    Employee Creation <i class="hgi hgi-stroke hgi-user-add-01 fs-5"></i>
+                </button>
+                <ul class="dropdown-menu">
+                    <li>
+                        <a class="dropdown-item" href="@Url.Action("AddEmployeeInformation", "EmployeeAdmin")" id="CreateId">Create</a> <i class="hgi hgi-stroke hgi-add-male"></i>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="#" id="QuickCreateId" data-bs-toggle="offcanvas" data-bs-target="#EmpOffcanvas" aria-controls="EmpOffcanvas">Quick Create</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-2">
+        <div class="col">
+            <div class="card border-start-blue border summary-card h-100" onclick="filterAllEmployees(this)" data-filter-name="all">
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between">
+                        <div class="card-info">
+                            <div class="d-flex align-items-center mb-1">
+                                <div id="totalEmpCount" class="car-ctitle mb-0 me-2"></div>
+                            </div>
+                            <span class="car-csub">Total Employee</span>
+                        </div>
+                        <div class="card-icon">
+                            <i class="hgi hgi-stroke hgi-user-group fs-5 text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card border-start-green border summary-card h-100" onclick="filterActive(this)" data-filter-name="active">
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between">
+                        <div class="card-info">
+                            <div class="d-flex align-items-center mb-1">
+                                <div id="activeEmpCount" class="car-ctitle mb-0 me-2"></div>
+                            </div>
+                            <span class="car-csub">Active Employee</span>
+                        </div>
+                        <div class="card-icon">
+                            <i class="hgi hgi-stroke hgi-toggle-on fs-5 text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card border-start-red border summary-card h-100" onclick="filterInactive(this)" data-filter-name="inactive">
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between">
+                        <div class="card-info">
+                            <div class="d-flex align-items-center mb-1">
+                                <div id="inactiveEmpCount" class="car-ctitle mb-0 me-2"></div>
+                            </div>
+                            <span class="car-csub">Inactive Employee</span>
+                        </div>
+                        <div class="card-icon">
+                            <i class="hgi hgi-stroke hgi-toggle-off fs-5 text-danger"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card border-start-purple border summary-card h-100" onclick="filterNewJoinings(this)" data-filter-name="new-joinings">
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between">
+                        <div class="card-info">
+                            <div class="d-flex align-items-center mb-1">
+                                <div id="newJoiningCount" class="car-ctitle mb-0 me-2"></div>
+                            </div>
+                            <span class="car-csub">New Joining</span>
+                        </div>
+                        <div class="card-icon">
+                            <i class="hgi hgi-stroke hgi-user-add-01 fs-5 text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card border-start-orange border summary-card h-100" onclick="filterReleasedThisMonth(this)" data-filter-name="released-this-month">
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between">
+                        <div class="card-info">
+                            <div class="d-flex align-items-center mb-1">
+                                <div id="releasedThisMonthCount" class="car-ctitle mb-0 me-2"></div>
+                            </div>
+                            <span class="car-csub">Released This Month</span>
+                        </div>
+                        <div class="card-icon">
+                            <i class="hgi hgi-stroke hgi-user-minus-01 fs-5 text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <div class="row py-3">
+            <div class="col-md-7 col-12 d-flex align-items-center ">
+                <img alt="calander" src="~/User/img/calender.png" width="40px" style="margin-right: 8px;">
+                <h5 class="header-text-4 mb-0 me-2" >Employee List</h5>
+                <!-- Filter search -->
+                <div class="filter-container"></div>
+
+            </div>
+
+            <div class="col-md-5 col-6 d-flex justify-content-end align-items-end gap-2">
+
+
+                <div title="Settings" class="dropdown1 custom-grid d-inline-block">
+
+                    <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                    </button>
+
+                    <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton-expense">
+                        <div class="row p-4 main-dropdown-size overflow-hidden">
+                            <div class="col">
+                                <span class="fw-bold ms-3">Columns</span>
+                                <hr class="m-0 w-75 ms-3 w-sm-50 " />
+                                <ul class="list-unstyled">
+                                    <li>
+                                        <div id="POLColumnList" class="custom-grid">
+                                        </div>
+                                    </li>
+                                </ul>
+
+                            </div>
+
+
+
+                        </div>
+
+                        <div class="d-flex p-2">
+                            <div class="">
+                                <button id="saveMasterLC" class="btn btn-outline-primary me-2">Save Filter</button>
+                            </div>
+
+                            <div class="">
+                                <button id="deleteMasterLC" class="btn btn-outline-dark " onclick="DeleteFilter_Employee('EmployeeOnboarding')">Remove Filter</button>
+                            </div>
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+
+
+
+                <div class="dropdown d-none">
+                    <button type="button" class="btn btn-outline-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="hgi hgi-stroke hgi-upload-02 fs-5"></i>
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item" href="@Url.Action("EmployeeInformationUpload", "EmployeeAdmin")">All Upload List </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="@Url.Action("EmployeeQuickInformationUpload", "EmployeeAdmin")">Quick Upload List</a>
+                        </li>
+
+                    </ul>
+                </div>
+
+
+                <div class="dropdown">
+                    <button type="button" class="btn btn-outline-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="hgi hgi-stroke hgi-printer fs-5"></i>
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center" id="download-xlsx">
+                                <i class="hgi hgi-stroke hgi-google-sheet me-2 fs-5"></i>
+                                <span>Download Excel</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center" id="download-pdf">
+                                <i class="hgi hgi-stroke hgi-pdf-02 me-2 fs-5"></i>
+                                <span>Download PDF</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center" id="print-data">
+                                <i class="hgi hgi-stroke hgi-printer me-2 fs-5"></i>
+                                <span>Print Data</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+
+
+
+
+            </div>
+
+        </div>
+
+        <div id="employee-table" class="px-3"></div>
+    </div>
+</div>
+
+
+
+
+<!-- Offcanvas -->
+<div class="offcanvas offcanvas-end my-3 mx-2  " tabindex="-1" id="EmpOffcanvas" aria-labelledby="editGradeOffcanvasLabel" style="width: 800px; border-radius: 8px;">
+    <div class="offcanvas-header mx-3">
+        <h5 id="editLeaveAdjustOffcanvasLabel"></h5>
+        <button type="button" class="btn-close text-reset" id="closeButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body mx-3">
+        <form>
+            <div class="row ">
+                <div class="col-md-6 mb-3">
+                    <label for="firstName" class="form-label">Employee First Name</label>
+                    <input type="text" id="firstNameQuick" class="halda-custom-input-box" placeholder="Enter First Name" oninput="this.value = this.value.toUpperCase();">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="lastName" class="form-label">Employee Last Name</label>
+                    <input type="text" id="lastNameQuick" class="halda-custom-input-box" placeholder="Enter Last Name" oninput="this.value = this.value.toUpperCase();">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="dob" class="form-label">Date of Birth</label>
+                    <input type="date" id="dobQuick" class="halda-custom-input-box">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="joiningDatequick" class="form-label">Joining Date</label>
+                    <input type="date" id="joiningDatequick" class="halda-custom-input-box">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="employeeCodequick" class="form-label">Employee Code</label>
+                    <input type="text" id="employeeCodequick" class="halda-custom-input-box" placeholder="Enter Employee Code">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="employeeTypequick" class="form-label">Employee Type</label>
+                    <select class="form-select" id="employeeTypequick">
+                    </select>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="genderQuick" class="form-label">Gender</label>
+                    <select class="form-select" id="genderQuick">
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="religionQuick" class="form-label">Religion</label>
+                    <select class="form-select" id="religionQuick">
+                    </select>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="department" class="form-label">Department</label>
+                    <div class="d-flex align-items-center">
+                        <select class="form-select me-2" id="departmentQuick">
+                            <option value="">Select Department</option>
+                        </select>
+                        <button type="button" data-bs-toggle="modal" data-bs-target="#departmentModal">
+                            <i class="bi bi-plus-lg fs-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+
+                <div class="col-md-6 mb-3">
+                    <label for="designation" class="form-label">Designation</label>
+                    <div class="d-flex align-items-center">
+                        <select class="form-select me-2" id="designationQuick">
+                            <option value="">Select Designation</option>
+                            <!-- Add designation options here -->
+                        </select>
+                        <button type="button" data-bs-toggle="modal" data-bs-target="#designationModal">
+                            <i class="bi bi-plus-lg fs-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+
+                <div class="col-md-6 mb-3">
+                    <label for="section" class="form-label">Section</label>
+                    <div class="d-flex align-items-center">
+                        <select class="form-select me-2" id="sectionQuick">
+                            <option value="">Select Section</option>
+                            <!-- Add section options here -->
+                        </select>
+                        <button type="button" data-bs-toggle="modal" data-bs-target="#SectionModal">
+                            <i class="bi bi-plus-lg fs-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+
+                <div class="col-md-6 mb-3">
+                    <label for="fingerIdquick" class="form-label">Finger ID</label>
+                    <input type="text" id="fingerIdquick" class="halda-custom-input-box" placeholder="Enter Finger ID">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="shift" class="form-label">Shift</label>
+                    <div class="d-flex align-items-center">
+                        <select class="form-select me-2" id="shiftQuick">
+                            <option value="">Select Shift</option>
+                            <!-- Add shift options here -->
+                        </select>
+                        <button type="button" data-bs-toggle="modal" data-bs-target="#shiftModal">
+                            <i class="bi bi-plus-lg fs-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="line" class="form-label">Line</label>
+                    <div class="d-flex align-items-center">
+                        <select class="form-select me-2" id="lineQuick">
+                            <option value="">Select Line</option>
+                            <!-- Add line options here -->
+                        </select>
+                        <button type="button" data-bs-toggle="modal" data-bs-target="#LineModal">
+                            <i class="bi bi-plus-lg fs-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+
+                <div class="col-md-6 mb-3">
+                    <label for="floor" class="form-label">Floor</label>
+                    <div class="d-flex align-items-center">
+                        <select class="form-select me-2" id="floorQuick">
+                            <option value="">Select Floor</option>
+                            <!-- Add floor options here -->
+                        </select>
+                        <button type="button" data-bs-toggle="modal" data-bs-target="#FloorModal">
+                            <i class="bi bi-plus-lg fs-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+
+                <div class="col-12 text-end">
+                    <button id="submitEmployeeForm" class="btn btn-success">Save</button>
+                </div>
+
+            </div>
+
+            @* modal start *@
+            <div class="modal fade" id="departmentModal" tabindex="-1" aria-labelledby="departmentModalLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="verifiedModalLabel">Add Department</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-2">
+                            <div class="row my-2 p-2">
+                                <div class="col-md-12 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Department Name <span class="text-danger ms-1"> *</span></label>
+                                    <input type="text" class="form-control" id="DeptName">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Department Code</label>
+                                    <input type="text" class="form-control" id="DeptCode">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="Designation" class="custom-label">Short Name</label>
+                                    <input type="text" class="form-control" id="LocalName">
+                                </div>
+                                @* <div class="col-md-12 mb-2">
+                        <label for="Department" class="custom-label">Department Email</label>
+                        <input type="text" class="form-control" id="DeptEmail">
+                    </div> *@
+                            </div>
+
+                        </div>
+                        <div class="modal-footer">
+                            <button class="halda-btn-cancel btn btn-light me-2" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" id="SaveAddDept" class="btn btn-success">
+                                Save
+                            </button>
+
+                            <input type="hidden" id="empJobInfoId" value="@ViewBag.EmployeeId" />
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="modal fade" id="designationModal" tabindex="-1" aria-labelledby="designationModalLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="verifiedModalLabel">Add Designation</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-2">
+                            <div class="row my-2 p-2">
+                                <div class="col-md-12 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Designation Name<span class="text-danger ms-1"> *</span></label>
+                                    <input type="text" class="form-control" id="DesigNamePlus">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Designation Code</label>
+                                    <input type="text" class="form-control" id="DesigCode">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="Designation" class="custom-label">Short Name</label>
+                                    <input type="text" class="form-control" id="LocalName">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="Designation" class="custom-label">Department<span class="text-danger ms-1"> *</span></label>
+                                    <select class="form-control"id="PlusDepartments">
+                                        <option value="">Select department</option>
+                                        <!-- Add department options here -->
+                                    </select>
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="Designation" class="custom-label">Grade<span class="text-danger ms-1"> *</span></label>
+                                    <select class="form-control"id="PlusGrades">
+                                        <option value="">Select Grade</option>
+                                        <!-- Add department options here -->
+                                    </select>
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="modal-footer">
+                            <button class="halda-btn-cancel btn btn-light me-2" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" id="SaveAddDesig" class="btn btn-success">
+                                Save
+                            </button>
+
+                            <input type="hidden" id="empJobInfoId" value="@ViewBag.EmployeeId" />
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal fade" id="SectionModal" tabindex="-1" aria-labelledby="SectionModalLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="verifiedModalLabel">Add Section</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-2">
+                            <div class="row my-2 p-2">
+                                <div class="col-md-12 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Section Name<span class="text-danger ms-1"> *</span></label>
+                                    <input type="text" class="form-control" id="SecName">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Section Code</label>
+                                    <input type="text" class="form-control" id="SecCode">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="Designation" class="custom-label">Short Name</label>
+                                    <input type="text" class="form-control" id="LocalName">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="Designation" class="custom-label">Department<span class="text-danger ms-1"> *</span></label>
+                                    <select class="form-control" id="SectionDepartments">
+                                        <option value="">Select department</option>
+                                        <!-- Add department options here -->
+                                    </select>
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="modal-footer">
+                            <button class="halda-btn-cancel btn btn-light me-2" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" id="SaveAddSection" class="btn btn-success">
+                                Save
+                            </button>
+
+                            <input type="hidden" id="empJobInfoId" value="@ViewBag.EmployeeId" />
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal fade" id="shiftModal" tabindex="-1" aria-labelledby="shiftModalLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="verifiedModalLabel">Add Shift</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-2">
+                            <div class="row my-2 p-2">
+                                <div class="col-md-12 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Shift Name<span class="text-danger ms-1"> *</span></label>
+                                    <input type="text" class="form-control" id="ShiftName">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Shift Type<span class="text-danger ms-1"> *</span></label>
+
+                                    <select class="form-control"id="ShiftType">
+                                        <option value="">Select Shift Type</option>
+                                        <!-- Add department options here -->
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Shift In<span class="text-danger ms-1"> *</span></label>
+                                    <input type="time" class="form-control" id="ShiftIn">
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Shift Out<span class="text-danger ms-1"> *</span></label>
+                                    <input type="time" class="form-control" id="ShiftOut">
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Shift Late<span class="text-danger ms-1"> *</span></label>
+                                    <input type="time" class="form-control" id="ShiftLate">
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="modal-footer">
+                            <button class="halda-btn-cancel btn btn-light me-2" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" id="SaveAddShift" class="btn btn-success">
+                                Save
+                            </button>
+
+                            <input type="hidden" id="empJobInfoId" value="@ViewBag.EmployeeId" />
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal fade" id="LineModal" tabindex="-1" aria-labelledby="LineModalLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="verifiedModalLabel">Add Line</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-2">
+                            <div class="row my-2 p-2">
+                                <div class="col-md-12 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Line Name <span class="text-danger ms-1"> *</span></label>
+                                    <input type="text" class="form-control" id="LineName">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="EmployeeType" class="custom-label">Line Code</label>
+                                    <input type="text" class="form-control" id="LineCode">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="Designation" class="custom-label">Short Name</label>
+                                    <input type="text" class="form-control" id="LocalName">
+                                </div>
+
+                            </div>
+
+                        </div>
+                        <div class="modal-footer">
+                            <button class="halda-btn-cancel btn btn-light me-2" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" id="SaveAddLine" class="btn btn-success">
+                                Save
+                            </button>
+
+                            <input type="hidden" id="empJobInfoId" value="@ViewBag.EmployeeId" />
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal fade" id="FloorModal" tabindex="-1" aria-labelledby="FloorModalLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="FloorModalLabel">Add Floor</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-2">
+                            <div class="row my-2 p-2">
+                                <div class="col-md-12 mb-2">
+                                    <label for="FloorNameplus" class="custom-label">Floor Name<span class="text-danger ms-1"> *</span></label>
+                                    <input type="text" class="form-control" id="FloorNameplus" required>
+                                    <span id="FloorNameError" class="text-danger d-none">Floor Name is required.</span>
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="localnameplus" class="custom-label">Local Name</label>
+                                    <input type="text" class="form-control" id="localnamefloorplus">
+                                </div>
+                                <div class="col-md-12 mb-2">
+                                    <label for="Floorcodeplus" class="custom-label">Floor Code</label>
+                                    <input type="text" class="form-control" id="Floorcodeplus">
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="modal-footer">
+                            <button class="halda-btn-cancel btn btn-light me-2" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" id="SaveAddFloor" class="btn btn-success" style=" color: #FFF; background-color: #4AA147 !important;">
+                                Save
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            @* modal end *@
+
+        </form>
+
+    </div>
+</div>
+
+
+
+
+@section Scripts {
+
+    <!-- Include PDFMake Library -->
+    @*     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.8/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.8/vfs_fonts.js"></script> *@
+
+    <script>
+
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+
+        function highlightEmployeeCard(activeCardElement) {
+            // Remove highlight from all summary cards
+            document.querySelectorAll('.summary-card').forEach(card => {
+                card.classList.remove('border-primary', 'border-1', 'shadow-lg');
+            });
+
+            // Add highlight to the active card
+            if (activeCardElement) {
+                activeCardElement.classList.add('border-primary', 'border-1', 'shadow-lg');
+            }
+        }
+
+        $(document).ready(function(){
+            EmployeeList();
+            // Initial highlight for "Total Employee"
+            highlightEmployeeCard(document.querySelector('.summary-card[data-filter-name="all"]'));
+              //var auto = '@ViewBag.ActionType' !== 'Edit';
+                select2Initializer("#employeeTypequick", '@Url.Action("SearchVariableByCom", "Variable")', "Employee Type", "#EmpOffcanvas",true);
+          select2Initializer("#departmentQuick", '@Url.Action("SearchDepartment", "Department")', "", "#EmpOffcanvas",true);
+        select2Initializer("#shiftQuick", '@Url.Action("SearchShift", "Variable")', "", "#EmpOffcanvas",true);
+         select2Initializer("#designationQuick", '@Url.Action("SearchDesignation", "Designation")', "", "#EmpOffcanvas",true);
+                select2Initializer("#sectionQuick", '@Url.Action("SearchSection", "Section")', "", "#EmpOffcanvas",true);
+                select2Initializer("#genderQuick", '@Url.Action("SearchVariableByCom", "Variable")', "Gender", "#EmpOffcanvas",true);
+                    select2Initializer("#religionQuick", '@Url.Action("SearchVariableByCom", "Variable")', "Religion", "#EmpOffcanvas",true);
+                    select2Initializer("#lineQuick", '@Url.Action("SearchLine", "Line")', "", "#EmpOffcanvas",true);
+                    select2Initializer("#floorQuick", '@Url.Action("SearchFloor", "Floor")', "", "#EmpOffcanvas",true);
+                    select2Initializer("#PlusDepartments", "@Url.Action("SearchDepartment", "Department")", "", "#designationModal",true);
+                    select2Initializer("#PlusGrades", "@Url.Action("SearchGrade", "Administration")", "", "#designationModal",true);
+                    select2Initializer("#SectionDepartments", "@Url.Action("SearchDepartment", "Department")", "", "#SectionModal",true);
+                    select2Initializer("#ShiftType", "@Url.Action("SearchVariable", "Variable")", "ShiftType", "#shiftModal",true);
+        });
+
+        function filterActive(cardElement) {
+            highlightEmployeeCard(cardElement);
+            // Store the active filter state
+            window.currentStatusFilter = 'active';
+
+            // Get current tag filter params if they exist
+            const filterParams = window.tagFilter ? {
+                searchquery: window.tagFilter.currentSearchTerm || '',
+                filterData: window.tagFilter.currentFilters &&
+                           Object.keys(window.tagFilter.currentFilters).length > 0
+                           ? JSON.stringify(window.tagFilter.currentFilters)
+                           : null
+            } : {};
+
+            // Combine with status filter
+            const allParams = {
+                isActive: 'true',
+                ...filterParams,
+                page: 1
+            };
+
+            console.log("Filtering Active with params:", allParams);
+            employeeTable.setData(null, allParams);
+        }
+
+        function filterInactive(cardElement) {
+            highlightEmployeeCard(cardElement);
+            window.currentStatusFilter = 'inactive';
+
+            const filterParams = window.tagFilter ? {
+                searchquery: window.tagFilter.currentSearchTerm || '',
+                filterData: window.tagFilter.currentFilters &&
+                           Object.keys(window.tagFilter.currentFilters).length > 0
+                           ? JSON.stringify(window.tagFilter.currentFilters)
+                           : null
+            } : {};
+
+            const allParams = {
+                isActive: 'false',
+                ...filterParams,
+                page: 1
+            };
+
+            console.log("Filtering Inactive with params:", allParams);
+            employeeTable.setData(null, allParams);
+        }
+
+        function filterAllEmployees(cardElement) {
+            highlightEmployeeCard(cardElement);
+            window.currentStatusFilter = 'all';
+
+            const filterParams = window.tagFilter ? {
+                searchquery: window.tagFilter.currentSearchTerm || '',
+                filterData: window.tagFilter.currentFilters &&
+                           Object.keys(window.tagFilter.currentFilters).length > 0
+                           ? JSON.stringify(window.tagFilter.currentFilters)
+                           : null
+            } : {};
+
+            const allParams = {
+                isActive: 'all',
+                ...filterParams,
+                page: 1
+            };
+
+            console.log("Filtering All Employees with params:", allParams);
+            employeeTable.setData(null, allParams);
+        }
+
+        function filterNewJoinings(cardElement) {
+            highlightEmployeeCard(cardElement);
+            window.currentStatusFilter = 'newjoining';
+
+            const filterParams = window.tagFilter ? {
+                searchquery: window.tagFilter.currentSearchTerm || '',
+                filterData: window.tagFilter.currentFilters &&
+                           Object.keys(window.tagFilter.currentFilters).length > 0
+                           ? JSON.stringify(window.tagFilter.currentFilters)
+                           : null
+            } : {};
+
+            const allParams = {
+                isActive: 'last30daysjoining',
+                ...filterParams,
+                page: 1
+            };
+
+            console.log("Filtering New Joinings with params:", allParams);
+            employeeTable.setData(null, allParams);
+        }
+
+        function filterReleasedThisMonth(cardElement) {
+            highlightEmployeeCard(cardElement);
+            window.currentStatusFilter = 'released';
+
+            const filterParams = window.tagFilter ? {
+                searchquery: window.tagFilter.currentSearchTerm || '',
+                filterData: window.tagFilter.currentFilters &&
+                           Object.keys(window.tagFilter.currentFilters).length > 0
+                           ? JSON.stringify(window.tagFilter.currentFilters)
+                           : null
+            } : {};
+
+            const allParams = {
+                isActive: 'releasedthhismonth',
+                ...filterParams,
+                page: 1
+            };
+
+            console.log("Filtering Released This Month with params:", allParams);
+            employeeTable.setData(null, allParams);
+        }
+
+
+
+
+          var employeeTable;
+
+          document.getElementById("CreateId").addEventListener("click", function () {
+            window.location.href = '@Url.Action("AddEmployeeInformation", "EmployeeAdmin")';
+        });
+
+        // document.getElementById("QuickCreateId").addEventListener("click", function () {
+        //         window.location.href = '@Url.Action("EmployeeQuickCreate", "EmployeeAdmin")';
+        // });
+
+           var EmployeeFields = [
+
+                 {
+                    title: "Employee",
+                    field: "employeeInfo",
+                    headerSort: false,
+                   width: 250,
+                    visible: true,
+                    hozAlign: "center",
+                    headerHozAlign: "center",
+                    formatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        var empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                        var designation = data.desigName || 'N/A';
+                        var department = data.deptName || 'N/A';
+                        var photoPath = data.photoPath;
+
+                        // Get first letters of firstName and lastName
+                        var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                        var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                        var initials = (firstLetter + lastLetter) || 'N/A';
+
+                         var colorPalette = [
+                            '#FFB3B3', // Soft Red
+                            '#B3E5FC', // Light Blue
+                            '#C8E6C9', // Pastel Green
+                            '#FFF9C4', // Light Yellow
+                            '#E1BEE7', // Soft Purple
+                            '#FFCCBC', // Peach
+                            '#B2EBF2', // Light Cyan
+                            '#F8BBD0', // Light Pink
+                            '#D7CCC8', // Warm Beige
+                            '#DCEDC8'  // Soft Lime Green
+                        ];
+
+
+                        // Select a color based on a simple hash of the employee's name
+                        var nameHash = (empName === 'N/A') ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                        var colorIndex = nameHash % colorPalette.length;
+                        var selectedColor = colorPalette[colorIndex];
+
+                        // If photoPath is missing, show the initials by default
+                        var imageElement = photoPath ?
+                            `<img src="@path${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;"
+                                onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                            : '';
+
+                        // Fallback avatar with selected background color
+                        var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                            background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center;
+                                justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">
+                            ${initials}
+                        </div>`;
+
+                        return `
+                        <div class="employee-info">
+                            <div style="position: relative;">
+                                ${imageElement}
+                                ${letterAvatar}
+                            </div>
+                            <div class="employee-details">
+                                <span class="employee-name">${empName}</span>
+                                <span class="employee-department">${department}</span>
+                                <span class="employee-designation">${designation}</span>
+                            </div>
+                        </div>
+                        `;
+                    },
+                    cellClick: function (e, cell) {
+                        e.stopPropagation();
+                    }
+                },
+                     {
+                    title: "Emp Code",
+                    field: "employeeCode",
+                    width: 200, // Relative width for Employee Type
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    visible: true
+                },
+                {
+                    title: "Employee Type",
+                    field: "employeeType",
+                    width: 200, // Relative width for Employee Type
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    visible: true
+                },
+                {
+                    title: "Email",
+                    field: "primaryEmail",
+                    width: 200, // Relative width for Email
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    visible: false
+                },
+                {
+                    title: "Department",
+                    field: "deptName",
+                    width: 200, // Relative width for Email
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    visible: true
+                },
+                {
+                    title: "Designation",
+                    field: "desigName",
+                    width: 200, // Relative width for Email
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    visible: true
+                },
+                {
+                    title: "Shift",
+                    field: "shiftName",
+                    width: 200, // Relative width for Email
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    visible: true
+                },
+                {
+                    title: "Section",
+                    field: "secName",
+                    width: 200, // Relative width for Email
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    visible: true
+                },
+                {
+                    title: "Join Date",
+                    field: "joiningDate",
+                    width: 200, // Relative width for Join Date
+                    visible: true,
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function (cell) {
+                        var value = cell.getValue();
+                        if (!value) {
+                            return "";
+                        }
+                        var date = new Date(value);
+                        if (isNaN(date.getTime())) {
+                            return "";
+                        }
+                        var options = { day: '2-digit', month: 'short', year: 'numeric' };
+                        return date.toLocaleDateString('en-GB', options).replace(/\s/g, '-');
+                    }
+                },
+                {
+                    title: "Finger ID",
+                    field: "fingerId",
+                    width: 200, // Relative width for Finger ID
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    visible: false
+                },
+                {
+                    title: "Line",
+                    field: "lineName",
+                    width: 200, // Relative width for Line
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    visible: false,
+                    formatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        return data && data.lineName ? data.lineName : 'N/A';
+                    }
+                },
+                {
+                    title: "Floor",
+                    field: "floorName",
+                    width: 200, // Relative width for Floor
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    visible: false,
+                    formatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        return data && data.floorName ? data.floorName : 'N/A';
+                    }
+                },
+                { title: "Emergency Contact", field: "emergencyContact", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Old Finger ID", field: "oldFingerId", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Job Title", field: "jobTitle", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Location", field: "location", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "NID", field: "nid", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Nationality", field: "nationality", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Marital Status", field: "meritalStatus", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Religion", field: "religion", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Gender", field: "gender", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Date of Birth", field: "dob", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Father's Name", field: "fatherName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Mother's Name", field: "motherName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Card No", field: "cardNo", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Confirmation Date", field: "confirmationDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Promotion Date", field: "promotionDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                 { title: "Release Date", field: "releaseDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Increment Date", field: "incrementDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Skill Rate", field: "rate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Unit Name", field: "unitName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Primary Mobile No", field: "primaryMNo", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Sub Section Name", field: "subSectionName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Secondary Mobile No", field: "secMNo", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Blood Group", field: "bloodGroup", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Passport Number", field: "passportNumber", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Passport Issue Date", field: "passportIssueDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+        {
+            title: "Actions",
+            field: "button",
+            vertAlign: "middle", headerHozAlign: "center",
+            hozAlign: "center",
+            headerSort: false,
+            visible: true,
+            frozen: true,
+            width: 100, // Relative width for Actions
+            formatter: function () {
+                return `
+                    <span class="halda-edit-btn me-2" aria-label="Edit">
+                        <i class="hgi hgi-stroke hgi-share-01 fs-4"></i>
+                    </span>
+                    <span class="halda-delete-btn d-none" aria-label="Delete">
+                        <i class="hgi hgi-stroke hgi-delete-02 halda-delete-icon"></i>
+                    </span>
+                `;
+            },
+            cellClick: function (e, cell) {
+                const data = cell.getData();
+                const target = e.target.closest("span"); // find nearest span
+
+                if (!target) return;
+
+                if (target.classList.contains("halda-edit-btn")) {
+                    const editUrl = `@Url.Action("EmployeeChecklist", "EmployeeAdmin")?employeeId=${data.id}`;
+                    window.location.href = editUrl;
+                }
+                else if (target.classList.contains("halda-delete-btn")) {
+                    DeleteAdminEmployee(data.id);
+                }
+            }
+        }
+
+            ];
+
+
+           var EmployeeInfo = [
+            {
+                title: "Employee",
+                field: "employeeInfo",
+                headerSort: false,
+               width: 250,
+                visible: true,
+                hozAlign: "center",
+                headerHozAlign: "center",
+                formatter: function (cell) {
+                    var data = cell.getRow().getData();
+                    var empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                    var designation = data.desigName || 'N/A';
+                    var department = data.deptName || 'N/A';
+                    var photoPath = data.photoPath;
+
+                    // Get first letters of firstName and lastName
+                    var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                    var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                    var initials = (firstLetter + lastLetter) || 'N/A';
+
+                     var colorPalette = [
+                        '#FFB3B3', // Soft Red
+                        '#B3E5FC', // Light Blue
+                        '#C8E6C9', // Pastel Green
+                        '#FFF9C4', // Light Yellow
+                        '#E1BEE7', // Soft Purple
+                        '#FFCCBC', // Peach
+                        '#B2EBF2', // Light Cyan
+                        '#F8BBD0', // Light Pink
+                        '#D7CCC8', // Warm Beige
+                        '#DCEDC8'  // Soft Lime Green
+                    ];
+
+
+                    // Select a color based on a simple hash of the employee's name
+                    var nameHash = (empName === 'N/A') ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                    var colorIndex = nameHash % colorPalette.length;
+                    var selectedColor = colorPalette[colorIndex];
+
+                    // If photoPath is missing, show the initials by default
+                    var imageElement = photoPath ?
+                        `<img src="@path${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;"
+                            onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                        : '';
+
+                    // Fallback avatar with selected background color
+                    var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                        background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center;
+                            justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">
+                        ${initials}
+                    </div>`;
+
+                    return `
+                    <div class="employee-info">
+                        <div style="position: relative;">
+                            ${imageElement}
+                            ${letterAvatar}
+                        </div>
+                        <div class="employee-details">
+                            <span class="employee-name">${empName}</span>
+                            <span class="employee-department">${department}</span>
+                            <span class="employee-designation">${designation}</span>
+                        </div>
+                    </div>
+                    `;
+                },
+                cellClick: function (e, cell) {
+                    e.stopPropagation();
+                }
+            }
+            ];
+
+           var Actions = [
+        {
+            title: "Actions",
+            field: "button", headerHozAlign: "center",
+            vertAlign: "middle",
+            hozAlign: "center",
+            headerSort: false,
+            visible: true,
+            frozen: true,
+            width: 100, // Relative width for Actions
+            formatter: function () {
+                return `
+                    <span class="halda-edit-btn me-2" aria-label="Edit" >
+                        <i class="hgi hgi-stroke hgi-share-01 fs-4"></i>
+                    </span>
+                    <span class="halda-delete-btn d-none" aria-label="Delete">
+                        <i class="hgi hgi-stroke hgi-delete-02 halda-delete-icon"></i>
+                    </span>
+                `;
+            },
+            cellClick: function (e, cell) {
+                const data = cell.getData();
+                const target = e.target.closest("span"); // find nearest span
+
+                if (!target) return;
+
+                if (target.classList.contains("halda-edit-btn")) {
+                    const editUrl = `@Url.Action("EmployeeChecklist", "EmployeeAdmin")?employeeId=${data.id}`;
+                    window.location.href = editUrl;
+                }
+                else if (target.classList.contains("halda-delete-btn")) {
+                    DeleteAdminEmployee(data.id);
+                }
+            }
+        }
+
+                ];
+
+           var pageSize = 10;
+               EmployeeGear();
+
+            function EmployeeGear(){
+                    $.ajax({
+                        url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                        type: 'GET',
+                        contentType: 'application/json',
+                        data: {type: 'EmployeeOnboarding' },
+                        success: function (response) {
+
+                            // console.log("check munna::", JSON.parse(response.data.keyValue));
+
+                            if( response.success == 1){
+                                 if(response.data.keyValue != null || response.data.keyValue != "" ){
+                                         EmployeeFields = JSON.parse(response.data.keyValue);
+                                         //pageSize = Number(EmployeeFields.pageSize);
+
+                                     EmployeeFields = JSON.parse(response.data.keyValue).colDefs.filter(function(column) {
+                                        //return column.field !== "CheckBox" && column.field !== "button";
+                                        return column.field !== "button";
+                                    });
+
+                                    // Prepend the checkBox array at the start of MasterLColumn
+                                       EmployeeFields = EmployeeInfo.concat(EmployeeFields);
+
+                                    // Append the Actions array at the end of MasterLColumn
+                                       EmployeeFields = EmployeeFields.concat(Actions);
+
+                               }
+                            }
+
+                                populateCheckbox1();
+                                EmployeeList();
+                            },
+
+                        error: function (error) {
+                            // Handle error
+                            console.error("Error saving settings:", error);
+                        }
+                    });
+
+                }
+
+
+            function showHideColumn(colName) {
+
+                     employeeTable.toggleColumn(colName);
+
+                }
+
+
+
+            function populateCheckbox1() {
+                    let items = EmployeeFields.filter(x => x.field !== "employeeInfo" && x.field !== "button").map(x => {
+                            return `<li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}" >
+                                <span class="d-flex align-items-center">
+                                  <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                                </span>
+                                <div class="form-check form-switch">
+                                <input class="form-check-input toggle-column employee-column" type="checkbox" role="switch"
+                                        id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                        onclick="showHideColumn('${x.field}')">
+                                </div>
+                            </li>`;
+                });
+
+                const columnListMasterLC = document.getElementById('POLColumnList');
+                columnListMasterLC.innerHTML = items.join('');
+
+                 enableDragAndDrop();
+            }
+
+
+            // This below code drap and drop functionality //
+            function enableDragAndDrop() {
+                new Sortable(document.getElementById('POLColumnList'), {
+                    animation: 200, // Smooth animation
+                    handle: '.handle', // Dragging by the handle
+                    ghostClass: 'sortable-ghost', // Faded style while dragging
+                    chosenClass: 'sortable-chosen', // Style when item is picked up
+                    dragClass: 'sortable-drag', // Style when item is moving
+                    forceFallback: true, // Ensures proper drag behavior
+                    fallbackTolerance: 5, // Reduces lag when picking up the item
+                    scroll: true, // Allows smooth scrolling when dragging near edges
+                    scrollSensitivity: 30, // When to start scrolling
+                    scrollSpeed: 10, // Speed of scrolling
+                    onEnd: function (evt) {
+                        updateColumnOrder();
+                    }
+                });
+            }
+
+
+
+
+            function updateColumnOrder() {
+                let newOrder = [];
+
+                // Get the new order of columns from the dropdown list
+                document.querySelectorAll('#POLColumnList .draggable-item').forEach(item => {
+                    const field = item.getAttribute('data-field');  // Ensure field is properly retrieved from data-field attribute
+                    const title = item.querySelector('span').innerText.trim();
+                    const visible = item.querySelector('input').checked;  // Get the checkbox state
+
+                    newOrder.push({
+                        field: field,
+                        title: title,
+                        visible: visible
+                    });
+                });
+
+                console.log('Updated Dropdown Order:', newOrder);
+
+                // Update column order in employeeTable
+                // let newColumns = newOrder.map(col => {
+                //     let existingColumn = employeeTable.getColumn(col.field);
+                //     return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+                // });
+
+                let allColumns = employeeTable.getColumns().map(col => col.getDefinition());
+                let employeeInfoColumn = allColumns.find(col => col.field === "employeeInfo");
+
+                // Remove "employeeInfo" from the new order (if present)
+                newOrder = newOrder.filter(col => col.field !== "employeeInfo");
+
+                // Map the new order to column definitions
+                let newColumns = newOrder.map(col => {
+                    let existingColumn = employeeTable.getColumn(col.field);
+                    return existingColumn ? existingColumn.getDefinition() : { title: col.title, field: col.field, visible: col.visible };
+                });
+
+                // Insert "employeeInfo" column back at its original position
+                if (employeeInfoColumn) {
+                    let originalIndex = allColumns.findIndex(col => col.field === "employeeInfo");
+                    newColumns.splice(originalIndex, 0, employeeInfoColumn);
+                }
+
+
+                // Set new column order in Tabulator
+                employeeTable.setColumns(newColumns);
+
+                // Re-render the dropdown list with the new order
+                const columnList = document.getElementById('POLColumnList');
+                columnList.innerHTML = newOrder.map(x => `
+                    <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item"
+                        data-field="${x.field}">
+                        <span class="d-flex align-items-center">
+                            <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                        </span>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input toggle-column employee-column" type="checkbox" role="switch"
+                                      id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                            onclick="showHideColumn('${x.field}')">
+                        </div>
+                    </li>
+                `).join('');
+            }
+
+
+
+          // This below code drap and drop functionality //
+
+
+            document.addEventListener("click", function (event) {
+                let dropdown = document.querySelector(".gear-dropdown1"); // Dropdown menu
+                let button = document.getElementById("dropdownMenuButton1"); // Dropdown button
+
+                // Check if click is outside the dropdown & button
+                if (!dropdown.contains(event.target) && !button.contains(event.target)) {
+                    dropdown.classList.remove("show"); // Hide the dropdown
+                }
+            });
+
+            // Prevent dropdown from closing when clicking inside it
+            document.querySelector(".gear-dropdown1").addEventListener("click", function (event) {
+                event.stopPropagation(); // Stop click from propagating to the document
+            });
+
+
+            $("#saveMasterLC").on("click", function () {
+                    var columnData = [];
+
+                    var colDefs = employeeTable.getColumnDefinitions();
+
+                    //var selectElement = document.getElementById("POLRows");
+                    //var selectedValue = selectElement.value;
+
+                    $(".employee-column").each(function () {
+                        var field = $(this).val();
+                        var title = $(`label[for='${field}']`).text();
+                        var isVisible = $(this).is(":checked");
+
+                        colDefs.forEach(function(colDef) {
+                        if (colDef.field === field) {
+                            colDef.visible = isVisible;  // Set visibility based on checkbox state
+                        }
+                      });
+
+                      console.log("munna::",colDefs);
+
+                    });
+
+                    // var finaldata = {
+                    //      colDefs:colDefs,
+
+                    // };
+
+                   var filteredColDefs = colDefs.filter(colDef => colDef.field !== "employeeInfo");
+
+                    var finaldata = {
+                        colDefs: filteredColDefs
+                    };
+
+                    //colDefs.push(key);
+
+
+                    var jsonData = JSON.stringify(finaldata);
+                    ///fahad
+                    // Send data via AJAX
+                    $.ajax({
+                        url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")', // Update with your controller/action
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ keyValue: jsonData, type: 'EmployeeOnboarding' }),
+                        success: function (response) {
+                            toastr.success(response.ex, "", {
+                                "toastClass": "toast-green",
+                            });
+                                EmployeeGear();
+                        },
+                        error: function (error) {
+                            // Handle error
+                            console.error("Error saving settings:", error);
+                        }
+                    });
+                });
+
+
+            // Store default EmployeeFields configuration
+            var defaultEmployeeFields = [
+
+                {
+                    title: "Employee",
+                    field: "employeeInfo",
+                    headerSort: false,
+                    //width: 250,
+                    visible: true,
+                    hozAlign: "center",
+                    headerHozAlign: "center",
+                    formatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        var empName = `${data.firstName} ${data.lastName}`.trim() || 'N/A';
+                        var designation = data.desigName || 'N/A';
+                        var department = data.deptName || 'N/A';
+                        var photoPath = data.photoPath;
+
+                        var firstLetter = data.firstName ? data.firstName.charAt(0).toUpperCase() : '';
+                        var lastLetter = data.lastName ? data.lastName.charAt(0).toUpperCase() : '';
+                        var initials = (firstLetter + lastLetter) || 'N/A';
+
+                        var colorPalette = [
+                            '#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7',
+                            '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'
+                        ];
+
+                        var nameHash = (empName === 'N/A') ? 0 : empName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                        var colorIndex = nameHash % colorPalette.length;
+                        var selectedColor = colorPalette[colorIndex];
+
+                        var imageElement = photoPath ?
+                            `<img src="@path${photoPath}" alt="" width="50" height="50" style="border-radius: 50%;"
+                                onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                            : '';
+
+                        var letterAvatar = `<div class="employee-avatar" style="width: 50px; height: 50px; border-radius: 50%;
+                            background-color: ${selectedColor}; display: ${photoPath ? 'none' : 'flex'}; align-items: center;
+                            justify-content: center; font-size: 16px; color: #414042; font-weight: 500;">
+                            ${initials}
+                        </div>`;
+
+                        return `
+                        <div class="employee-info" >
+                            <div style="position: relative;">
+                                ${imageElement}
+                                ${letterAvatar}
+                            </div>
+                            <div class="employee-details">
+                                <span class="employee-name">${empName}</span>
+                                <span class="employee-department">${department}</span>
+                                <span class="employee-designation">${designation}</span>
+                            </div>
+                        </div>
+                        `;
+                    },
+                    cellClick: function (e, cell) {
+                        e.stopPropagation();
+                    }
+                },
+                      {
+                        title: "Emp Code",
+                        field: "employeeCode",
+                        width: 200,
+                        headerHozAlign: "center",
+                        vertAlign: "middle",
+                        hozAlign: "center",
+                        visible: true
+                    },
+                {
+                    title: "Employee Type",
+                    field: "employeeType",
+                    width: 200,
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    visible: true
+                },
+                {
+                    title: "Email",
+                    field: "primaryEmail",
+                    width: 200,
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    visible: false
+                },
+                {
+                    title: "Department",
+                    field: "deptName",
+                    width: 200,
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    visible: true
+                },
+                {
+                    title: "Designation",
+                    field: "desigName",
+                    width: 200,
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    visible: true
+                },
+                {
+                    title: "Shift",
+                    field: "shiftName",
+                    width: 200, // Relative width for Email
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    visible: true
+                },
+                {
+                    title: "Section",
+                    field: "secName",
+                    width: 200,
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    visible: true
+                },
+                {
+                    title: "Join Date",
+                    field: "joiningDate",
+                    width: 200,
+                    visible: true,
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    formatter: function (cell) {
+                        var value = cell.getValue();
+                        if (!value) {
+                            return "";
+                        }
+                        var date = new Date(value);
+                        if (isNaN(date.getTime())) {
+                            return "";
+                        }
+                        var options = { day: '2-digit', month: 'short', year: 'numeric' };
+                        return date.toLocaleDateString('en-GB', options).replace(/\s/g, '-');
+                    }
+                },
+                {
+                    title: "Finger ID",
+                    field: "fingerId",
+                    width: 200,
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    visible: false
+                },
+                {
+                    title: "Line",
+                    field: "lineName",
+                    width: 200,
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    visible: false,
+                    formatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        return data && data.lineName ? data.lineName : 'N/A';
+                    }
+                },
+                {
+                    title: "Floor",
+                    field: "floorName",
+                    width: 200,
+                    headerHozAlign: "center",
+                    vertAlign: "middle",
+                    hozAlign: "center",
+                    visible: false,
+                    formatter: function (cell) {
+                        var data = cell.getRow().getData();
+                        return data && data.floorName ? data.floorName : 'N/A';
+                    }
+                },
+                { title: "Emergency Contact", field: "emergencyContact", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Old Finger ID", field: "oldFingerId", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Job Title", field: "jobTitle", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Location", field: "location", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "NID", field: "nid", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Nationality", field: "nationality", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Marital Status", field: "meritalStatus", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Religion", field: "religion", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Gender", field: "gender", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Date of Birth", field: "dob", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Father's Name", field: "fatherName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Mother's Name", field: "motherName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Card No", field: "cardNo", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Confirmation Date", field: "confirmationDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Promotion Date", field: "promotionDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                 { title: "Release Date", field: "releaseDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Increment Date", field: "incrementDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Skill Rate", field: "rate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Unit Name", field: "unitName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Primary Mobile No", field: "primaryMNo", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Sub Section Name", field: "subSectionName", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Secondary Mobile No", field: "secMNo", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Blood Group", field: "bloodGroup", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Passport Number", field: "passportNumber", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+                { title: "Passport Issue Date", field: "passportIssueDate", width: 200, headerHozAlign: "center", vertAlign: "middle", visible: false },
+        {
+            title: "Actions",
+            field: "button", headerHozAlign: "center",
+            vertAlign: "middle",
+            hozAlign: "center",
+            headerSort: false,
+            visible: true,
+            frozen: true,
+            width: 200, // Relative width for Actions
+            formatter: function () {
+                return `
+                     <span class="halda-edit-btn me-2" aria-label="Edit" >
+                        <i class="hgi hgi-stroke hgi-share-01 fs-4"></i>
+                    </span>
+                    <span class="halda-delete-btn d-none" aria-label="Delete">
+                        <i class="hgi hgi-stroke hgi-delete-02 halda-delete-icon"></i>
+                    </span>
+                `;
+            },
+            cellClick: function (e, cell) {
+                const data = cell.getData();
+                const target = e.target.closest("span"); // find nearest span
+
+                if (!target) return;
+
+                if (target.classList.contains("halda-edit-btn")) {
+                    const editUrl = `@Url.Action("EmployeeChecklist", "EmployeeAdmin")?employeeId=${data.id}`;
+                    window.location.href = editUrl;
+                }
+                else if (target.classList.contains("halda-delete-btn")) {
+                    DeleteAdminEmployee(data.id);
+                }
+            }
+        }
+
+            ];
+
+
+            // Modified DeleteFilter_Employee function
+            function DeleteFilter_Employee(data) {
+                $.ajax({
+                    url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                    type: "get",
+                    data: { type: data },
+                    success: function (response) {
+                        if (response.success == "1") {
+                            toastr.success(response.msg, "", {
+                                "toastClass": "toast-green",
+                            });
+                            // Reset EmployeeFields to default
+                            EmployeeFields = defaultEmployeeFields.slice(); // Restore to default
+                            populateCheckbox1(); // Update the checkbox list in the dropdown
+                            EmployeeList(); // Reinitialize the table with default columns
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error(xhr.responseText);
+                        toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                    }
+                });
+            }
+
+
+            $("#searchInput").on("input", function () {
+                var input = $(this).val();
+                var url = '@Url.Action("GetEmployeeList", "EmployeeAdmin")?searchquery=' + encodeURIComponent(input);
+                employeeTable.setData(url);
+            });
+
+            function EmployeeList() {
+
+            var EMPURL = '@Url.Action("GetEmployeeList", "EmployeeAdmin")';
+            employeeTable = new Tabulator("#employee-table", {
+                //height: "350px",
+                dataTree: true,
+                movableColumns: true,
+                dataTreeStartExpanded: true,
+                dataTreeChildField: "children",
+                layout: "fitColumns",
+                selectableRows: 1,
+                ajaxURL: EMPURL,
+                ajaxParams: {},
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                pagination: true,
+                paginationMode: "remote",
+                filterMode: "remote",
+                paginationSize: 10,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000, true],
+                paginationCounter: "rows",
+                paginationCounter: function (pageSize, currentRow, currentPage, totalRows, totalPages) {
+                const startRow = (currentPage - 1) * pageSize + 1;
+                const endRow = Math.min(currentPage * pageSize, totalRows);
+                return `Results: ${startRow}-${endRow} of ${totalRows}`;
+            },
+                ajaxURLGenerator: function(url, config, params) {
+            // Get filter parameters from window.tagFilter if it exists
+            const filterParams = window.tagFilter ? {
+                searchquery: window.tagFilter.currentSearchTerm || '',
+                filterData: window.tagFilter.currentFilters &&
+                           Object.keys(window.tagFilter.currentFilters).length > 0
+                           ? JSON.stringify(window.tagFilter.currentFilters)
+                           : null
+            } : {};
+
+            // Include status filter if it exists
+            const statusFilter = window.currentStatusFilter ?
+                { isActive: window.currentStatusFilter === 'active' ? 'true' :
+                            window.currentStatusFilter === 'inactive' ? 'false' :
+                            window.currentStatusFilter === 'newjoining' ? 'last30daysjoining' :
+                            window.currentStatusFilter === 'released' ? 'releasedthhismonth' : 'all'
+                } : {};
+
+            // If "All" is selected, set size to a very large number
+            const sizeParam = params.size === true ? 999999 : params.size;
+
+            // Build the URL with all parameters
+            const allParams = {
+                page: params.page,
+                size: sizeParam,
+                ...statusFilter,
+                ...filterParams
+            };
+
+            // Remove null/empty parameters
+            Object.keys(allParams).forEach(key => {
+                if (allParams[key] === null || allParams[key] === undefined || allParams[key] === '') {
+                    delete allParams[key];
+                }
+            });
+
+            console.log("Generated URL params:", allParams);
+            return `${url}?${new URLSearchParams(allParams)}`;
+        },
+
+
+            langs: {
+                    "default": {
+                        pagination: {
+                            prev: "<i class='bx bx-chevron-left'></i>",
+                            prev_title: "Previous Page",
+                            next: "<i class='bx bx-chevron-right'></i>",
+                            next_title: "Next Page",
+
+                        },
+                    },
+                },
+                                ajaxResponse: function(url, params, response) {
+                  console.log("Data from server:", response.data);
+                  return {
+                    data: response.data,
+                    last_page: response.pageCount,           // total pages
+                    last_row: response.totalRecordCount      // total records
+                  };
+                },
+                columns: EmployeeFields,
+                // ajaxURLGenerator: function (url, config, params) {
+                //     //return request url
+                //     return url + "&searchquery=" + encodeURIComponent(JSON.stringify(params)); //encode parameters as a json object
+                // },
+                dataBound: function () {
+                    // Freeze the top 1 row (index 0) after the table is created
+                    var rows = table.getRows();
+                    if (rows.length > 0) {
+                        var cells = rows[0].getCells();
+                        cells.forEach(cell => {
+                            cell.freeze();
+                        });
+                    }
+                },
+            });
+
+                            employeeTable.on("tableBuilt", function() {
+            // Initialize the tag filter with singleton mode enabled
+            window.tagFilter = new TabulatorTagFilter(employeeTable, {
+                containerSelector: '.filter-container',
+                useRemoteFiltering: true,
+                excludeColumns: ['button', 'actions'],
+                singletonMode: true,
+                singletonKey: 'employeeFilter',
+                onFilterApplied: function(searchTerm, filters) {
+                    // When tag filter is applied, maintain the current status filter
+                    console.log('Tag filter applied:', { searchTerm, filters });
+
+                    // Trigger a data refresh with current status filter
+                    const statusFilter = window.currentStatusFilter ? {
+                        isActive: window.currentStatusFilter === 'active' ? 'true' :
+                                 window.currentStatusFilter === 'inactive' ? 'false' :
+                                 window.currentStatusFilter === 'newjoining' ? 'last30daysjoining' :
+                                 window.currentStatusFilter === 'released' ? 'releasedthhismonth' : 'all'
+                    } : {};
+
+                    employeeTable.setData(null, {
+                        ...statusFilter,
+                        searchquery: searchTerm,
+                        filterData: Object.keys(filters).length > 0 ? JSON.stringify(filters) : null,
+                        page: 1
+                    });
+                }
+            });
+        });
+
+        }
+
+            function DeleteAdminEmployee(data) {
+                Swal.fire({
+                    title: "Are you sure?",
+                    text: "You won't be able to revert this!",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonColor: "#3085d6",
+                    cancelButtonColor: "#d33",
+                    confirmButtonText: "Yes"
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '@Url.Action("DeleteAdminEmp", "EmployeeAdmin")',
+                            type: "get",
+                            data: { employeeId: data },
+                            traditional: true,
+                            success: function (response) {
+                                if (response.success == "1") {
+                                    toastr.success(response.msg, "", {
+                                        "toastClass": "toast-green",
+                                        "positionClass": "toast-bottom-center"
+                                    });
+                                    EmployeeList();
+                                          EmployeeCounts();
+                                }
+                                else {
+                                    toastr.success(response.msg, "", {
+                                        "toastClass": "toast-red",
+                                        "positionClass": "toast-bottom-center"
+                                    });
+                                    EmployeeList();
+                                }
+
+                            },
+                            error: function (xhr, status, error) {
+                                console.error(xhr.responseText);
+                                toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                            }
+                        });
+                    }
+                });
+            };
+
+
+        document.getElementById("download-xlsx").addEventListener("click", function () {
+            // Generate today's date in YYYY-MM-DD format
+            const today = new Date();
+            const dateStr = today.toISOString().split('T')[0]; // e.g., "2025-04-05"
+
+            const fileName = `Employee List - ${dateStr}.xlsx`;
+            const sheetName = `Employee Data - ${dateStr}`;
+
+            employeeTable.download("xlsx", fileName, {
+                sheetName: sheetName,
+                documentProcessing: function (workbook) {
+                    // 1. Get raw data from the table
+                    const data = employeeTable.getData();
+
+                    // 2. Transform rows for export
+                    const rowsForSheet = data.map(row => {
+                        const formatted = {};
+
+                        EmployeeFields.forEach(field => {
+                            if (!field.visible) return; // Skip hidden columns
+
+                            const rawValue = row[field.field] ?? "N/A";
+
+                            // Special handling for "employeeInfo" column
+                            if (field.field === "employeeInfo") {
+                                const firstName = row.firstName?.trim() || "N/A";
+                                const lastName  = row.lastName?.trim()  || "N/A";
+
+                                formatted["First Name"]   = firstName;
+                                formatted["Last Name"]    = lastName;
+                                formatted["Designation"]  = row.desigName?.trim()  || "N/A";
+                                formatted["Department"]   = row.deptName?.trim()   || "N/A";
+                                return; // Skip generic assignment
+                            }
+
+                            // All other visible fields
+                            formatted[field.title] = rawValue;
+                        });
+
+                        return formatted;
+                    });
+
+                    // 3. Create worksheet from transformed data
+                    const worksheet = XLSX.utils.json_to_sheet(rowsForSheet);
+
+                    // 4. Replace default sheet with our custom one
+                    workbook.SheetNames[0] = sheetName;
+                    workbook.Sheets[sheetName] = worksheet;
+
+                    return workbook;
+                }
+            });
+        });
+
+                        document.getElementById("download-pdf").addEventListener("click", function () {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+
+                    // Get the original data from the table
+                    var data = employeeTable.getData();
+
+                    // Extract and format data
+                    var tableData = [];
+                    var tableHeaders = [];
+
+                    // Define headers based on visible columns
+                    EmployeeFields.forEach(function (field) {
+                        if (field.visible) {
+                            if (field.field === "employeeInfo") {
+                                tableHeaders.push("Employee Name", "Designation", "Department");
+                            } else {
+                                tableHeaders.push(field.title);
+                            }
+                        }
+                    });
+
+                    // Populate table data
+                    data.forEach(function (row) {
+                        var formattedRow = [];
+                        EmployeeFields.forEach(function (field) {
+                            if (field.visible) {
+                                if (field.field === "employeeInfo") {
+                                    formattedRow.push(`${row.firstName} ${row.lastName}`.trim() || "N/A");
+                                    formattedRow.push(row.desigName || "N/A");
+                                    formattedRow.push(row.deptName || "N/A");
+                                } else {
+                                    var fieldValue = row[field.field] || "N/A";
+                                    if (field.field === "joiningDate" && row.joiningDate) {
+                                        fieldValue = new Date(row.joiningDate).toLocaleDateString('en-GB');
+                                    }
+                                    formattedRow.push(fieldValue);
+                                }
+                            }
+                        });
+                        tableData.push(formattedRow);
+                    });
+
+                    // Generate table using autoTable plugin
+                    doc.autoTable({
+                        head: [tableHeaders],
+                        body: tableData,
+                        startY: 20
+                    });
+
+                    // Save the PDF
+                    doc.save("Data.pdf");
+                });
+
+
+            document.getElementById("print-data").addEventListener("click", function () {
+                employeeTable.print(false, true);
+            });
+
+
+
+            function toggleSwitch(checkbox) {
+                // Toggle the background color based on the checked state
+                checkbox.parentElement.style.backgroundColor = checkbox.checked ? '#4AA147' : '#D0D5DD';
+
+                // Move slider position based on checked state
+                const slider = checkbox.nextElementSibling;
+                slider.style.left = checkbox.checked ? 'calc(100% - 17px)' : '2px';
+
+                // Log the state of the checkbox
+                console.log(checkbox.checked);
+            }
+
+
+
+
+                $('#departmentQuick').on('change', function () {
+                DeptWiseDesig();
+            });
+
+            function DeptWiseDesig() {
+                    var departmentId = $('#departmentQuick').val();
+                        select2Initializer("#designationQuick", `@Url.Action("SearchDesignation", "Designation")?departmentId=${departmentId}`,  "", "#EmpOffcanvas",true);
+
+            }
+
+
+            $('#submitEmployeeForm').click(function (event) {
+                event.preventDefault();
+                $('.error-message').remove();
+
+                function formatToUTC(dateString) {
+                    if (!dateString || dateString.trim() === '') return null;
+                    try {
+                        let date = new Date(dateString);
+                        if (isNaN(date.getTime())) {
+                            return null;
+                        }
+                        return date.toISOString();
+                    } catch (e) {
+                        return null;
+                    }
+                }
+
+                    var formattedDob = formatToUTC($('#dobQuick').val());
+                var formattedJoiningDate = formatToUTC($('#joiningDatequick').val());
+
+                var today = new Date();
+                var minDob = new Date();
+                minDob.setFullYear(today.getFullYear() - 10);
+
+                var dobInput = $('#dobQuick').val();
+                var dobDate = new Date(dobInput);
+
+                var employeeData = {
+                    id: null,
+                    companyId: comid,
+                    userId: userid,
+                    firstName: $('#firstNameQuick').val().trim(),
+                    lastName: $('#lastNameQuick').val().trim(),
+                    dob: formattedDob,
+                    joiningDate: formattedJoiningDate,
+                    employeeCode: $('#employeeCodequick').val().trim(),
+                    employeeType: $('#employeeTypequick option:selected').text(),
+                    gender: $('#genderQuick option:selected').text(),
+                    religion: $('#religionQuick option:selected').text(),
+                    departmentId: $('#departmentQuick').val(),
+                    designationId: $('#designationQuick').val(),
+                    sectionId: $('#sectionQuick').val(),
+                    fingerId: $('#fingerIdquick').val(),
+                    shiftId: $('#shiftQuick').val(),
+                    lineId: $('#lineQuick').val(),
+                    floorId: $('#floorQuick').val()
+                };
+
+                var isValid = true;
+
+                if (!employeeData.firstName) {
+                        $('#firstNameQuick').after('<div class="error-message text-danger ">Please fill in First Name.</div>');
+                    isValid = false;
+                }
+                if (!employeeData.lastName) {
+                        $('#lastNameQuick').after('<div class="error-message text-danger ">Please fill in Last Name.</div>');
+                    isValid = false;
+                }
+                if (!dobInput || isNaN(dobDate.getTime())) {
+                        $('#dobQuick').after('<div class="error-message text-danger ">Please select a valid Date of Birth.</div>');
+                    isValid = false;
+                } else if (dobDate > minDob) {
+                        $('#dobQuick').after('<div class="error-message text-danger ">Date of Birth must be at least 10 years old.</div>');
+                    isValid = false;
+                }
+                var joiningDateInput = $('#joiningDatequick').val();
+                if (!joiningDateInput || isNaN(new Date(joiningDateInput).getTime())) {
+                    $('#joiningDatequick').after('<div class="error-message text-danger ">Please select a valid Joining Date.</div>');
+                    isValid = false;
+                }
+                if (!$('#employeeTypequick option:selected').text()) {
+                    $('#employeeTypequick').after('<div class="error-message text-danger ">Please select Employee Type.</div>');
+                    isValid = false;
+                }
+                    if (!$('#genderQuick option:selected').text()) {
+                        $('#genderQuick').after('<div class="error-message text-danger ">Please select Gender.</div>');
+                    isValid = false;
+                }
+                    if (!$('#religionQuick option:selected').text()) {
+                    $('#religionQuick').after('<div class="error-message text-danger ">Please select Religion.</div>');
+                    isValid = false;
+                }
+                if (!employeeData.departmentId) {
+                        $('#departmentQuick').after('<div class="error-message text-danger ">Please select Department.</div>');
+                    isValid = false;
+                }
+                if (!employeeData.designationId) {
+                        $('#designationQuick').after('<div class="error-message text-danger ">Please select Designation.</div>');
+                    isValid = false;
+                }
+                if (!employeeData.sectionId) {
+                        $('#sectionQuick').after('<div class="error-message text-danger ">Please select Section.</div>');
+                    isValid = false;
+                }
+                if (!employeeData.fingerId) {
+                    $('#fingerIdquick').after('<div class="error-message text-danger ">Please fill in Finger ID.</div>');
+                    isValid = false;
+                }
+                if (!employeeData.shiftId) {
+                    $('#shiftQuick').after('<div class="error-message text-danger ">Please select Shift.</div>');
+                    isValid = false;
+                }
+                if (!employeeData.lineId) {
+                        $('#lineQuick').after('<div class="error-message text-danger ">Please select Line.</div>');
+                    isValid = false;
+                }
+                if (!employeeData.floorId) {
+                        $('#floorQuick').after('<div class="error-message text-danger ">Please select Floor.</div>');
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    return;
+                }
+
+                $.ajax({
+                    url: '/EmployeeAdmin/SaveQuickEmployee',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(employeeData),
+                    success: function (response) {
+                        if (response.error) {
+                            toastr.error(response.message);
+                        } else {
+                            toastr.success("Employee created successfully!");
+                            EmployeeList();
+                                // Hide the offcanvas
+                        $('#EmpOffcanvas').offcanvas('hide');
+
+                                // Reset the form fields
+            $('#firstNameQuick').val('');
+            $('#lastNameQuick').val('');
+            $('#dobQuick').val('');
+            $('#joiningDatequick').val('');
+            $('#employeeCodequick').val('');
+            $('#fingerIdquick').val('');
+
+            // Reset dropdowns
+            $('#employeeTypequick').val('').trigger('change');
+            $('#genderQuick').val('').trigger('change');
+            $('#religionQuick').val('').trigger('change');
+            $('#departmentQuick').val('').trigger('change');
+            $('#designationQuick').val('').trigger('change');
+            $('#sectionQuick').val('').trigger('change');
+                $('#shiftQuick').val('').trigger('change');
+            $('#lineQuick').val('').trigger('change');
+                $('#floorQuick').val('').trigger('change');
+                        }
+                    },
+                    error: function (xhr) {
+                        var errorMessage = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : "An error occurred while saving the employee.";
+                        toastr.error(errorMessage);
+                    }
+                });
+            });
+
+
+                         document.querySelectorAll('input[type="date"]').forEach(function (input) {
+                     input.type = "text"; // Change input type to text so Flatpickr can work
+                     flatpickr(input, {
+                         dateFormat: "d M Y",  // Format the date to "12 Sep 2024"
+                         allowInput: true,      // Allows manual input if needed
+
+                     });
+                 });
+
+
+            $('#SaveAddDept').click(function () {
+                       AddDeptSave();
+                   });
+
+             function AddDeptSave() {
+
+                       var comid = '@ViewBag.CompanyId';
+                       var userid = '@ViewBag.UserId';
+                       var updateId = $('#updateId').val();
+
+                       var deptName = $("#DeptName").val();
+                       var deptCode = $("#DeptCode").val();
+                       var localName = $("#LocalName").val();
+                       // var email = $("#DeptEmail").val();
+
+                       // Validate Department Name
+                       if (!deptName) {
+                           toastr.warning("Department Name is required.", "", {
+                               "toastClass": "toast-yellow",
+                               "positionClass": "toast-bottom-center"
+                           });
+                           return; // Stop further execution if Department Name is empty
+                       }
+
+                       var Model = {
+                           CompanyId: comid,
+                           UserId: userid,
+                           DeptName: deptName,
+                           DeptCode: deptCode,
+                           LocalName: localName,
+                           // Email: email,
+                       };
+
+                       Model.Id = updateId;
+
+                       console.log("after save console", Model);
+                       var EmployeeIdAbc = 0;
+
+                       $.ajax({
+                           type: "POST",
+                           url: '@Url.Action("SavePlusDepartment", "Department")',
+                           data: JSON.stringify(Model),
+                           contentType: "application/json; charset=utf-8",
+                           dataType: "json",
+                           success: function (response) {
+                               // Handle success response
+                               if (response.error) {
+                                   toastr.error(response.message, "", {
+                                       "toastClass": "toast-red",
+                                       "positionClass": "toast-bottom-center"
+                                   });
+                               } else {
+                                   EmployeeIdAbc = response.id;
+                                   toastr.success(response.message, "", {
+                                       "toastClass": "toast-green",
+                                       "positionClass": "toast-bottom-center"
+                                   });
+                                   DefaultSelected("#departmentQuick", response.id, response.deptName);
+                                   $('#departmentModal').modal('hide');
+                               }
+                           },
+                           error: function (response) {
+                               // Handle error responses
+                               if (response.status === 400 && response.responseJSON) {
+                                   var errorMessage = response.responseJSON.message || "An error occurred.";
+                                   toastr.error(errorMessage, "", {
+                                       "toastClass": "toast-red",
+                                       "positionClass": "toast-bottom-center"
+                                   });
+                               } else if (response.status === 500 && response.responseJSON) {
+                                   var errorMessage = response.responseJSON.message || "An unexpected server error occurred.";
+                                   toastr.error(errorMessage, "", {
+                                       "toastClass": "toast-red",
+                                       "positionClass": "toast-bottom-center"
+                                   });
+                               } else {
+                                   console.error("Unexpected error:", response);
+                                   toastr.error("An unexpected error occurred. Please try again.", "", {
+                                       "toastClass": "toast-red",
+                                       "positionClass": "toast-bottom-center"
+                                   });
+                               }
+                           }
+                       });
+                   }
+
+
+                $('#SaveAddDesig').click(function () {
+                    AddDesigSave();
+                });
+
+                function AddDesigSave() {
+                    var isValid = true;
+
+                    // Validate Designation Name
+                    if ($("#DesigNamePlus").val().trim() === "") {
+                        toastr.warning("Designation Name is required.", "", {
+                            "toastClass": "toast-yellow",
+                            "positionClass": "toast-bottom-center"
+                        });
+                        isValid = false;
+                    }
+
+                    // Validate Department
+                    if ($("#PlusDepartments").val().trim() === "") {
+                        toastr.warning("Department is required.", "", {
+                            "toastClass": "toast-yellow",
+                            "positionClass": "toast-bottom-center"
+                        });
+                        isValid = false;
+                    }
+
+                    // Validate Grade
+                    if ($("#PlusGrades").val().trim() === "") {
+                        toastr.warning("Grade is required.", "", {
+                            "toastClass": "toast-yellow",
+                            "positionClass": "toast-bottom-center"
+                        });
+                        isValid = false;
+                    }
+
+                    // If any field is invalid, stop further execution
+                    if (!isValid) {
+                        return;
+                    }
+
+                    var comid = '@ViewBag.CompanyId';
+                    var userid = '@ViewBag.UserId';
+                    var updateId = $('#updateId').val();
+
+                    var Model = {
+                        CompanyId: comid,
+                        UserId: userid,
+                        DesigName: $("#DesigNamePlus").val(),
+                        DesigCode: $("#DesigCode").val(),
+                        LocalName: $("#LocalName").val(),
+                        departmentid: $("#PlusDepartments  option:selected").val() || null,
+                        gradeid: $("#PlusGrades  option:selected").val() || null,
+                    };
+
+                    Model.Id = updateId;
+
+                    console.log("after save console", Model);
+                    var EmployeeIdAbc = 0;
+
+                    $.ajax({
+                        type: "POST",
+                        url: '@Url.Action("SavePlusDesignation", "Designation")',
+                        data: JSON.stringify(Model),
+                        contentType: "application/json; charset=utf-8",
+                        dataType: "json",
+                        success: function (response) {
+                            // If the backend returns an error
+                            if (response.error) {
+                                toastr.error(response.message, "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            } else {
+                                EmployeeIdAbc = response.id;
+                                toastr.success(response.message, "", {
+                                    "toastClass": "toast-green",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                                    DefaultSelected("#designationQuick", response.id, response.desigName);
+                                $('#designationModal').modal('hide');
+                            }
+                        },
+                        error: function (response) {
+                            // Handle errors from backend
+                            if (response.status === 400 && response.responseJSON) {
+                                var errorMessage = response.responseJSON.message || "An error occurred.";
+                                toastr.error(errorMessage, "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            } else {
+                                console.error("Unexpected error:", response);
+                                toastr.error("An unexpected error occurred. Please try again.", "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            }
+                        }
+                    });
+                }
+
+                $('#SaveAddSection').click(function () {
+                    AddSectionSave();
+                });
+
+                function AddSectionSave() {
+                    var isValid = true;
+
+                    // Validate Section Name
+                    if ($("#SecName").val().trim() === "") {
+                        toastr.warning("Section Name is required.", "", {
+                            "toastClass": "toast-yellow",
+                            "positionClass": "toast-bottom-center"
+                        });
+                        isValid = false;
+                    }
+
+                    // Validate Department
+                    if ($("#SectionDepartments").val().trim() === "") {
+                        toastr.warning("Department is required.", "", {
+                            "toastClass": "toast-yellow",
+                            "positionClass": "toast-bottom-center"
+                        });
+                        isValid = false;
+                    }
+
+                    // If any field is invalid, stop further execution
+                    if (!isValid) {
+                        return;
+                    }
+
+                    var comid = '@ViewBag.CompanyId';
+                    var userid = '@ViewBag.UserId';
+                    var updateId = $('#updateId').val();
+
+                    var Model = {
+                        CompanyId: comid,
+                        UserId: userid,
+                        SecName: $("#SecName").val(),
+                        SecCode: $("#SecCode").val(),
+                        LocalName: $("#LocalName").val(),
+                        departmentid: $("#SectionDepartments  option:selected").val() || null,
+                    };
+
+                    Model.Id = updateId;
+
+                    console.log("after save console", Model);
+                    var EmployeeIdAbc = 0;
+
+                    $.ajax({
+                        type: "POST",
+                        url: '@Url.Action("SavePlusSection", "Section")',
+                        data: JSON.stringify(Model),
+                        contentType: "application/json; charset=utf-8",
+                        dataType: "json",
+                        success: function (response) {
+                            // If the backend returns an error
+                            if (response.error) {
+                                toastr.error(response.message, "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            } else {
+                                EmployeeIdAbc = response.id;
+                                toastr.success(response.message, "", {
+                                    "toastClass": "toast-green",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                                     DefaultSelected("#sectionQuick", response.id, response.secName);
+                                $('#SectionModal').modal('hide');
+                            }
+                        },
+                        error: function (response) {
+                            // Handle errors from backend
+                            if (response.status === 400 && response.responseJSON) {
+                                var errorMessage = response.responseJSON.message || "An error occurred.";
+                                toastr.error(errorMessage, "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            } else {
+                                console.error("Unexpected error:", response);
+                                toastr.error("An unexpected error occurred. Please try again.", "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            }
+                        }
+                    });
+                }
+
+                            $('#SaveAddShift').click(function () {
+                    AddShiftSave();
+                });
+
+                function AddShiftSave() {
+
+                    var comid = '@ViewBag.CompanyId';
+                    var userid = '@ViewBag.UserId';
+                    var updateId = $('#updateId').val();
+
+                    // Validate fields before proceeding
+                    var shiftName = $("#ShiftName").val();
+                    var shiftType = $("#ShiftType option:selected").text();
+                    var shiftIn = $("#ShiftIn").val();
+                    var shiftOut = $("#ShiftOut").val();
+                    var shiftLate = $("#ShiftLate").val();
+
+                    // Check if any required field is empty
+                    if (!shiftName || !shiftType || !shiftIn || !shiftOut || !shiftLate) {
+                        toastr.warning("All fields are required. Please fill in all the details.", "", {
+                            "toastClass": "toast-yellow",
+                            "positionClass": "toast-bottom-center"
+                        });
+                        return; // Stop further execution if any field is empty
+                    }
+
+                    var Model = {
+                        CompanyId: comid,
+                        UserId: userid,
+                        ShiftName: shiftName,
+                        ShiftType: shiftType,
+                        ShiftIn: convertToTimeOnlyFormat(shiftIn),
+                        ShiftOut: convertToTimeOnlyFormat(shiftOut),
+                        ShiftLate: convertToTimeOnlyFormat(shiftLate),
+                    };
+
+                    Model.Id = updateId;
+
+                    console.log("after save console", Model);
+                    var EmployeeIdAbc = 0;
+
+                    $.ajax({
+                        type: "POST",
+                        url: '@Url.Action("SaveShift", "ShiftEmp")',
+                        data: JSON.stringify(Model),
+                        contentType: "application/json; charset=utf-8",
+                        dataType: "json",
+                        success: function (response) {
+                            // Handle response
+                            if (response.error) {
+                                toastr.error(response.message, "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            } else {
+                                EmployeeIdAbc = response.id;
+                                toastr.success(response.message, "", {
+                                    "toastClass": "toast-green",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                                        DefaultSelected("#shiftQuick", response.id, response.shiftName);
+                                $('#shiftModal').modal('hide');
+                            }
+                        },
+                        error: function (response) {
+                            // Handle error responses
+                            if (response.status === 400 && response.responseJSON) {
+                                var errorMessage = response.responseJSON.message || "An error occurred.";
+                                toastr.error(errorMessage, "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            } else if (response.status === 500 && response.responseJSON) {
+                                var errorMessage = response.responseJSON.message || "An unexpected server error occurred.";
+                                toastr.error(errorMessage, "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            } else {
+                                console.error("Unexpected error:", response);
+                                toastr.error("An unexpected error occurred. Please try again.", "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            }
+                        }
+                    });
+                }
+
+                            $('#SaveAddLine').click(function () {
+                    AddLineSave();
+                });
+
+                function AddLineSave() {
+                    var isValid = true;
+
+                    // Validate Line Name
+                    if ($("#LineName").val().trim() === "") {
+                        toastr.warning("Line Name is required.", "", {
+                            "toastClass": "toast-yellow",
+                            "positionClass": "toast-bottom-center"
+                        });
+                        isValid = false;
+                    }
+
+                    // If any field is invalid, stop further execution
+                    if (!isValid) {
+                        return;
+                    }
+
+                    var comid = '@ViewBag.CompanyId';
+                    var userid = '@ViewBag.UserId';
+                    var updateId = $('#updateId').val();
+
+                    var Model = {
+                        CompanyId: comid,
+                        UserId: userid,
+                        LineName: $("#LineName").val(),
+                        LineCode: $("#LineCode").val(),
+                        LocalName: $("#LocalName").val(),
+                    };
+
+                    Model.Id = updateId;
+
+                    console.log("after save console", Model);
+                    var EmployeeIdAbc = 0;
+
+                    $.ajax({
+                        type: "POST",
+                        url: '@Url.Action("SavePlusLine", "Line")',
+                        data: JSON.stringify(Model),
+                        contentType: "application/json; charset=utf-8",
+                        dataType: "json",
+                        success: function (response) {
+                            // If the backend returns an error
+                            if (response.error) {
+                                toastr.error(response.message, "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            } else {
+                                EmployeeIdAbc = response.id;
+                                toastr.success(response.message, "", {
+                                    "toastClass": "toast-green",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                                    DefaultSelected("#lineQuick", response.id, response.lineName);
+                                $('#LineModal').modal('hide');
+                            }
+                        },
+                        error: function (response) {
+                            // Handle errors from backend
+                            if (response.status === 400 && response.responseJSON) {
+                                var errorMessage = response.responseJSON.message || "An error occurred.";
+                                toastr.error(errorMessage, "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            } else {
+                                console.error("Unexpected error:", response);
+                                toastr.error("An unexpected error occurred. Please try again.", "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            }
+                        }
+                    });
+                }
+
+
+                     $('#SaveAddFloor').on('click', function () {
+                    var comid = '@ViewBag.CompanyId';
+                    var userid = '@ViewBag.UserId';
+
+                    // Capture values from the modal form fields
+                    var floorName = $('#FloorNameplus').val().trim();
+                    var localName = $('#localnamefloorplus').val().trim();
+                    var floorCode = $('#Floorcodeplus').val().trim();
+
+                    // Validation for required fields
+                    if (floorName === '') {
+                        toastr.warning('Floor Name is required!', "", {
+                            "toastClass": "toast-yellow",
+                            "positionClass": "toast-bottom-center"
+                        });
+                        return; // Prevent submission if Floor Name is empty
+                    }
+
+                    // Prepare the data to send to the server
+                    var data = {
+                        CompanyId: comid,
+                        UserId: userid,
+                        Id: null, // For a new entry, ID will be null
+                        FloorName: floorName,
+                        FloorCode: floorCode,
+                        LocalName: localName
+                    };
+
+                    // Make the AJAX POST request
+                    $.ajax({
+                        url: '/Administration/SavePlusFloor', // Replace with the correct URL
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(data), // Convert the data object to JSON string
+                        success: function (response) {
+                            if (!response.error) {
+                                // Show success message from backend
+                                toastr.success(response.message, "", {
+                                    "toastClass": "toast-green",
+                                    "positionClass": "toast-bottom-center"
+                                });
+
+                                $('#FloorModal').modal('hide'); // Close the modal
+
+                                // Optionally, update a dropdown or another part of your page with the new floor information
+                                    DefaultSelected("#floorQuick", response.id, response.floorName); // Pass the appropriate ID and Name to this function
+                            } else {
+                                // Show error message from backend
+                                toastr.error(response.message, "", {
+                                    "toastClass": "toast-red",
+                                    "positionClass": "toast-bottom-center"
+                                });
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            // Handle any errors and show error message from backend if available
+                            var errorMessage = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'An error occurred while saving the floor.';
+                            toastr.error(errorMessage, "", {
+                                "toastClass": "toast-red",
+                                "positionClass": "toast-bottom-center"
+                            });
+                        }
+                    });
+                });
+
+
+                function convertToTimeOnlyFormat(timeString) {
+                    if (!timeString) return null; // Handle null or empty strings
+                    const timeParts = timeString.split(":");
+                    return timeParts.length === 2 ? `${timeParts[0]}:${timeParts[1]}:00` : null;
+                }
+                    EmployeeCounts();
+
+            function EmployeeCounts() {
+                $.ajax({
+                    url: '/EmployeeAdmin/GetEmployeeCounts',
+                    type: 'GET',
+                    success: function (data) {
+                        // Update UI with fresh counts
+                        $("#totalEmpCount").text(data.total);
+                        $("#activeEmpCount").text(data.active);
+                        $("#inactiveEmpCount").text(data.release);
+                        $("#newJoiningCount").text(data.newJoining);
+                        $("#onProcessCount").text(data.onProcess);
+                        $("#releasedThisMonthCount").text(data.releasedThisMonth); // ✅ added
+                    },
+                    error: function () {
+                        toastr.error("Failed to refresh employee counts.");
+                    }
+                });
+            }
+
+
+    </script>
+
+}

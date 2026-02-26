@@ -1,0 +1,2013 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+
+@{
+    ViewData["Title"] = "Salary Addition";
+    var path = config.GetValue<string>("MediaServer");
+}
+
+<style>
+    /* Tabulator Header 14px */
+    .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+
+    /* Tabulator Row Data 12px */
+    .tabulator .tabulator-table .tabulator-row .tabulator-cell {
+        font-size: 12px !important;
+    }
+
+    /* Specific for #empSalaryComponentsTable */
+    #empSalaryComponentsTable .tabulator-header .tabulator-col .tabulator-col-content {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+
+    #empSalaryComponentsTable .tabulator-table .tabulator-row .tabulator-cell {
+        font-size: 12px !important;
+    }
+</style>
+
+<div class="card">
+    <div class="row mx-0 rounded shadow-sm">
+        <h5 class="py-2 mb-1">Payroll & Finance</h5>
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("Index", "Payroll")">Payroll</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("Index", "LoanManagement")">Loan Management</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link active" href="@Url.Action("Index", "Salary")">Salary</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("Index", "Increment")">Increment</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("Index", "SalaryHold")">Salary Hold</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="@Url.Action("BuyerProcess", "Salary")">Buyer</a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="salary-content">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" href="@Url.Action("Index", "Salary")">Salary Template</a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" href="@Url.Action("SalaryProcess", "Salary")">Salary Process</a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link active" href="@Url.Action("SalaryAddition", "Salary")">Salary Addition</a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" href="@Url.Action("SalarySheet", "Salary")">Salary Sheet</a>
+                </li>
+            </ul>
+            <div class="mt-2 border rounded-3">
+                <div class="tab-content mt-3">
+                    <!-- Salary Addition Content -->
+                    <div class="tab-pane fade show active" id="salary-addition-tab-content" role="tabpanel">
+                        <div class="row mx-2">
+                            <div class="col-12 mb-3 d-flex justify-content-between align-items-center">
+                                <div class="filter-container w-50"></div>
+                                <div>
+                                    <input type="text" id="dateFilter" placeholder="" class="form-control">
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <!-- Excel Upload Button -->
+                                    <button type="button" id="bulk-upload-excel" class="btn btn-outline-secondary">
+                                        <img src="/User/img/upload.svg" alt="Upload" class="img-fluid" style="width: 20px;">
+                                    </button>
+
+                                    <!-- Export Dropdown -->
+                                    <div class="dropdown">
+                                        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <img src="/User/img/printer.svg" alt="Print" class="img-fluid" style="width: 20px;">
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item" id="download-comp-xlsx"><img src="/User/img/dowload-009.svg" class="me-2 img-fluid" style="width: 20px;"> Excel</a></li>
+                                            <li><a class="dropdown-item" id="download-comp-csv"><img src="/User/img/csv.svg" class="me-2 img-fluid" style="width: 20px;"> CSV</a></li>
+                                            <li><a class="dropdown-item" id="print-comp-data"><img src="/User/img/printer.svg" class="me-2 img-fluid" style="width: 20px;"> Print</a></li>
+                                        </ul>
+                                    </div>
+
+                                    <!-- Customize Button -->
+                                    <div class="dropdown">
+                                        <button type="button" class="btn btn-outline-primary dropdown-toggle" id="customizeSalaryComponentsTable" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <img src="/User/img/Custom.svg" alt="Customize" class="img-fluid" style="width: 20px;">
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end" id="customizeSalaryComponentsOptions">
+                                            <!-- Options will be added dynamically -->
+                                        </ul>
+                                    </div>
+
+                                    <!-- Add New Button -->
+                                    <button type="button" id="bringAddtionDeductionModal" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#empSalaryComponentAdd">
+                                        Add New
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="empSalaryComponentsTable" class="w-100"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Upload (excel) Modal -->
+    <div class="modal fade" id="bulkUploadModal" tabindex="-1" aria-labelledby="bulkUploadModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <h5 class="modal-title" id="bulkUploadModalLabel">Bulk Upload Salary Components</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="modal-body">
+                    <!-- Component Type Selection with Red Star -->
+                    <div class="mb-3">
+                        <label for="bulkComponentType" class="form-label">
+                            Component Type <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select" id="bulkComponentType" required>
+                            <option value="Addition">Salary Addition</option>
+                            <option value="Deduction">Salary Deduction</option>
+                        </select>
+                    </div>
+
+                    <!-- Component Name Selection with Red Star -->
+                    <div class="mb-3">
+                        <label for="bulkComponentName" class="form-label">
+                            Component Name <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select" id="bulkComponentName" required>
+                            <option value="">Select Component</option>
+                        </select>
+                    </div>
+
+                    <!-- File Upload with Red Star -->
+                    <div class="mb-3">
+                        <label for="excelFile" class="form-label">
+                            Upload Excel File <span class="text-danger">*</span>
+                        </label>
+                        <input class="form-control" type="file" id="excelFile" accept=".xlsx, .xls" required>
+                        <div class="form-text">
+                            File must contain columns: Employee Code, Amount, Input Date, and optional Remarks.
+                        </div>
+                    </div>
+
+                    <!-- Template Download -->
+                    <div class="mb-3">
+                        <button id="downloadTemplate" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-download me-1"></i> Download Sample File
+                        </button>
+                    </div>
+
+                    <!-- Preview Area -->
+                    <div id="previewArea" class="d-none">
+                        <h6 class="mt-3">Data Preview</h6>
+                        <div class="table-responsive" style="max-height: 200px;">
+                            <table class="table table-sm table-bordered table-striped" id="previewTable">
+                                <thead>
+                                    <tr>
+                                        <th>Employee Code</th>
+                                        <th>Amount</th>
+                                        <th>Input Date</th>
+                                        <th>Remarks</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="previewTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <span id="recordsCount" class="text-muted small"></span>
+                            <span id="validationStatus" class="small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-primary" id="validateDataBtn">Validate Data</button>
+                    <button type="button" class="btn btn-outline-primary d-none" id="processUploadBtn">Process Upload</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Employee Salary Component Modal -->
+    <div class="modal fade" id="empSalaryComponentAdd" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="empSalaryComponentAddLabel">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <div class="w-100">
+                        <label for="componentType" class="form-label">Type</label>
+                        <select class="form-select" id="componentType">
+                            <option value="Addition">Salary Addition</option>
+                            <option value="Deduction">Salary Deduction</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn-close" id="closeSalaryAdditionDeductionModal" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="modal-body">
+                    <!-- Employee Name -->
+                    <div class="mb-3 row align-items-center">
+                        <label for="GetEmployee" class="col-sm-3 col-form-label">Employee Name</label>
+                        <div class="col-sm-9">
+                            <select class="form-select" id="GetEmployee">
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Join Date -->
+                    <div class="mb-3 row align-items-center">
+                        <label class="col-sm-3 col-form-label" for="joinDate">Join Date</label>
+                        <div class="col-sm-9">
+                            <input type="text" class="form-control" id="joinDate" placeholder="yyyy-mm-dd" disabled />
+                        </div>
+                    </div>
+
+                    <!-- Input Date -->
+                    <div class="mb-3 row align-items-center">
+                        <label for="inputDate" class="col-sm-3 col-form-label">Input Date</label>
+                        <div class="col-sm-9">
+                            <input type="text" id="inputDate" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- Addition Amount -->
+                    <div class="mb-3 row align-items-center">
+                        <label for="additionDeductionAmount" class="col-sm-3 col-form-label">Amount</label>
+                        <div class="col-sm-9">
+                            <input type="number" id="additionDeductionAmount" class="form-control" value="0" min="0" />
+                        </div>
+                    </div>
+
+                    <!-- Remarks -->
+                    <div class="mb-3 row align-items-center">
+                        <label for="remarks" class="col-sm-3 col-form-label">Remarks</label>
+                        <div class="col-sm-9">
+                            <input type="text" id="remarks" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- Component Name -->
+                    <div class="mb-3 row align-items-center">
+                        <label for="componentName" class="col-sm-3 col-form-label">Component Name</label>
+                        <div class="col-sm-9">
+                            <select class="form-select" id="componentName">
+                                <option value="">Select Component</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" id="cancelSalaryAdditionDeductionModal" data-bs-dismiss="modal">Cancel</button>
+                    <input type="hidden" id="empSalComponentId" value="@ViewBag.EmployeeId" />
+                    <button id="processEmployeeSalaryComponent" type="button" class="btn btn-outline-primary">Process</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="~/js/filter.js"></script>
+    <script>
+        $(document).ready(function () {
+            initBulkUploadFeatures();
+            loadEmpSalaryComponents();
+            loadSalaryComponents();
+            let componentTypes;
+            componentTypes = [];
+            setupListeners();
+            var employeeTable;
+            var exists = "";
+            loadEmployeeIdsAndNames();
+        });
+
+        function loadEmployeeIdsAndNames() {
+            $("#empSalaryComponentAdd").on("show.bs.modal", function () {
+                // Initialize Select2 first
+                if (!$("#GetEmployee").hasClass("select2-hidden-accessible")) {
+                    $("#GetEmployee").select2({
+                        placeholder: "Search for an employee",
+                        width: "100%",
+                        dropdownParent: $("#empSalaryComponentAdd"),
+                    });
+                } else {
+                    // If already initialized, destroy and reinitialize to prevent issues
+                    $("#GetEmployee").select2("destroy");
+                    $("#GetEmployee").select2({
+                        placeholder: "Search for an employee",
+                        width: "100%",
+                        dropdownParent: $("#empSalaryComponentAdd"),
+                    });
+                }
+
+                // Then fetch employees
+                fetchEmployeesForSelect();
+
+                // Initialize date picker
+                flatpickr("#inputDate", {
+                    dateFormat: "Y-m-d",
+                    defaultDate: "today",
+                    allowInput: true,
+                });
+            });
+
+            // Add a listener to the Select2 element
+            $("#GetEmployee")
+                .off("select2:select")
+                .on("select2:select", function (e) {
+                    var selectedData = e.params.data; // Access the selected option's data
+                    getJoiningDate(selectedData.id);
+                });
+        }
+
+        function fetchEmployeesForSelect() {
+            return new Promise(function (resolve, reject) {
+                $.ajax({
+                    url: '@Url.Action("GetFilteredEmployees", "EmployeeAdmin")',
+                    type: "GET",
+                    dataType: "json",
+                    data: {
+                        searchTerm: "",
+                        empId: "",
+                        pageNo: 1,
+                        pageSize: 10000,
+                    },
+                    success: function (data) {
+                        // Clear existing options
+                        $("#GetEmployee").empty();
+                        $("#GetEmployee").append(
+                            "<option disabled selected>Select Employee</option>"
+                        );
+
+                        // Populate the dropdown with proper format
+                        if (data && data.employees) {
+                            $.each(data.employees, function (index, employee) {
+                                // Format display text as "Name - Department"
+                                let displayText = employee.name.split("\n")[0];
+                                if (employee.department) {
+                                    displayText += " - " + employee.department;
+                                }
+                                $("#GetEmployee").append(
+                                    '<option value="' +
+                                    employee.id +
+                                    '">' +
+                                    displayText +
+                                    "</option>"
+                                );
+                            });
+                        }
+
+                        resolve(data);
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error fetching employees:", error);
+                        reject(error);
+                    },
+                });
+            });
+        }
+
+        function getJoiningDate(employeeId) {
+            $.ajax({
+                url: '@Url.Action("GetJoiningDate", "Salary")',
+                type: "GET",
+                data: { employeeId: employeeId },
+                success: function (date) {
+                    if (date) {
+                        const joiningDate = formatDateToYYYYMMDD(new Date(date));
+                        $("#joinDate").val(joiningDate);
+                    } else {
+                        $("#joinDate").val("");
+                        toastr.warning("Joining date unavailable.");
+                    }
+                },
+                error: function (error) {
+                    toastr.error(error);
+                },
+            });
+        }
+
+        function loadSalaryComponents(desiredSalaryComponentId = null) {
+            const currentSalaryComponentType = $("#componentType").val();
+
+            $.ajax({
+                url: '@Url.Action("GetSalaryComponents", "Salary")',
+                type: "GET",
+                data: { componentType: currentSalaryComponentType },
+                success: function (data) {
+                    $("#componentName").empty();
+
+                    data.forEach((component) => {
+                        $("#componentName").append(
+                            $("<option>", {
+                                value: component.id,
+                                text: component.salaryComponentName,
+                            })
+                        );
+                        if (
+                            desiredSalaryComponentId &&
+                            desiredSalaryComponentId === component.id
+                        )
+                            $("#componentName").val(desiredSalaryComponentId);
+                    });
+                },
+                error: function (error) {
+                    toastr.error(error);
+                },
+            });
+        }
+
+        function setupListeners() {
+            $("#componentType").on("change", loadSalaryComponents);
+            $("#processEmployeeSalaryComponent").on(
+                "click",
+                processEmployeeSalaryComponent
+            );
+            $(
+                "#closeSalaryAdditionDeductionModal, #cancelSalaryAdditionDeductionModal"
+            ).on("click", resetSalaryAdditionDeductionModal);
+            $("#additionDeductionAmount").on("input", function () {
+                const value = $(this).val();
+                if (value < 0) {
+                    $(this).val(value * -1);
+                }
+            });
+        }
+
+        function processEmployeeSalaryComponent() {
+            // Form validation
+            const employeeName = $("#GetEmployee").val();
+            const isAmountOk = parseFloat($("#additionDeductionAmount").val()) >= 0;
+
+            // Clear any existing error styling
+            $("#GetEmployee").removeClass("is-invalid");
+            $("#additionDeductionAmount").removeClass("is-invalid");
+
+            let isValid = true;
+            let errorMessage = "";
+
+            // Check Employee Name
+            if (!employeeName) {
+                $("#GetEmployee").addClass("is-invalid");
+                errorMessage += "Employee Name is required. ";
+                isValid = false;
+            }
+
+            // Check Amount
+            if (!isAmountOk) {
+                $("#additionDeductionAmount").addClass("is-invalid");
+                errorMessage += "Amount can not be negative. ";
+                isValid = false;
+            }
+
+            if (!isValid) {
+                toastr.error(errorMessage);
+                return;
+            }
+
+            var empSalaryComponent = {
+                id: $("#empSalComponentId").val(),
+                employeeId: $("#GetEmployee").val(),
+                salaryComponentId: $("#componentName").val(),
+                amount: parseFloat($("#additionDeductionAmount").val()),
+                inputDate: $("#inputDate").val(),
+                remarks: $("#remarks").val(),
+            };
+
+            if ($("#empSalComponentId").val()) {
+                $.ajax({
+                    url: '@Url.Action("EditEmployeeSalaryComponent", "Salary")',
+                    type: "POST",
+                    data: { empSalaryComponentDto: empSalaryComponent },
+                    success: function (response) {
+                        toastr.success(response.message);
+                        $(".btn-close").trigger("click");
+                        loadEmpSalaryComponents();
+                    },
+                    error: function (xhr) {
+                        // Handle validation errors from server
+                        if (xhr.status === 400 && xhr.responseJSON && xhr.responseJSON.message) {
+                            toastr.error(xhr.responseJSON.message);
+                        } else {
+                            toastr.error("An error occurred while updating the salary component.");
+                        }
+                    },
+                    complete: function () {
+                        resetSalaryAdditionDeductionModal();
+                    },
+                });
+            } else {
+                $.ajax({
+                    url: '@Url.Action("CreateEmployeeSalaryComponent", "Salary")',
+                    type: "POST",
+                    data: { empSalaryComponentDto: empSalaryComponent },
+                    success: function (response) {
+                        toastr.success(response.message);
+                        $(".btn-close").trigger("click");
+                        loadEmpSalaryComponents();
+                    },
+                    error: function (xhr) {
+                        // Handle validation errors from server
+                        if (xhr.status === 400 && xhr.responseJSON && xhr.responseJSON.message) {
+                            toastr.error(xhr.responseJSON.message);
+                        } else {
+                            toastr.error("An error occurred while creating the salary component.");
+                        }
+                    },
+                    complete: function () {
+                        resetSalaryAdditionDeductionModal();
+                    },
+                });
+            }
+        }
+
+        function initializeSalaryComponentsColumnManager(salaryComponentsTable) {
+            // Check if table is properly initialized
+            if (
+                !salaryComponentsTable ||
+                typeof salaryComponentsTable.getColumns !== "function"
+            ) {
+                console.error(
+                    "Error initializing column manager: Salary Components Table is not properly initialized"
+                );
+
+                // Try to recover by waiting and retrying once
+                setTimeout(function () {
+                    const tableInstance = Tabulator.findTable(
+                        "#empSalaryComponentsTable"
+                    )[0];
+                    if (tableInstance) {
+                        initializeSalaryComponentsColumnManager(tableInstance);
+                    } else {
+                        console.error("Failed to recover salary table instance");
+                        toastr.error("Failed to initialize column customization", "", {
+                            toastClass: "toast-red",
+                        });
+                    }
+                }, 1000);
+
+                return;
+            }
+
+            // Flag to track if initialization is complete
+            let isInitialized = false;
+
+            // Populate the column options dropdown
+            function populateCustomView() {
+                try {
+                    const columnList = document.createElement("div");
+                    columnList.id = "salaryComponentsTableColumnList";
+                    columnList.className = "p-4";
+
+                    // Create header and instructions
+                    const header = document.createElement("div");
+                    header.className = "fw-bold mb-2";
+                    header.textContent = "Column Visibility";
+
+                    const instructions = document.createElement("div");
+                    instructions.className = "text-muted small mb-3";
+                    instructions.textContent =
+                        "Toggle switches to show/hide columns. Drag icons to reorder them.";
+
+                    // Add header and instructions
+                    columnList.appendChild(header);
+                    columnList.appendChild(instructions);
+
+                    // Create a horizontal rule
+                    const hr = document.createElement("hr");
+                    hr.className = "m-0 mb-3";
+                    columnList.appendChild(hr);
+
+                    // Get columns from the table - wrap in try/catch for better error handling
+                    let columns = [];
+                    try {
+                        columns = salaryComponentsTable.getColumns();
+                    } catch (e) {
+                        console.error("Error getting columns:", e);
+                        throw new Error("Could not get columns from table");
+                    }
+
+                    // Create a single grid for all columns - with 4 columns per row
+                    const columnsGrid = document.createElement("div");
+                    columnsGrid.className = "row g-2";
+                    columnsGrid.id = "salary-components-grid";
+                    columnsGrid.setAttribute("data-section", "all-columns");
+
+                    // Process all columns
+                    columns.forEach((col) => {
+                        const def = col.getDefinition();
+                        if (!def.field || def.formatter === "rowSelection") return; // Skip columns without fields
+
+                        // Create grid item for this column
+                        const gridItem = document.createElement("div");
+                        gridItem.className = "col-md-3 col-sm-4 col-6";
+                        gridItem.dataset.field = def.field;
+
+                        // Create item inner content
+                        const item = document.createElement("div");
+                        item.className =
+                            "d-flex justify-content-between align-items-center p-2 border rounded bg-light";
+
+                        // Add grid/drag handle icon and title
+                        const titleContainer = document.createElement("div");
+                        titleContainer.className = "d-flex align-items-center";
+
+                        const handle = document.createElement("i");
+                        handle.className = "bi bi-grip-vertical me-2 text-muted";
+                        handle.title = "Drag to reorder column";
+
+                        const titleSpan = document.createElement("span");
+                        titleSpan.className = "text-truncate";
+                        titleSpan.style.maxWidth = "100px"; // Limit width of column names
+                        titleSpan.textContent = def.title || def.field;
+                        titleSpan.title = def.title || def.field; // Add tooltip for long names
+
+                        titleContainer.appendChild(handle);
+                        titleContainer.appendChild(titleSpan);
+
+                        // Toggle switch
+                        const switchDiv = document.createElement("div");
+                        switchDiv.className = "form-check form-switch";
+
+                        const checkbox = document.createElement("input");
+                        checkbox.className = "form-check-input toggle-salary-column";
+                        checkbox.type = "checkbox";
+                        checkbox.checked = col.isVisible();
+                        checkbox.dataset.field = def.field;
+
+                        // Prevent essential columns from being hidden
+                        if (def.field === "employeeName" || def.field === "employeeCode") {
+                            checkbox.disabled = true;
+                            checkbox.checked = true;
+                        }
+
+                        switchDiv.appendChild(checkbox);
+
+                        // Add elements to item
+                        item.appendChild(titleContainer);
+                        item.appendChild(switchDiv);
+
+                        // Add item to grid
+                        gridItem.appendChild(item);
+                        columnsGrid.appendChild(gridItem);
+                    });
+
+                    // Add grid to container
+                    columnList.appendChild(columnsGrid);
+
+                    // Add save and reset buttons
+                    const buttonContainer = document.createElement("div");
+                    buttonContainer.className = "d-flex p-3 mt-3";
+
+                    const saveButton = document.createElement("button");
+                    saveButton.id = "saveSalaryComponentsColumns";
+                    saveButton.className = "btn btn-outline-primary";
+                    saveButton.textContent = "Save View";
+
+                    const resetButton = document.createElement("button");
+                    resetButton.id = "resetSalaryComponentsColumns";
+                    resetButton.className = "btn btn-outline-danger ms-2";
+                    resetButton.textContent = "Reset";
+
+                    buttonContainer.appendChild(saveButton);
+                    buttonContainer.appendChild(resetButton);
+
+                    columnList.appendChild(buttonContainer);
+
+                    // Clear and append the customization dropdown
+                    const customizeOptions = document.getElementById(
+                        "customizeSalaryComponentsOptions"
+                    );
+                    if (!customizeOptions) {
+                        console.error(
+                            "Could not find customizeSalaryComponentsOptions element"
+                        );
+                        return;
+                    }
+
+                    customizeOptions.innerHTML = "";
+                    customizeOptions.style.minWidth = "750px"; // Wider to accommodate 4 columns
+                    customizeOptions.style.maxHeight = "80vh";
+                    customizeOptions.style.overflowY = "auto";
+                    customizeOptions.appendChild(columnList);
+
+                    // Add event listeners to toggle checkboxes
+                    document
+                        .querySelectorAll(".toggle-salary-column")
+                        .forEach((checkbox) => {
+                            checkbox.addEventListener("change", function () {
+                                const field = this.getAttribute("data-field");
+                                salaryComponentsTable.getColumn(field).toggle();
+                            });
+                        });
+
+                    // Enable drag and drop functionality for the grid
+                    enableDragAndDrop("salary-components-grid");
+                } catch (e) {
+                    console.error("Error in populateCustomView:", e);
+                    toastr.error("Error setting up column customization", "", {
+                        toastClass: "toast-red",
+                    });
+                }
+            }
+
+            // Function to enable drag and drop for column grid
+            function enableDragAndDrop(containerId) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+
+                new Sortable(container, {
+                    animation: 200,
+                    handle: ".bi-grip-vertical", // Dragging by the handle icon only
+                    ghostClass: "opacity-50", // Faded style while dragging
+                    chosenClass: "bg-light", // Style when item is picked up
+                    dragClass: "shadow", // Style when item is moving
+                    forceFallback: true, // Ensures proper drag behavior
+                    fallbackTolerance: 5, // Reduces lag when picking up the item
+                    scroll: true, // Allows smooth scrolling when dragging near edges
+                    scrollSensitivity: 30, // When to start scrolling
+                    scrollSpeed: 10, // Speed of scrolling
+                    onEnd: function (evt) {
+                        updateColumnOrder(container);
+                    },
+                });
+            }
+
+            // Function to update column order in the table based on drag and drop
+            function updateColumnOrder(container) {
+                // Get all fields in the new order
+                let newOrderedFields = [];
+                container.querySelectorAll(".col-md-3").forEach((item) => {
+                    const field = item.getAttribute("data-field");
+                    newOrderedFields.push(field);
+                });
+
+                // Get all current columns in the table
+                let allColumns = salaryComponentsTable.getColumns();
+
+                // Create a map of field to column definition
+                let columnDefMap = {};
+                allColumns.forEach((col) => {
+                    const def = col.getDefinition();
+                    if (def.field) {
+                        columnDefMap[def.field] = def;
+                    }
+                });
+
+                // Create the new column array
+                let newColumns = [];
+
+                // First, add columns without fields (like formatters)
+                allColumns.forEach((col) => {
+                    const def = col.getDefinition();
+                    if (!def.field) {
+                        newColumns.push(def);
+                    }
+                });
+
+                // Then add columns in the new order
+                newOrderedFields.forEach((field) => {
+                    if (columnDefMap[field]) {
+                        newColumns.push(columnDefMap[field]);
+                    }
+                });
+
+                // Set the new column order in the table
+                salaryComponentsTable.setColumns(newColumns);
+
+                // Redraw the table
+                salaryComponentsTable.redraw(true);
+            }
+
+            // Save column settings to the server
+            function saveColumnSettings() {
+                // Get all columns with their visibility settings
+                const allColumns = salaryComponentsTable.getColumns();
+                const colDefs = [];
+
+                // Build definitions
+                allColumns.forEach((col) => {
+                    const def = col.getDefinition();
+                    if (!def.field) return; // Skip columns without fields
+
+                    // Only save essential properties
+                    const simpleDef = {
+                        field: def.field,
+                        title: def.title || def.field,
+                        visible: col.isVisible(),
+                        width: def.width || null,
+                    };
+
+                    colDefs.push(simpleDef);
+                });
+
+                // Create the final data structure
+                const finalData = {
+                    colDefs: colDefs,
+                };
+
+                // Send data via AJAX
+                $.ajax({
+                    url: "/EmployeeAdmin/ColumnFilterCreation",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify({
+                        keyValue: JSON.stringify(finalData),
+                        type: "SalaryComponentsTable", // Unique identifier for this table
+                    }),
+                    success: function (response) {
+                        toastr.success(response.ex, "", {
+                            toastClass: "toast-green",
+                        });
+                    },
+                    error: function (error) {
+                        console.error("Error saving settings:", error);
+                        toastr.error("Failed to save column settings", "", {
+                            toastClass: "toast-red",
+                        });
+                    },
+                });
+            }
+
+            // Load column settings from server
+            function loadColumnSettings() {
+                // Prevent multiple initializations
+                if (isInitialized) return;
+
+                $.ajax({
+                    url: "/EmployeeAdmin/GetFilteredColumn",
+                    type: "GET",
+                    contentType: "json",
+                    data: { type: "SalaryComponentsTable" }, // Same identifier as in saveColumnSettings
+                    success: function (response) {
+                        if (
+                            response.success == 1 &&
+                            response.data &&
+                            response.data.keyValue
+                        ) {
+                            try {
+                                const savedSettings = JSON.parse(response.data.keyValue);
+
+                                // Apply saved visibility settings
+                                if (savedSettings.colDefs && savedSettings.colDefs.length > 0) {
+                                    savedSettings.colDefs.forEach((savedDef) => {
+                                        if (!savedDef.field) return;
+
+                                        const column = salaryComponentsTable.getColumn(
+                                            savedDef.field
+                                        );
+                                        if (column) {
+                                            // Update visibility
+                                            if (savedDef.visible === false) {
+                                                column.hide();
+                                            } else {
+                                                column.show();
+                                            }
+
+                                            // Update width if specified
+                                            if (savedDef.width) {
+                                                column.setWidth(savedDef.width);
+                                            }
+                                        }
+                                    });
+
+                                    // Redraw the table with updated settings
+                                    salaryComponentsTable.redraw(true);
+                                }
+                            } catch (e) {
+                                console.error("Error parsing saved settings:", e);
+                            }
+                        }
+
+                        // Mark as initialized after settings are applied
+                        isInitialized = true;
+                    },
+                    error: function (error) {
+                        console.error("Error fetching column settings:", error);
+                        isInitialized = true; // Still mark as initialized even on error
+                    },
+                });
+            }
+
+            // Reset columns to their original state
+            function resetColumns() {
+                // Get all columns
+                const allColumns = salaryComponentsTable.getColumns();
+
+                // Show all columns (except for any that should be hidden by default)
+                allColumns.forEach((col) => {
+                    const def = col.getDefinition();
+                    if (def.field) {
+                        col.show(); // Make all columns visible
+                    }
+                });
+
+                // Redraw table
+                salaryComponentsTable.redraw(true);
+
+                // Update the dropdown if it's open
+                if (document.getElementById("salaryComponentsTableColumnList")) {
+                    populateCustomView();
+                }
+
+                // Also save this state to the server
+                saveColumnSettings();
+
+                toastr.success("Table view has been reset", "", {
+                    toastClass: "toast-green",
+                });
+            }
+
+            // Setup event listener for customize button
+            const customizeButton = document.getElementById(
+                "customizeSalaryComponentsTable"
+            );
+            if (customizeButton) {
+                customizeButton.addEventListener("click", function () {
+                    try {
+                        populateCustomView();
+                    } catch (e) {
+                        console.error(
+                            "Error in customizeSalaryComponentsTable click handler:",
+                            e
+                        );
+                        toastr.error("Failed to open column customization", "", {
+                            toastClass: "toast-red",
+                        });
+                    }
+                });
+            } else {
+                console.error("Could not find customizeSalaryComponentsTable button");
+            }
+
+            // Setup event listeners for save and reset buttons - use delegate pattern to avoid duplicates
+            $(document)
+                .off(
+                    "click",
+                    "#saveSalaryComponentsColumns, #resetSalaryComponentsColumns"
+                )
+                .on(
+                    "click",
+                    "#saveSalaryComponentsColumns, #resetSalaryComponentsColumns",
+                    function (e) {
+                        if (e.target.id === "saveSalaryComponentsColumns") {
+                            saveColumnSettings();
+                        } else if (e.target.id === "resetSalaryComponentsColumns") {
+                            resetColumns();
+                        }
+                    }
+                );
+
+            // Load saved settings
+            loadColumnSettings();
+        }
+
+        function loadEmpSalaryComponents() {
+            $("#empSalaryComponentsTable").empty();
+
+            // Initialize Tabulator table with AJAX data loading
+            var salaryComponentsTable = new Tabulator("#empSalaryComponentsTable", {
+                ajaxURL: '@Url.Action("GetEmployeeSalaryComponents", "Salary")',
+                ajaxParams: function () {
+                    // Get current filter values
+                    const dateRange = $("#dateFilter").val();
+                    let startDate = null;
+                    let endDate = null;
+
+                    const now = new Date();
+                    const currentYear = now.getFullYear();
+                    const currentMonth = now.getMonth() + 1;
+                    const lastDayOfMonth = new Date(currentYear, currentMonth, 0).getDate();
+                    const defaultStart = `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`;
+                    const defaultEnd = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(lastDayOfMonth).padStart(2, '0')}`;
+
+                    startDate = defaultStart;
+                    endDate = defaultEnd;
+
+                    if (dateRange) {
+                        const dates = dateRange.split(" to ");
+                        if (dates.length === 2) {
+                            startDate = dates[0].trim();
+                            endDate = dates[1].trim();
+                        }
+                    }
+
+                    // Get tag filter data if available
+                    let filterData = null;
+                    if (window.salaryTagFilter && window.salaryTagFilter.getFilterData) {
+                        filterData = JSON.stringify(window.salaryTagFilter.getFilterData());
+                    }
+
+                    return {
+                        searchquery: "", // Will be updated by search functionality
+                        startDate: startDate,
+                        endDate: endDate,
+                        filterData: filterData
+                    };
+                },
+                ajaxConfig: "GET",
+                ajaxContentType: "json",
+                layout: "fitColumns",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100],
+                filterMode: "remote",
+                sortMode: "remote",
+                ajaxResponse: function (url, params, response) {
+                    // Handle the response format from your backend
+                    return {
+                        last_page: response.last_page,
+                        data: response.data
+                    };
+                },
+                columns: [
+                    {
+                        title: "Employee Code",
+                        field: "employeeCode",
+                        headerFilter: false,
+                    },
+                    { title: "Emp. Name", field: "employeeName", headerFilter: false },
+                    { title: "Type", field: "componentType", headerFilter: false },
+                    {
+                        title: "Amount",
+                        field: "amount",
+                        hozAlign: "right",
+                        headerFilter: false,
+                        formatter: function (cell) {
+                            return formatCurrency(cell.getValue() || 0);
+                        },
+                    },
+                    {
+                        title: "Input Date",
+                        field: "inputDate",
+                        headerFilter: false,
+                        formatter: function (cell) {
+                            const value = cell.getValue();
+                            return new Date(value).toLocaleDateString("en-CA");
+                        },
+                    },
+                    {
+                        title: "Join Date",
+                        field: "joiningDate",
+                        headerFilter: false,
+                        formatter: function (cell) {
+                            const value = cell.getValue();
+                            return new Date(value).toLocaleDateString("en-CA");
+                        },
+                    },
+                    {
+                        title: "Designation",
+                        field: "designationName",
+                        headerFilter: false,
+                    },
+                    {
+                        title: "Component Name",
+                        field: "componentName",
+                        headerFilter: false,
+                    },
+                    { title: "Remarks", field: "remarks", headerFilter: false },
+                    {
+                        title: "Actions",
+                        formatter: function () {
+                            return `<i class="bi bi-pencil edit-btn"></i> <i class="bi bi-trash delete-btn"></i>`;
+                        },
+                        cellClick: function (e, cell) {
+                            var rowData = cell.getRow().getData();
+                            if ($(e.target).hasClass("edit-btn")) {
+                                editEmployeeSalaryComponent(rowData);
+                            } else if ($(e.target).hasClass("delete-btn")) {
+                                deleteEmployeeSalaryComponent(rowData);
+                            }
+                        },
+                    },
+                ],
+            });
+
+            // Initialize components after table is built
+            salaryComponentsTable.on("tableBuilt", function () {
+                // Initialize tag filter for server-side filtering
+                window.salaryTagFilter = new TabulatorTagFilter(salaryComponentsTable, {
+                    containerSelector: '.filter-container',
+                    excludeColumns: ['actions'],
+                    useRemoteFiltering: true, // Enable remote filtering
+                    onFilterChange: function () {
+                        // Reload table data when filters change
+                        salaryComponentsTable.setData();
+                    }
+                });
+
+                // Initialize date filter
+                initializeServerSideDateFilter(salaryComponentsTable);
+
+                // Initialize column manager
+                initializeSalaryComponentsColumnManager(salaryComponentsTable);
+            });
+
+            // Update export functions to work with filtered data
+            setupExportFunctions(salaryComponentsTable);
+        }
+
+        // Updated date filter for server-side filtering
+        function initializeServerSideDateFilter(table) {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth() + 1;
+            const lastDayOfMonth = new Date(currentYear, currentMonth, 0).getDate();
+
+            const defaultStart = `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`;
+            const defaultEnd = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(lastDayOfMonth).padStart(2, '0')}`;
+
+            $("#dateFilter").attr("placeholder", `${defaultStart} to ${defaultEnd}`);
+
+            // Initialize Flatpickr
+            flatpickr("#dateFilter", {
+                mode: "range",
+                dateFormat: "Y-m-d",
+                defaultDate: [defaultStart, defaultEnd],
+                onChange: function (selectedDates, dateStr) {
+                    if (selectedDates.length === 2) {
+                        // Reload table data with new date range
+                        table.setData();
+                    } else if (selectedDates.length === 0) {
+                        // If cleared, reload with default dates
+                        table.setData();
+                    }
+                }
+            });
+        }
+
+        // Updated export functions to work with server-side data
+        function setupExportFunctions(salaryComponentsTable) {
+            // Excel export with server-side data
+            $("#download-comp-xlsx").off("click").on("click", function () {
+                if (typeof XLSX === "undefined") {
+                    alert("Excel export is not available. Missing XLSX library.");
+                    return;
+                }
+
+                // Get current filter parameters
+                const params = salaryComponentsTable.ajaxParams();
+                params.page = 1;
+                params.size = 10000; // Get all records for export
+
+                // Make AJAX call to get all filtered data for export
+                $.ajax({
+                    url: '@Url.Action("GetEmployeeSalaryComponents", "Salary")',
+                    type: "GET",
+                    data: params,
+                    success: function (response) {
+                        const exportData = response.data;
+                        if (!exportData.length) return;
+
+                        let rawDateRange = $("#dateFilter").val();
+                        if (!rawDateRange) {
+                            rawDateRange = $("#dateFilter").attr("placeholder") || "All Dates";
+                        }
+                        const formattedDateRange = formatDateRange(rawDateRange);
+
+                        const ws = XLSX.utils.json_to_sheet(exportData, { origin: 1 });
+                        XLSX.utils.sheet_add_aoa(
+                            ws,
+                            [[`Salary Addition Report (${formattedDateRange})`]],
+                            { origin: "A1" }
+                        );
+
+                        const wb = XLSX.utils.book_new();
+                        XLSX.utils.book_append_sheet(wb, ws, "Salary Addition");
+                        XLSX.writeFile(
+                            wb,
+                            `salaryAddition-${formattedDateRange.replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`
+                        );
+                    },
+                    error: function (error) {
+                        toastr.error("Failed to export data");
+                    }
+                });
+            });
+
+            // CSV export with server-side data
+            $("#download-comp-csv").off("click").on("click", function () {
+                const params = salaryComponentsTable.ajaxParams();
+                params.page = 1;
+                params.size = 10000; // Get all records for export
+
+                $.ajax({
+                    url: '@Url.Action("GetEmployeeSalaryComponents", "Salary")',
+                    type: "GET",
+                    data: params,
+                    success: function (response) {
+                        const exportData = response.data;
+                        if (!exportData.length) return;
+
+                        let rawDateRange = $("#dateFilter").val();
+                        if (!rawDateRange) {
+                            rawDateRange = $("#dateFilter").attr("placeholder") || "All Dates";
+                        }
+                        const formattedDateRange = formatDateRange(rawDateRange);
+
+                        function escapeCsvValue(value) {
+                            if (value == null) return "";
+                            const str = value.toString().replace(/"/g, '""');
+                            return `"${str}"`;
+                        }
+
+                        let csvContent = "\uFEFF";
+                        csvContent += `"Salary Addition Report (${formattedDateRange})"\n`;
+
+                        const headers = Object.keys(exportData[0]);
+                        csvContent += headers.map(escapeCsvValue).join(",") + "\n";
+                        exportData.forEach((row) => {
+                            csvContent += headers.map((h) => escapeCsvValue(row[h])).join(",") + "\n";
+                        });
+
+                        function downloadFile(content, filename, mimeType) {
+                            const blob = new Blob([content], { type: mimeType });
+                            const link = document.createElement("a");
+                            link.href = URL.createObjectURL(blob);
+                            link.download = filename;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                        }
+
+                        downloadFile(
+                            csvContent,
+                            `salaryAddition-${formattedDateRange.replace(/[^a-zA-Z0-9]/g, "_")}.csv`,
+                            "text/csv"
+                        );
+                    },
+                    error: function (error) {
+                        toastr.error("Failed to export data");
+                    }
+                });
+            });
+
+            // Print export with server-side data
+            $("#print-comp-data").off("click").on("click", function () {
+                const params = salaryComponentsTable.ajaxParams();
+                params.page = 1;
+                params.size = 10000; // Get all records for export
+
+                $.ajax({
+                    url: '@Url.Action("GetEmployeeSalaryComponents", "Salary")',
+                    type: "GET",
+                    data: params,
+                    success: function (response) {
+                        const exportData = response.data;
+                        if (!exportData.length) return;
+
+                        let rawDateRange = $("#dateFilter").val();
+                        if (!rawDateRange) {
+                            rawDateRange = $("#dateFilter").attr("placeholder") || "All Dates";
+                        }
+                        const formattedDateRange = formatDateRange(rawDateRange);
+
+                        // Create table HTML from data
+                        let tableHtml = '<table border="1" style="border-collapse: collapse; width: 100%;">';
+                        tableHtml += '<thead><tr>';
+
+                        // Add headers
+                        const headers = ['Employee Code', 'Emp. Name', 'Type', 'Amount', 'Input Date', 'Join Date', 'Designation', 'Component Name', 'Remarks'];
+                        headers.forEach(header => {
+                            tableHtml += `<th style="padding: 8px; background-color: #f2f2f2;">${header}</th>`;
+                        });
+                        tableHtml += '</tr></thead><tbody>';
+
+                        // Add data rows
+                        exportData.forEach(row => {
+                            tableHtml += '<tr>';
+                            tableHtml += `<td style="padding: 8px;">${row.employeeCode || ''}</td>`;
+                            tableHtml += `<td style="padding: 8px;">${row.employeeName || ''}</td>`;
+                            tableHtml += `<td style="padding: 8px;">${row.componentType || ''}</td>`;
+                            tableHtml += `<td style="padding: 8px; text-align: right;">${formatCurrency(row.amount || 0)}</td>`;
+                            tableHtml += `<td style="padding: 8px;">${new Date(row.inputDate).toLocaleDateString("en-CA")}</td>`;
+                            tableHtml += `<td style="padding: 8px;">${new Date(row.joiningDate).toLocaleDateString("en-CA")}</td>`;
+                            tableHtml += `<td style="padding: 8px;">${row.designationName || ''}</td>`;
+                            tableHtml += `<td style="padding: 8px;">${row.componentName || ''}</td>`;
+                            tableHtml += `<td style="padding: 8px;">${row.remarks || ''}</td>`;
+                            tableHtml += '</tr>';
+                        });
+                        tableHtml += '</tbody></table>';
+
+                        const printWindow = window.open("", "", "height=600,width=900");
+                        const printDoc = printWindow.document;
+
+                        const style = printDoc.createElement("style");
+                        style.textContent = `
+                            body { font-family: Arial, sans-serif; margin: 20px; }
+                            h3 { margin-bottom: 10px; }
+                            table { width: 100%; border-collapse: collapse; }
+                            th, td { border: 1px solid #000; padding: 8px; }
+                            th { background-color: #f2f2f2; }
+                        `;
+                        printDoc.head.appendChild(style);
+
+                        const header = printDoc.createElement("h3");
+                        header.textContent = `Salary Addition Report (${formattedDateRange})`;
+                        printDoc.body.appendChild(header);
+
+                        const tableContainer = printDoc.createElement("div");
+                        tableContainer.innerHTML = tableHtml;
+                        printDoc.body.appendChild(tableContainer);
+
+                        printWindow.focus();
+                        setTimeout(() => {
+                            printWindow.print();
+                            printWindow.close();
+                        }, 500);
+                    },
+                    error: function (error) {
+                        toastr.error("Failed to generate print data");
+                    }
+                });
+            });
+        }
+
+        // Add search functionality that works with server-side filtering
+        function initializeServerSideSearch(table) {
+            // Create search input if it doesn't exist
+            let searchInput = $("#salarySearchInput");
+            if (searchInput.length === 0) {
+                searchInput = $('<input type="text" id="salarySearchInput" placeholder="Search employees..." class="form-control">');
+                // Add to your desired location in the UI
+                $('.filter-container').after(searchInput);
+            }
+
+            // Debounce search to avoid too many API calls
+            let searchTimeout;
+            searchInput.on("input", function () {
+                clearTimeout(searchTimeout);
+                const searchValue = $(this).val();
+
+                searchTimeout = setTimeout(function () {
+                    // Update the AJAX params to include search query
+                    const originalAjaxParams = table.ajaxParams;
+                    table.ajaxParams = function () {
+                        const params = originalAjaxParams.call(table);
+                        params.searchquery = searchValue;
+                        return params;
+                    };
+
+                    // Reload table data
+                    table.setData();
+                }, 500); // 500ms delay
+            });
+        }
+
+        function initializeSimpleDateFilter(table) {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth() + 1;
+            const lastDayOfMonth = new Date(currentYear, currentMonth, 0).getDate();
+
+            const defaultStart = `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`;
+            const defaultEnd = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(lastDayOfMonth).padStart(2, '0')}`;
+
+            $("#dateFilter").attr("placeholder", `${defaultStart} to ${defaultEnd}`);
+
+            let activeDateRange = { start: defaultStart, end: defaultEnd };
+
+            // Function to filter data by date
+            function filterByDate() {
+                if (!activeDateRange.start || !activeDateRange.end) return;
+
+                // Get all data and filter it
+                const allData = table.getData();
+                const filteredData = allData.filter(row => {
+                    if (!row.inputDate) return false;
+
+                    const inputDate = new Date(row.inputDate);
+                    const startDate = new Date(activeDateRange.start);
+                    const endDate = new Date(activeDateRange.end);
+
+                    startDate.setHours(0, 0, 0, 0);
+                    endDate.setHours(23, 59, 59, 999);
+
+                    return inputDate >= startDate && inputDate <= endDate;
+                });
+
+                // If tag filter exists, apply its filters to the date-filtered data
+                if (window.salaryTagFilter && window.salaryTagFilter.tags.size > 0) {
+                    // Let the tag filter handle its own filtering on the date-filtered data
+                    table.replaceData(filteredData);
+                    // Trigger tag filter reapplication
+                    setTimeout(() => {
+                        window.salaryTagFilter.applyFilters();
+                    }, 100);
+                } else {
+                    // No tag filters, just show date-filtered data
+                    table.replaceData(filteredData);
+                }
+            }
+
+            // Initialize Flatpickr
+            flatpickr("#dateFilter", {
+                mode: "range",
+                dateFormat: "Y-m-d",
+                defaultDate: [defaultStart, defaultEnd],
+                onChange: function (selectedDates, dateStr) {
+                    if (selectedDates.length === 2) {
+                        activeDateRange.start = selectedDates[0].toISOString().split('T')[0];
+                        activeDateRange.end = selectedDates[1].toISOString().split('T')[0];
+                        filterByDate();
+                    }
+                }
+            });
+
+            // Apply default filter
+            setTimeout(() => {
+                filterByDate();
+            }, 500);
+
+            // Monitor tag filter changes and reapply date filter
+            if (window.salaryTagFilter) {
+                const originalApplyFilters = window.salaryTagFilter.applyFilters;
+                window.salaryTagFilter.applyFilters = function () {
+                    originalApplyFilters.call(this);
+                    // Reapply date filter after tag filter
+                    setTimeout(() => {
+                        filterByDate();
+                    }, 100);
+                };
+            }
+        }
+
+        function formatDateToDDMMMYYYY(dateStr) {
+            if (!dateStr) return "";
+            const date = new Date(dateStr);
+            if (isNaN(date)) return dateStr; // fallback if not a valid date
+            const day = String(date.getDate()).padStart(2, "0");
+            const month = date.toLocaleString("en-US", { month: "short" });
+            const year = date.getFullYear();
+            return `${day}-${month}-${year}`;
+        }
+
+        function formatDateRange(dateRange) {
+            if (!dateRange) return "All Dates";
+            const parts = dateRange.split(" to ");
+            if (parts.length === 2) {
+                return `${formatDateToDDMMMYYYY(parts[0])} to ${formatDateToDDMMMYYYY(
+                    parts[1]
+                )}`;
+            } else {
+                return formatDateToDDMMMYYYY(dateRange);
+            }
+        }
+
+        function deleteEmployeeSalaryComponent(rowData) {
+            Swal.fire({
+                title: "Are you sure?",
+                text: "You won't be able to revert this!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#3085d6",
+                cancelButtonColor: "#d33",
+                confirmButtonText: "Yes, delete it!",
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `@Url.Action("DeleteEmployeeSalaryComponent", "Salary")`,
+                        type: "POST",
+                        data: { id: rowData.id },
+                        success: function (response) {
+                            toastr.success(response.message);
+                        },
+                        error: function (error) {
+                            toastr.error(error);
+                        },
+                        complete: function () {
+                            loadEmpSalaryComponents();
+                            resetSalaryAdditionDeductionModal();
+                        },
+                    });
+                }
+            });
+        }
+
+        function editEmployeeSalaryComponent(rowData) {
+            // First ensure the modal is shown so Select2 initializes properly
+            var modal = new bootstrap.Modal(
+                document.getElementById("empSalaryComponentAdd"),
+                {
+                    keyboard: false,
+                    backdrop: "static",
+                }
+            );
+            modal.show();
+
+            // Wait for modal to fully display before loading data
+            setTimeout(function () {
+                $.ajax({
+                    url: `@Url.Action("GetEmployeeSalaryComponent", "Salary")`,
+                    type: "GET",
+                    data: { id: rowData.id },
+                    success: function (response) {
+                        // Set component type first
+                        if (
+                            response.data.componentType &&
+                            $("#componentType").val() != response.data.componentType
+                        ) {
+                            $("#componentType")
+                                .val(response.data.componentType)
+                                .trigger("change");
+                        }
+
+                        // Set other fields (except employee)
+                        $("#joinDate").val(
+                            formatDateToYYYYMMDD(new Date(response.data.joiningDate)) || ""
+                        );
+                        $("#inputDate").val(
+                            formatDateToYYYYMMDD(new Date(response.data.inputDate)) || ""
+                        );
+                        $("#additionDeductionAmount").val(response.data.amount || 0);
+                        $("#remarks").val(response.data.remarks || "");
+                        $("#empSalComponentId").val(response.data.id || "");
+
+                        // Load salary components and set the selected component
+                        if (response.data.componentId) {
+                            loadSalaryComponents(response.data.componentId);
+                        }
+
+                        // Set employee after ensuring employees are loaded
+                        fetchEmployeesForSelect().then(function () {
+                            if (response.data.employeeId) {
+                                setEmployeeSelectValue(
+                                    response.data.employeeId,
+                                    response.data.employeeName,
+                                    response.data.department
+                                );
+                            }
+                        }).catch(function (error) {
+                            console.error("Error fetching employees:", error);
+                            // Fallback: still try to set the employee value
+                            if (response.data.employeeId) {
+                                setEmployeeSelectValue(
+                                    response.data.employeeId,
+                                    response.data.employeeName,
+                                    response.data.department
+                                );
+                            }
+                        });
+                    },
+                    error: function (error) {
+                        toastr.error("Error loading employee salary component data");
+                        console.error(error);
+                    },
+                });
+            }, 300); // Small delay to ensure modal is fully displayed
+        }
+
+        // Helper function to properly set employee Select2 value
+        function setEmployeeSelectValue(employeeId, employeeName, department) {
+            var employeeSelect = $("#GetEmployee");
+
+            // Clear any existing selection first
+            employeeSelect.val(null).trigger('change');
+
+            // Check if the option already exists
+            var existingOption = employeeSelect.find(`option[value="${employeeId}"]`);
+
+            if (existingOption.length > 0) {
+                // Employee option exists, just set the value
+                employeeSelect.val(employeeId).trigger('change');
+                return;
+            }
+
+            // Format display text as "Name - Department" to match standard format
+            let displayText = employeeName;
+            if (department) {
+                displayText += " - " + department;
+            }
+
+            // Create and append the new option
+            var newOption = new Option(displayText, employeeId, true, true);
+            employeeSelect.append(newOption);
+
+            // Trigger change event to update Select2 display
+            employeeSelect.trigger('change');
+        }
+
+        function resetSalaryAdditionDeductionModal() {
+            // Clear any existing error styling
+            $("#GetEmployee").removeClass("is-invalid");
+            $("#additionDeductionAmount").removeClass("is-invalid");
+
+            $("#empSalComponentId").val(null);
+            $("#GetEmployee").val("");
+            $("#additionDeductionAmount").val(0);
+            $("#joinDate").val("");
+            $("#inputDate").val("");
+            $("#remarks").val("");
+        }
+
+        // Function to format a date object as yyyy-mm-dd
+        function formatDateToYYYYMMDD(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, "0"); // Add leading zero
+            const day = String(date.getDate()).padStart(2, "0"); // Add leading zero
+            return `${year}-${month}-${day}`;
+        }
+
+        //bulk excel
+
+        let excelData = [];
+        let validationResults = [];
+        let isDataValid = false;
+
+        // Initialize the bulk upload modal functionality
+        function initBulkUploadFeatures() {
+            // Open modal when bulk upload option is clicked
+            $("#bulk-upload-excel").on("click", function () {
+                resetBulkUploadModal();
+                const bulkUploadModal = new bootstrap.Modal(
+                    document.getElementById("bulkUploadModal")
+                );
+                bulkUploadModal.show();
+            });
+
+            // Handle component type change in bulk upload modal
+            $("#bulkComponentType").on("change", function () {
+                const componentType = $(this).val();
+                loadBulkSalaryComponents(componentType);
+            });
+
+            // Initialize file input change handler
+            $("#excelFile").on("change", handleExcelFileSelection);
+
+            // Initialize template download
+            $("#downloadTemplate").on("click", downloadExcelTemplate);
+
+            // Initialize validation button
+            $("#validateDataBtn").on("click", validateExcelData);
+
+            // Initialize process upload button
+            $("#processUploadBtn").on("click", processBulkUpload);
+
+            // Initialize with Addition type selected
+            loadBulkSalaryComponents("Addition");
+        }
+
+        // Reset the bulk upload modal
+        function resetBulkUploadModal() {
+            $("#bulkComponentType").val("Addition");
+            $("#bulkComponentName")
+                .empty()
+                .append('<option value="">Select Component</option>');
+            $("#excelFile").val("");
+            $("#previewArea").addClass("d-none");
+            $("#previewTableBody").empty();
+            $("#recordsCount").text("");
+            $("#validationStatus").text("").removeClass("text-success text-danger");
+            $("#validateDataBtn").removeClass("d-none");
+            $("#processUploadBtn").addClass("d-none");
+
+            // Reset global variables
+            excelData = [];
+            validationResults = [];
+            isDataValid = false;
+
+            // Load component names for Addition
+            loadBulkSalaryComponents("Addition");
+        }
+
+        // Load salary components for bulk upload
+        function loadBulkSalaryComponents(componentType) {
+            $.ajax({
+                url: '@Url.Action("GetSalaryComponents", "Salary")',
+                type: "GET",
+                data: { componentType: componentType },
+                success: function (data) {
+                    const componentSelect = $("#bulkComponentName");
+                    componentSelect.empty();
+                    componentSelect.append('<option value="">Select Component</option>');
+
+                    data.forEach((component) => {
+                        componentSelect.append(
+                            $("<option>", {
+                                value: component.id,
+                                text: component.salaryComponentName,
+                            })
+                        );
+                    });
+                },
+                error: function (error) {
+                    toastr.error("Failed to load salary components: " + error.responseText);
+                },
+            });
+        }
+
+        // Handle Excel file selection
+        function handleExcelFileSelection(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Clear previous data
+            excelData = [];
+            $("#previewArea").addClass("d-none");
+            $("#previewTableBody").empty();
+            $("#recordsCount").text("");
+            $("#validationStatus").text("").removeClass("text-success text-danger");
+            $("#validateDataBtn").removeClass("d-none");
+            $("#processUploadBtn").addClass("d-none");
+
+            // Check file extension
+            const fileExt = file.name.split(".").pop().toLowerCase();
+            if (fileExt !== "xlsx" && fileExt !== "xls") {
+                toastr.error("Please select an Excel file (.xlsx or .xls)");
+                $("#excelFile").val("");
+                return;
+            }
+
+            // Read file with SheetJS
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: "array" });
+
+                    // Get first sheet
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+
+                    // Convert to JSON
+                    excelData = XLSX.utils.sheet_to_json(worksheet, { raw: false });
+
+                    // Show preview
+                    showDataPreview(excelData);
+                } catch (error) {
+                    console.error("Error reading Excel file:", error);
+                    toastr.error(
+                        "Error reading Excel file. Please ensure it is a valid Excel document."
+                    );
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Show preview of uploaded data
+        function showDataPreview(data) {
+            if (!data || data.length === 0) {
+                toastr.error("No data found in the Excel file");
+                return;
+            }
+
+            const previewTableBody = $("#previewTableBody");
+            previewTableBody.empty();
+
+            // Take first 5 rows for preview
+            const previewData = data.slice(0, 5);
+
+            previewData.forEach((row, index) => {
+                const tr = $("<tr>");
+                tr.append(`<td>${row["Employee Code"] || ""}</td>`);
+                tr.append(`<td>${row["Amount"] || ""}</td>`);
+                tr.append(`<td>${row["Input Date"] || ""}</td>`);
+                tr.append(`<td>${row["Remarks"] || ""}</td>`);
+                tr.append(`<td>Pending validation</td>`);
+                previewTableBody.append(tr);
+            });
+
+            $("#previewArea").removeClass("d-none");
+            $("#recordsCount").text(`Total records: ${data.length} (showing first 5)`);
+        }
+
+        // Validate Excel data
+        function validateExcelData() {
+            if (excelData.length === 0) {
+                toastr.error("No data to validate");
+                return;
+            }
+
+            const componentId = $("#bulkComponentName").val();
+            if (!componentId) {
+                toastr.error("Please select a Component Name");
+                return;
+            }
+
+            // Show loading indicator
+            $("#validateDataBtn").html(
+                '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Validating...'
+            );
+            $("#validateDataBtn").prop("disabled", true);
+
+            // Prepare data for validation
+            const validationData = {
+                componentId: componentId,
+                data: excelData,
+            };
+
+            // Send to server for validation
+            $.ajax({
+                url: '@Url.Action("ValidateBulkSalaryComponents", "Salary")',
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(validationData),
+                success: function (response) {
+                    // Store validation results
+                    validationResults = response.data;
+                    isDataValid = response.success;
+
+                    // Update preview table with validation results
+                    updatePreviewWithValidation(validationResults);
+
+                    // Enable/disable process button based on validation
+                    if (isDataValid) {
+                        $("#processUploadBtn").removeClass("d-none");
+                        $("#validationStatus")
+                            .text("All records are valid!")
+                            .addClass("text-success")
+                            .removeClass("text-danger");
+                    } else {
+                        $("#processUploadBtn").addClass("d-none");
+                        $("#validationStatus")
+                            .text("There are invalid records. Please fix and re-upload.")
+                            .addClass("text-danger")
+                            .removeClass("text-success");
+                    }
+                },
+                error: function (error) {
+                    console.error("Validation error:", error);
+                    toastr.error(
+                        "Error validating data: " +
+                        (error.responseJSON?.message || error.statusText)
+                    );
+                },
+                complete: function () {
+                    // Reset button state
+                    $("#validateDataBtn").html("Validate Data");
+                    $("#validateDataBtn").prop("disabled", false);
+                },
+            });
+        }
+
+        // Update preview table with validation results
+        function updatePreviewWithValidation(results) {
+            const previewTableBody = $("#previewTableBody");
+            previewTableBody.empty();
+
+            // Take first 5 rows for preview
+            const previewResults = results.slice(0, 5);
+
+            previewResults.forEach((result) => {
+                const tr = $("<tr>");
+
+                // Add row class based on validation status
+                if (!result.isValid) {
+                    tr.addClass("table-danger");
+                } else {
+                    tr.addClass("table-success");
+                }
+
+                tr.append(`<td>${result.employeeCode || ""}</td>`);
+                tr.append(`<td>${result.amount || ""}</td>`);
+                tr.append(`<td>${result.inputDate || ""}</td>`);
+                tr.append(`<td>${result.remarks || ""}</td>`);
+
+                if (result.isValid) {
+                    tr.append(`<td class="text-success"><i class="fas fa-check"></i> Valid</td>`);
+                } else {
+                    // Show the error message from backend
+                    tr.append(
+                        `<td class="text-danger"><i class="fas fa-times"></i> ${result.errorMessage || "Invalid"}</td>`
+                    );
+                }
+
+                previewTableBody.append(tr);
+            });
+
+            // Update record count with validation summary
+            const totalRecords = results.length;
+            const validRecords = results.filter(r => r.isValid).length;
+            const invalidRecords = totalRecords - validRecords;
+
+            $("#recordsCount").html(
+                `Total records: ${totalRecords} |
+             <span class="text-success">Valid: ${validRecords}</span> |
+             <span class="text-danger">Invalid: ${invalidRecords}</span>
+             (showing first 5)`
+            );
+        }
+
+        // Process bulk upload
+        function processBulkUpload() {
+            if (!isDataValid || validationResults.length === 0) {
+                toastr.error("Please validate the data first");
+                return;
+            }
+
+            const componentId = $("#bulkComponentName").val();
+            const componentType = $("#bulkComponentType").val();
+
+            // Show loading indicator
+            $("#processUploadBtn").html(
+                '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...'
+            );
+            $("#processUploadBtn").prop("disabled", true);
+
+            // Prepare data for submission
+            const submitData = {
+                componentId: componentId,
+                componentType: componentType,
+                records: validationResults,
+            };
+
+            // Send to server for processing
+            $.ajax({
+                url: '@Url.Action("ProcessBulkSalaryComponents", "Salary")',
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(submitData),
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success(
+                            response.message || "Bulk upload completed successfully"
+                        );
+                        $("#bulkUploadModal").modal("hide");
+
+                        // Reload the table to show new records
+                        loadEmpSalaryComponents();
+                    } else {
+                        toastr.error(response.message || "Failed to process bulk upload");
+                    }
+                },
+                error: function (error) {
+                    console.error("Processing error:", error);
+                    toastr.error(
+                        "Error processing upload: " +
+                        (error.responseJSON?.message || error.statusText)
+                    );
+                },
+                complete: function () {
+                    // Reset button state
+                    $("#processUploadBtn").html("Process Upload");
+                    $("#processUploadBtn").prop("disabled", false);
+                },
+            });
+        }
+
+        // Download Excel template
+        function downloadExcelTemplate() {
+            // Create workbook and worksheet
+            const wb = XLSX.utils.book_new();
+
+            // Define headers and data
+            const headers = ["Employee Code", "Amount", "Input Date", "Remarks"];
+            const sampleData = [
+                ["EMP001", "1000", "2025-07-10", "Bonus payment"],
+                ["EMP002", "500", "2025-07-10", "Performance incentive"],
+            ];
+
+            // Create worksheet with headers and sample data
+            const ws = XLSX.utils.aoa_to_sheet([headers].concat(sampleData));
+
+            // Set column widths
+            const colWidths = [
+                { wch: 15 }, // Employee Code
+                { wch: 10 }, // Amount
+                { wch: 12 }, // Input Date
+                { wch: 30 }, // Remarks
+            ];
+            ws["!cols"] = colWidths;
+
+            // Add notes about format
+            const mergeCell = { s: { r: 3, c: 0 }, e: { r: 3, c: 3 } };
+            if (!ws["!merges"]) ws["!merges"] = [];
+            ws["!merges"].push(mergeCell);
+
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, "SalaryComponents");
+
+            // Generate file name based on component type
+            const componentType = $("#bulkComponentType").val() || "Addition";
+            const fileName = `SalaryComponent_${componentType}_Template.xlsx`;
+
+            // Write and download
+            XLSX.writeFile(wb, fileName);
+        }
+    </script>
+}

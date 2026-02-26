@@ -1,0 +1,472 @@
+﻿
+@{
+    ViewBag.Title = "Upload KRA Template Data";
+}
+
+@section Styles {
+    <style>
+        .form-control-file {
+            border: 2px solid #007bff;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .btn-info {
+            padding: 10px 16px;
+            font-size: 16px;
+            color: white;
+            background-color: #17a2b8;
+            border-radius: 5px;
+        }
+
+            .btn-info:hover {
+                background-color: #138496;
+            }
+
+        .custom-border-file-upload {
+            border-radius: 8px;
+            border: 1px solid #D0D5DD;
+            background: #FFF;
+        }
+
+        .form-control {
+            padding: .543rem .9375rem !important;
+        }
+
+        .custom-border-right {
+            border-right: 1px solid #D0D5DD;
+        }
+
+        .custom-select {
+            width: 80% !important;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #fff;
+            font-size: 14px;
+            color: #646e78;
+        }
+
+            .custom-select option {
+                padding: 10px;
+                background-color: #fff;
+                color: #646e78;
+            }
+
+                .custom-select option:hover {
+                    background-color: #e9e9e9;
+                }
+
+        #kra-template-table {
+            width: 100%;
+            overflow-x: auto;
+        }
+    </style>
+}
+
+<div class="card">
+    <div class="row p-2">
+        <div class="col-6 d-flex align-items-center">
+            <div class="d-flex justify-content-start me-2">
+                <a href="@Url.Action("PerformanceTemplates", "Performance")" class="text-decoration-none d-flex align-items-center">
+                    <i style="font-weight: 600; font-size: 20px;" class="hgi hgi-stroke hgi-arrow-left-double me-2"></i>
+                    <span style="font-weight: 600; font-size: 20px;">Home</span>
+                </a>
+            </div>
+            <span style="font-weight: 600; font-size: 20px;">Upload KRA Template Data</span>
+        </div>
+        <div class="col-6 d-flex align-items-center justify-content-end gap-2">
+            <button id="generate-kra-template-excel" class="btn btn-primary">Download Sample</button>
+            <input type="file" id="kra-template-excel-file" class="form-control w-auto" style="background: #FFFFFF !important;" accept=".xlsx, .xls" />
+        </div>
+    </div>
+
+    <!-- Modal for Column Mapping -->
+    <div class="modal fade" tabindex="-1" id="kra-template-mapping-modal">
+        <div class="modal-dialog">
+            <div class="modal-content" style="background: #FFFFFF">
+                <div class="modal-header">
+                    <h5 class="modal-title">Map Excel Columns to Table Fields</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body mx-3">
+                    <div class="row custom-border-file-upload justify-content-center mb-1">
+                        <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-2">
+                            <span>Table Fields</span>
+                        </div>
+                        <div class="col-7 d-flex align-items-center justify-content-center p-2">
+                            <span>Your Excel Columns</span>
+                        </div>
+                    </div>
+                    <div id="kra-template-mapping-body"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-success" id="save-kra-template-mapping">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabulator table -->
+    <div class="col-12 my-2 px-1">
+        <div id="kra-template-table"></div>
+    </div>
+
+    <!-- Save / Cancel -->
+    <div class="d-flex justify-content-end my-2 d-none" id="kra-template-action-buttons">
+        <button type="button" class="btn btn-secondary me-2" id="cancel-kra-template-upload" onclick="window.location.href='@Url.Action("PerformanceTemplates", "Performance")';">Cancel</button>
+        <button type="button" class="btn btn-success" id="save-kra-template-table">Save</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.1/xlsx.full.min.js"></script>
+    <script>
+        let kraTemplateData = [];
+        let kraTemplateColumnMapping = {};
+        let kraTemplateTable;
+
+        const mandatoryFields = ["DepartmentName", "DesignationName", "KRAName", "Weightage"];
+
+        const kraTemplateColumns = [
+            {
+                title: "Select",
+                field: "isSelected",
+                headerHozAlign: "center",
+                width: 80,
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: "tickCross",
+                editor: true,
+                cellClick: function(e, cell) {
+                    cell.setValue(!cell.getValue());
+                },
+                headerSort: false
+            },
+            {
+                title: "Department Name",
+                field: "DepartmentName",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "input",
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "Designation Name",
+                field: "DesignationName",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "input",
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "KRA Name",
+                field: "KRAName",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "input",
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "Weightage",
+                field: "Weightage",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "number",
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search...",
+                validator: ["min:0", "max:100", "numeric"]
+            },
+            {
+                title: "Delete",
+                field: "delete",
+                headerHozAlign: "center",
+                widthGrow: 1,
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function() {
+                    return `<img alt="delete" src="/User/img/delete.svg" class="halda-delete-icon" style="cursor: pointer;">`;
+                },
+                cellClick: function(e, cell) {
+                    kraTemplateTable.deleteRow(cell.getRow());
+                }
+            }
+        ];
+
+        const modifiedKraTemplateColumns = kraTemplateColumns;
+
+        const companyId = '@ViewBag.CompanyId';
+        const userId = '@ViewBag.UserId';
+
+        $(document).ready(function () {
+            document.getElementById('kra-template-excel-file').addEventListener('change', function (e) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const data = e.target.result;
+                    const workbook = XLSX.read(data, { type: 'binary' });
+                    const sheetName = workbook.SheetNames[0];
+                    const sheet = workbook.Sheets[sheetName];
+                    kraTemplateData = XLSX.utils.sheet_to_json(sheet);
+
+                    const excelHeaders = Object.keys(kraTemplateData[0] || {});
+                    let mappingHtml = '';
+
+                    const initialMapping = {};
+                    const mappableColumns = modifiedKraTemplateColumns.filter(col => col.field !== 'delete' && col.field !== 'isSelected');
+
+                    mappableColumns.forEach(tabCol => {
+                        const exactMatch = excelHeaders.find(header => header === tabCol.title);
+                        if (exactMatch) {
+                            initialMapping[tabCol.field] = exactMatch;
+                        }
+                    });
+
+                    mappableColumns.forEach(tabCol => {
+                        const initialValue = initialMapping[tabCol.field] || '';
+                        const isMandatory = mandatoryFields.includes(tabCol.field);
+                        mappingHtml += `
+                            <div class="form-group row mb-1 custom-border-file-upload">
+                                <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-1">
+                                    <span>${tabCol.title}${isMandatory ? '<span style="color:red;">*</span>' : ''}</span>
+                                </div>
+                                <div class="col-7 p-1 d-flex justify-content-center align-items-center">
+                                    <select class="custom-select mapping-select" id="mapping-${tabCol.field}" ${isMandatory ? 'required' : ''}>
+                                        <option value="">Select Excel Column</option>
+                                        ${excelHeaders.map(header => `
+                                            <option value="${header}"
+                                                ${header === initialValue ? 'selected' : ''}
+                                                ${Object.values(initialMapping).includes(header) && header !== initialValue ? 'hidden' : ''}>
+                                                ${header}
+                                            </option>
+                                        `).join('')}
+                                    </select>
+                                </div>
+                            </div>`;
+                    });
+
+                    document.getElementById('kra-template-mapping-body').innerHTML = mappingHtml;
+                    kraTemplateColumnMapping = initialMapping;
+                    $('#kra-template-mapping-modal').modal('show');
+                    document.getElementById('kra-template-action-buttons').classList.remove('d-none');
+                };
+                reader.readAsBinaryString(this.files[0]);
+            });
+
+            // Handle mapping select change
+            document.getElementById('kra-template-mapping-body').addEventListener('change', function (e) {
+                if (e.target.classList.contains('mapping-select')) {
+                    const selectedValue = e.target.value;
+                    const currentSelectId = e.target.id;
+                    const previousValue = kraTemplateColumnMapping[currentSelectId.split('-')[1]];
+
+                    // Update columnMapping
+                    const tabulatorField = currentSelectId.split('-')[1];
+                    kraTemplateColumnMapping[tabulatorField] = selectedValue;
+
+                    // Update visibility in all selects
+                    document.querySelectorAll('.mapping-select').forEach(select => {
+                        if (previousValue) {
+                            select.querySelectorAll(`option[value="${previousValue}"]`).forEach(option => {
+                                option.hidden = false;
+                            });
+                        }
+                        if (selectedValue && select.id !== currentSelectId) {
+                            select.querySelectorAll(`option[value="${selectedValue}"]`).forEach(option => {
+                                option.hidden = true;
+                            });
+                        }
+                    });
+                }
+            });
+
+            // Save mapping and generate table
+            document.getElementById('save-kra-template-mapping').addEventListener('click', function () {
+                const unmappedMandatoryFields = mandatoryFields.filter(field => !kraTemplateColumnMapping[field]);
+
+                if (unmappedMandatoryFields.length > 0) {
+                    toastr.error(`Please map the following mandatory fields: ${unmappedMandatoryFields.join(', ')}`);
+                    return;
+                }
+
+                generateKraTemplateTable();
+                $('#kra-template-mapping-modal').modal('hide');
+            });
+
+            // Generate Tabulator table
+            function generateKraTemplateTable() {
+                const mappedData = kraTemplateData.map(row => {
+                    const mappedRow = { isSelected: true };
+                    const mappableColumns = modifiedKraTemplateColumns.filter(col => col.field !== 'delete' && col.field !== 'isSelected');
+                    for (const tabCol of mappableColumns) {
+                        const excelColumn = kraTemplateColumnMapping[tabCol.field];
+                        if (excelColumn && row[excelColumn] !== undefined) {
+                            mappedRow[tabCol.field] = row[excelColumn] || "";
+                        } else {
+                            mappedRow[tabCol.field] = "";
+                        }
+                    }
+                    return mappedRow;
+                });
+
+                kraTemplateTable = new Tabulator("#kra-template-table", {
+                    data: mappedData,
+                    layout: "fitColumns",
+                    resizableColumnFit: true,
+                    placeholder: "No Data Available",
+                    pagination: true,
+                    paginationMode: "remote",
+                    paginationSize: 10,
+                    paginationInitialPage: 1,
+                    paginationSizeSelector: [5, 10, 25, 50, 100, 500, 1000],
+                    paginationCounter: "rows",
+                    ajaxURL: "/KRA/GetKRATemplateList",
+                    ajaxParams: { companyId: companyId },
+                    ajaxConfig: {
+                        method: "GET",
+                        headers: { "Content-Type": "application/json" }
+                    },
+                    columns: modifiedKraTemplateColumns
+                });
+            }
+
+            // Save table data
+            document.getElementById('save-kra-template-table').addEventListener('click', function () {
+                const saveButton = document.getElementById('save-kra-template-table');
+                saveButton.disabled = true;
+
+                const loadingSwal = Swal.fire({
+                    title: 'Saving...',
+                    text: 'Please wait while the data is being saved.',
+                    didOpen: () => {
+                        Swal.showLoading();
+                    },
+                    allowOutsideClick: false,
+                    showConfirmButton: false
+                });
+
+                const tableData = kraTemplateTable.getData().filter(row => row.isSelected);
+
+                // Validate data before sending
+                if (!tableData.length) {
+                    loadingSwal.close();
+                    Swal.fire({
+                        icon: "error",
+                        title: "Error!",
+                        text: "No data selected to save.",
+                        confirmButtonText: "OK"
+                    });
+                    saveButton.disabled = false;
+                    return;
+                }
+
+                const formattedData = tableData.map(row => ({
+                    Id: row.Id || null,
+                    DepartmentName: row.DepartmentName ? String(row.DepartmentName) : null,
+                    DesignationName: row.DesignationName ? String(row.DesignationName) : null,
+                    KRAName: row.KRAName ? String(row.KRAName) : null,
+                    Weightage: row.Weightage ? Number(row.Weightage) : null
+                }));
+
+                console.log('Sending KRA Template Data:', JSON.stringify(formattedData, null, 2));
+
+
+                $.ajax({
+                    url: '/Performance/SaveKRATemplateList',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(formattedData),
+                    success: function (response) {
+                        console.log("Data saved successfully:", response);
+                        loadingSwal.close();
+                        Swal.fire({
+                            icon: "success",
+                            title: "Success!",
+                            text: response.message || "KRA Templates saved successfully.",
+                            confirmButtonText: "OK"
+                        }).then(() => {
+                            window.location.href = '/Performance/KRATemplate';
+                        });
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error saving data:", { xhr, status, error });
+                        let errorMessage = "There was an error saving the KRA Templates.";
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        } else if (xhr.responseText) {
+                            errorMessage = xhr.responseText;
+                        }
+                        loadingSwal.close();
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: errorMessage,
+                            confirmButtonText: "OK"
+                        });
+                    },
+                    complete: function () {
+                        saveButton.disabled = false;
+                    }
+                });
+            });
+
+            // Generate Excel sample
+        function generateKRATemplateExcel() {
+            const headers = modifiedKraTemplateColumns
+                .filter(col => col.field && col.field !== "isSelected" && col.field !== "delete")
+                .map(col => col.title);
+
+            const demoData = [
+                { "Department Name": "Sales", "Designation Name": "Sales Manager", "KRA Name": "Revenue Growth", "Weightage": 40 },
+                { "Department Name": "Sales", "Designation Name": "Sales Manager", "KRA Name": "New Client Acquisition", "Weightage": 30 },
+                { "Department Name": "Sales", "Designation Name": "Sales Manager", "KRA Name": "Customer Retention & Upselling", "Weightage": 30 },
+
+                { "Department Name": "HR", "Designation Name": "HR Coordinator", "KRA Name": "Talent Acquisition & Onboarding", "Weightage": 35 },
+                { "Department Name": "HR", "Designation Name": "HR Coordinator", "KRA Name": "Employee Engagement & Retention", "Weightage": 35 },
+                { "Department Name": "HR", "Designation Name": "HR Coordinator", "KRA Name": "Compliance & Policy Implementation", "Weightage": 30 },
+
+                { "Department Name": "IT", "Designation Name": "Software Engineer", "KRA Name": "High-Quality Code Delivery", "Weightage": 40 },
+                { "Department Name": "IT", "Designation Name": "Software Engineer", "KRA Name": "On-Time Project Delivery", "Weightage": 35 },
+                { "Department Name": "IT", "Designation Name": "Software Engineer", "KRA Name": "Innovation & Process Improvement", "Weightage": 25 },
+
+                { "Department Name": "Marketing", "Designation Name": "Marketing Specialist", "KRA Name": "Lead Generation & Conversion", "Weightage": 35 },
+                { "Department Name": "Marketing", "Designation Name": "Marketing Specialist", "KRA Name": "Brand Awareness & Market Reach", "Weightage": 30 },
+                { "Department Name": "Marketing", "Designation Name": "Marketing Specialist", "KRA Name": "Campaign ROI & Budget Management", "Weightage": 35 },
+
+                { "Department Name": "Finance", "Designation Name": "Financial Analyst", "KRA Name": "Accurate Financial Forecasting", "Weightage": 40 },
+                { "Department Name": "Finance", "Designation Name": "Financial Analyst", "KRA Name": "Cost Control & Savings", "Weightage": 35 },
+                { "Department Name": "Finance", "Designation Name": "Financial Analyst", "KRA Name": "Financial Reporting & Compliance", "Weightage": 25 }
+            ];
+
+            const ws = XLSX.utils.json_to_sheet(demoData, { header: headers });
+
+            ws['!cols'] = [
+                { wch: 18 }, // Department Name
+                { wch: 22 }, // Designation Name
+                { wch: 40 }, // KRA Name
+                { wch: 12 }  // Weightage
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "KRA Template");
+
+            XLSX.writeFile(wb, "Sample_KRA_Template_100Percent.xlsx");
+
+            toastr.success("Sample KRA Excel downloaded! Each designation has exactly 100% weightage.", "Ready to Upload!");
+        }
+
+            $('#generate-kra-template-excel').on('click', generateKRATemplateExcel);
+        });
+    </script>
+}

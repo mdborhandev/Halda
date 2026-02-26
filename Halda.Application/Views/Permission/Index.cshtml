@@ -1,0 +1,243 @@
+﻿<h3>Menu Permission</h3>
+
+<div class="container-fluid">
+    <div class="row align-items-center">
+        <div class="col-2">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="selectAllCheckbox">
+                <label class="form-check-label" for="selectAllCheckbox">
+                    Select All
+                </label>
+            </div>
+        </div>
+        <div class="col-4">
+            <select id="userSelectDropdown" class="form-select w-100"></select>
+        </div>
+        <div class="col-2 text-end">
+            <button id="savePermissionsButton" class="btn btn-success">Save</button>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-8">
+        <!-- Div to hold the Tabulator table -->
+        <div id="featuremenuTable" style="min-height: 300px;"></div>
+    </div>
+    <div class="col-8 text-end">
+        <!-- Cancel Button -->
+        <button id="cancelButton" class="btn btn-secondary mt-2">Cancel</button>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Include Required Stylesheets and Scripts -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/tabulator-tables@6.3.0/dist/css/tabulator_simple.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/tabulator-tables@6.3.0/dist/js/tabulator.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            const companyId = '@ViewBag.CompanyId';
+            const adminUserId = '@ViewBag.UserId';
+            let table;
+            loadUserList();
+
+            // Validate if companyId and adminUserId are provided
+            if (!companyId || !adminUserId) {
+                alert("Company ID or Admin User ID is missing. Please ensure you are logged in.");
+                return;
+            }
+
+            // Initialize Tabulator Table
+            table = new Tabulator("#featuremenuTable", {
+                layout: "fitDataStretch",
+                groupBy: "featureName",
+                groupHeader: (value, count) => `${value} (${count} Menus)`,
+                columns: [
+                    { title: "Module", field: "title", align: "center", width: 150 },
+                    { title: "IsEdit", field: "isEdit", editor: "tickCross", align: "center", formatter: "tickCross" },
+                    { title: "IsCreate", field: "isCreate", editor: "tickCross", align: "center", formatter: "tickCross" },
+                    { title: "IsDelete", field: "isDelete", editor: "tickCross", align: "center", formatter: "tickCross" },
+                    { title: "IsView", field: "isView", editor: "tickCross", align: "center", formatter: "tickCross" },
+                    { title: "IsReport", field: "isReport", editor: "tickCross", align: "center", formatter: "tickCross", width: 100 },
+                ],
+                layout: "fitData",
+            });
+
+            // Load User List
+            async function loadUserList() {
+                try {
+                    const response = await $.ajax({
+                        url: `https://localhost:7074/api/UserCompany/GetUserbyComId/${companyId}`,
+                        method: 'GET',
+                        dataType: 'json',
+                    });
+
+                    if (response && Array.isArray(response)) {
+                        populateUserDropdown(response);
+                    } else {
+                        alert("Failed to load the user list. Please try again.");
+                    }
+                } catch (error) {
+                    console.error("Error fetching user list:", error);
+                    alert("Failed to load the user list. Please try again.");
+                }
+            }
+
+            // Populate the User Dropdown
+            function populateUserDropdown(users) {
+                const $dropdown = $("#userSelectDropdown");
+                $dropdown.empty();
+
+                if (users.length > 0) {
+                    users.forEach(user => {
+                        if (user.userId && user.userName) {
+                            $dropdown.append(new Option(user.userName, user.userId));
+                        }
+                    });
+                } else {
+                    $dropdown.append(new Option("No users found", ""));
+                }
+
+                initializeSelect2($dropdown);
+            }
+
+            function initializeSelect2($dropdown) {
+                if ($dropdown.hasClass('select2-hidden-accessible')) {
+                    $dropdown.select2("destroy");
+                }
+                $dropdown.select2({
+                    placeholder: "Search for users...",
+                    allowClear: true,
+                    width: '100%',
+                    dropdownParent: $dropdown.parent()
+                });
+            }
+            async function loadUserPermissions(userId) {
+                try {
+                    console.log("Fetching permissions for user:", userId); // Debugging
+                    const response = await $.ajax({
+                        url: `https://localhost:7074/api/MenuItem/GetMenuPermissions`,
+                        method: 'GET',
+                        headers: {
+                            userId: userId,
+                            companyId: companyId,
+                        },
+                        dataType: 'json',
+                    });
+
+                    console.log("Permissions response:", response); // Debugging
+
+                    // Fetch Admin Accessible Menus (fallback)
+                    const adminMenusResponse = await $.ajax({
+                        url: `https://localhost:7074/api/MenuItem/GetMenuPermissions`,
+                        method: 'GET',
+                        headers: {
+                            userId: adminUserId, // Admin User ID
+                            companyId: companyId,
+                        },
+                        dataType: 'json',
+                    });
+
+                    console.log("Admin menus response:", adminMenusResponse); // Debugging
+
+                    // Combine user permissions with admin accessible menus
+                    const tableData = adminMenusResponse.map(menu => {
+                        const userPermission = response.find(permission => permission.menuItemId === menu.menuItemId) || {};
+                        return {
+                            id: menu.menuItemId,
+                            title: menu.title,
+                            isEdit: userPermission.edit || false, // Default to false
+                            isCreate: userPermission.create || false, // Default to false
+                            isDelete: userPermission.delete || false, // Default to false
+                            isView: userPermission.view || false, // Default to false
+                            isReport: userPermission.report || false, // Default to false
+                            featureName: menu.featureName,
+                        };
+                    });
+
+                    table.setData(tableData); // Populate table
+                    console.log("Table data set:", tableData); // Debugging
+                    $("#selectAllCheckbox").prop("checked", false); // Reset "Select All"
+                } catch (error) {
+                    console.error("Error fetching user permissions:", error);
+                    alert("Failed to load user permissions. Please try again.");
+                }
+            }
+
+            // Save Permissions
+            $("#savePermissionsButton").on("click", async function () {
+                const updatedPermissions = table.getData().map(item => ({
+                    menuItemId: item.id,
+                    create: item.isCreate,
+                    edit: item.isEdit,
+                    delete: item.isDelete,
+                    view: item.isView,
+                    report: item.isReport,
+                }));
+
+                const userId = $("#userSelectDropdown").val();
+                if (!userId) {
+                    alert("Please select a user.");
+                    return;
+                }
+
+                try {
+                    await $.ajax({
+                        url: `https://localhost:7074/api/MenuItem/UpdateMenuPermissions`,
+                        method: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(updatedPermissions),
+                        headers: {
+                            userId: userId,
+                            companyId: companyId,
+                        },
+                    });
+
+                    alert("Permissions updated successfully!");
+                } catch (error) {
+                    console.error("Error saving permissions:", error);
+                    alert("Failed to save permissions. Please try again.");
+                }
+            });
+
+            // Select All Permissions
+            $("#selectAllCheckbox").on("change", function () {
+                const isChecked = $(this).is(":checked");
+                table.getRows().forEach(row => {
+                    row.update({ isEdit: isChecked, isCreate: isChecked, isDelete: isChecked, isView: isChecked, isReport: isChecked });
+                });
+            });
+
+            // Clear Table on Cancel
+            $("#cancelButton").on("click", function () {
+                table.clearData();
+            });
+
+
+
+            // Handle user selection from dropdown
+            $("#userSelectDropdown").on("change", function () {
+                const userId = $(this).val();
+                console.log("User selected:", userId); // Debugging
+
+                if (userId) {
+                    loadUserPermissions(userId); // Load user permissions
+                } else {
+                    table.clearData(); // Clear table if no user is selected
+                    console.log("No user selected. Clearing table.");
+                }
+            });
+
+            // Load User Permissions
+
+
+        });
+    </script>
+}

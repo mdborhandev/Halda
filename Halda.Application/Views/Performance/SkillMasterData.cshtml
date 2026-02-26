@@ -1,0 +1,649 @@
+﻿@{
+    ViewData["Title"] = "Skill Master";
+}
+
+
+    <div class="card p-2">
+    <div class="row">
+        <div class="col-6 d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+                <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+                <span>Back</span>
+            </div>
+            <span>SKill Master Data</span>
+        </div>
+        <div class="col-6 d-flex justify-content-end">
+            <button class="btn btn-outline-primary" data-bs-toggle="offcanvas" data-bs-target="#editSkillMasterOffcanvas" aria-controls="editSkillMasterOffcanvas" onclick="resetSkillMasterForm();">
+                <i class="hgi hgi-stroke hgi-add-square me-1"></i> Create New
+            </button>
+        </div>
+        <div class="col-12 mt-2">
+            <div class="row align-items-center">
+                <div class="col-4">
+                    <div class="input-group input-group-merge">
+                        <span class="input-group-text" id="basic-addon-search31"><i class="icon-base bx bx-search"></i></span>
+                        <input id="SearchSkillMasterinpt" type="text" class="form-control" placeholder="Search..." aria-label="Search..." aria-describedby="basic-addon-search31" />
+                    </div>
+                </div>
+                <div class="col-3"></div>
+                <div class="col-5">
+                    <div class="d-flex justify-content-end gap-2">
+                        <div class="dropdown1 custom-grid d-inline-block">
+                            <button class="btn btn-outline-primary" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="hgi hgi-stroke hgi-preference-vertical fs-5"></i>
+                            </button>
+                            <div class="dropdown-menu gear-dropdown1" aria-labelledby="dropdownMenuButton1">
+                                <div class="row p-4 main-dropdown-size overflow-hidden">
+                                    <div class="col">
+                                        <span class="fw-bold ms-3">Columns</span>
+                                        <hr class="m-0 w-75 ms-3 w-sm-50" />
+                                        <ul class="list-unstyled">
+                                            <li>
+                                                <div id="SkillMasterColumnList" class="custom-grid"></div>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="d-flex">
+                                    <div class="p-4">
+                                        <button id="saveSkillMasterFilter" class="btn btn-outline-primary"><i class="hgi hgi-stroke hgi-bookmark-02 me-1"></i> Save Filter</button>
+                                    </div>
+                                    <div class="p-4">
+                                        <button id="deleteSkillMasterFilter" class="btn btn-outline-danger" onclick="DeleteFilter_SkillMaster('SkillMaster')">Remove Filter</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-primary" onclick="window.location.href='/Performance/ExcelUploadSkillMasterData';" title="Excel Upload">
+                                <i class="hgi hgi-stroke hgi-cloud-upload fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="PDF">
+                                <i id="PDF" class="hgi hgi-stroke hgi-pdf-02 fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="Excel">
+                                <i id="EXEL" class="hgi hgi-stroke hgi-google-sheet fs-5"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" title="Print">
+                                <i id="PRINT" class="hgi hgi-stroke hgi-printer fs-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 mt-2">
+            <div id="skillmaster-table"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="editSkillMasterOffcanvas" aria-labelledby="editSkillMasterOffcanvasLabel">
+    <div class="offcanvas-header">
+        <h5 id="editSkillMasterOffcanvasLabel" class="offcanvas-title">Skill Master Data Entry</h5>
+        <button type="button" class="btn-close text-reset" id="closeSkillMasterButton" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body mx-0 flex-grow-0">
+        <form>
+            <div class="mb-4">
+                <label for="skillNameinpt" class="form-label">Skill Name<span class="text-danger ms-1">*</span></label>
+                <input type="text" class="form-control" id="skillNameinpt" placeholder="Enter Skill Name">
+            </div>
+            <div class="mb-4">
+                <label for="skillTypeinpt" class="form-label">Skill Type</label>
+                <input type="text" class="form-control" id="skillTypeinpt" placeholder="Enter Skill Type">
+            </div>
+            <div class="mb-4">
+                <label for="descriptioninpt" class="form-label">Description</label>
+                <textarea class="form-control" id="descriptioninpt" placeholder="Enter Description"></textarea>
+            </div>
+            <div class="demo-inline-spacing d-flex justify-content-end">
+                <button type="button" class="btn btn-outline-primary" id="SaveSkillMaster">Save</button>
+                <button type="button" class="btn btn-outline-primary d-none" id="EditSkillMaster">Update</button>
+                <button type="button" class="btn btn-outline-dark" id="cancelSkillMasterButton" data-bs-dismiss="offcanvas">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var comid = '@ViewBag.CompanyId';
+        var userid = '@ViewBag.UserId';
+        var editingSkillMasterId = null;
+
+        $(document).ready(function () {
+            SkillMasterGear();
+        });
+
+        var SkillMasterFields = [
+            { title: "Name", field: "name", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            { title: "Type", field: "type", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            { title: "Description", field: "description", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+            {
+                title: "Actions",
+                field: "actions",
+                headerHozAlign: "center",
+                vertAlign: "middle",
+                hozAlign: "center",
+                frozen: true,
+                width: 100,
+                visible: true,
+                formatter: function(cell) {
+                    return `
+                        <button class="editSkillMasterBtn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                            <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                        </button>
+                        <button class="deleteSkillMasterBtn btn btn-outline-danger p-1">
+                            <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                        </button>
+                    `;
+                }
+            }
+        ];
+
+        var SkillMasterTable;
+        function SkillMasterGear() {
+            $.ajax({
+                url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                type: 'GET',
+                contentType: 'application/json',
+                data: { type: 'SkillMaster' },
+                success: function(response) {
+                    // Default column definitions
+                    let defaultFields = [
+                        { title: "Name", field: "name", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                        { title: "Type", field: "type", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                        { title: "Description", field: "description", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                        {
+                            title: "Actions",
+                            field: "actions",
+                            headerHozAlign: "center",
+                            vertAlign: "middle",
+                            hozAlign: "center",
+                            frozen: true,
+                            width: 100,
+                            visible: true,
+                            formatter: function(cell) {
+                                return `
+                                    <button class="editSkillMasterBtn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                                        <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                                    </button>
+                                    <button class="deleteSkillMasterBtn btn btn-outline-danger p-1">
+                                        <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                    </button>
+                                `;
+                            }
+                        }
+                    ];
+
+                    // If saved settings exist, merge them with default fields
+                    if (response.success == 1 && response.data.keyValue) {
+                        let savedFields = JSON.parse(response.data.keyValue).colDefs;
+                        // Merge saved fields with default fields, preserving visibility and order
+                        SkillMasterFields = defaultFields.map(defaultCol => {
+                            let savedCol = savedFields.find(col => col.field === defaultCol.field);
+                            return savedCol ? { ...defaultCol, visible: savedCol.visible } : defaultCol;
+                        });
+                    } else {
+                        SkillMasterFields = defaultFields;
+                    }
+
+                    populateCheckbox();
+                    SkillMasterList();
+                },
+                error: function(error) {
+                    console.error("Error fetching column settings:", error);
+                    // Fallback to default fields if there's an error
+                    SkillMasterFields = [
+                        { title: "Name", field: "name", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                        { title: "Type", field: "type", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                        { title: "Description", field: "description", headerHozAlign: "center", widthGrow: 1, vertAlign: "middle", hozAlign: "center", visible: true },
+                        {
+                            title: "Actions",
+                            field: "actions",
+                            headerHozAlign: "center",
+                            vertAlign: "middle",
+                            hozAlign: "center",
+                            frozen: true,
+                            width: 100,
+                            visible: true,
+                            formatter: function(cell) {
+                                return `
+                                    <button class="editSkillMasterBtn btn btn-outline-primary me-2 p-1" aria-label="Edit">
+                                        <i class="hgi hgi-stroke hgi-edit-02 fs-5"></i>
+                                    </button>
+                                    <button class="deleteSkillMasterBtn btn btn-outline-danger p-1">
+                                        <i class="hgi hgi-stroke hgi-delete-02 fs-5"></i>
+                                    </button>
+                                `;
+                            }
+                        }
+                    ];
+                    populateCheckbox();
+                    SkillMasterList();
+                }
+            });
+        }
+
+        function populateCheckbox() {
+            let items = SkillMasterFields
+                .filter(x => x.field !== 'actions')
+                .map(x => {
+                    return `
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item" data-field="${x.field}">
+                            <span class="d-flex align-items-center" style="cursor: pointer;">
+                                <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                            </span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-column skillmaster-column" type="checkbox" role="switch"
+                                       id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                                       onclick="showHideColumn('${x.field}')">
+                            </div>
+                        </li>`;
+                });
+
+            const columnList = document.getElementById('SkillMasterColumnList');
+            columnList.innerHTML = items.join('');
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            new Sortable(document.getElementById('SkillMasterColumnList'), {
+                animation: 200,
+                handle: '.handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                forceFallback: true,
+                fallbackTolerance: 5,
+                scroll: true,
+                scrollSensitivity: 30,
+                scrollSpeed: 10,
+                onEnd: function(evt) {
+                    updateColumnOrder();
+                }
+            });
+        }
+
+        function updateColumnOrder() {
+            let newOrder = [];
+            document.querySelectorAll('#SkillMasterColumnList .draggable-item').forEach(item => {
+                const field = item.getAttribute('data-field');
+                const title = item.querySelector('span').innerText.trim();
+                const visible = item.querySelector('input').checked;
+                newOrder.push({ field: field, title: title, visible: visible });
+            });
+
+            let allColumns = SkillMasterTable.getColumns().map(col => col.getDefinition());
+            let fixedColumns = allColumns.filter(col => col.field === 'actions');
+            let newColumns = newOrder.map(col => {
+                let existingColumn = SkillMasterTable.getColumn(col.field);
+                return existingColumn ? { ...existingColumn.getDefinition(), visible: col.visible } : { title: col.title, field: col.field, visible: col.visible };
+            });
+
+            newColumns = [
+                ...newColumns,
+                fixedColumns.find(col => col.field === 'actions')
+            ];
+
+            SkillMasterTable.setColumns(newColumns);
+
+            const columnList = document.getElementById('SkillMasterColumnList');
+            columnList.innerHTML = newOrder.map(x => `
+                <li class="d-flex justify-content-between align-items-center px-3 py-1 draggable-item"
+                    data-field="${x.field}">
+                    <span class="d-flex align-items-center">
+                        <i class="bi bi-grip-vertical me-2 handle"></i> ${x.title}
+                    </span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input toggle-column skillmaster-column" type="checkbox" role="switch"
+                               id="${x.field}" value="${x.field}" ${x.visible ? 'checked' : ''}
+                               onclick="showHideColumn('${x.field}')">
+                    </div>
+                </li>
+            `).join('');
+            enableDragAndDrop();
+        }
+
+        function showHideColumn(colName) {
+            if (colName === 'name' && !document.getElementById('name').checked) {
+                let visibleColumns = SkillMasterFields.filter(col => col.visible && col.field !== 'actions').length;
+                if (visibleColumns <= 1) {
+                    toastr.warning("At least one column must remain visible.");
+                    document.getElementById('name').checked = true;
+                    return;
+                }
+            }
+            SkillMasterTable.toggleColumn(colName);
+        }
+
+        $("#saveSkillMasterFilter").on("click", function() {
+            var columnData = [];
+            var colDefs = SkillMasterTable.getColumnDefinitions();
+
+            $(".skillmaster-column").each(function() {
+                var field = $(this).val();
+                var isVisible = $(this).is(":checked");
+
+                colDefs.forEach(function(colDef) {
+                    if (colDef.field === field) {
+                        colDef.visible = isVisible;
+                    }
+                });
+            });
+
+            var filteredColDefs = colDefs.filter(colDef => colDef.field !== 'actions');
+            var finaldata = { colDefs: filteredColDefs };
+
+            var jsonData = JSON.stringify(finaldata);
+
+            $.ajax({
+                url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyValue: jsonData, type: 'SkillMaster' }),
+                success: function(response) {
+                    toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                    SkillMasterGear();
+                },
+                error: function(error) {
+                    console.error("Error saving settings:", error);
+                    toastr.error("Error saving filter settings.");
+                }
+            });
+        });
+
+        function DeleteFilter_SkillMaster(data) {
+            $.ajax({
+                url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                type: "GET",
+                data: { type: data },
+                success: function(response) {
+                    if (response.success == "1") {
+                        toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                        SkillMasterGear();
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error(xhr.responseText);
+                    toastr.error("Error during delete.", "", { "toastClass": "toast-red" });
+                }
+            });
+        }
+
+        document.addEventListener("click", function(event) {
+            let dropdown = document.querySelector(".gear-dropdown1");
+            let button = document.getElementById("dropdownMenuButton1");
+            if (dropdown && button && !dropdown.contains(event.target) && !button.contains(event.target)) {
+                dropdown.classList.remove("show");
+            }
+        });
+
+        document.querySelector(".gear-dropdown1").addEventListener("click", function(event) {
+            event.stopPropagation();
+        });
+
+        function SkillMasterList() {
+            var SkillMasterListUrl = '@Url.Action("GetSkillMasterList", "Performance")';
+            SkillMasterTable = new Tabulator("#skillmaster-table", {
+                layout: "fitColumns",
+                resizableColumnFit: true,
+                placeholder: "No Skill Masters Available",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 5,
+                paginationInitialPage: 1,
+                paginationSizeSelector: [5, 10, 25, 50, 100],
+                paginationCounter: "rows",
+                ajaxURL: SkillMasterListUrl,
+                ajaxConfig: "get",
+                ajaxContentType: "json",
+                ajaxResponse: function(url, params, response) {
+                    console.log("Data from server:", response.data);
+                    // Map server response to match expected field names
+                    var mappedData = response.data.map(item => ({
+                        id: item.id || item.Id,
+                        name: item.name || item.Name,
+                        type: item.type || item.Type || "",
+                        description: item.description || item.Description || "",
+                        // color: item.color || item.Color || "#000000"
+                    }));
+                    return {
+                        data: mappedData,
+                        last_page: response.pageCount,
+                        last_row: response.totalRecordCount
+                    };
+                },
+                columns: SkillMasterFields
+            });
+        }
+
+        $("#SearchSkillMasterinpt").on("input", function() {
+            var input = $(this).val();
+            var url = '@Url.Action("GetSkillMasterList", "Performance")?searchquery=' + encodeURIComponent(input);
+            SkillMasterTable.setData(url);
+        });
+
+        $("#SaveSkillMaster").on("click", function() {
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+
+            const model = {
+                Id: null,
+                CompanyId: comid,
+                UserId: userid,
+                Name: $("#skillNameinpt").val().trim(),
+                Type: $("#skillTypeinpt").val().trim() || "",
+                Description: $("#descriptioninpt").val().trim() || "",
+                // Color: $("#colorinpt").val().trim() || "#000000"
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.Name) {
+                isValid = addErrorMessage("skillNameinpt", "Skill Name is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: '@Url.Action("SaveSkillMaster", "Performance")',
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function(response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Saved!",
+                                text: response.message
+                            });
+                            toastr.success(response.message);
+                            $('#editSkillMasterOffcanvas').offcanvas('hide');
+                            resetSkillMasterForm();
+                            SkillMasterList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        });
+
+        function resetSkillMasterForm() {
+            $("#skillNameinpt").val("");
+            $("#skillTypeinpt").val("");
+            $("#descriptioninpt").val("");
+            // $("#colorinpt").val("#000000");
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+            document.getElementById("SaveSkillMaster").classList.remove("d-none");
+            document.getElementById("EditSkillMaster").classList.add("d-none");
+            editingSkillMasterId = null;
+        }
+
+        $("#skillmaster-table").on("click", ".editSkillMasterBtn", function() {
+            var row = SkillMasterTable.getRow(this.closest('.tabulator-row'));
+            var data = row.getData();
+
+            editingSkillMasterId = data.id;
+
+            $("#skillNameinpt").val(data.name || "");
+            $("#skillTypeinpt").val(data.type || "");
+            $("#descriptioninpt").val(data.description || "");
+            // $("#colorinpt").val(data.color || "#000000");
+
+            var offcanvas = new bootstrap.Offcanvas(document.getElementById('editSkillMasterOffcanvas'));
+            offcanvas.show();
+
+            document.getElementById("SaveSkillMaster").classList.add("d-none");
+            document.getElementById("EditSkillMaster").classList.remove("d-none");
+        });
+
+        $("#EditSkillMaster").on("click", function() {
+            $(".invalid-feedback").remove();
+            $(".form-control").removeClass("is-invalid");
+
+            const model = {
+                Id: editingSkillMasterId,
+                CompanyId: comid,
+                UserId: userid,
+                Name: $("#skillNameinpt").val().trim(),
+                Type: $("#skillTypeinpt").val().trim() || "",
+                Description: $("#descriptioninpt").val().trim() || "",
+                // Color: $("#colorinpt").val().trim() || "#000000"
+            };
+
+            function addErrorMessage(elementId, message) {
+                const element = $(`#${elementId}`);
+                element.addClass("is-invalid");
+                element.after(`<div class="invalid-feedback">${message}</div>`);
+                return false;
+            }
+
+            let isValid = true;
+
+            if (!model.Name) {
+                isValid = addErrorMessage("skillNameinpt", "Skill Name is required.");
+            }
+
+            if (isValid) {
+                $.ajax({
+                    url: '@Url.Action("SaveSkillMaster", "Performance")',
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(model),
+                    success: function(response) {
+                        if (response.error) {
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: response.message
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Updated!",
+                                text: response.message
+                            });
+                            toastr.success(response.message);
+                            $('#editSkillMasterOffcanvas').offcanvas('hide');
+                            resetSkillMasterForm();
+                            SkillMasterList();
+                            $('[data-bs-dismiss="offcanvas"]').click();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "An error occurred: " + xhr.responseText
+                        });
+                        toastr.error("An error occurred: " + xhr.responseText);
+                    }
+                });
+            }
+        });
+
+        $("#cancelSkillMasterButton, #closeSkillMasterButton").on("click", function() {
+            resetSkillMasterForm();
+        });
+
+        $("#skillmaster-table").on("click", ".deleteSkillMasterBtn", function() {
+            var row = SkillMasterTable.getRow(this.closest(".tabulator-row"));
+            var skillMasterId = row.getData().id;
+
+            if (skillMasterId) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you really want to delete this Skill Master?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#4AA147',
+                    cancelButtonColor: '#d33',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '@Url.Action("DeleteSkillMaster", "Performance")',
+                            type: 'GET',
+                            data: { skillMasterId: skillMasterId },
+                            success: function(response) {
+                                if (response.success === "1") {
+                                    toastr.success(response.msg);
+                                    row.delete();
+                                } else {
+                                    toastr.error("Error: " + response.msg);
+                                }
+                            },
+                            error: function(xhr, status, error) {
+                                console.error('Error:', error);
+                                toastr.error("An error occurred while deleting the Skill Master.");
+                            }
+                        });
+                    }
+                });
+            } else {
+                toastr.warning("No Skill Master found to delete.");
+            }
+        });
+
+        document.getElementById("PDF").addEventListener("click", function() {
+            SkillMasterTable.download("pdf", "SkillMaster.pdf", { title: "Skill Master List" });
+        });
+
+        document.getElementById("EXEL").addEventListener("click", function() {
+            SkillMasterTable.download("xlsx", "SkillMaster.xlsx", {
+                sheetName: "SkillMaster",
+                columnGroups: true,
+                rowGroups: true
+            });
+        });
+
+        document.getElementById("PRINT").addEventListener("click", function() {
+            SkillMasterTable.print(false, true);
+        });
+    </script>
+}

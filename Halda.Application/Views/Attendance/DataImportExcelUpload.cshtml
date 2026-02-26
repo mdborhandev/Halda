@@ -1,0 +1,607 @@
+﻿<div class="card p-2">
+    <!-- The header section with a title and buttons for downloading a sample file and uploading an Excel file. -->
+    <div class="row p-2">
+        <div class="col-6 d-flex align-items-center justify-content-start gap-2">
+            <button onclick="window.location.href='@Url.Action("DataImport", "Attendance")';"><h4 class="hgi hgi-stroke hgi-arrow-left-double fw-semibold fs-4"></h4></button>
+            <h4 class="fw-bold">Upload Raw Data List</h4>
+        </div>
+        <div class="col-6 d-flex align-items-center justify-content-end gap-2">
+            <input type="file" id="excel-file" class="form-control w-auto py-2 px-3" accept=".xlsx, .xls" />
+        </div>
+    </div>
+
+    <!-- Modal for Column Mapping -->
+    <div class="modal fade" tabindex="-1" id="mapping-modal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Map Excel Columns to Table Fields</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body mx-3">
+                    <div class="row custom-border-file-upload justify-content-center mb-1 border rounded border-secondary-subtle">
+                        <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-2 border-end border-secondary">
+                            <span>Provider Labels</span>
+                        </div>
+                        <div class="col-7 d-flex align-items-center justify-content-center p-2">
+                            <span>Your Labels</span>
+                        </div>
+                    </div>
+                    <div id="mapping-body"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-success" id="save-mapping">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabulator table container -->
+    <div class="col-12 my-2 px-1">
+        <div id="example-table"></div>
+    </div>
+
+    <!-- Save and Cancel buttons -->
+    <div class="d-flex justify-content-end my-2 d-none" id="action-buttons">
+        <button type="button" class="btn btn-secondary me-2" id="cancel-upload" onclick="window.location.href='@Url.Action("DataImport", "Attendance")';">Cancel</button>
+        <button type="button" class="btn btn-success" id="save-table">Save</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let uploadedData = [];
+        let columnMapping = {};
+        let tabulatorTable;
+
+        // Define mandatory fields for validation
+        const mandatoryFields = [
+            "DeviceId",
+            "FingerId",
+            "PunchDate",
+            "PunchTime"
+        ];
+
+        // Excel date to JS date conversion function
+        function excelDateToJSDate(serial) {
+            if (!serial) return null;
+            const utcDays = Math.floor(serial - 25569);
+            const utcValue = utcDays * 86400;
+            return new Date(utcValue * 1000);
+        }
+
+        // Improved date parsing function
+        function parseAnyDate(dateValue) {
+            if (!dateValue) return null;
+            if (dateValue instanceof Date) return dateValue;
+            if (typeof dateValue === 'number') {
+                return excelDateToJSDate(dateValue);
+            }
+            if (typeof dateValue === 'string') {
+                let date = new Date(dateValue);
+                if (!isNaN(date.getTime())) return date;
+                const dateParts = dateValue.match(/(\d+)[-\s]([a-zA-Z]+)[-\s](\d+)/);
+                if (dateParts) {
+                    const day = parseInt(dateParts[1], 10);
+                    const month = getMonthIndex(dateParts[2]);
+                    const year = parseInt(dateParts[3], 10);
+                    if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
+                        return new Date(year, month, day);
+                    }
+                }
+            }
+            return null;
+        }
+
+        // Function to get month index from month name
+        function getMonthIndex(monthName) {
+            const months = {
+                'jan': 0, 'january': 0, 'feb': 1, 'february': 1, 'mar': 2, 'march': 2,
+                'apr': 3, 'april': 3, 'may': 4, 'jun': 5, 'june': 5, 'jul': 6, 'july': 6,
+                'aug': 7, 'august': 7, 'sep': 8, 'september': 8, 'oct': 9, 'october': 9,
+                'nov': 10, 'november': 10, 'dec': 11, 'december': 11
+            };
+            return months[monthName.toLowerCase()];
+        }
+
+        // Custom formatters for date and uppercase text
+        function dateFormatter(cell) {
+            const dateValue = cell.getValue();
+            if (dateValue) {
+                const dateObj = parseAnyDate(dateValue);
+                if (dateObj && !isNaN(dateObj.getTime())) {
+                    const day = dateObj.getDate();
+                    const month = dateObj.toLocaleString('en-US', { month: 'short' });
+                    const year = dateObj.getFullYear();
+                    return `${day} ${month} ${year}`;
+                }
+            }
+            return "";
+        }
+
+        // Custom formatter for uppercase text
+        function upperCaseFormatter(cell) {
+            const value = cell.getValue();
+            return value ? value.toUpperCase() : "";
+        }
+
+        // Custom editor for uppercase text
+        function createUpperCaseEditor(cell, onRendered, success, cancel, editorParams) {
+            const input = document.createElement("input");
+            input.style.width = "100%";
+            input.style.padding = "4px";
+            input.style.boxSizing = "border-box";
+            input.value = cell.getValue() ? cell.getValue().toUpperCase() : "";
+            input.addEventListener("input", function(e) {
+                this.value = this.value.toUpperCase();
+            });
+            input.addEventListener("blur", function(e) {
+                success(this.value.toUpperCase());
+            });
+            input.addEventListener("keydown", function(e) {
+                if (e.keyCode == 13) success(this.value.toUpperCase());
+                if (e.keyCode == 27) cancel();
+            });
+            return input;
+        }
+        
+        // Custom formatters and editors remain the same
+        const customTimeFormatter = function(cell, formatterParams, onRendered) {
+            const value = cell.getValue();
+
+            if (!value) return `12:00 AM`;// time solution
+
+            // Parse the value as 24-hour format with seconds (HH:mm:ss)
+            const match = value.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+            if (!match) return value;
+
+            const [_, hours, minutes] = match;
+            const hour24 = parseInt(hours, 10);
+            const period = hour24 >= 12 ? "PM" : "AM";
+            const hour12 = (hour24 % 12 || 12).toString().padStart(2, "0");
+            return `${hour12}:${minutes} ${period}`;
+        };
+
+        // Custom time editor that allows only HH:mm input
+        const customTimeEditor = function(cell, onRendered, success, cancel) {
+            const input = document.createElement("input");
+            input.setAttribute("type", "time");
+            input.setAttribute("step", "60"); // Disable seconds field
+            input.style.width = "100%";
+            input.style.boxSizing = "border-box";
+
+                // Set the initial value from cell (expecting HH:mm:ss format)
+            const value = cell.getValue();
+            if (value) {
+                const timeMatch = value.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+                if (timeMatch) {
+                    input.value = `${timeMatch[1].padStart(2, "0")}:${timeMatch[2]}`;
+                }
+            }
+            input.addEventListener("change", function() {
+                if (input.value) {
+                    const [hours, minutes] = input.value.split(":");
+                    success(`${hours}:${minutes}:00`); // Add :00 for seconds
+                } else {
+                    success("");
+                }
+            });
+
+            onRendered(function() {
+                input.focus();
+            });
+
+            return input;
+        };
+
+        // time solution
+        function customOTEditor(cell, onRendered, success, cancel) {
+            // Create input element
+            var input = document.createElement("input");
+            let currentValue = cell.getValue();
+
+            // Drop the seconds if present and set default value to hh:mm format
+            if (currentValue && /^(\d+):([0-5][0-9]):([0-5][0-9])$/.test(currentValue)) {
+                currentValue = currentValue.slice(0, -3); // Remove the `:ss` part
+            }
+            input.type = "text";
+            input.value = currentValue || ""; // Set the current value in the editor
+            input.style.width = "100%";
+            input.style.boxSizing = "border-box";
+
+            // Focus the input when editor is rendered
+            onRendered(() => {
+                input.focus();
+                input.select();
+            });
+
+            // Handle successful entry
+            input.addEventListener("blur", () => {
+                const value = input.value.trim();
+                // Validate input format (e.g., HH:mm)
+                const regex = /^(\d+):([0-5][0-9])$/;
+                if (regex.test(value)) {
+                    success(value); // Return value to Tabulator
+                } else {
+                    toastr.warning("Invalid time format. Use HH:mm.");
+                    cancel(); // Cancel editing if input is invalid
+                }
+            });
+
+            // Handle keyboard actions
+            input.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    input.blur(); // Trigger blur event to validate
+                }
+                if (e.key === "Escape") {
+                    cancel(); // Cancel editing
+                }
+            });
+
+            return input;
+        }
+
+        // Define the columns for the Tabulator table
+        const tabulatorColumns = [
+            {
+                title: "DeviceId",
+                field: "DeviceId",
+                headerHozAlign: "center",
+                // width: 10,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: createUpperCaseEditor,
+                formatter: upperCaseFormatter,
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "FingerId",
+                field: "FingerId",
+                headerHozAlign: "center",
+                // width: 150,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: createUpperCaseEditor,
+                formatter: upperCaseFormatter,
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "PunchDate",
+                field: "PunchDate",
+                headerHozAlign: "center",
+                // width: 150,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editorParams: { elementAttributes: { type: "date" } },
+                formatter: dateFormatter,
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "PunchTime",
+                field: "PunchTime",
+                headerHozAlign: "center",
+                // width: 150,
+                vertAlign: "middle",
+                hozAlign: "center",
+                editor: "input",
+                editor: customTimeEditor,
+                formatter: customTimeFormatter,
+                headerFilter: "input",
+                headerFilterPlaceholder: "Search..."
+            },
+            {
+                title: "Delete",
+                field: "delete",
+                headerHozAlign: "center",
+                // width: 100,
+                vertAlign: "middle",
+                hozAlign: "center",
+                formatter: function () {
+                    return `<img alt="delete" src="/User/img/delete.svg" class="halda-delete-icon cursor-pointer">`;
+                },
+                cellClick: function (e, cell) {
+                    tabulatorTable.deleteRow(cell.getRow());
+                }
+            }
+        ];
+
+        // Event listener for the file input to handle Excel file upload
+        document.getElementById('excel-file').addEventListener('change', function (e) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const data = e.target.result;
+                const workbook = XLSX.read(data, { type: 'binary' });
+                const sheetName = workbook.SheetNames[0];
+                const sheet = workbook.Sheets[sheetName];
+                uploadedData = XLSX.utils.sheet_to_json(sheet, {raw: false});// time solution
+
+                const excelHeaders = Object.keys(uploadedData[0]);
+                let mappingHtml = '';
+
+                const initialMapping = {};
+                const mappableColumns = tabulatorColumns.filter(col => col.field !== 'delete');
+
+                mappableColumns.forEach(tabCol => {
+                    const exactMatch = excelHeaders.find(header => header === tabCol.title);
+                    if (exactMatch) {
+                        initialMapping[tabCol.field] = exactMatch;
+                    }
+                });
+
+                mappableColumns.forEach(tabCol => {
+                    const initialValue = initialMapping[tabCol.field] || '';
+                    mappingHtml += `
+                        <div class="form-group row mb-1 custom-border-file-upload border rounded border-secondary-subtle">
+                            <div class="col-5 d-flex align-items-center justify-content-center custom-border-right p-1 border-end border-secondary">
+                                <span>${tabCol.title} <span class="text-danger">*</span></span>
+                            </div>
+                            <div class="col-7 p-1 d-flex justify-content-center align-items-center">
+                                <select class="custom-select mapping-select w-75 p-1 border border-light rounded fs-6 text-secondary" id="mapping-${tabCol.field}" required>
+                                    <option class="p-2 text-secondary" value="">Select Excel Column</option>
+                                    ${excelHeaders.map(header => `
+                                        <option class="p-2 text-secondary" value="${header}"
+                                            ${header === initialValue ? 'selected' : ''}
+                                            ${Object.values(initialMapping).includes(header) && header !== initialValue ? 'hidden' : ''}>
+                                            ${header}
+                                        </option>
+                                    `).join('')}
+                                </select>
+                            </div>
+                        </div>`;
+                });
+
+                document.getElementById('mapping-body').innerHTML = mappingHtml;
+                columnMapping = initialMapping;
+                $('#mapping-modal').modal('show');
+                document.getElementById('action-buttons').classList.remove('d-none');
+            };
+            reader.readAsBinaryString(this.files[0]);
+        });
+
+        // Event listener for column mapping changes
+        document.getElementById('mapping-body').addEventListener('change', function (e) {
+            if (e.target.classList.contains('mapping-select')) {
+                const selectedValue = e.target.value;
+                const currentSelectId = e.target.id;
+                const previousValue = columnMapping[currentSelectId.split('-')[1]];
+
+                const tabulatorField = currentSelectId.split('-')[1];
+                columnMapping[tabulatorField] = selectedValue;
+
+                document.querySelectorAll('.mapping-select').forEach(select => {
+                    if (previousValue) {
+                        select.querySelectorAll(`option[value="${previousValue}"]`).forEach(option => {
+                            option.hidden = false;
+                        });
+                    }
+                    if (selectedValue && select.id !== currentSelectId) {
+                        select.querySelectorAll(`option[value="${selectedValue}"]`).forEach(option => {
+                            option.hidden = true;
+                        });
+                    }
+                });
+            }
+        });
+
+        // Event listener for the Save Mapping button
+        document.getElementById('save-mapping').addEventListener('click', function () {
+            const unmappedMandatoryFields = mandatoryFields.filter(field => !columnMapping[field]);
+
+            if (unmappedMandatoryFields.length > 0) {
+                toastr.error(`Please map the following mandatory fields: ${unmappedMandatoryFields.join(', ')}`);
+                return;
+            }
+
+            generateTabulatorTable();
+            $('#mapping-modal').modal('hide');
+        });
+
+        // Function to generate the Tabulator table with mapped data
+        function generateTabulatorTable() {
+            const dateFields = ["PunchDate"];
+
+            const mappedData = uploadedData.map(row => {
+                const mappedRow = {};
+                const mappableColumns = tabulatorColumns.filter(col => col.field !== 'delete');
+
+                for (const tabCol of mappableColumns) {
+                    const excelColumn = columnMapping[tabCol.field];
+                    if (excelColumn && row[excelColumn] !== undefined) {
+                        if (dateFields.includes(tabCol.field)) {
+                            mappedRow[tabCol.field] = parseAnyDate(row[excelColumn]) || "";
+                        } else {
+                            mappedRow[tabCol.field] = row[excelColumn] || "";
+                        }
+                    } else {
+                        mappedRow[tabCol.field] = "";
+                    }
+                }
+                return mappedRow;
+            });
+
+            tabulatorTable = new Tabulator("#example-table", {
+                data: mappedData,
+                layout: "fitColumns",
+                pagination: true,
+                paginationSize: 10,
+                paginationSizeSelector: [10, 25, 50, 100, true],
+                columns: tabulatorColumns,
+            });
+        }
+
+        // time solution
+        // Function to format time
+        var formatTime = function (time, isRequired = false) {
+            console.log(`Time to format: ${time}`);
+            if (!time) return false ? "00:00:00" : null;
+            if(time.length<8) time = '0' + time;
+            var date = new Date("1970-01-01T" + time);
+            return date.toTimeString().split(' ')[0]; // Format to 'HH:mm:ss'
+        };
+
+        // Event listener for the Save button to save the table data
+        document.getElementById('save-table').addEventListener('click', function () {
+            const saveButton = document.getElementById('save-table');
+            saveButton.disabled = true;
+
+            // Show loading alert
+            const loadingSwal = Swal.fire({
+                title: 'Saving...',
+                text: 'Please wait while the data is being saved.',
+                didOpen: () => {
+                    Swal.showLoading();
+                },
+                allowOutsideClick: false,
+                showConfirmButton: false,
+            });
+
+            const tableData = tabulatorTable.getData();
+
+            const dateFields = ["PunchDate"];
+
+            // Format date fields and ensure all required fields are present
+            const formattedData = tableData.map(row => {
+                dateFields.forEach(field => {
+                    if (row[field]) {
+                        const date = parseAnyDate(row[field]);
+                        row[field] = date && !isNaN(date.getTime()) ? date.toISOString().split('T')[0] : null;
+                    } else {
+                        row[field] = null;
+                    }
+                });
+
+                return {
+                    DeviceNo: row.DeviceId ? String(row.DeviceId) : null,
+                    CardNo: row.FingerId ? String(row.FingerId) : null,
+                    PunchDate: row.PunchDate,
+                    PunchTime: formatTime(row.PunchTime),
+                };
+            });
+
+            // Get timezone offset in hours
+            const timezoneOffsetHours = new Date().getTimezoneOffset() / -60;
+
+            const requestData = {
+              rawDataRecords: formattedData,
+              timezoneOffset: timezoneOffsetHours
+            };
+
+
+            // Validate that all required fields are present
+            const invalidRows = formattedData.filter(row =>
+                !row.DeviceNo || !row.CardNo || !row.PunchDate || !row.PunchTime
+            );
+
+            // If there are invalid rows, show an error message and stop the saving process
+            if (invalidRows.length > 0) {
+                loadingSwal.close();
+                Swal.fire({
+                    icon: "error",
+                    title: "Error!",
+                    text: "All fields are required. Please ensure all rows have valid data.",
+                    confirmButtonText: "OK"
+                });
+                saveButton.disabled = false;
+                return;
+            }
+
+            // console.log('Formatted Raw Data:', formattedData);
+            var rowCount = formattedData.length;
+            var insertCount = 0;
+
+            // Function to save Raw Datas
+            function saveRawData(){
+                // Proceed with saving the data
+                $.ajax({
+                    url: '@Url.Action("SaveRawDataUpload", "Attendance")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(requestData),
+                    success: function (response) {
+                        console.log("Data saved successfully:", response);
+                        loadingSwal.close();
+                        Swal.fire({
+                            icon: "success",
+                            title: "Success!",
+                            text: `${response.processedCount} of ${rowCount} Raw Data records saved successfully in the list.`,
+                            confirmButtonText: "OK"
+                        }).then(() => {
+                            window.location.href = '/Attendance/DataImport';
+                        });
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error saving data:", xhr);
+                        let errorMessage = "There was an error saving the Raw Data list.";
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        } else if (xhr.responseText) {
+                            errorMessage = xhr.responseText;
+                        }
+                        loadingSwal.close();
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: errorMessage,
+                            confirmButtonText: "OK"
+                        });
+                    },
+                    complete: function () {
+                        saveButton.disabled = false;
+                    }
+                });
+            }
+
+            // Get the number of records that are actually going to be inserted using an AJAX call
+            $.ajax({
+                url: '@Url.Action("GetRawDataUploadCount", "Attendance")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(formattedData),
+                success: function (response) {
+                    console.log("Row count response:", response);
+                    insertCount = response.processedCount;
+
+                    if(insertCount == rowCount){
+                        saveRawData();
+                    }else{
+                        // Take confirmation from the user before saving insertCount / rowCount number of records
+                        Swal.fire({
+                            title: "Confirmation",
+                            html: `
+                                <div class="text-start my-3">
+                                    <p>${response.message.replace(/\n/g, '</br>')}</p>
+                                    <p>Are you sure you want to save ${insertCount} of ${rowCount} records?</p>
+                                </div>
+                                `,
+                            icon: "warning",
+                            showCancelButton: true,
+                            confirmButtonText: "Yes, save it!",
+                            cancelButtonText: "No, cancel!"
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                saveRawData();
+                            } else {
+                                loadingSwal.close();
+                                saveButton.disabled = false;
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error getting row count:", xhr);
+                    loadingSwal.close();
+                    Swal.fire({
+                        icon: "error",
+                        title: "Error!",
+                        text: "There was an error retrieving the row count.",
+                        confirmButtonText: "OK"
+                    });
+                    saveButton.disabled = false;
+                }
+            });
+        });
+    </script>
+}

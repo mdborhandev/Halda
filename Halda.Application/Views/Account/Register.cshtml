@@ -1,0 +1,251 @@
+﻿@model RegisterModel
+
+@{
+    ViewData["Title"] = "Register";
+    Layout = "_LayoutLogin";
+}
+
+<div class="d-flex align-items-center justify-content-center ">
+    <div class="col-md-4 col-12 pt-3">
+        <div class="card shadow-lg mx-auto">
+        <div class="card-body login-card-body px-3">
+            <div class="login-logo text-center">
+                <h3>Sign up</h3>
+            </div>
+            <div class="d-flex justify-content-center px-2">
+                <p class="login-box-msg text-center pb-0">
+                    Create account to start using HRMS
+                </p>
+            </div>
+            <div class="text-danger" id="error-message"></div>
+            <form id="register-form" asp-action="Register">
+                <input type="hidden" name="postId" value="@ViewBag.PostId" id="postId" />
+                <div class="login-form">
+                    <h6>Name</h6>
+                    <div class="login-input-container">
+                        <i class="bi bi-person loginIcon"></i>
+                        <input type="text" asp-for="UserName" id="UserName" class="font-Montserrat" placeholder="Enter your name" required>
+                        <div id="userNameStatus" class="text-danger"></div>
+                    </div>
+                    <h6>Email</h6>
+                    <div class="login-input-container">
+                        <i class="bi bi-envelope loginIcon"></i>
+                        <input type="email" asp-for="Email" id="Email" class="font-Montserrat" placeholder="Enter your email" required>
+                        <div id="emailStatus" class="text-danger"></div>
+                    </div>
+                    <h6>Phone</h6>
+                    <div class="login-input-container">
+                        <i class="bi bi-telephone loginIcon"></i>
+                        <input type="text" asp-for="PhoneNumber" id="PhoneNumber" class="font-Montserrat country-phone-input" placeholder="Enter your phone number" required>
+                        <div id="phoneNumberStatus" class="text-danger"></div>
+                    </div>
+                    <h6>Password</h6>
+                    <div class="login-input-container">
+                        <i class="bi bi-lock loginIcon"></i>
+                        <input type="password" asp-for="Password" id="Password" class="font-Montserrat" placeholder="Enter your password" required oninput="check()">
+                        <div id="passwordStatus" class="text-danger"></div>
+                    </div>
+                    <div class="password-criteria-container">
+                        <div class="password-criteria" id="passwordCriteria">
+                            <div id="set">
+                                <div id="count">Length: 0</div>
+                                <i id="see" onclick="see()" class="far fa-eye"></i>
+                            </div>
+                            <div id="check0">
+                                <i class="far fa-check-circle"></i> <span>Length Minimum 8.</span>
+                            </div>
+                            <div id="check2">
+                                <i class="far fa-check-circle"></i> <span>Contains numerical character.</span>
+                            </div>
+                            <div id="check3">
+                                <i class="far fa-check-circle"></i> <span>Contains special character.</span>
+                            </div>
+                            <div id="check4">
+                                <i class="far fa-check-circle"></i> <span>Shouldn't contain spaces.</span>
+                            </div>
+                            <div id="check5">
+                                <i class="far fa-check-circle"></i> <span>Contains at least one lowercase letter.</span>
+                            </div>
+                            <div id="check6">
+                                <i class="far fa-check-circle"></i> <span>Contains at least one uppercase letter.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-2">
+                        <button type="button" id="registerButton" class="btn btn-success w-100 font-Montserrat">Register</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</div>
+
+@section Scripts {
+@*     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script> *@
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function () {
+            // Handle button click
+            $('#registerButton').on('click', function () {
+                if (validateForm()) {
+                    // Get intl-tel-input instance for phone number
+                    var phoneInput = $('#PhoneNumber');
+                    var iti = window.intlTelInputGlobals.getInstance(phoneInput[0]);
+
+                    var formData = {
+                        UserName: $('#UserName').val().trim(),
+                        Email: $('#Email').val().trim(),
+                        PhoneNumber: iti.getNumber(),
+                        Password: $('#Password').val().trim(),
+                        PostId: $('#postId').val()
+                    };
+
+                    $.ajax({
+                        url: '@Url.Action("Register", "Account")',
+                        type: 'POST',
+                        data: formData,
+                        success: function (response) {
+                            if (response.success) {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Registration Successful!',
+                                    text: 'You have successfully registered. Redirecting to login...',
+                                    timer: 2000,
+                                    showConfirmButton: false
+                                }).then(() => {
+                                    window.location.href = '@Url.Action("Login", "Account")';
+                                });
+                            } else {
+                                toastr.error(response.message, 'Error');
+                            }
+                        },
+                        error: function () {
+                            toastr.error('An unexpected error occurred. Please try again.', 'Error');
+                        }
+                    });
+                }
+            });
+
+            // Password visibility toggle
+            function see() {
+                var passwordInput = document.getElementById("Password");
+                var seeIcon = document.getElementById("see");
+                if (passwordInput.type === "password") {
+                    passwordInput.type = "text";
+                    seeIcon.classList.remove("fa-eye");
+                    seeIcon.classList.add("fa-eye-slash");
+                } else {
+                    passwordInput.type = "password";
+                    seeIcon.classList.remove("fa-eye-slash");
+                    seeIcon.classList.add("fa-eye");
+                }
+            }
+
+            // Password criteria check
+            function check() {
+                var input = document.getElementById("Password").value.trim();
+                document.getElementById("count").innerText = "Length: " + input.length;
+
+                document.getElementById("check0").style.color = input.length >= 8 ? "green" : "red";
+                document.getElementById("check2").style.color = /[0-9]/.test(input) ? "green" : "red";
+                document.getElementById("check3").style.color = /[^A-Za-z0-9\s]/.test(input) ? "green" : "red";
+                document.getElementById("check4").style.color = !/\s/.test(input) ? "green" : "red";
+                document.getElementById("check5").style.color = /[a-z]/.test(input) ? "green" : "red";
+                document.getElementById("check6").style.color = /[A-Z]/.test(input) ? "green" : "red";
+
+                var allCriteriaMet = input.length >= 8 &&
+                    /[0-9]/.test(input) &&
+                    /[^A-Za-z0-9\s]/.test(input) &&
+                    !/\s/.test(input) &&
+                    /[a-z]/.test(input) &&
+                    /[A-Z]/.test(input);
+
+                document.getElementById("passwordCriteria").style.display = allCriteriaMet ? "none" : "block";
+            }
+
+            // Form validation
+            function validateForm() {
+                var isValid = true;
+                var errors = [];
+
+                // Validate User Name
+                var userName = $('#UserName').val().trim();
+                var userNameStatus = $('#userNameStatus');
+                if (!userName) {
+                    errors.push({ selector: '#userNameStatus', message: 'User name is required.' });
+                    isValid = false;
+                } else {
+                    userNameStatus.text('');
+                }
+
+                // Validate Email using validateEmail function
+                var email = $('#Email').val().trim();
+                var emailStatus = $('#emailStatus');
+                if (!email) {
+                    errors.push({ selector: '#emailStatus', message: 'Email is required.' });
+                    isValid = false;
+                } else if (typeof validateEmail !== 'function') {
+                    errors.push({ selector: '#emailStatus', message: 'Email validation function is not available.' });
+                    isValid = false;
+                } else if (!validateEmail(email)) {
+                    errors.push({ selector: '#emailStatus', message: 'Invalid email format.' });
+                    isValid = false;
+                } else {
+                    emailStatus.text('');
+                }
+
+                // Validate Phone Number
+                var phoneInput = $('#PhoneNumber');
+                var phoneStatus = $('#phoneNumberStatus');
+                var phoneIti = window.intlTelInputGlobals.getInstance(phoneInput[0]);
+                var phoneNumber = phoneInput.val().trim();
+                if (!phoneNumber) {
+                    errors.push({ selector: '#phoneNumberStatus', message: 'Phone number is required.' });
+                    isValid = false;
+                } else if (!phoneIti.isValidNumber()) {
+                    errors.push({ selector: '#phoneNumberStatus', message: 'Phone number is invalid.' });
+                    isValid = false;
+                } else {
+                    phoneStatus.text('');
+                }
+
+                // Validate Password
+                var password = $('#Password').val().trim();
+                var passwordStatus = $('#passwordStatus');
+                if (!checkPasswordCriteria()) {
+                    errors.push({ selector: '#passwordStatus', message: 'Password does not meet criteria.' });
+                    document.getElementById("passwordCriteria").style.display = "block";
+                    isValid = false;
+                } else {
+                    passwordStatus.text('');
+                }
+
+                // Display errors
+                if (errors.length > 0) {
+                    errors.forEach(function (error) {
+                        $(error.selector).text(error.message);
+                    });
+                    toastr.error('Please correct the errors in the form.', 'Validation Error');
+                }
+
+                return isValid;
+            }
+
+            // Password criteria check
+            function checkPasswordCriteria() {
+                var input = document.getElementById("Password").value.trim();
+                return input.length >= 8 &&
+                    /[0-9]/.test(input) &&
+                    /[^A-Za-z0-9\s]/.test(input) &&
+                    !/\s/.test(input) &&
+                    /[a-z]/.test(input) &&
+                    /[A-Z]/.test(input);
+            }
+
+            // Expose functions to global scope
+            window.check = check;
+            window.see = see;
+        });
+    </script>
+}

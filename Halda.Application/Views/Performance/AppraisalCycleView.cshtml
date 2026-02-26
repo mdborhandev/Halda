@@ -1,0 +1,840 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration config
+<script src="~/js/filter.js"></script>
+@{
+    ViewData["Title"] = "Appraisal Cycle View";
+    var mediaServerPath = config.GetValue<string>("MediaServer");
+}
+<style>
+    .view-container {
+        padding: 20px;
+        border-radius: 8px;
+    }
+
+    .info-card {
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 15px;
+    }
+
+    .section-header {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #4AA147;
+    }
+
+    .employee-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+
+    .employee-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        color: #414042;
+        font-weight: 500;
+        flex-shrink: 0; /* Prevent shrinking on smaller screens */
+    }
+
+    .employee-details {
+        flex-grow: 1;
+    }
+
+    .employee-name {
+        font-weight: 600;
+        font-size: 15px;
+    }
+
+    .employee-meta {
+        font-size: 13px;
+    }
+
+    .reviewer-list {
+        padding-left: 62px;
+    }
+
+    .reviewer-badge {
+        display: inline-block;
+        border: 1px solid #0066cc;
+        border-radius: 16px;
+        padding: 6px 12px;
+        margin: 4px;
+        font-size: 13px;
+        color: #0066cc;
+    }
+
+    .document-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+    }
+
+    .document-icon {
+        font-size: 24px;
+        color: #0066cc;
+    }
+
+    .document-name {
+        flex-grow: 1;
+        font-weight: 500;
+    }
+
+    .download-btn {
+        background: #0066cc;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+    }
+
+        .download-btn:hover {
+            background: #0052a3;
+        }
+
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    /* Custom styles for the Employee & Reviewer section */
+    .employee-reviewer-section {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); /* More visible shadow */
+        transition: all 0.3s ease-in-out; /* Smooth transition for hover effects */
+    }
+    .employee-reviewer-section:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+    /* Alternative padding for employee/reviewer table using inner content wrappers */
+    .table-cell-content {
+        padding-left: 15px;
+        padding-top: 5px;
+        padding-right: 12px;
+        width: 100%;
+        height: 100%;
+        box-sizing: border-box; /* Include padding in width/height calculation */
+        display: flex; /* Use flexbox to vertically align content if needed */
+        align-items: center;
+    }
+
+    #employeeReviewerContainer th,
+    #employeeReviewerContainer td {
+        padding: 0;
+    }
+
+    #employeeReviewerContainer {
+        border-radius: 8px; /* Match the card's border radius */
+        overflow: hidden;   /* Ensure table borders are clipped correctly */
+    }
+    .two-column-layout .row {
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .two-column-layout .row > .col-lg-3 {
+        flex: 0 0 50%; /* Make each of the 4 columns take 50% width, forcing 2 per row */
+        max-width: 50%;
+    }
+
+
+
+
+    /* @@media print {
+        body * {
+            visibility: hidden;
+        }
+
+        #mainContent, #mainContent * {
+            visibility: visible;
+        }
+
+        #mainContent {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            display: block !important;
+        }
+
+        .pdf-avoid-break-inside {
+            page-break-inside: avoid;
+        }
+
+        @@page {
+            margin: 15mm;
+        }
+    } */
+
+
+</style>
+
+<div class="card p-2">
+    <!-- Back Link -->
+    <div class="col-12 d-flex align-items-center mb-4 back-link gap-2">
+        <div class="d-flex align-items-center gap-1" style="cursor: pointer;" onclick="window.history.back();">
+            <i class="hgi hgi-stroke hgi-circle-arrow-left-01 fs-4 fw-bold"></i>
+            <span class="fw-bold">Back</span>
+        </div>
+        <span style="font-weight: 600; font-size: 20px;">Back to Appraisal Cycles</span>
+    </div>
+
+    <!-- Action Buttons: Export PDF & Print -->
+    <div class="action-buttons">
+        <button class="btn border" onclick="exportToPDF()">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+        </button>
+        @* <button class="btn border" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i> Print
+        </button> *@
+        <button class="btn border" onclick="printWithCustomStyle()">
+            <i class="bi bi-printer me-1"></i> Print
+        </button>
+        <button class="btn border" onclick="exportToExcel()">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+        </button>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loadingIndicator" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-3">Loading appraisal cycle details...</p>
+    </div>
+
+    <!-- Main Content -->
+    <div id="mainContent" class="d-none">
+        <!-- Combined Details Card -->
+        <div class="info-card pdf-avoid-break-inside two-column-layout">
+            <div class="row">
+                <!-- Basic Info Column -->
+                <div class="col-lg-3">
+                    <h5 class="section-header">Basic Information</h5>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Cycle Name:</dt>
+                        <dd class="col-sm-7" id="viewCycleName">-</dd>
+
+                        <dt class="col-sm-5">Cycle Code:</dt>
+                        <dd class="col-sm-7" id="viewCycleCode">-</dd>
+
+                        <dt class="col-sm-5">Status:</dt>
+                        <dd class="col-sm-7" id="viewStatus">-</dd>
+                    </dl>
+                </div>
+
+                <!-- Date Info Column -->
+                <div class="col-lg-3">
+                    <h5 class="section-header">Date Information</h5>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Appraisal Period:</dt>
+                        <dd class="col-sm-7" id="viewAppraisalPeriod">-</dd>
+
+                        <dt class="col-sm-5">Review Period:</dt>
+                        <dd class="col-sm-7" id="viewReviewPeriod">-</dd>
+                    </dl>
+                </div>
+
+                <!-- Description Column -->
+                <div class="col-lg-3">
+                    <h5 class="section-header">Description</h5>
+                    <p id="viewDescription" class="mb-0 text-muted">-</p>
+                </div>
+
+                <!-- Salary & Policy Column -->
+                <div class="col-lg-3">
+                    <h5 class="section-header">Salary & Policy</h5>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Hit Salary:</dt>
+                        <dd class="col-sm-7" id="viewHitSalary">-</dd>
+                    </dl>
+                    <dl id="hitDetailsRow" class="row mb-0" style="display: none;">
+                        <dt class="col-sm-5">Hit Details:</dt>
+                        <dd class="col-sm-7" id="viewHitDetails">-</dd>
+                    </dl>
+                    <div id="policyDocumentCard" class="mt-2" style="display: none;">
+                        <div id="policyDocumentContainer"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employees & Reviewers -->
+        <div class="info-card employee-reviewer-section pdf-avoid-break-inside">
+            <h5 class="section-header">Employees & Reviewers</h5>
+            <div id="employeeReviewerContainer"></div>
+        </div>
+
+        <!-- Module Configuration -->
+        <div class="info-card pdf-avoid-break-inside">
+            <h5 class="section-header">Module Configuration</h5>
+            <table class="table table-bordered align-middle" id="moduleConfigTable">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col">Module Name</th>
+                        <th scope="col">Display Name</th>
+                        <th scope="col" style="width: 100px;">Weightage</th>
+                        <th scope="col" style="width: 100px;">Included</th>
+                        <th scope="col" style="width: 100px;">Scored</th>
+                    </tr>
+                </thead>
+                <tbody id="moduleTableBody"></tbody>
+            </table>
+            <div class="mt-3">
+                <strong>Total Weightage: <span id="totalWeightage">0</span>%</strong>
+            </div>
+        </div>
+
+        <!-- Additional Documents -->
+        <div class="info-card pdf-avoid-break-inside" id="additionalDocsCard" style="display: none;">
+            <h5 class="section-header">Additional Documents</h5>
+            <div id="additionalDocsContainer"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+                let appraisalData = null; // To store data for export
+                const mediaServerPath = '@mediaServerPath';
+
+                // Utility: Format date
+                function formatDate(dateStr) {
+                    if (!dateStr) return '-';
+                    try {
+                        const date = new Date(dateStr);
+                        if (isNaN(date.getTime())) return '-';
+                        return date.toLocaleDateString('en-GB', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric'
+                        });
+                    } catch {
+                        return '-';
+                    }
+                }
+
+                // Utility: Get employee avatar
+                function getEmployeeAvatar(emp) {
+                    const initials = ((emp.firstName?.charAt(0) || '') + (emp.lastName?.charAt(0) || '')).toUpperCase() || 'NA';
+                    const colorPalette = ['#FFB3B3', '#B3E5FC', '#C8E6C9', '#FFF9C4', '#E1BEE7', '#FFCCBC', '#B2EBF2', '#F8BBD0', '#D7CCC8', '#DCEDC8'];
+                    const nameHash = (emp.firstName || '').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                    const selectedColor = colorPalette[nameHash % colorPalette.length];
+                    if (emp.photoPath) {
+                        return `<img src="${mediaServerPath}${emp.photoPath}" alt="" style="width: 50px; height: 50px; border-radius: 50%;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="employee-avatar" style="background-color: ${selectedColor}; display: none;">${initials}</div>`;
+                    }
+                    return `<div class="employee-avatar" style="background-color: ${selectedColor};">${initials}</div>`;
+                }
+
+                // Fetch and display appraisal cycle
+                async function loadAppraisalCycle() {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const id = urlParams.get('id');
+                    if (!id) {
+                        toastr.error('No appraisal cycle ID provided');
+                        window.location.href = '/Performance/AppraisalcycleTemplate';
+                        return;
+                    }
+                    try {
+                        const response = await fetch(`/Performance/GetAppraisalCycleById?id=${id}`);
+                        const result = await response.json();
+                        if (!result.success || !result.data) {
+                            throw new Error(result.message || 'Failed to load appraisal cycle');
+                        }
+                        appraisalData = result.data; // Store data for export
+                        displayAppraisalCycle(result.data);
+                        document.getElementById('loadingIndicator').classList.add('d-none');
+                        document.getElementById('mainContent').classList.remove('d-none');
+                    } catch (error) {
+                        console.error('Error loading appraisal cycle:', error);
+                        toastr.error(error.message || 'Failed to load appraisal cycle');
+                        setTimeout(() => {
+                            window.location.href = '/Performance/AppraisalcycleTemplate';
+                        }, 2000);
+                    }
+                }
+
+                // Display appraisal cycle data
+                function displayAppraisalCycle(data) {
+                    // Basic Information
+                    document.getElementById('viewCycleName').textContent = data.cycleName || '-';
+                    document.getElementById('viewCycleCode').textContent = data.cycleCode || '-';
+                    document.getElementById('viewDescription').textContent = data.description || '-';
+                    const statusBadge = data.status === 2
+                        ? '<span class="badge text-bg-success">Active</span>'
+                        : '<span class="badge text-bg-danger">Inactive</span>';
+                    document.getElementById('viewStatus').innerHTML = statusBadge;
+
+                    // Date Information
+                    const appraisalPeriodText = (data.startPeriod && data.endPeriod) ? `${formatDate(data.startPeriod)} - ${formatDate(data.endPeriod)}` : '-';
+                    document.getElementById('viewAppraisalPeriod').textContent = appraisalPeriodText;
+
+                    const reviewPeriodText = (data.reviewStartDate && data.reviewEndDate) ? `${formatDate(data.reviewStartDate)} - ${formatDate(data.reviewEndDate)}` : '-';
+                    document.getElementById('viewReviewPeriod').textContent = reviewPeriodText;
+
+                    // Salary Impact
+                    document.getElementById('viewHitSalary').textContent = data.isHitSalary ? 'Yes' : 'No';
+                    if (data.isHitSalary) {
+                        document.getElementById('hitDetailsRow').style.display = '';
+                        const hitDetails = `${data.hitType || '-'}: ${data.hitAmount || 0}${data.hitType === 'Percentage' ? '%' : ''}`;
+                        document.getElementById('viewHitDetails').textContent = hitDetails;
+                    }
+
+                    // Policy Document
+                    if (data.document) {
+                        document.getElementById('policyDocumentCard').style.display = 'block';
+                        const fileName = data.document.split('\\').pop().split('/').pop();
+                        document.getElementById('policyDocumentContainer').innerHTML = `
+                            <div class="document-item">
+                                <i class="bi bi-file-earmark-pdf document-icon"></i>
+                                <div class="document-name">${fileName}</div>
+                                <button class="btn btn-success btn-sm" id="download-btn" onclick="downloadFile('${data.document}')">
+                                    <i class="bi bi-download me-1"></i> Download
+                                </button>
+                            </div>
+                        `;
+                    }
+
+                    // Employees & Reviewers
+                    displayEmployeesAndReviewers(data.employees || []);
+
+                    // Module Configuration
+                    displayModules(data.moduleConfigs || []);
+
+                    // Additional Documents
+                    if (data.additionalDocuments && data.additionalDocuments.length > 0) {
+                        document.getElementById('additionalDocsCard').style.display = 'block';
+                        displayAdditionalDocuments(data.additionalDocuments);
+                    }
+                }
+
+                // Display employees and reviewers
+                function displayEmployeesAndReviewers(employees) {
+                    const container = document.getElementById('employeeReviewerContainer');
+                    if (employees.length === 0) {
+                        container.innerHTML = '<p class="text-muted">No employees assigned</p>';
+                        return;
+                    }
+
+                    let tableHtml = `
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col" style="width: 5%;">
+                                        <div class="table-cell-content">SL.</div>
+                                    </th>
+                                    <th scope="col" style="width: 20%;">
+                                        <div class="table-cell-content">Employee</div>
+                                    </th>
+                                    <th scope="col" style="width: 15%;">
+                                        <div class="table-cell-content">Designation</div>
+                                    </th>
+                                    <th scope="col" style="width: 15%;">
+                                        <div class="table-cell-content">Department</div>
+                                    </th>
+                                    <th scope="col">
+                                        <div class="table-cell-content">Reviewers</div>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+
+                    employees.forEach((item, index) => {
+                        const emp = item.emp || {};
+                        const reviewers = item.reviewers || [];
+                        const reviewersHtml = reviewers.length > 0
+                            ? reviewers.map(r => {
+                                const rev = r.reviewerEmp || {};
+                                return `<span class="reviewer-badge">${rev.employeeCode || ''} - ${rev.firstName || ''} ${rev.lastName || ''}</span>`;
+                              }).join('')
+                            : '<span class="text-muted">No reviewers assigned</span>';
+
+                        tableHtml += `
+                            <tr>
+                                <td>
+                                    <div class="table-cell-content text-center">${index + 1}.</div>
+                                </td>
+                                <td>
+                                    <div class="table-cell-content">
+                                        <div class="employee-info" style="margin-bottom: 0;">
+                                            <div class="employee-details">
+                                                <div class="employee-name">${emp.firstName || ''} ${emp.lastName || ''}</div>
+                                                <div class="employee-meta">${emp.employeeCode || ''}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="table-cell-content">${emp.desigName || ''}</div>
+                                </td>
+                                <td>
+                                    <div class="table-cell-content">${emp.deptName || ''}</div>
+                                </td>
+                                <td>
+                                    <div class="table-cell-content">
+                                        <div class="reviewer-list" style="padding-left: 0;">
+                                            ${reviewersHtml}
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    });
+
+                    tableHtml += `</tbody></table>`;
+                    container.innerHTML = tableHtml;
+                }
+
+                // Display modules - Weightage as number only
+                function displayModules(moduleConfigs) {
+                    const moduleNames = ["KRA", "KPI", "Skill", "Goal", "Project", "Attendance", "Competency", "Documentation", "Discipline", "Production"];
+                    const tbody = document.getElementById('moduleTableBody');
+                    let totalWeightage = 0;
+                    tbody.innerHTML = moduleNames.map((moduleName, index) => {
+                        const config = moduleConfigs.find(c => c.module === index) || {};
+                        const weightage = config.weightage || 0;
+                        if (config.isInclude && config.isScore) {
+                            totalWeightage += weightage;
+                        }
+                        return `
+                            <tr>
+                                <td>${moduleName}</td>
+                                <td>${config.displayName || moduleName}</td>
+                                <td class="text-center"><strong>${weightage}%</strong></td>
+                                <td class="text-center">
+                                    ${config.isInclude
+                                        ? '<span style="color: green;">✔</span>'
+                                        : '<span style="color: red;">✘</span>'}
+                                </td>
+                                <td class="text-center">
+                                    ${config.isScore
+                                        ? '<span style="color: green;">✔</span>'
+                                        : '<span style="color: red;">✘</span>'}
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                    document.getElementById('totalWeightage').textContent = totalWeightage;
+                    document.getElementById('totalWeightage').style.color = totalWeightage === 100 ? '#4AA147' : '#dc3545';
+                }
+
+                // Display additional documents - Only filename + download
+                function displayAdditionalDocuments(documents) {
+                    const container = document.getElementById('additionalDocsContainer');
+                    container.innerHTML = documents.map(doc => {
+                        const fileName = doc.documentPath ? doc.documentPath.split('\\').pop().split('/').pop() : (doc.documentName || 'Unknown');
+                        return `
+                            <div class="document-item">
+                                <i class="bi bi-file-earmark document-icon"></i>
+                                <div class="document-name">
+                                    <div><strong>${doc.documentName || fileName}</strong></div>
+                                    <div style="font-size: 11px; color: #666;">
+                                        Admin: ${doc.isVisibleToAdmin ? 'Yes' : 'No'} |
+                                        Reviewer: ${doc.isVisibleToReviewer ? 'Yes' : 'No'} |
+                                        Employee: ${doc.isVisibleToEmployee ? 'Yes' : 'No'}
+                                    </div>
+                                </div>
+                                <button class="btn btn-success btn-sm" id="download-btn" onclick="downloadFile('${doc.documentPath}')">
+                                    <i class="bi bi-download me-1"></i> Download
+                                </button>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                // Download file
+                function downloadFile(filePath) {
+                    if (!filePath) {
+                        toastr.error('No file path provided');
+                        return;
+                    }
+                    fetch(`@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(filePath)}`)
+                        .then(response => {
+                            if (!response.ok) throw new Error('Download failed');
+                            return response.blob();
+                        })
+                        .then(blob => {
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = filePath.split('\\').pop().split('/').pop();
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+                        })
+                        .catch(error => {
+                            console.error('Download error:', error);
+                            toastr.error('Failed to download file');
+                        });
+                }
+
+                // Export to PDF
+                function exportToPDF() {
+                    const element = document.getElementById('mainContent');
+
+                    // Hide action buttons + back link + any other non-content elements before rendering
+                    const actionButtons = document.querySelector('.action-buttons');
+                    const backLink     = document.querySelector('.back-link');
+                    if (actionButtons) actionButtons.style.display = 'none';
+                    if (backLink)      backLink.style.display     = 'none';
+
+                    // Optional: temporarily hide loading if visible (shouldn't be)
+                    const loading = document.getElementById('loadingIndicator');
+                    if (loading) loading.style.display = 'none';
+
+                    const opt = {
+                        margin:               [15, 10, 15, 10],           // top, right, bottom, left – in mm
+                        filename:             `${document.getElementById('viewCycleName').textContent.trim() || 'Appraisal_Cycle'}_Details.pdf`,
+                        image:                { type: 'jpeg', quality: 0.95 },
+                        html2canvas:          {
+                            scale:            2,
+                            useCORS:          true,
+                            logging:          false,
+                            letterRendering:  true,
+                            allowTaint:       false,
+                            backgroundColor:  '#ffffff'   // important for clean white bg
+                        },
+                        jsPDF:                {
+                            unit:             'mm',
+                            format:           'a4',
+                            orientation:      'portrait'     // ← most reports look better in portrait
+                            // Do NOT add any header/footer options – html2pdf doesn't support them natively anyway
+                        },
+                        pagebreak:            {
+                            mode:             ['avoid-all', 'css'],
+                            avoid:            ['.pdf-avoid-break-inside', 'table', 'tr', '.info-card']
+                        }
+                    };
+
+                    html2pdf()
+                        .set(opt)
+                        .from(element)
+                        .toPdf()                    // render once to PDF object
+                        .get('pdf')
+                        .then((pdf) => {
+                            // Optional: you can add custom text/page numbers here if you want
+                            // But for now we want NONE
+                            const totalPages = pdf.internal.getNumberOfPages();
+                            // If you later want page numbers → loop here and addText()
+                        })
+                        .save()
+                        .then(() => {
+                            // Restore UI elements after generation
+                            if (actionButtons) actionButtons.style.display = '';
+                            if (backLink)      backLink.style.display     = '';
+                            if (loading)       loading.style.display     = 'none';
+                        })
+                        .catch(err => {
+                            console.error('PDF generation failed:', err);
+                            toastr.error('Failed to generate PDF');
+                            // Restore UI on error
+                            if (actionButtons) actionButtons.style.display = '';
+                            if (backLink)      backLink.style.display     = '';
+                        });
+                }
+
+        function printWithCustomStyle() {
+            const actionButtons = document.querySelector('.action-buttons');
+            const backLink = document.querySelector('.back-link');
+            if (actionButtons) actionButtons.style.display = 'none';
+            if (backLink) backLink.style.display = 'none';
+
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                toastr.error("পপ-আপ ব্লকার চালু আছে। সাইটের জন্য পপ-আপ অনুমতি দিন।");
+                if (actionButtons) actionButtons.style.display = '';
+                if (backLink) backLink.style.display = '';
+                return;
+            }
+
+            const content = document.getElementById('mainContent').cloneNode(true);
+
+            const style = printWindow.document.createElement('style');
+            style.textContent = String.raw`
+                @@page {
+                    size: A4 portrait;
+                    margin: 15mm 10mm;
+                }
+                body {
+                    font-family: Arial, Helvetica, sans-serif;
+                    font-size: 10pt;
+                    line-height: 1.4;
+                    margin: 0;
+                    padding: 0;
+                    color: #333;
+                }
+                .info-card, .employee-reviewer-section {
+                    page-break-inside: avoid;
+                    break-inside: avoid-column;
+                    margin-bottom: 15px;
+                    border: 1px solid #ccc;
+                    padding: 10px;
+                }
+                .two-column-layout .row {
+                    display: flex;
+                    flex-wrap: wrap;
+                }
+                .two-column-layout .row > .col-lg-3 {
+                    flex: 0 0 50%;
+                    max-width: 50%;
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    box-sizing: border-box;
+                }
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin: 10px 0;
+                }
+                th, td {
+                    border: 1px solid #ccc;
+                    padding: 4px 6px;
+                    text-align: left;
+                    font-size: 9pt;
+                }
+                th {
+                    background-color: #f8f9fa;
+                    font-weight: bold;
+                }
+                .section-header {
+                    color: #4AA147;
+                    border-bottom: 2px solid #4AA147;
+                    padding-bottom: 5px;
+                    margin-bottom: 8px;
+                    font-size: 12pt;
+                }
+                .employee-avatar {
+                    width: 40px;
+                    height: 40px;
+                    font-size: 14px;
+                }
+                .reviewer-badge {
+                    font-size: 8pt;
+                    padding: 2px 6px;
+                    border-radius: 10px;
+                    border: 1px solid #ccc;
+                    color: #333;
+                }
+                .action-buttons, .back-link, #loadingIndicator, button {
+                    display: none !important;
+                }
+                .document-item button {
+                    display: none !important;
+                }
+            `;
+
+            printWindow.document.head.appendChild(style);
+            printWindow.document.body.appendChild(content);
+            printWindow.document.title = document.getElementById('viewCycleName').textContent.trim() || 'Appraisal Cycle Details';
+
+            printWindow.document.close();
+            printWindow.focus();
+
+            setTimeout(() => {
+                printWindow.print();
+            }, 1000);
+
+            setTimeout(() => {
+                if (actionButtons) actionButtons.style.display = '';
+                if (backLink) backLink.style.display = '';
+            }, 1500);
+        }
+                // Export to Excel (.xlsx)
+                function exportToExcel() {
+                    if (!appraisalData) {
+                        toastr.error('Data not loaded yet. Please wait.');
+                        return;
+                    }
+
+                    // --- Create a new workbook ---
+                    const wb = XLSX.utils.book_new();
+
+                    // --- 1. Summary Sheet ---
+                    const summaryData = [
+                        ["Appraisal Cycle Details"],
+                        [], // Spacer
+                        ["Cycle Name", appraisalData.cycleName],
+                        ["Cycle Code", appraisalData.cycleCode],
+                        ["Status", appraisalData.status === 2 ? "Active" : "Inactive"],
+                        ["Description", appraisalData.description],
+                        [],
+                        ["Date Information"],
+                        ["Appraisal Period", (appraisalData.startPeriod && appraisalData.endPeriod) ? `${formatDate(appraisalData.startPeriod)} - ${formatDate(appraisalData.endPeriod)}` : '-'],
+                        ["Review Period", (appraisalData.reviewStartDate && appraisalData.reviewEndDate) ? `${formatDate(appraisalData.reviewStartDate)} - ${formatDate(appraisalData.reviewEndDate)}` : '-'],
+                        [],
+                        ["Salary Impact"],
+                        ["Hit Salary", appraisalData.isHitSalary ? "Yes" : "No"]
+                    ];
+                    if (appraisalData.isHitSalary) {
+                        const hitDetails = `${appraisalData.hitType || '-'}: ${appraisalData.hitAmount || 0}${appraisalData.hitType === 'Percentage' ? '%' : ''}`;
+                        summaryData.push(["Hit Details", hitDetails]);
+                    }
+                    const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
+                    XLSX.utils.book_append_sheet(wb, wsSummary, "Summary");
+
+                    // --- 2. Employees & Reviewers Sheet ---
+                    const employeeTable = document.querySelector('#employeeReviewerContainer table');
+                    if (employeeTable) {
+                        const wsEmployees = XLSX.utils.table_to_sheet(employeeTable);
+                        XLSX.utils.book_append_sheet(wb, wsEmployees, "Employees & Reviewers");
+                    }
+
+                                // --- 3. Module Configuration Sheet ---
+                                const moduleTable = document.getElementById('moduleConfigTable');
+                                if (moduleTable) {
+                                    const headers = Array.from(moduleTable.querySelectorAll('thead th')).map(th => th.textContent.trim());
+                                    const moduleData = [headers]; // Start with headers
+
+                                    moduleTable.querySelectorAll('tbody tr').forEach(tr => {
+                                        const rowData = [];
+                                        const cells = tr.querySelectorAll('td');
+
+                                        // Module Name & Display Name
+                                        rowData.push(cells[0].textContent.trim());
+                                        rowData.push(cells[1].textContent.trim());
+
+                                        // Weightage (as a string, e.g., "10%")
+                                        rowData.push(cells[2].textContent.trim());
+
+                                        // Included (from icon)
+                                        const includedIcon = cells[3].querySelector('i.bi-check-circle-fill');
+                                        rowData.push(includedIcon ? 'True' : 'False');
+
+                                        // Scored (from icon)
+                                        const scoredIcon = cells[4].querySelector('i.bi-check-circle-fill');
+                                        rowData.push(scoredIcon ? 'True' : 'False');
+
+                                        moduleData.push(rowData);
+                                    });
+
+                                    const wsModules = XLSX.utils.aoa_to_sheet(moduleData);
+                                    XLSX.utils.book_append_sheet(wb, wsModules, "Module Configuration");
+                                }
+                    // --- Write and Download Workbook ---
+                    const filename = `${appraisalData.cycleName || 'Appraisal_Cycle'}_Export.xlsx`;
+                    XLSX.writeFile(wb, filename);
+                }
+                // Load on page load
+                document.addEventListener('DOMContentLoaded', loadAppraisalCycle);
+    </script>
+}

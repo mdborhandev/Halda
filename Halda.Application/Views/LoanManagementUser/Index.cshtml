@@ -1,0 +1,3836 @@
+﻿@{
+    ViewData["Title"] = "Loan Management User";
+}
+
+@* <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script> *@
+
+<style>
+    #loanDetailsOffcanvas {
+        width: 35%; /* Adjust percentage to your desired width */
+    }
+
+    /* Hide inactive tabs completely */
+    .tab-pane:not(.show) {
+        visibility: hidden;
+        position: absolute;
+        top: -9999px;
+        left: -9999px;
+    }
+
+    #loanHistoryModal .table tr {
+        background-color: transparent !important;
+    }
+
+    #loanHistoryModal .table td {
+        background-color: transparent !important;
+    }
+    /* Ensure active tab is visible and in the document flow */
+    .tab-pane.show {
+        visibility: visible;
+        position: static;
+    }
+
+    #salary-sheet-container th {
+        text-transform: none !important;
+    }
+
+    .time-filter .btn.active {
+        background-color: #0d6efd;
+        color: white;
+    }
+
+ 
+
+
+    .nav-pills .nav-link.active {
+        background-color: var(--bs-primary);
+    }
+
+    .badge-status {
+        font-weight: normal;
+        padding: 8px 15px;
+    }
+
+    .status-active {
+        background-color: var(--bs-primary);
+    }
+
+    .card {
+        border: none;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        margin-bottom: 1.5rem;
+    }
+
+    .profile-image {
+        width: 100px;
+        height: 100px;
+        object-fit: cover;
+    }
+
+    /*     .time-filter .btn-outline-secondary.active {
+                        background-color: var(--bs-primary);
+                        border-color: var(--bs-primary);
+                        color: white;
+                    } */
+
+    .stats-card {
+        transition: all 0.3s ease;
+    }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+    .stats-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: var(--bs-primary);
+    }
+
+
+
+    .nested-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .nested-cell-item {
+        padding: 2px 0;
+        border-bottom: 1px solid #eee;
+    }
+
+        .nested-cell-item:last-child {
+            border-bottom: none;
+        }
+
+    #salaryChart {
+        width: 100%;
+        height: 400px;
+    }
+
+    .component-info {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+    }
+
+    .formula-info, .condition-info {
+        font-size: 0.85em;
+        color: #666;
+        margin-left: 8px;
+    }
+
+    .earning-value:disabled {
+        background-color: #f5f5f5;
+        cursor: not-allowed;
+    }
+
+    .nested-cell-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 5px; /* Add spacing between rows */
+    }
+
+        .nested-cell-row .component-name {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .nested-cell-row .component-value {
+            text-align: right;
+            flex: 1;
+        }
+    /* Loan History Modal Styles */
+    #loanHistoryModal .modal-xl {
+        max-width: 55%;
+    }
+
+    #loanHistoryModal .table th {
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    #loanHistoryModal .table td {
+        font-size: 0.875rem;
+        vertical-align: middle;
+    }
+
+    #loanHistoryModal .progress {
+        background-color: #e9ecef;
+    }
+
+    #loanHistoryModal .badge {
+        font-size: 0.75rem;
+    }
+
+    #history-installment-table-body tr td {
+        padding: 20px 12px !important;
+    }
+
+    /* Responsive adjustments */
+    @@media (max-width: 768px) {
+        #loanHistoryModal .modal-xl {
+            max-width: 100%;
+            margin: 0.5rem;
+        }
+
+        #loanHistoryModal .table-responsive {
+            font-size: 0.8rem;
+        }
+    }
+</style>
+<div class="card">
+    <!-- Employee Details Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <!-- Employee Photo -->
+                        <div class="me-3">
+                            <img src="@Model.PhotoPath" alt="Employee Photo" class="rounded-circle" style="width: 80px; height: 80px;" />
+                        </div>
+                        <!-- Employee Details -->
+                        <div>
+                            <!-- Employee Name in Bold -->
+                            <h5 class="card-title mb-0" style="font-weight: bold;">
+                                @Model.FirstName @Model.LastName
+                            </h5>
+                            <!-- Reduced Gap for Designation -->
+                            <p class="card-text mb-2" style="font-size: 0.85rem; color: gray;">
+                                @Model.Designation
+                            </p>
+                            <!-- Phone Number -->
+                            <p class="card-text mb-1">
+                                <i class="bi bi-telephone"></i>
+                                <span class="ms-2">@Model.PrimaryMNo</span>
+                            </p>
+                            <!-- Email -->
+                            <p class="card-text mb-1">
+                                <i class="bi bi-envelope"></i>
+                                <span class="ms-2">@Model.PrimaryEmail</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="row border-bottom pb-2 mx-0 mt-1">
+                    <div class="col-12 d-flex align-items-center gap-2">
+                        <div class="toggle-switch d-flex align-items-center" id="toggleSwitch">
+                            <div class="status-text">Active</div>
+                            <div class="slider"></div>
+                        </div>
+
+                        <div class="tag-container d-flex gap-1">
+                            <span class="tag btn rounded-pill btn-label-secondary">Training</span>
+                            <span class="tag btn rounded-pill btn-label-secondary">Learning</span>
+                            <span class="tag btn rounded-pill btn-label-secondary">Development</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="card">
+        <div class="row mx-0" style="border-radius: 5px; box-shadow: 0px 0px 10px 0px #0000000D;">
+            <h5 class="py-2 mb-1">Payroll & Finance</h5>
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="payroll-tab" onclick="loadSalaryData()" data-bs-toggle="tab" data-bs-target="#payroll" type="button" role="tab" aria-selected="true">Payroll</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="loans-tab" data-bs-toggle="tab" data-bs-target="#loans" type="button" role="tab" aria-selected="false">Loans</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="payslip-tab" data-bs-toggle="tab" data-bs-target="#payslip" type="button" role="tab" aria-selected="false">Payslip</button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Payroll Content -->
+    <div id="payroll" class="tab-pane fade show active" role="tabpanel" aria-labelledby="payroll-tab">
+        <!-- Salary Chart -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle d-flex justify-content-center align-items-center"
+                         style="width: 30px; height: 30px; background-color: #D3F6D2;">
+                        <img alt="search" src="~/User/img/calendar-04.svg" width="20" style="height: auto;">
+                    </div>
+                    <h5 class="mb-0 ms-2">Employee self service portal</h5>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="btn-group time-filter-payroll">
+                        <button value="monthly" class="btn btn-primary">Monthly</button>
+                        <button value="quarterly" class="btn">Quarterly</button>
+                        <button value="annually" class="btn">Annually</button>
+                    </div>
+                    <div>
+                        <select id="pay-year-select" class="form-select" style="width: 150px; border: 0.8px solid #D0D5DD;">
+                            <option value="" disabled selected>Select Year</option>
+                            <!-- Years will be populated by jQuery -->
+                        </select>
+                    </div>
+                    @*                 <div class="time-filter">
+                    <span class="btn btn-secondary disabled">1 Jan 2023 - 30 Dec 2023</span>
+                </div> *@
+                </div>
+
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-4">
+                    <canvas id="salaryPieChart"></canvas>
+                </div>
+                <div class="col-md-8">
+                    <canvas id="monthlySalaryBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payroll Summary -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle d-flex justify-content-center align-items-center"
+                         style="width: 30px; height: 30px; background-color: #D3F6D2;">
+                        <img alt="search" src="~/User/img/calendar-04.svg" width="20" style="height: auto;">
+                    </div>
+                    <h5 class="mb-0 ms-2">Payroll</h5>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="btn-group time-filter">
+                        <button value="monthly" class="btn btn-primary">Monthly</button>
+                        <button value="quarterly" class="btn">Quarterly</button>
+                        <button value="annually" class="btn">Annually</button>
+                    </div>
+                    <div>
+                        <select id="month-select-payroll" class="form-select" style="width: 150px; border: 0.8px solid #D0D5DD;">
+                            <option value="" disabled selected>Select Year</option>
+                            <!-- Years will be populated by jQuery -->
+                        </select>
+                    </div>
+                    <div>
+                        <select id="year-select-payroll" class="form-select" style="width: 150px; border: 0.8px solid #D0D5DD;">
+                            <option value="" disabled selected>Select Year</option>
+                            <!-- Years will be populated by jQuery -->
+                        </select>
+                    </div>
+                    @*                 <div class="time-filter">
+                    <span class="btn btn-secondary disabled">1 Jan 2023 - 30 Dec 2023</span>
+                </div> *@
+                </div>
+            </div>
+            <div class="employee-stats mb-2" style="margin-top:20px;border-radius: 8px; padding: 15px; box-shadow: 0px 0px 10px 0px #0000000D; display: flex; gap: 15px; justify-content: space-between; flex-wrap: wrap;">
+                <div class="stat-item bg-label-secondary" style="flex: 1; min-width: 150px; text-align: center;">
+                    <div class="p-2">
+                        <h4 class="emp-list-header" style="text-align:left" id="earnings"></h4>
+                        <div class="stat-text">
+                            <p>Earnings</p>
+                            <img alt="Profile" class="navbar-profile-image emp-list-img" src="/User/img/circle-arrow-up-right-round.svg">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-item bg-label-secondary" style="flex: 1; min-width: 150px; text-align: center;">
+                    <div class="p-2">
+                        <h4 class="emp-list-header" style="text-align:left" id="additions"></h4>
+                        <div class="stat-text">
+                            <p>Additions</p>
+                            <img alt="Profile" class="navbar-profile-image emp-list-img" src="/User/img/circle-arrow-up-right-round.svg">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-item bg-label-secondary" style="flex: 1; min-width: 150px; text-align: center;">
+                    <div class="p-2">
+                        <h4 class="emp-list-header" style="text-align:left" id="deductions"></h4>
+                        <div class="stat-text">
+                            <p>Deductions</p>
+                            <img alt="Profile" class="navbar-profile-image emp-list-img" src="/User/img/circle-arrow-up-right-round (1).svg">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-item bg-label-secondary" style="flex: 1; min-width: 150px; text-align: center;">
+                    <div class="p-2">
+                        <h4 class="emp-list-header" style="text-align:left" id="netPay"></h4>
+                        <div class="stat-text">
+                            <p>Net Payable</p>
+                            <img alt="Profile" class="navbar-profile-image emp-list-img" src="/User/img/circle-arrow-up-right-round.svg">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Salary Profile Table -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <h5 class="mb-0 me-3">Salary Profile Setup</h5>
+                    <select id="templateDropdown" class="form-select form-select-sm" style="width: auto;">
+                        <!-- Options will be dynamically populated -->
+                    </select>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="salaryTable"></div>
+                <div class="d-flex justify-content-end my-2">
+                    <button id="download" class="btn cancel-btn me-2">Download</button>
+                    <button id="print" class="btn btn-outline-primary">Print</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loans Content -->
+    <div id="loans" class="tab-pane fade" role="tabpanel" aria-labelledby="loans-tab">
+        <div class="tab-pane fade show active" id="loan-management-content">
+            <ul class="nav nav-tabs mt-4" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#Open-loan-tab" type="button" role="tab" aria-selected="false" style="font-size: 14px;">Opened Loan</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#loan-history-tab" type="button" role="tab" aria-selected="false" style="font-size: 14px;">Loan History</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#loan-halt-tab" type="button" role="tab" aria-selected="false" style="font-size: 14px;">Loan Halt Request</button>
+                </li>
+            </ul>
+
+
+
+
+
+
+            <div class="tab-content">
+                <!-- Opened Loan Tab Pane -->
+                <div class="tab-pane fade" id="Open-loan-tab" role="tabpanel">
+                    <!-- Loan Summary Row -->
+                    <div class="row mt-3 mb-3">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center" style="gap: 40px;">
+                                <!-- Unique Loan Types -->
+                                <div class="border" style="border-radius: 8px; flex: 1; padding: 8px;">
+                                    <p class="mb-1 small">Loan Type</p>
+                                    <p class="mb-0 fw-bold" id="uniqueLoanTypes">0</p>
+                                </div>
+                                <!-- Total Loans -->
+                                <div class="border" style="border-radius: 8px; flex: 1; padding: 8px;">
+                                    <p class="mb-1 small">Total Loans</p>
+                                    <p class="mb-0 fw-bold" id="totalLoans">0</p>
+                                </div>
+                                <!-- Total Amount -->
+                                <div class="border" style="border-radius: 8px; flex: 1; padding: 8px;">
+                                    <p class="mb-1 small">Total Amount</p>
+                                    <p class="mb-0 fw-bold" id="totalAmount">0.00</p>
+                                </div>
+                                <!-- Paid Amount -->
+                                <div class="border" style="border-radius: 8px; flex: 1; padding: 8px;">
+                                    <p class="mb-1 small">Paid Amount</p>
+                                    <p class="mb-0 fw-bold" id="totalPaidAmount">0.00</p>
+                                </div>
+                                <!-- Due Amount -->
+                                <div class="border" style="border-radius: 8px; flex: 1; padding: 8px;">
+                                    <p class="mb-1 small">Due Amount</p>
+                                    <p class="mb-0 fw-bold" id="totalDueAmount">0.00</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search and Loan Request Button Row -->
+                    <div class="row mt-3 align-items-center mb-3">
+                        <!-- Left side (can be used for search if needed) -->
+                        <div class="col-md-3 col-12 mb-2 mb-md-0">
+                            <!-- Search can be added here if needed -->
+                        </div>
+
+                        <!-- Right side - Action Buttons -->
+                        <div class="col-md-9 col-12 d-flex justify-content-end align-items-center flex-wrap gap-2">
+                            <!-- Print + Dropdown Group -->
+                            <div class="btn-group me-2">
+                                <button type="button" class="btn btn-outline-secondary" onclick="printOpenedLoansUser()">
+                                    <i class="ri-printer-line" style="font-size: 0.8rem;"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="dropdown">
+                                    <i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li>
+                                        <button class="dropdown-item" onclick="exportOpenedLoansToExcelUser()">
+                                            <i class="ri-file-excel-line me-2" style="font-size: 1.3rem;"></i>
+                                            Export to Excel
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button class="dropdown-item" onclick="printOpenedLoansUser()">
+                                            <i class="ri-printer-line me-2" style="font-size: 1.3rem;"></i>
+                                            Print
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Loan Request Button -->
+                            <button class="btn btn-outline-primary" onclick="redirectToLoanRequest()">
+                                Request
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Table Section -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div id="tabulator-loans" class="mt-3"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loan History Tab Pane -->
+                <div class="tab-pane fade" id="loan-history-tab" role="tabpanel">
+
+                    <!-- Top Right Buttons -->
+                    <div class="d-flex justify-content-end mt-2 mb-2">
+                        <!-- Print + Dropdown Group -->
+                        <div class="btn-group">
+                            <!-- Main Print Button -->
+                            <button type="button" class="btn btn-outline-secondary" onclick="printLoanHaltRequestsUser()">
+                                <i class="ri-printer-line" style="font-size: 0.8rem;"></i>
+                            </button>
+
+                            <!-- Dropdown Toggle -->
+                            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="dropdown">
+                                <i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>
+                            </button>
+
+                            <!-- Dropdown Menu -->
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <button class="dropdown-item" onclick="exportLoanHaltRequestsToExcelUser()">
+                                        <i class="ri-file-excel-line me-2" style="font-size: 1.3rem;"></i>
+                                        Export to Excel
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="dropdown-item" onclick="printLoanHaltRequestsUser()">
+                                        <i class="ri-printer-line me-2" style="font-size: 1.3rem;"></i>
+                                        Print
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Table Section -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div id="loan-history-tabulator"></div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Loan Halt Request Tab Pane -->
+                <div class="tab-pane fade" id="loan-halt-tab" role="tabpanel">
+                    <!-- Top Right Buttons -->
+                    <div class="d-flex justify-content-end mt-2 mb-2">
+                        <!-- Print + Dropdown Group -->
+                        <div class="btn-group">
+                            <!-- Main Print Button -->
+                            <button type="button" class="btn btn-outline-secondary" onclick="printLoanHaltRequestUser()">
+                                <i class="ri-printer-line" style="font-size: 0.8rem;"></i>
+                            </button>
+
+                            <!-- Dropdown Toggle -->
+                            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="dropdown">
+                                <i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>
+                            </button>
+
+                            <!-- Dropdown Menu -->
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <button class="dropdown-item" onclick="exportLoanHaltRequestToExcelUser()">
+                                        <i class="ri-file-excel-line me-2" style="font-size: 1.3rem;"></i>
+                                        Export to Excel
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="dropdown-item" onclick="printLoanHaltRequestUser()">
+                                        <i class="ri-printer-line me-2" style="font-size: 1.3rem;"></i>
+                                        Print
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Table Section -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div id="loan-halt-request"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Column Filter Offcanvas for Loan Halt Request -->
+    <div class="offcanvas offcanvas-end" data-bs-scroll="true" tabindex="-1" id="columnFilterOffcanvasHalt" aria-labelledby="columnFilterOffcanvasHaltLabel" style="width: 400px;">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title" id="columnFilterOffcanvasHaltLabel">Manage Columns</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body">
+            <ul id="columnListHalt" class="list-unstyled"></ul>
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <button type="button" class="btn btn-outline-secondary" id="resetColumnsButtonHalt">Reset</button>
+                <button type="button" class="btn" style="background-color: #4AA147; color: white" id="saveColumnsButtonHalt">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payslip Content -->
+    <div id="payslip" class="tab-pane fade" role="tabpanel" aria-labelledby="payslip-tab">
+        <h3>Payslip Section</h3>
+        <div class="row mx-2">
+            <div class="col-12 mb-3 d-flex justify-content-between align-items-center mt-3">
+                <div class="d-flex gap-3">
+                    <!-- Month Dropdown -->
+                    <div>
+                        <select id="month-select" class="form-select" style="width: 200px; border: 0.8px solid #D0D5DD;">
+                            <option value="" disabled selected>Select Month</option>
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+
+                    <!-- Year Dropdown -->
+                    <div>
+                        <select id="year-select" class="form-select" style="width: 150px; border: 0.8px solid #D0D5DD;">
+                            <option value="" disabled selected>Select Year</option>
+                            <!-- Years will be populated by jQuery -->
+                        </select>
+                    </div>
+
+                    <!-- Load Button -->
+                    <button id="load-salary-sheet"
+                            class="btn btn-outline-primary">
+                        Load
+                    </button>
+
+                </div>
+
+                @*             <!-- Export options - initially hidden -->
+            <div id="export-buttons" style="display: none;">
+                <button onclick="printTable()" class="btn me-2" id="exportexcel" style="border: 0.8px solid #D0D5DD; background-color: #FFFFFF;">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+                </button>
+                <button class="btn" id="exportpdf" style="border: 0.8px solid #D0D5DD; background-color: #FFFFFF;">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+                </button>
+            </div> *@
+            </div>
+
+            <!-- Salary Sheet Table Container - initially shows placeholder -->
+            <div id="salary-sheet-placeholder" class="col-12 mt-4 mb-4 text-center">
+                <div class="p-5" style="border: 0.5px solid #D4D4D4; border-radius: 12px;">
+                    <i class="bi bi-table" style="font-size: 48px; color: #D0D5DD;"></i>
+                    <h5 class="mt-3">Select month and year, then click Load to view salary sheet</h5>
+                </div>
+            </div>
+
+            <!-- Salary Sheet Table - initially hidden -->
+            <div id="salary-sheet-container" class="col-12 mt-2 mb-4" style="display: none;">
+                <div class="p-3" style="border: 0.5px solid #D4D4D4; border-radius: 12px;">
+                    <div id="salary-sheet-table" class="mt-2">
+                        <div style="overflow-x: auto;">
+                            <!-- Table will be inserted here dynamically -->
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end mt-2">
+                    <button class="btn btn-outline-primary" onclick="printTable()">Print</button>
+                </div>
+            </div>
+
+
+        </div>
+
+    </div>
+
+
+
+
+    <!-- Loan History Details Modal -->
+    <div class="modal fade" id="loanHistoryModal" tabindex="-1" aria-labelledby="loanHistoryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header d-flex justify-content-between align-items-center">
+                    <h5 id="loanHistoryModalLabel" class="fw-bold mb-0">Loan Details - <span id="history-loan-type"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="card p-4 shadow-sm border-0">
+                        <h5 class="fw-bold">Total Loan: <span id="history-loan-total-amount"></span></h5>
+                        <h5 class="fw-bold">Principle Amount: <span id="history-loan-principle-amount"></span></h5>
+                        <div class="row mt-3">
+                            <div class="col-6">
+                                <p><strong class="fw-semibold">Start on:</strong><br> <span id="history-loan-start-date"></span></p>
+                            </div>
+                            <div class="col-6 text-end">
+                                <p><strong class="fw-semibold">Amount Repaid:</strong><br> <span id="history-loan-repaid-amount"></span></p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong class="fw-semibold">End Date:</strong><br> <span id="history-loan-end-date"></span></p>
+                            </div>
+                            <div class="col-6 text-end">
+                                <p><strong class="fw-semibold">Remaining Amount:</strong><br> <span id="history-loan-remaining-amount"></span></p>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-6">
+                                <p><strong class="fw-semibold">Total Interest:</strong><br> <span id="history-loan-interest-amount"></span></p>
+                            </div>
+                        </div>
+                        <hr>
+                        <div>
+                            <h6 class="fw-bold fs-4" id="history-emp-name"></h6>
+                            <p class="mb-0 text-muted small">Employee ID: <span id="history-emp-code"></span></p>
+                            <p class="mb-0 text-muted small" id="history-emp-designation"></p>
+                            <p class="mb-0 text-muted small" id="history-emp-department"></p>
+                        </div>
+                        <hr>
+                        <div class="mb-3">
+                            <h6 class="fw-bold">Loan Progress</h6>
+                            <div class="progress" role="progressbar" aria-label="Loan payment progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="height: 20px;">
+                                <div id="history-loan-progress-bar" class="progress-bar h-100">0%</div>
+                            </div>
+                        </div>
+                        <hr>
+
+                        <h5 class="fw-bold mt-4">Installments</h5>
+                        <div class="table-responsive" style="max-height: 620px;">
+                            <table class="table table-hover table-bordered align-middle text-center mb-0">
+                                <thead class=" text-white sticky-top">
+                                    <tr class="text-uppercase small">
+                                        <th class="fw-bold py-5" style="min-width: 90px;">#</th>
+                                        <th class="fw-bold py-5" style="min-width: 270px;">Duration</th>
+                                        <th class="fw-bold py-5" style="min-width: 160px;">Begin Balance</th>
+                                        <th class="fw-bold py-5" style="min-width: 140px;">Principle</th>
+                                        <th class="fw-bold py-5" style="min-width: 140px;">Interest</th>
+                                        <th class="fw-bold py-5" style="min-width: 160px;">Amount</th>
+                                        <th class="fw-bold py-5" style="min-width: 160px;">End Balance</th>
+                                        <!-- NEW COLUMN -->
+                                        <th class="fw-bold py-5" style="min-width: 160px;">Return Distributed</th>
+                                        <th class="fw-bold py-5" style="min-width: 130px;">Status</th>
+                                        <th class="fw-bold py-5" style="min-width: 170px;">Paid On</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="history-installment-table-body" class="table-group-divider">
+                                    <!-- Rows will be added here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="offcanvas offcanvas-end " tabindex="-1" id="loanDetailsOffcanvas">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title">Loan Details</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="fw-bold">Total: <span id="totalLoanAmount"></span></h5>
+                    <p class="mb-2">
+                        <h5 class="fw-bold" id="detailLoanType"></h5>
+                    </p>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <p><strong class="fw-semibold">Start on </strong><br> <span id="detailStartDate"></span></p>
+                            <p><strong class="fw-semibold">Closed on </strong><br> <span id="detailEndDate"></span></p>
+                        </div>
+                        <div class="col-6 text-end">
+                            <p><strong class="fw-semibold">Amount Repaid</strong><br> <span id="detailRepaidAmount"></span></p>
+                            <p><strong class="fw-semibold">Remaining Amount</strong><br> <span id="detailRemainingAmount"></span></p>
+                        </div>
+                    </div>
+
+
+                    <hr>
+                    <div class="mt-3">
+                        <h6 class="fw-bold" id="detailEmployeeName"></h6>
+                        <p class="mb-0">Employee ID: <span id="detailEmployeeCode"></span></p>
+                        <p id="detailDesignation"></p>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="progress mt-3" role="progressbar" aria-label="Loan Repayment Progress"
+                         aria-valuemin="0" aria-valuemax="100" style="height: 15px;">
+                        <div class="progress-bar fw-bold text-center" id="loanProgressBar"></div>
+                    </div>
+
+                    <div class="mt-4 p-3 border rounded bg-light">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label"><strong>Next Ins. Date</strong></label>
+                                    <div id="installmentStartDate" class="form-control-plaintext"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="closeDate" class="form-label"><strong>Close Date</strong></label>
+                                    <input type="text" class="form-control administration-from-control flatpickr"
+                                           id="closeDate" name="closeDate" placeholder="Select Date">
+                                    <div class="invalid-feedback" id="closeDateError" style="display: none;">
+                                        Close date must be after the installment start date.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Loan Details Box -->
+                    <div class="mt-4 p-3 border rounded bg-light">
+                        <div class="row">
+                            <div class="col-6">
+                                <p><strong>Loan Amount</strong><br> <span id="loanSetupAmount"></span></p>
+                                <p><strong>Interest</strong><br> <span id="totalInterest"></span></p>
+                            </div>
+                            <div class="col-6 text-end">
+                                <p><strong>Paid</strong><br> <span id="paidAmount"></span></p>
+                                <p><strong>Due</strong><br> <span id="dueAmount"></span></p>
+                            </div>
+                        </div>
+                        <!-- Remaining Loan Box -->
+                        <div class="mt-3 p-2 border rounded text-center">
+                            <h6 class="mb-0">Remaining Loan</h6>
+                            <h4 class="mb-0" id="remainingLoanAmount"></h4>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="mt-4 d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas" style="border: 2px solid #ccc;">
+                            Cancel
+                        </button>
+
+                        <button type="button" class="btn btn-outline-primary" id="requestButton">Request</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="~/js/loanManagementUserPrintExport.js"></script>
+
+    <script>
+        const employeeId = "@ViewBag.EmployeeId";
+        // const employeeId = "08cc6955-413e-43ba-a400-507fb96098a0";
+
+
+        function redirectToLoanRequest() {
+            window.location.href = '@Url.Action("LoanRequest", "LoanManagementUser")';
+        }
+
+        function formatTabulatorDate(dateValue) {
+            if (!dateValue || dateValue === "N/A" || dateValue === "null") return "N/A";
+
+            console.log("Formatting date:", dateValue); // Debug
+
+            // Remove timezone info if present
+            let dateString = dateValue.toString().split('T')[0];
+
+            // Try different date formats
+            let date = new Date(dateString);
+
+            if (isNaN(date)) {
+                // Try with time component
+                date = new Date(dateString + 'T00:00:00');
+            }
+
+            if (isNaN(date)) {
+                // Try parsing manually (YYYY-MM-DD)
+                const parts = dateString.split('-');
+                if (parts.length === 3) {
+                    date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                }
+            }
+
+            if (isNaN(date)) {
+                // Try parsing manually (DD/MM/YYYY)
+                const parts = dateString.split('/');
+                if (parts.length === 3) {
+                    date = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+                }
+            }
+
+            return !isNaN(date) ? formatDate(date) : "N/A";
+        }
+
+
+
+
+        function loadEmployeeData() {
+            $.ajax({
+                url: '/Employee/GetEmployeeById', // Your actual controller/action URL
+                type: 'GET',
+                data: { id: employeeId },
+                success: function (response) {
+                    // If data is successfully retrieved, populate the form fields
+                    if (response) {
+
+                        $("#EmpName").text($.trim(response.firstName) + " " + response.lastName);
+                        $("#EmpNumber").text(response.primaryMNo);
+                        $("#EmpMail").text(response.primaryEmail);
+
+                        const $toggleSwitch = $('#toggleSwitch');
+                        const $statusText = $toggleSwitch.find('.status-text');
+
+                        if (response.isActive) {
+                            $statusText.text('Active');
+                            $toggleSwitch.removeClass('off');
+                        } else {
+                            $statusText.text('Deactive');
+                            $toggleSwitch.addClass('off');
+                        }
+
+                        // Remove the click event listener to make it view-only
+                        $toggleSwitch.off('click');
+
+
+
+                        if (response.photoPath) {
+                            const photoUrl = `@Url.Action("GetPhoto", "Home")?photoPath=${encodeURIComponent(response.photoPath)}`;
+                            $('#profilePicEmployee')
+                                .attr('src', photoUrl)
+                                .removeClass('d-none');
+
+                        } else {
+                            // $('#profilePicEmployee')
+                            //     .attr('src', '/path/to/default/image.jpg')
+                            //     .removeClass('d-none');
+                        }
+
+
+                    }
+                },
+                error: function () {
+                    alert('Error retrieving employee data');
+                }
+            });
+        }
+
+            // Initialize Tabulator for Loan Halt Request tab when the tab is shown
+            $('button[data-bs-target="#loan-halt-tab"]').off('shown.bs.tab');
+
+        // Initialize Tabulator for Loan Halt Request tab when the tab is shown
+        $('button[data-bs-target="#loan-halt-tab"]').on('shown.bs.tab', function (e) {
+            // Check if table is already initialized to prevent duplicates
+            if (!table) {
+                initializeTabulator();
+            }
+        });
+
+
+
+
+        var table;
+
+        // Initialize Tabulator
+        function initializeTabulator() {
+            table = new Tabulator("#loan-halt-request", {
+                layout: "fitColumns",
+                responsiveLayout: "collapse",
+                pagination: "local",
+                paginationSize: 10,
+                paginationSizeSelector: [5, 10, 20, 50,true],
+                paginationInitialPage: 1,
+                columns: [
+                    { title: "Loan Name", field: "loanName", headerFilter: "input" },
+                    {
+                        title: "Loan Amount",
+                        field: "loanAmount",
+                        headerFilter: "input",
+                        hozAlign: "center",
+                        formatter: function(cell) {
+                            const value = cell.getValue();
+                            if (value !== null && value !== undefined && !isNaN(value)) {
+                                return formatCurrency(parseFloat(value).toFixed(2));
+                            }
+                            return "";
+                        }
+                    },
+                    {
+                        title: "Process Date",
+                        field: "processDate",
+                        hozAlign: "center",
+                        headerFilter: "input",
+                        formatter: function(cell) {
+                            const rowData = cell.getRow().getData();
+                            const processDate = new Date(rowData.processDate);
+                            if (isNaN(processDate)) {
+                                return "N/A";
+                            }
+                            return formatDate(processDate);
+                        }
+                    },
+                    {
+                        title: "Installment Duration",
+                        field: "installmentStartDate",
+                        hozAlign: "center",
+                        headerFilter: "input",
+                        formatter: function(cell) {
+                            const rowData = cell.getRow().getData();
+                            console.log("Installment Duration Data:", {
+                                startDate: rowData.installmentStartDate,
+                                endDate: rowData.installmentEndDate
+                            });
+                            const startDate = new Date(rowData.installmentStartDate);
+                            const endDate = new Date(rowData.installmentEndDate);
+                            if (isNaN(startDate) || isNaN(endDate)) {
+                                return "N/A";
+                            }
+                            return `${formatDate(startDate)} - ${formatDate(endDate)}`;
+                        }
+                    },
+                    {
+                        title: "Amount per Month",
+                        field: "instAmountPerMonth",
+                        hozAlign: "center",
+                        headerFilter: "input",
+                        formatter: function(cell) {
+                            const value = cell.getValue();
+                            console.log("Amount per Month Data:", { instAmountPerMonth: value });
+                            if (value !== null && value !== undefined && !isNaN(value)) {
+                                return formatCurrency(parseFloat(value).toFixed(2));
+                            }
+                            return "";
+                        }
+                    },
+                    {
+                        title: "Installment Number",
+                        field: "installmentNumber",
+                        hozAlign: "center",
+                        headerFilter: "input",
+                        formatter: function(cell) {
+                            const value = cell.getValue();
+                            if (value !== null && value !== undefined && !isNaN(value)) {
+                                return getOrdinal(value);
+                            }
+                            return "";
+                        }
+                    },
+                    {
+                        title: "Action",
+                        field: "action",
+                        formatter: function(cell) {
+                            const rowData = cell.getRow().getData();
+                            const isPending = rowData.status === "Pending" || rowData.status === "5";
+                            const isApproved = rowData.status === "Approved" || rowData.status === "4";
+
+                            if (isPending || isApproved) {
+                                return '<div style="color: #666; font-style: italic;">No actions available</div>';
+                            }
+
+                            const fileInput = document.createElement("input");
+                            fileInput.type = "file";
+                            fileInput.multiple = true;
+                            fileInput.style.display = "none";
+                            fileInput.className = "loan-file-input";
+
+                            const uploadIcon = document.createElement("img");
+                            uploadIcon.src = "/User/img/download.svg";
+                            uploadIcon.style.width = "20px";
+                            uploadIcon.style.height = "20px";
+                            uploadIcon.style.cursor = "pointer";
+                            uploadIcon.title = "Upload Files";
+
+                            const iconContainer = document.createElement("div");
+                            //iconContainer.style.display = "flex";
+                            //iconContainer.style.alignItems = "center";
+                            //iconContainer.style.gap = "5px";
+                            iconContainer.style.textAlign = "center";
+                            iconContainer.appendChild(uploadIcon);
+
+                            const filePathsInput = document.createElement("input");
+                            filePathsInput.type = "hidden";
+                            filePathsInput.className = "uploaded-file-paths";
+                            filePathsInput.name = "uploadedFilePaths";
+                            filePathsInput.value = rowData.docPath || "";
+                            iconContainer.appendChild(filePathsInput);
+
+                            const fileIconsContainer = document.createElement("div");
+                            fileIconsContainer.className = "file-icons-container";
+                            fileIconsContainer.style.display = "flex";
+                            fileIconsContainer.style.flexWrap = "wrap";
+                            fileIconsContainer.style.gap = "5px";
+                            iconContainer.appendChild(fileIconsContainer);
+
+                            const fileNamesContainer = document.createElement("div");
+                            fileNamesContainer.className = "file-names-container";
+                            fileNamesContainer.style.display = "flex";
+                            fileNamesContainer.style.flexDirection = "column";
+                            fileNamesContainer.style.marginTop = "5px";
+                            fileNamesContainer.style.fontSize = "12px";
+                            fileNamesContainer.style.color = "#666";
+                            iconContainer.appendChild(fileNamesContainer);
+
+                            const iconClasses = {
+                                'pdf': 'fas fa-file-pdf text-danger',
+                                'doc': 'fas fa-file-word text-primary',
+                                'docx': 'fas fa-file-word text-primary',
+                                'xls': 'fas fa-file-excel text-success',
+                                'xlsx': 'fas fa-file-excel text-success',
+                                'jpg': 'fas fa-file-image text-warning',
+                                'jpeg': 'fas fa-file-image text-warning',
+                                'png': 'fas fa-file-image text-warning',
+                                'default': 'fas fa-file text-secondary'
+                            };
+
+                            const addFileIcon = (filePath, originalFileName) => {
+                                const fileExtension = filePath.split('.').pop().toLowerCase();
+                                const iconClass = iconClasses[fileExtension] || iconClasses['default'];
+                                const fileName = originalFileName || filePath.split('/').pop();
+
+                                const fileIcon = document.createElement("i");
+                                fileIcon.className = iconClass;
+                                fileIcon.style.fontSize = "18px";
+                                fileIcon.style.cursor = "pointer";
+                                fileIcon.title = fileName;
+                                fileIcon.setAttribute('data-path', filePath);
+
+                                fileIcon.addEventListener("click", () => {
+                                    window.open(filePath, "_blank");
+                                });
+
+                                fileIconsContainer.appendChild(fileIcon);
+
+                                const fileNameWrapper = document.createElement("div");
+                                fileNameWrapper.style.display = "flex";
+                                fileNameWrapper.style.alignItems = "center";
+                                fileNameWrapper.style.gap = "5px";
+
+                                const fileNameElem = document.createElement("div");
+                                fileNameElem.textContent = fileName;
+                                fileNameElem.title = fileName;
+                                fileNameElem.style.overflow = "hidden";
+                                fileNameElem.style.textOverflow = "ellipsis";
+                                fileNameElem.style.whiteSpace = "nowrap";
+                                fileNameElem.style.maxWidth = "120px";
+
+                                const deleteIcon = document.createElement("i");
+                                deleteIcon.className = "fas fa-times text-danger";
+                                deleteIcon.style.fontSize = "14px";
+                                deleteIcon.style.cursor = "pointer";
+                                deleteIcon.title = `Remove ${fileName}`;
+
+                                deleteIcon.addEventListener("click", () => {
+                                    // Remove file from filePathsInput
+                                    let uploadedFilePaths = filePathsInput.value ? filePathsInput.value.split(",") : [];
+                                    const pathToRemove = `${filePath}|${originalFileName || fileName}`;
+                                    uploadedFilePaths = uploadedFilePaths.filter(path => path !== pathToRemove);
+                                    filePathsInput.value = uploadedFilePaths.join(",");
+                                    rowData.docPath = filePathsInput.value;
+                                    cell.getRow().update(rowData);
+
+                                    // Remove UI elements
+                                    fileIconsContainer.removeChild(fileIcon);
+                                    fileNamesContainer.removeChild(fileNameWrapper);
+
+                                    // Show success message
+                                    toastr.success(`File ${fileName} removed successfully!`);
+                                });
+
+                                fileNameWrapper.appendChild(fileNameElem);
+                                fileNameWrapper.appendChild(deleteIcon);
+                                fileNamesContainer.appendChild(fileNameWrapper);
+                            };
+
+                            if (filePathsInput.value) {
+                                const existingPaths = filePathsInput.value.split(',');
+                                existingPaths.forEach(path => {
+                                    if (path.trim()) {
+                                        const [filePath, originalFileName] = path.split('|');
+                                        addFileIcon(filePath.trim(), originalFileName ? originalFileName.trim() : filePath.split('/').pop());
+                                    }
+                                });
+                            }
+
+                            const handleFileUpload = (event) => {
+                                const files = event.target.files;
+                                if (!files || files.length === 0) return;
+
+                                const employeeId = rowData.employeeId;
+                                const documentType = "LoanRequest";
+
+                                let uploadedFilePaths = filePathsInput.value ? filePathsInput.value.split(",") : [];
+
+                                Array.from(files).forEach(file => {
+                                    const formData = new FormData();
+                                    formData.append("file", file);
+                                    formData.append("employeeId", employeeId);
+                                    formData.append("documentType", documentType);
+
+                                    $.ajax({
+                                        url: '/LoanManagementUser/UploadDocuments',
+                                        type: 'POST',
+                                        data: formData,
+                                        processData: false,
+                                        contentType: false,
+                                        success: function(response) {
+                                            if (response.success) {
+                                                uploadedFilePaths.push(`${response.filePath}|${response.originalFileName}`);
+                                                filePathsInput.value = uploadedFilePaths.join(',');
+                                                rowData.docPath = filePathsInput.value;
+                                                cell.getRow().update(rowData);
+                                                addFileIcon(response.filePath, response.originalFileName);
+                                                toastr.success('File uploaded successfully!');
+                                            } else {
+                                                toastr.error(`Error: ${response.message}`);
+                                            }
+                                        },
+                                        error: function(xhr, status, error) {
+                                            toastr.error(`Error: ${error}`);
+                                        }
+                                    });
+                                });
+                            };
+
+                            uploadIcon.addEventListener("click", () => {
+                                fileInput.click();
+                            });
+
+                            fileInput.addEventListener("change", handleFileUpload);
+                            iconContainer.appendChild(fileInput);
+                            return iconContainer;
+                        }
+                    },
+                    {
+                        title: "Status",
+                        field: "status",
+                        hozAlign: "center",
+                        formatter: function(cell) {
+                            const rowData = cell.getRow().getData();
+                            const status = String(rowData.status || "").toLowerCase();
+                            const statusCode = Number(rowData.statusCode || rowData.status || 0);
+                            const isPaid = rowData.isPaid || false;
+
+                            console.log("Status Debug:", {
+                                status,
+                                statusCode,
+                                isPaid
+                            });
+
+                            // First check if already paid
+                            if (isPaid) {
+                                return '<div style="color: #4caf50; font-weight: 500;">Already paid</div>';
+                            }
+
+                            // Handle specific status codes only
+                            if (statusCode === 4 || status === "approved" || status === "4") {
+                                return '<div style="color: #4caf50; font-weight: 500;">Approved</div>';
+                            } else if (statusCode === 5 || statusCode === 9 || status === "pending" || status === "5" || status === "inapproval" || status === "9") {
+                                return '<div style="color: #ff9800; font-weight: 500;">Wait for approval</div>';
+                            } else {
+                                return '<button class="request-btn" data-id="' + (rowData.id || rowData.Id) + '" style="background-color: #28a745; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">Request</button>';
+                            }
+                        }
+                    },
+                    {
+                        title: "Remarks",
+                        field: "remarks",
+                        headerFilter: "input",
+                        formatter: function(cell) {
+                            const remarks = cell.getValue();
+                            if (remarks && remarks.trim() !== "") {
+                                // Display remarks with proper formatting
+                                return `<div style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${remarks}">
+                                            ${remarks}
+                                        </div>`;
+                            }
+                            return ""; // Show blank if no remarks
+                        }
+                    },
+                ],
+                rowFormatter: function(row) {
+                    row.getCells().forEach(function(cell) {
+                        if (cell.getField() === "loanAmount" || cell.getField() === "instAmountPerMonth" || cell.getField() === "installmentNumber") {
+                            let cellElement = cell.getElement();
+                            cellElement.style.textAlign = "center";
+                            cellElement.style.fontFamily = "monospace";
+                        }
+                    });
+                }
+            });
+
+            const style = document.createElement('style');
+            style.textContent = `
+                .tabulator-cell[data-field="loanAmount"],
+                .tabulator-cell[data-field="instAmountPerMonth"],
+                .tabulator-cell[data-field="installmentNumber"] {
+                    text-align: center !important;
+                    font-family: monospace !important;
+                }
+            `;
+            document.head.appendChild(style);
+
+            loadLoanInstallments(table);
+            loadColumnSettings();
+        }
+
+        // Helper function to convert number to ordinal (1st, 2nd, 3rd, etc.)
+        function getOrdinal(n) {
+            const suffixes = ["th", "st", "nd", "rd"];
+            const v = n % 100;
+            return n + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]);
+        }
+
+
+
+
+        function loadLoanInstallments(table) {
+            $.ajax({
+                url: '@Url.Action("GetLoanInstallmentsByEmployeeId", "LoanManagementUser")',
+                type: 'GET',
+                dataType: 'json',
+                success: function (data) {
+                    console.log("Loan Installments Data Received:", data);
+
+                    // Debug - Log specific fields for each record
+                    if (Array.isArray(data)) {
+                        data.forEach(item => {
+                            console.log(`Item ID: ${item.id}, InstallmentNumber: ${item.installmentNumber}, InstAmountPerMonth: ${item.instAmountPerMonth}, InstallmentStartDate: ${item.installmentStartDate}, InstallmentEndDate: ${item.installmentEndDate}, Status: ${item.status}, StatusCode: ${item.statusCode}`);
+                        });
+                    }
+
+                    if (!Array.isArray(data) || data.length === 0) {
+                        console.warn("No loan installments found.");
+                        return;
+                    }
+
+                    // Set the data into Tabulator table directly
+                    table.setData(data);
+                    console.log("Tabulator table initialized successfully.");
+
+                    // Remove any existing event handlers to prevent duplicates
+                    $("#loan-halt-request").off("click.loanrequest", ".request-btn");
+
+                    // Handle Request button click with namespaced event
+                    $("#loan-halt-request").on("click.loanrequest", ".request-btn", function () {
+                        let installmentId = $(this).data("id");
+                        console.log("Request button clicked for Installment ID:", installmentId);
+                        requestLoanHalt(installmentId);
+                    });
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching loan installment data:", error);
+                    console.error("XHR Response:", xhr.responseText);
+                }
+            });
+        }
+
+         function populateColumnFilter() {
+             const columns = table.getColumns();
+             const columnList = document.getElementById("columnListHalt");
+             columnList.innerHTML = '';
+
+             columns.forEach((col, index) => {
+                 const def = col.getDefinition();
+                 if (def.field === "action") return;
+
+                 const item = `
+                     <li class="d-flex justify-content-between align-items-center px-3 py-1 column-item"
+                         draggable="true"
+                         data-field="${def.field}"
+                         data-index="${index}">
+                         <div class="d-flex align-items-center">
+                             <i class="bi bi-grip-vertical me-2" style="cursor: grab;"></i>
+                             <span>${def.title}</span>
+                         </div>
+                         <div class="form-check form-switch">
+                             <input class="form-check-input toggle-column" type="checkbox"
+                                    ${col.isVisible() ? 'checked' : ''}
+                                    data-field="${def.field}">
+                         </div>
+                     </li>
+                 `;
+                 columnList.innerHTML += item;
+             });
+
+             document.querySelectorAll('.toggle-column').forEach(checkbox => {
+                 checkbox.addEventListener('change', function() {
+                     const field = this.getAttribute('data-field');
+                     table.getColumn(field).toggle();
+                 });
+             });
+
+             setupDragAndDrop();
+         }
+
+         function setupDragAndDrop() {
+             const columnItems = document.querySelectorAll('.column-item');
+             let draggedItem = null;
+
+             columnItems.forEach(item => {
+                 item.addEventListener('dragstart', function(e) {
+                     draggedItem = this;
+                     setTimeout(() => this.classList.add('dragging'), 0);
+                 });
+
+                 item.addEventListener('dragend', function() {
+                     this.classList.remove('dragging');
+                     draggedItem = null;
+                 });
+
+                 item.addEventListener('dragover', function(e) {
+                     e.preventDefault();
+                     if (this === draggedItem) return;
+
+                     const bounding = this.getBoundingClientRect();
+                     const offset = bounding.y + (bounding.height / 2);
+                     if (e.clientY - offset > 0) {
+                         this.parentNode.insertBefore(draggedItem, this.nextSibling);
+                     } else {
+                         this.parentNode.insertBefore(draggedItem, this);
+                     }
+                 });
+             });
+         }
+
+         function saveColumnSettings() {
+             const orderedColumns = Array.from(document.querySelectorAll('.column-item'))
+                 .map(item => ({
+                     field: item.getAttribute('data-field'),
+                     title: item.querySelector('span').textContent,
+                     visible: item.querySelector('.toggle-column').checked
+                 }));
+
+             const filteredColumns = orderedColumns.filter(col => col.field !== "action");
+
+             const columnsToReorder = [];
+             filteredColumns.forEach((col) => {
+                 const column = table.getColumn(col.field);
+                 if (column) {
+                     columnsToReorder.push(column.getDefinition());
+                     if (col.visible) {
+                         column.show();
+                     } else {
+                         column.hide();
+                     }
+                 }
+             });
+
+             const actionColumn = table.getColumn("action");
+             if (actionColumn) {
+                 columnsToReorder.push(actionColumn.getDefinition());
+             }
+
+             table.setColumns(columnsToReorder);
+
+             var finaldata = { colDefs: filteredColumns };
+             $.ajax({
+                 url: '@Url.Action("ColumnFilterCreation", "EmployeeAdmin")',
+                 type: 'POST',
+                 contentType: 'application/json',
+                 data: JSON.stringify({ keyValue: JSON.stringify(finaldata), type: 'LoanHaltRequest' }),
+                 success: function(response) {
+                     toastr.success(response.ex, "", { "toastClass": "toast-green" });
+                     setTimeout(function() {
+                         location.reload();
+                     }, 500);
+                 },
+                 error: function(error) {
+                     console.error("Error saving settings:", error);
+                     toastr.error("Error saving column settings.");
+                 }
+             });
+         }
+
+         function loadColumnSettings() {
+             $.ajax({
+                 url: '@Url.Action("GetFilteredColumn", "EmployeeAdmin")',
+                 type: 'GET',
+                 data: { type: 'LoanHaltRequest' },
+                 success: function(response) {
+                     if (response.success == 1 && response.data.keyValue) {
+                         try {
+                             const savedSettings = JSON.parse(response.data.keyValue);
+
+                             if (savedSettings.colDefs && savedSettings.colDefs.length > 0) {
+                                 const currentColumns = table.getColumns();
+                                 const columnMap = {};
+
+                                 currentColumns.forEach(col => {
+                                     columnMap[col.getDefinition().field] = col.getDefinition();
+                                 });
+
+                                 const newColumnOrder = [];
+                                 savedSettings.colDefs.forEach(savedDef => {
+                                     if (columnMap[savedDef.field]) {
+                                         const colDef = {...columnMap[savedDef.field]};
+                                         delete columnMap[savedDef.field];
+                                         newColumnOrder.push(colDef);
+                                     }
+                                 });
+
+                                 Object.values(columnMap).forEach(colDef => {
+                                     if (colDef.field !== "action") {
+                                         newColumnOrder.push(colDef);
+                                     }
+                                 });
+
+                                 const actionCol = table.getColumn("action");
+                                 if (actionCol) {
+                                     newColumnOrder.push(actionCol.getDefinition());
+                                 }
+
+                                 table.setColumns(newColumnOrder);
+
+                                 savedSettings.colDefs.forEach(savedDef => {
+                                     const column = table.getColumn(savedDef.field);
+                                     if (column) {
+                                         if (savedDef.visible) {
+                                             column.show();
+                                         } else {
+                                             column.hide();
+                                         }
+                                     }
+                                 });
+
+                                 table.redraw(true);
+                             }
+
+                             populateColumnFilter();
+                         } catch (e) {
+                             console.error("Error parsing saved settings:", e);
+                         }
+                     }
+                 },
+                 error: function(error) {
+                     console.error("Error fetching column settings:", error);
+                 }
+             });
+         }
+
+         $(document).ready(function() {
+             initializeTabulator();
+
+             $('#columnFilterButtonHalt').click(function() {
+                 populateColumnFilter();
+                 var columnFilterOffcanvas = new bootstrap.Offcanvas($('#columnFilterOffcanvasHalt'));
+                 columnFilterOffcanvas.show();
+             });
+
+             $('#saveColumnsButtonHalt').click(function() {
+                 saveColumnSettings();
+                 var columnFilterOffcanvas = bootstrap.Offcanvas.getInstance($('#columnFilterOffcanvasHalt'));
+                 if (columnFilterOffcanvas) {
+                     columnFilterOffcanvas.hide();
+                 }
+             });
+
+             $('#resetColumnsButtonHalt').click(function() {
+                 $.ajax({
+                     url: '@Url.Action("DeleteColumnFilter", "EmployeeAdmin")',
+                     type: 'GET',
+                     data: { type: 'LoanHaltRequest' },
+                     success: function(response) {
+                         if (response.success == "1") {
+                             toastr.success(response.msg, "", { "toastClass": "toast-green" });
+                             table.getColumns().forEach(column => {
+                                 if (column.getField() !== "action") {
+                                     column.show();
+                                 }
+                             });
+                             table.redraw(true);
+                             populateColumnFilter();
+                         }
+                     },
+                     error: function(xhr, status, error) {
+                         console.error(xhr.responseText);
+                         toastr.error("Error during reset.", "", { "toastClass": "toast-red" });
+                     }
+                 });
+                 var columnFilterOffcanvas = bootstrap.Offcanvas.getInstance($('#columnFilterOffcanvasHalt'));
+                 if (columnFilterOffcanvas) {
+                     columnFilterOffcanvas.hide();
+                 }
+             });
+         });
+
+                // Load loan installments into the table
+        function loadLoanInstallments(table) {
+            $.ajax({
+                url: '@Url.Action("GetLoanInstallmentsByEmployeeId", "LoanManagementUser")',
+                type: 'GET',
+                dataType: 'json',
+                success: function (data) {
+                    console.log("Loan Installments Data Received:", data);
+
+                    // Debug - examine each record's status
+                    if (Array.isArray(data)) {
+                        data.forEach(item => {
+                            console.log(`Item ID: ${item.id}, Status: ${item.status}, StatusCode: ${item.statusCode}`);
+                        });
+                    }
+
+                    if (!Array.isArray(data) || data.length === 0) {
+                        console.warn("No loan installments found.");
+                        return;
+                    }
+
+                    // Set the data into Tabulator table directly
+                    table.setData(data);
+                    console.log("Tabulator table initialized successfully.");
+
+                    // Handle Request button click
+                    $("#loan-halt-request").on("click", ".request-btn", function () {
+                        let installmentId = $(this).data("id");
+                        console.log("Request button clicked for Installment ID:", installmentId);
+                        requestLoanHalt(installmentId);
+                    });
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching loan installment data:", error);
+                    console.error("XHR Response:", xhr.responseText);
+                }
+            });
+        }
+
+        // Handle loan halt request
+        function requestLoanHalt(installmentId) {
+            console.log("Loan Halt Requested for Installment ID:", installmentId);
+
+            // Ensure the table variable is defined
+            if (!table) {
+                console.error("Table is not initialized.");
+                return;
+            }
+
+            // Get the row data from the table
+            const row = table.getRow(installmentId);
+            if (!row) {
+                console.error("Row not found for Installment ID:", installmentId);
+                return;
+            }
+
+            const rowData = row.getData();
+
+            // Log the entire row data for debugging
+            console.log("Row Data:", rowData);
+
+            // Ensure loanMainId and LoanInstallmentId are present in the row data
+            if (!rowData.loanMainId || !rowData.loanInstallmentId) {
+                console.error("loanMainId or loanInstallmentId is missing in the row data.");
+                toastr.error("LoanMainId or LoanInstallmentId is missing. Please check the data.");
+                return;
+            }
+
+            // Get the file paths from the row's hidden input
+            const rowElement = row.getElement();
+            const filePathsInput = rowElement.querySelector(".uploaded-file-paths");
+            const docPath = filePathsInput ? filePathsInput.value : "";
+
+            console.log("Document paths found:", docPath);
+
+            // Prepare the data to be sent to the server
+            const data = {
+                LoanMainId: rowData.loanMainId,
+                LoanInstallmentId: rowData.loanInstallmentId, // Include LoanInstallmentId
+                LoanHaltStartDate: rowData.installmentStartDate,
+                LoanHaltEndDate: rowData.installmentEndDate,
+                DocPath: docPath
+            };
+
+            // Log the data being sent to the server
+            console.log("Data being sent to the server:", data);
+
+            // Send the data to the server
+            $.ajax({
+                url: '/LoanManagementUser/RequestLoanHalt',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success('Loan halt request submitted successfully!');
+
+                        // Create a new object with updated properties
+                        const updatedRowData = { ...rowData };
+                        // Set status to "Pending" (or 5) to match our formatter logic
+                        updatedRowData.status = "Pending";
+
+                        // Update the row with the new data
+                        row.update(updatedRowData);
+
+                        // Force the table to redraw to reflect the changes
+                        table.redraw(true);
+
+                        console.log("Row updated with pending status:", updatedRowData);
+                    } else {
+                        toastr.error(`Error: ${response.message}`);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    toastr.error(`Error: ${error}`);
+                    console.error("Server response:", xhr.responseText);
+                }
+            });
+        }
+
+        // Helper function to format dates
+        function formatDate(date) {
+            return date.toLocaleDateString(); // Customize date formatting as needed
+        }
+
+        function formatDate(dateString) {
+            if (!dateString || dateString === "N/A") return "N/A";
+
+            const date = new Date(dateString);
+            if (isNaN(date)) return "N/A";
+
+            const options = { day: '2-digit', month: 'short', year: 'numeric' };
+            return date.toLocaleDateString('en-GB', options).replace(/,/, '');
+        }
+
+
+
+        // Function to update active status toggle
+        function updateActiveStatus(isActive) {
+            const $toggleSwitch = $('#toggleSwitch');
+            const $statusText = $toggleSwitch.find('.status-text');
+
+            if (isActive) {
+                $statusText.text('Active');
+                $toggleSwitch.removeClass('off');
+            } else {
+                $statusText.text('Inactive');
+                $toggleSwitch.addClass('off');
+            }
+
+            // Remove click handler since this is view-only
+            $toggleSwitch.off('click');
+        }
+
+        function loadLoanSummary() {
+            $.ajax({
+                url: '/LoanManagementUser/GetLoanSummary',
+                type: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        const summary = response.data;
+                        // Update the summary boxes
+                        $('#uniqueLoanTypes').text(summary.uniqueLoanTypes);
+                        $('#totalLoans').text(summary.totalLoans);
+                        $('#totalAmount').text(formatCurrency(summary.totalAmount));
+                        $('#totalPaidAmount').text(formatCurrency(summary.totalPaidAmount));
+                        $('#totalDueAmount').text(formatCurrency(summary.totalDueAmount));
+                    } else {
+                        toastr.error(response.message);
+                    }
+                },
+                error: function() {
+                    toastr.error('An error occurred while loading loan summary.');
+                }
+            });
+        }
+
+        // Helper function to format currency
+        // function formatCurrency(amount) {
+        //     return new Intl.NumberFormat('en-IN', {
+        //         style: 'decimal',
+        //         minimumFractionDigits: 2,
+        //         maximumFractionDigits: 2
+        //     }).format(amount);
+        // }
+
+
+
+
+        $(document).ready(function () {
+            // Load employee data on page load
+            loadEmployeeData();
+
+            loadPayrollData();
+
+            initializeTable(false);
+
+
+        function fetchSalaryComponents() {
+            let month = $('#month-select-payroll').val();
+            let year = $('#year-select-payroll').val();
+
+            $.ajax({
+                url: `@Url.Action("GetActiveSalaryComponents", "Payroll")?month=${month}&year=${year}`,
+                type: 'GET',
+                data: { employeeId: employeeId },
+                success: function (existingData) {
+                    console.log("existing data:", existingData);
+                    if (existingData) {
+                        const select = $('#templateDropdown');
+                        select.empty();
+
+                        const transformedComponents = existingData.components.map(comp => ({
+                            componentId: comp.componentId,
+                            componentName: comp.componentName,
+                            componentType: comp.componentType,
+                            componentTypeString: comp.componentType,
+                            isFixed: comp.isFixed,
+                            isBase: comp.isBase,
+                            columns: comp.columnName,
+                            formula: comp.formula,
+                            columnFormula: comp.columnFormula,
+                            value: parseFloat(comp.value) || 0
+                        }));
+
+                        console.log('Initial Data:', {
+                            existingData,
+                            transformedComponents
+                        });
+
+                        select.append(`
+                            <option value="${existingData.templateId}"
+                                data-components='${JSON.stringify(transformedComponents)}'
+                                data-base-value='${existingData.baseValue}'
+                                data-existing-data='${JSON.stringify({ finalValue: existingData.finalValue })}'>
+                                ${existingData.templateName}
+                            </option>
+                        `);
+                        select.prop('disabled', true);
+
+                        initializeTable(false, transformedComponents);
+                    } else {
+                        initializeTable(false);
+                    }
+                },
+                error: function (error) {
+                    console.error('Error fetching employee salary:', error);
+                    initializeTable(false);
+                }
+            });
+        }
+
+        // Bind change event to both dropdowns
+        $('#month-select-payroll, #year-select-payroll').on('change', function () {
+            let month = $('#month-select-payroll').val();
+            let year = $('#year-select-payroll').val();
+
+            // Check if month is set and NOT one of the quarters
+            if (month && !['Q1', 'Q2', 'Q3', 'Q4'].includes(month)) {
+                fetchSalaryComponents();
+            }
+        });
+
+            // Initialize Tabulator for Opened Loan tab when the tab is shown
+         $('button[data-bs-target="#Open-loan-tab"]').on('shown.bs.tab', function(e) {
+            const loanTable = new Tabulator("#tabulator-loans", {
+                ajaxURL: "/LoanManagementUser/GetOpenLoans",
+                ajaxConfig: "GET",
+                ajaxResponse: function(url, params, response) {
+                    // Return just the data array from the response
+                    return response.data;
+                },
+                layout: "fitColumns",
+                pagination: "local",
+                paginationSize: 10,
+                paginationSizeSelector: [5, 10, 20, 50, true],
+                paginationInitialPage: 1,
+                placeholder: "No data available",
+                columns: [
+                    {
+                        title: "Loan Type",
+                        field: "loanType",
+                        headerFilter: true
+                    },
+                    {
+                        title: "Loan Amount",
+                        field: "loanAmount",
+                        hozAlign: "center",
+                        headerFilter: "input",
+                        formatter: function(cell) {
+                            const value = cell.getValue();
+                            if (value !== null && value !== undefined && !isNaN(value)) {
+                                return formatCurrency(parseFloat(value).toFixed(2));
+                            }
+                            return "";
+                        }
+                    },
+                    {
+                        title: "Paid Amount",
+                        field: "paidAmount",
+                        hozAlign: "center",
+                        formatter: function(cell) {
+                            const value = cell.getValue();
+                            if (value !== null && value !== undefined && !isNaN(value)) {
+                                return formatCurrency(parseFloat(value).toFixed(2));
+                            }
+                            return "";
+                        }
+                    },
+                    {
+                        title: "Due Amount",
+                        field: "dueAmount",
+                        hozAlign: "center",
+                        formatter: function(cell) {
+                            const value = cell.getValue();
+                            if (value !== null && value !== undefined && !isNaN(value)) {
+                                return formatCurrency(parseFloat(value).toFixed(2));
+                            }
+                            return "";
+                        }
+                    },
+                    {
+                        title: "Loan Start Date",
+                        field: "loanStartDate",
+                        formatter: function(cell) {
+                            const dateValue = cell.getValue();
+                            return dateValue ? formatDate(dateValue) : "N/A";
+                        }
+                    },
+                    {
+                        title: "End Date",
+                        field: "endDate",
+                        formatter: function(cell) {
+                            const dateValue = cell.getValue();
+                            return dateValue ? formatDate(dateValue) : "N/A";
+                        }
+                    },
+                    {
+                        title: "Action",
+                        formatter: function(cell) {
+                            return '<button class="btn btn-outline-primary btn-sm close-loan" data-id="' + cell.getRow().getData().id + '">Close Loan</button>';
+                        },
+                        cellClick: function(e, cell) {
+                            if ($(e.target).hasClass('close-loan')) {
+                                const loanId = $(e.target).data('id');
+                                showLoanDetailsOffcanvas(loanId);
+                            }
+                        }
+                    }
+                ],
+                // Add custom rowFormatter to apply styling
+                rowFormatter: function(row) {
+                    // Apply monospace font and center alignment to monetary columns
+                    row.getCells().forEach(function(cell) {
+                        if (cell.getField() === "loanAmount" || cell.getField() === "paidAmount" || cell.getField() === "dueAmount") {
+                            let cellElement = cell.getElement();
+                            cellElement.style.textAlign = "center";
+                            cellElement.style.fontFamily = "monospace";
+                        }
+                    });
+                }
+            });
+
+            // Add custom CSS for monetary columns
+            const style = document.createElement('style');
+            style.textContent = `
+                .tabulator-cell[data-field="loanAmount"],
+                .tabulator-cell[data-field="paidAmount"],
+                .tabulator-cell[data-field="dueAmount"] {
+                    text-align: center !important;
+                    font-family: monospace !important;
+                }
+            `;
+            document.head.appendChild(style);
+
+            loadLoanSummary();
+        });
+
+
+        // Function to show loan history details
+        function showLoanHistoryDetails(loanId) {
+            fetch(`/LoanManagementUser/GetLoanHistoryDetails/${loanId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        populateLoanHistoryModal(data.data);
+                    } else {
+                        toastr.error(data.message || 'Failed to load loan details');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading loan details:', error);
+                    toastr.error('Error loading loan details');
+                });
+        }
+
+        function populateLoanHistoryModal(loanDetails) {
+            // Update modal title and basic info
+            $('#loanHistoryModalLabel').contents().filter(function() { return this.nodeType === 3; }).remove();
+            $('#loanHistoryModalLabel').append(`Loan Details - ${loanDetails.loanType}`);
+
+            $('#history-loan-total-amount').text(formatCurrency(loanDetails.loanTotalAmount));
+            $('#history-loan-principle-amount').text(formatCurrency(loanDetails.principleAmount || 0));
+            $('#history-loan-start-date').text(formatDate(loanDetails.startDate));
+
+            // Handle end date - show "Active" if no end date for active loans
+            const endDateText = loanDetails.endDate && loanDetails.endDate !== "N/A" ?
+                formatDate(loanDetails.endDate) :
+                '<span class="text-success">Active</span>';
+            $('#history-loan-end-date').html(endDateText);
+
+            $('#history-loan-repaid-amount').text(formatCurrency(loanDetails.amountRepaid));
+            $('#history-loan-remaining-amount').text(formatCurrency(loanDetails.remainingAmount));
+            $('#history-emp-name').text(loanDetails.employeeName);
+            $('#history-emp-code').text(loanDetails.empCode);
+            $('#history-emp-designation').text(loanDetails.designationName);
+            $('#history-emp-department').text(loanDetails.departmentName);
+
+            // Calculate progress percentage based on repaid amount vs total loan amount
+            const totalLoanAmount = parseFloat(loanDetails.loanTotalAmount) || 0;
+            const repaidAmount = parseFloat(loanDetails.amountRepaid) || 0;
+
+            // Calculate progress percentage
+            let progressPercentage = 0;
+            if (totalLoanAmount > 0) {
+                progressPercentage = Math.round((repaidAmount / totalLoanAmount) * 100);
+            }
+
+            // Ensure progress percentage doesn't exceed 100%
+            progressPercentage = Math.min(100, progressPercentage);
+
+            console.log("Progress Calculation:", {
+                totalLoanAmount: totalLoanAmount,
+                repaidAmount: repaidAmount,
+                progressPercentage: progressPercentage
+            });
+
+            // Update Loan Progress section
+            const progressBar = $('#history-loan-progress-bar');
+            progressBar.removeClass().addClass(`progress-bar ${getProgressBarClass(progressPercentage)}`);
+            progressBar.css('width', `${progressPercentage}%`)
+                      .text(`${progressPercentage}%`)
+                      .attr('aria-valuenow', progressPercentage);
+
+            // Add detailed progress information
+            $('#history-loan-progress-info').remove();
+            const progressInfoHtml = `
+                <div id="history-loan-progress-info" class="mt-2 small">
+                    <div class="row">
+                        <div class="col-6">
+                            <span class="text-muted">Total Paid:</span>
+                            <strong>${formatCurrency(repaidAmount.toFixed(2))}</strong>
+                        </div>
+                        <div class="col-6 text-end">
+                            <span class="text-muted">Remaining:</span>
+                            <strong>${formatCurrency((totalLoanAmount - repaidAmount).toFixed(2))}</strong>
+                        </div>
+                    </div>
+                    <div class="row mt-1">
+                        <div class="col-12">
+                            <span class="text-muted">Total Loan Amount:</span>
+                            <strong>${formatCurrency(totalLoanAmount.toFixed(2))}</strong>
+                        </div>
+                    </div>
+                </div>
+            `;
+            $('#history-loan-progress-bar').closest('.mb-3').append(progressInfoHtml);
+
+            let totalInterest = 0;
+            let totalReturnDistributed = 0; // Track total return distributed
+
+            const tbody = $('#history-installment-table-body').empty();
+
+            if (!loanDetails.installments || loanDetails.installments.length === 0) {
+                tbody.append('<tr><td colspan="10" class="text-center text-muted">No installment data available</td></tr>');
+            } else {
+                // Populate installment table rows
+                loanDetails.installments.forEach(inst => {
+                    // Use InstAmountPerMonth instead of installmentAmount
+                    const instAmountPerMonth = inst.instAmountPerMonth || inst.amount || 0;
+                    const paidAmount = inst.insPaidAmount || 0;
+                    const installmentProgressPercentage = instAmountPerMonth > 0 ? Math.round((paidAmount / instAmountPerMonth) * 100) : 0;
+                    const isFullyPaid = inst.isPaid || installmentProgressPercentage >= 100;
+                    const isPartiallyPaid = !isFullyPaid && installmentProgressPercentage > 0;
+
+                    // Get return amount distributed
+                    const returnDistributed = inst.returnAmountDistributed || 0;
+                    totalReturnDistributed += returnDistributed;
+
+                    const tr = $('<tr class="py-5 fs-6 lh-lg">');
+
+                    // Remove background color classes but keep text styling
+                    if (isFullyPaid) {
+                        tr.addClass('fw-semibold');
+                    } else if (isPartiallyPaid) {
+                        tr.addClass('fw-semibold');
+                    }
+
+                    tr.html(`
+                        <td class="fw-medium">${inst.installmentNumber}</td>
+                        <td>${formatDate(inst.installmentStartDate)} - ${formatDate(inst.installmentEndDate)}</td>
+                        <td class="text-end">${formatCurrency((inst.beginningBalance || 0).toFixed(2))}</td>
+                        <td class="text-end">${formatCurrency((inst.principle || 0).toFixed(2))}</td>
+                        <td class="text-end">${formatCurrency((inst.interest || 0).toFixed(2))}</td>
+                        <!-- Use InstAmountPerMonth for Amount column -->
+                        <td class="text-end">${formatCurrency(instAmountPerMonth.toFixed(2))}</td>
+                        <td class="text-end">${formatCurrency((inst.endingBalance || 0).toFixed(2))}</td>
+                        <!-- NEW COLUMN: Return Distributed - No colors -->
+                        <td class="text-end">
+                            ${returnDistributed > 0 ?
+                                formatCurrency(returnDistributed.toFixed(2)) :
+                                '-'
+                            }
+                        </td>
+                        <td class="text-center">
+                            <span class="badge ${isFullyPaid ? 'bg-success' : isPartiallyPaid ? 'bg-warning' : 'bg-secondary'}">
+                                ${isFullyPaid ? 'Paid' : isPartiallyPaid ? 'Partial' : 'Pending'}
+                            </span>
+                        </td>
+                        <td class="text-center">${inst.isPaid && inst.paidOn ? formatDate(inst.paidOn) : (isPartiallyPaid ? 'Partial' : '-')}</td>
+                    `);
+                    tbody.append(tr);
+
+                    totalInterest += inst.interest || 0;
+                });
+            }
+
+            // Remove any existing return distributed summary if any
+            $('#history-loan-return-distributed-summary').remove();
+
+            // Update the existing row to include both interest and return distributed
+            const interestRow = $('#history-loan-interest-amount').closest('.row');
+            interestRow.html(`
+                <div class="col-6">
+                    <p><strong class="fw-semibold">Total Interest:</strong><br> <span id="history-loan-interest-amount">${formatCurrency(totalInterest)}</span></p>
+                </div>
+                <div class="col-6 text-end">
+                    <p><strong class="fw-semibold">Total Return Distributed:</strong><br>
+                    ${totalReturnDistributed > 0 ? formatCurrency(totalReturnDistributed.toFixed(2)) : '-'}</p>
+                </div>
+            `);
+
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('loanHistoryModal'));
+            modal.show();
+        }
+
+        // Helper function to get progress bar color based on percentage
+        function getProgressBarClass(percentage) {
+            if (percentage >= 100) return 'bg-success';
+            if (percentage >= 75) return 'bg-info';
+            if (percentage >= 50) return 'bg-primary';
+            if (percentage >= 25) return 'bg-warning';
+            return 'bg-danger';
+        }
+
+        // Update the loan history tabulator cell click handler
+        $('button[data-bs-target="#loan-history-tab"]').on('shown.bs.tab', function(e) {
+            let table = new Tabulator("#loan-history-tabulator", {
+                layout: "fitColumns",
+                placeholder: "No data available",
+                ajaxURL: '/LoanManagementUser/GetLoanHistory',
+                ajaxConfig: "GET",
+                ajaxResponse: function(url, params, response) {
+                    if (response.success) {
+                        return response.data;
+                    }
+                    toastr.error(response.message || 'Error loading loan history');
+                    return [];
+                },
+                pagination: "local",
+                paginationSize: 10,
+                paginationSizeSelector: [5, 10, 20, 50,true],
+                paginationInitialPage: 1,
+                columns: [
+                    {
+                        title: "Loan Name",
+                        field: "loanName",
+                        headerFilter: true
+                    },
+                    {
+                        title: "Loan Amount",
+                        field: "loanAmount",
+                        hozAlign: "center",
+                        formatter: function(cell) {
+                            const value = cell.getValue();
+                            if (value !== null && value !== undefined && !isNaN(value)) {
+                                return formatCurrency(parseFloat(value).toFixed(2));
+                            }
+                            return "";
+                        }
+                    },
+                    {
+                        title: "No. of Installments",
+                        field: "installments"
+                    },
+                    {
+                        title: "Start on",
+                        field: "startDate",
+                        formatter: function(cell) {
+                            return formatTabulatorDate(cell.getValue());
+                        }
+                    },
+                    {
+                        title: "Closed on",
+                        field: "closedDate",
+                        formatter: function(cell) {
+                            const dateValue = cell.getValue();
+                            // Show "Active" for loans that are not closed
+                            const rowData = cell.getRow().getData();
+                            if ((rowData.statusCode === 1 || rowData.statusCode === 3) && (!dateValue || dateValue === "N/A")) {
+                                return '<span class="text-success">Active</span>';
+                            }
+                            return formatTabulatorDate(dateValue);
+                        }
+                    },
+                    {
+                        title: "Status",
+                        field: "status",
+                        formatter: function(cell) {
+                            const status = cell.getValue();
+                            const statusCode = cell.getRow().getData().statusCode;
+
+                            // Define status badges based on status code
+                            switch(statusCode) {
+                                case 0: // Pending
+                                    return '<span class="badge bg-warning">Pending</span>';
+                                case 1: // Approved (Active)
+                                    return '<span class="badge bg-success">Active</span>';
+                                case 2: // Rejected
+                                    return '<span class="badge bg-danger">Rejected</span>';
+                                case 3: // InApproval
+                                    return '<span class="badge bg-info">In Approval</span>';
+                                case 8: // Closed
+                                    return '<span class="badge bg-secondary">Closed</span>';
+                                case 9: // Completed
+                                    return '<span class="badge bg-primary">Completed</span>';
+                                default:
+                                    return '<span class="badge bg-secondary">' + status + '</span>';
+                            }
+                        }
+                    },
+                    {
+                        title: "Details",
+                        field: "details",
+                        hozAlign: "center",
+                        formatter: function(cell) {
+                            const rowData = cell.getRow().getData();
+                            // Show details icon for ALL loans
+                            return '<i class="bi bi-exclamation-circle fs-5" style="cursor: pointer;" title="View Loan Details"></i>';
+                        },
+                        cellClick: function(e, cell) {
+                            const rowData = cell.getRow().getData();
+                            if (rowData && rowData.loanId) {
+                                showLoanHistoryDetails(rowData.loanId);
+                            } else {
+                                toastr.error('Loan details not available');
+                            }
+                        }
+                    }
+                ],
+                rowFormatter: function(row) {
+                    row.getCells().forEach(function(cell) {
+                        if (cell.getField() === "loanAmount") {
+                            let cellElement = cell.getElement();
+                            cellElement.style.textAlign = "center";
+                            cellElement.style.fontFamily = "monospace";
+                        }
+                    });
+                }
+            });
+        });
+        function showLoanDetails(loanData) {
+            if (!loanData.loanId) {
+                toastr.error('Loan ID is missing');
+                return;
+            }
+
+            // Populate the modal with basic data
+            document.getElementById('loanType').textContent = loanData.loanName;
+            const loanAmountElement = document.getElementById('loanAmount');
+            loanAmountElement.textContent = formatCurrency(parseFloat(loanData.loanAmount).toFixed(2));
+            loanAmountElement.classList.add('monetary-value');
+
+            // Update the URL to match the new route
+            fetch(`/LoanManagementUser/GetLoanInstallments/${loanData.loanId}`, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(result => {
+                if (result.success) {
+                    displayInstallments(result.data);
+                } else {
+                    toastr.error(result.message || 'Error loading installment details');
+                }
+            })
+            .catch(error => {
+                toastr.error('Error loading installment details');
+                console.error('Error:', error);
+            });
+
+            // Show the modal
+            const loanDetailsModal = new bootstrap.Offcanvas(document.getElementById('loanDetailsModal'));
+            loanDetailsModal.show();
+        }
+
+        function displayInstallments(installments) {
+            const tableBody = document.getElementById('installmentsTableBody');
+            tableBody.innerHTML = ''; // Clear existing content
+
+            if (installments.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="3" class="text-center">No installment data available</td>';
+                tableBody.appendChild(row);
+                return;
+            }
+
+            installments.forEach(installment => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${getOrdinalSuffix(installment.installmentNo)}</td>
+                    <td class="monetary-value">${formatCurrency(parseFloat(installment.paidAmount).toFixed(2))}</td>
+                    <td>${installment.status === 'Paid' && installment.paidOn ? formatDate(installment.paidOn) : installment.status}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Helper function to convert number to ordinal text
+        function getOrdinalSuffix(num) {
+            const suffixes = [
+                "First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh",
+                "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth", "Thirteenth",
+                "Fourteenth", "Fifteenth", "Sixteenth", "Seventeenth", "Eighteenth",
+                "Nineteenth", "Twentieth"
+            ];
+            return num <= suffixes.length ? suffixes[num - 1] : `${num}th`;
+        }
+
+        // Helper function to format date
+                function formatDate(dateString) {
+            if (!dateString || dateString === "N/A") return "N/A";
+
+            const date = new Date(dateString);
+            if (isNaN(date)) return "N/A";
+
+            const options = { day: '2-digit', month: 'long', year: 'numeric' };
+            return date.toLocaleDateString('en-GB', options).replace(/,/, '');
+        }
+
+        // Updated helper function to format money using formatCurrency
+        function formatMoney(amount) {
+            if (amount !== null && amount !== undefined && !isNaN(amount)) {
+                return formatCurrency(amount);
+            }
+            return "";
+        }
+
+        // Add custom CSS for monetary values
+        const style = document.createElement('style');
+        style.textContent = `
+            .monetary-value {
+                text-align: center !important;
+                font-family: monospace !important;
+            }
+        `;
+        document.head.appendChild(style);
+
+
+
+
+            // Trigger the first tab to show by default
+            $('button[data-bs-target="#Open-loan-tab"]').tab('show');
+
+            // Event listener for the "Closed Loan" button
+            $('#closedLoanButton').on('click', function () {
+                // Populate modal with data (you can fetch this data dynamically if needed)
+                $('#totalAmount').text('500000 TK');
+                $('#loanId').text('LOAN-0002');
+                $('#disbursedDate').text('22/5/23');
+                $('#amountRepaid').text('50000');
+                $('#closedDate').text('22/5/24');
+                $('#remainingAmount').text('40000');
+                $('#employeeName').text('Robin Ahmed');
+                $('#employeeId').text('Gtr-5006');
+                $('#designation').text('UI/UX Designer');
+                $('#interestRate').text('10%');
+                $('#installmentOpenedDate').text('30/3/2024');
+                $('#installmentCloseDate').text('10 Jan 2024');
+                $('#loanAmount').text('5000000');
+                $('#paidAmount').text('1000000');
+                $('#interestAmount').text('50000');
+                $('#dueAmount').text('1000000');
+                $('#nextInstallmentAmount').text('40000');
+                $('#remainingLoan').text('40000');
+
+                // Show the modal
+                $('#closedLoanModal').modal('show');
+            });
+
+
+            //payroll dropdowns
+        // Function to populate months with last month as default
+        function populateMonths() {
+            const months = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
+            ];
+            const currentDate = new Date();
+            const currentMonth = currentDate.getMonth(); // 0-based (0 = Jan, 11 = Dec)
+            const lastMonth = currentMonth === 0 ? 11 : currentMonth - 1; // December if January, else previous month
+            const defaultMonthValue = lastMonth + 1; // 1-based for dropdown
+
+            $('#month-select-payroll').empty();
+            months.forEach((month, index) => {
+                $('#month-select-payroll').append(`<option value="${index + 1}">${month}</option>`);
+            });
+            $('#month-select-payroll').val(defaultMonthValue);
+            $('#month-select-payroll').show();
+        }
+
+        // Function to populate quarters (unchanged)
+        function populateQuarters() {
+            const quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
+            $('#month-select-payroll').empty();
+            quarters.forEach((q, index) => {
+                $('#month-select-payroll').append(`<option value="${q}">${q}</option>`);
+            });
+            $('#month-select-payroll').show();
+        }
+
+        // Function to populate years with current year as default
+        function populateYears() {
+            const currentDate = new Date();
+            const currentYear = currentDate.getFullYear();
+            const currentMonth = currentDate.getMonth();
+            const defaultYear = currentMonth === 0 ? currentYear - 1 : currentYear; // Previous year if January
+
+            $('#year-select-payroll').empty();
+            $('#year-select-payroll').append(`<option value="" disabled>Select Year</option>`);
+            for (let i = 0; i < 5; i++) {
+                $('#year-select-payroll').append(`<option value="${currentYear - i}">${currentYear - i}</option>`);
+            };
+            $('#year-select-payroll').val(defaultYear);
+        }
+
+        // Initial populate
+        populateMonths();
+        populateYears();
+
+        // Button click event
+        $('.time-filter button').click(function () {
+            $('.time-filter button').removeClass('btn-primary');
+            $(this).addClass('btn-primary');
+
+            const selected = $(this).val();
+            if (selected === 'monthly') {
+                populateMonths();
+                populateYears();
+                $('#month-select-payroll').show();
+                $('#year-select-payroll').show();
+                fetchEmployeePayrollSummary();
+            }
+            else if (selected === 'quarterly') {
+                populateQuarters();
+                populateYears();
+                $('#month-select-payroll').show();
+                $('#year-select-payroll').show();
+                fetchEmployeePayrollSummary();
+            }
+            else if (selected === 'annually') {
+                populateYears();
+                $('#month-select-payroll').val('').hide();
+                $('#year-select-payroll').show();
+                fetchEmployeePayrollSummary();
+            }
+        });
+
+            $('#month-select-payroll, #year-select-payroll').change(function() {
+            if (typeof employeeId !== 'undefined' && employeeId) {
+                fetchEmployeePayrollSummary();
+            } else {
+                toastr.warning('Employee ID is not set. Please select an employee.');
+            }
+        });
+
+           fetchEmployeePayrollSummary();
+
+            fetchSalaryComponents();
+        });
+
+
+                // Date formatting functions (same as loanrequest.cshtml)
+        function formatDisplayDate(dateInput) {
+            if (!dateInput) return "";
+            const date = new Date(dateInput);
+            if (isNaN(date)) return dateInput; // Return as-is if invalid
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const day = date.getDate().toString().padStart(2, "0");
+            const month = months[date.getMonth()];
+            const year = date.getFullYear();
+            return `${day} ${month} ${year}`;
+        }
+
+        // Enhanced date validation for form submission
+        function validateDateInput(dateInputId) {
+            const input = document.getElementById(dateInputId);
+            const value = input.value.trim();
+
+            if (!value) {
+                input.classList.add('is-invalid');
+                return false;
+            }
+
+            // Try to parse the date in the expected format
+            const date = flatpickr.parseDate(value, "d M Y");
+            if (!date || isNaN(date.getTime())) {
+                input.classList.add('is-invalid');
+                return false;
+            }
+
+            input.classList.remove('is-invalid');
+            return true;
+        }
+
+        // Initialize Flatpickr for Close Date
+                // Initialize Flatpickr for Close Date with better positioning
+        function initializeCloseDatePicker(minDate) {
+            console.log('Initializing close date picker...');
+
+            const closeDateInput = document.getElementById('closeDate');
+            if (!closeDateInput) {
+                console.error('Close date input not found');
+                return;
+            }
+
+            // Destroy existing instance if any
+            if (closeDateInput._flatpickr) {
+                closeDateInput._flatpickr.destroy();
+            }
+
+            // Initialize Flatpickr with better positioning
+            const datePicker = flatpickr(closeDateInput, {
+                dateFormat: "d M Y",
+                allowInput: true,
+                clickOpens: true,
+                disableMobile: true,
+                position: "above", // Changed from "auto right" to "above"
+                static: false,
+                monthSelectorType: 'static',
+                minDate: minDate,
+                positionElement: closeDateInput, // Explicitly set position element
+                onReady: function(selectedDates, dateStr, instance) {
+                    console.log('Close Date Flatpickr ready');
+                    instance.calendarContainer.style.zIndex = '99999';
+
+                    // Additional positioning adjustments
+                    setTimeout(() => {
+                        if (instance.calendarContainer) {
+                            instance.calendarContainer.style.zIndex = '99999';
+                            instance.calendarContainer.style.position = 'fixed';
+
+                            // Force position above the input
+                            const inputRect = closeDateInput.getBoundingClientRect();
+                            const calendarHeight = instance.calendarContainer.offsetHeight;
+
+                            instance.calendarContainer.style.top = (inputRect.top - calendarHeight - 10) + 'px';
+                            instance.calendarContainer.style.left = inputRect.left + 'px';
+                        }
+                    }, 100);
+                },
+                onOpen: function(selectedDates, dateStr, instance) {
+                    console.log('Close Date Flatpickr opening');
+                    setTimeout(() => {
+                        if (instance.calendarContainer) {
+                            instance.calendarContainer.style.zIndex = '99999';
+                            instance.calendarContainer.style.position = 'fixed';
+
+                            // Calculate and set position above input
+                            const inputRect = closeDateInput.getBoundingClientRect();
+                            const calendarHeight = instance.calendarContainer.offsetHeight;
+                            const viewportHeight = window.innerHeight;
+
+                            let topPosition = inputRect.top - calendarHeight - 10;
+
+                            // If there's not enough space above, position below
+                            if (topPosition < 10) {
+                                topPosition = inputRect.bottom + 10;
+                            }
+
+                            instance.calendarContainer.style.top = topPosition + 'px';
+                            instance.calendarContainer.style.left = inputRect.left + 'px';
+                        }
+                    }, 10);
+                },
+                onChange: function(selectedDates, dateStr, instance) {
+                    if (selectedDates.length > 0) {
+                        instance.input.classList.remove('is-invalid');
+                        console.log('Close Date selected:', dateStr);
+
+                        // Validate that close date is after installment start date
+                        const startDate = new Date(minDate);
+                        const selectedCloseDate = selectedDates[0];
+
+                        if (selectedCloseDate <= startDate) {
+                            closeDateInput.classList.add('is-invalid');
+                            document.getElementById('closeDateError').style.display = 'block';
+                            document.getElementById('requestButton').disabled = true;
+                        } else {
+                            closeDateInput.classList.remove('is-invalid');
+                            document.getElementById('closeDateError').style.display = 'none';
+                            document.getElementById('requestButton').disabled = false;
+                        }
+                    }
+                }
+            });
+
+            console.log('Close Date Flatpickr initialized:', datePicker);
+            return datePicker;
+        }
+
+        // Real-time date format validation for close date
+        function setupCloseDateValidation() {
+            $('#closeDate').on('blur', function() {
+                validateDateInput(this.id);
+            });
+        }
+
+                function showLoanDetailsOffcanvas(loanId) {
+            fetch(`/LoanManagementUser/GetLoanDetails/${loanId}`, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(result => {
+                if (result.success) {
+                    const data = result.data;
+
+                    // First, check if loan return already exists
+                    checkExistingLoanReturn(loanId, data);
+                } else {
+                    toastr.error(result.message || 'Error loading loan details');
+                }
+            })
+            .catch(error => {
+                toastr.error('Error loading loan details');
+                console.error('Error:', error);
+            });
+        }
+
+        // New function to check existing loan return
+        function checkExistingLoanReturn(loanId, loanData) {
+            fetch(`/LoanManagementUser/CheckExistingLoanReturn?loanMainId=${loanId}`, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    // Now populate the UI with loan data and check existing return status
+                    populateLoanDetails(loanId, loanData, result.hasExistingReturn);
+                } else {
+                    toastr.error(result.message || 'Error checking loan return status');
+                    // Still populate UI but assume no existing return
+                    populateLoanDetails(loanId, loanData, false);
+                }
+            })
+            .catch(error => {
+                console.error('Error checking loan return:', error);
+                // On error, still populate UI but assume no existing return
+                populateLoanDetails(loanId, loanData, false);
+            });
+        }
+
+        // Updated function to populate loan details with existing return check
+        function populateLoanDetails(loanId, data, hasExistingReturn) {
+            function formatDate(dateString) {
+                if (!dateString || dateString === "N/A") return "N/A";
+
+                const date = new Date(dateString);
+                if (isNaN(date)) return "N/A";
+
+                const options = { day: '2-digit', month: 'long', year: 'numeric' };
+                return date.toLocaleDateString('en-GB', options).replace(/,/, '');
+            }
+
+            // Calculate progress percentage
+            const calculateProgress = (repaid, total) => {
+                if (total === 0) return 0;
+                return Math.min(100, Math.round((repaid / total) * 100));
+            };
+
+            // Populate basic details
+            document.getElementById('totalLoanAmount').textContent = formatCurrency(data.totalLoan);
+            document.getElementById('detailLoanType').textContent = data.loanType;
+            document.getElementById('detailStartDate').textContent = formatDate(data.startDate);
+            document.getElementById('detailEndDate').textContent = formatDate(data.endDate);
+            document.getElementById('detailRepaidAmount').textContent = formatCurrency(data.amountRepaid);
+            document.getElementById('detailRemainingAmount').textContent = formatCurrency(data.remainingAmount);
+            document.getElementById('detailEmployeeName').textContent = data.employeeName;
+            document.getElementById('detailEmployeeCode').textContent = data.employeeCode;
+            document.getElementById('detailDesignation').textContent = data.designation;
+
+            // Populate additional loan details
+            document.getElementById('loanSetupAmount').textContent = formatCurrency(data.loanSetupAmount);
+            const totalInterest = data.totalInterest || 0;
+            document.getElementById('totalInterest').textContent = formatCurrency(totalInterest);
+            document.getElementById('paidAmount').textContent = formatCurrency(data.amountRepaid);
+
+            // Due amount will be updated based on editable remaining loan
+            const dueAmountElement = document.getElementById('dueAmount');
+            dueAmountElement.textContent = formatCurrency(data.remainingAmount.toFixed(2));
+
+            // Update the Remaining Loan section to be editable
+            const remainingLoanElement = document.getElementById('remainingLoanAmount');
+            remainingLoanElement.innerHTML = `
+                <div class="input-group">
+                    <span class="input-group-text">৳</span>
+                    <input type="number"
+                           class="form-control"
+                           id="remainingLoanInput"
+                           value="${data.remainingAmount.toFixed(2)}"
+                           step="0.01"
+                           min="0"
+                           max="${data.remainingAmount.toFixed(2)}"
+                           ${hasExistingReturn ? 'disabled' : ''}>
+                </div>
+                <div class="form-text">Maximum: ${formatCurrency(data.remainingAmount)}</div>
+            `;
+
+            // Update progress bar
+            const progressPercentage = calculateProgress(data.amountRepaid, data.totalLoan);
+            const progressBar = document.getElementById('loanProgressBar');
+            progressBar.style.width = `${progressPercentage}%`;
+            progressBar.textContent = `${progressPercentage}%`;
+
+            const installmentStartDateElement = document.getElementById('installmentStartDate');
+            const closeDateInput = document.getElementById('closeDate');
+            const requestButton = document.getElementById('requestButton');
+
+            // Check if loan return already exists and disable everything if it does
+            if (hasExistingReturn) {
+                requestButton.disabled = true;
+                requestButton.textContent = 'Request Already Sent';
+                requestButton.classList.remove('btn-outline-primary');
+                requestButton.classList.add('btn-outline-secondary');
+                closeDateInput.disabled = true;
+                closeDateInput.placeholder = 'Request already submitted';
+
+                // Show message to user
+                toastr.info('Loan return request has already been submitted for this loan.');
+            } else {
+                requestButton.disabled = false;
+                requestButton.textContent = 'Request';
+                requestButton.classList.remove('btn-outline-secondary');
+                requestButton.classList.add('btn-outline-primary');
+                closeDateInput.disabled = false;
+                closeDateInput.placeholder = 'Select Date';
+
+                // Add event listener for the remaining loan input
+                const remainingLoanInput = document.getElementById('remainingLoanInput');
+                remainingLoanInput.addEventListener('input', function() {
+                    validateRemainingLoanAmount(this, data.remainingAmount);
+                });
+
+                remainingLoanInput.addEventListener('blur', function() {
+                    validateRemainingLoanAmount(this, data.remainingAmount);
+                });
+            }
+
+            let flatpickrInstance;
+            if (data.hasActiveInstallment && !hasExistingReturn) {
+                // Display the installment start date
+                installmentStartDateElement.textContent = formatDate(data.installmentStartDate);
+
+                // Set min date for close date (add one day to installment start date)
+                const minDate = new Date(data.installmentStartDate);
+                minDate.setDate(minDate.getDate() + 1);
+
+                // Format minDate for Flatpickr (same format as display)
+                const formattedMinDate = formatDisplayDate(minDate);
+
+                // Clear any existing value and initialize Flatpickr
+                closeDateInput.value = '';
+                flatpickrInstance = initializeCloseDatePicker(minDate);
+
+                closeDateInput.disabled = false;
+                setupCloseDateValidation();
+            } else {
+                installmentStartDateElement.textContent = 'No active installment';
+                closeDateInput.disabled = true;
+                closeDateInput.value = '';
+                // Clear Flatpickr if previously initialized
+                if (flatpickrInstance) {
+                    flatpickrInstance.destroy();
+                }
+            }
+
+            // Show the offcanvas
+            const offcanvas = new bootstrap.Offcanvas(document.getElementById('loanDetailsOffcanvas'));
+            offcanvas.show();
+
+            // Remove any existing event listeners to prevent duplicates
+            const newRequestButton = document.getElementById('requestButton');
+            newRequestButton.replaceWith(newRequestButton.cloneNode(true));
+
+            // Get the new button reference
+            const updatedRequestButton = document.getElementById('requestButton');
+
+            // Only add event listener if no existing return
+            if (!hasExistingReturn) {
+                updatedRequestButton.addEventListener('click', function() {
+                    const closeDateValue = document.getElementById('closeDate').value;
+                    const remainingLoanInput = document.getElementById('remainingLoanInput');
+                    const requestedAmount = parseFloat(remainingLoanInput.value) || 0;
+                    const maxRemainingAmount = data.remainingAmount;
+
+                    if (!closeDateValue) {
+                        toastr.error('Please select a close date');
+                        return;
+                    }
+
+                    // Validate date format first
+                    if (!validateDateInput('closeDate')) {
+                        toastr.error('Please enter a valid close date in the format: DD MMM YYYY (e.g., 01 Jan 2024)');
+                        return;
+                    }
+
+                    // Validate remaining loan amount
+                    if (requestedAmount <= 0) {
+                        toastr.error('Please enter a valid amount greater than 0');
+                        return;
+                    }
+
+                    if (requestedAmount > maxRemainingAmount) {
+                        toastr.error(`Requested amount cannot exceed ${formatCurrency(maxRemainingAmount)}`);
+                        return;
+                    }
+
+                    // Parse the selected date from the formatted string
+                    const selectedDate = flatpickr.parseDate(closeDateValue, "d M Y");
+                    if (!selectedDate) {
+                        toastr.error('Invalid date selected');
+                        return;
+                    }
+
+                    // Format date as YYYY-MM-DD for backend
+                    const year = selectedDate.getFullYear();
+                    const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+                    const day = String(selectedDate.getDate()).padStart(2, '0');
+                    const formattedDate = `${year}-${month}-${day}`;
+
+                    const loanReturnData = {
+                        employeeId: document.cookie.split('; ').find(row => row.startsWith('EmployeeId='))?.split('=')[1],
+                        loanRequestId: loanId,
+                        returnDate: formattedDate,
+                        returnAmount: requestedAmount  // Use the edited amount instead of full remaining amount
+                    };
+
+                    // Disable the button immediately and show loading state
+                    const requestBtn = document.getElementById('requestButton');
+                    const originalText = requestBtn.textContent;
+                    requestBtn.disabled = true;
+                    requestBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
+
+                    fetch('/LoanManagementUser/SaveLoanReturn', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(loanReturnData)
+                    })
+                    .then(response => response.json())
+                    .then(result => {
+                        if (result.success) {
+                            toastr.success('Loan return request submitted successfully');
+
+                            // Keep button disabled and change text permanently
+                            requestBtn.disabled = true;
+                            requestBtn.innerHTML = '<i class="bi bi-check-circle"></i> Request Sent';
+                            requestBtn.classList.remove('btn-outline-primary');
+                            requestBtn.classList.add('btn-outline-secondary');
+
+                            // Also disable the amount input and date input
+                            if (remainingLoanInput) {
+                                remainingLoanInput.disabled = true;
+                            }
+                            if (closeDateInput) {
+                                closeDateInput.disabled = true;
+                            }
+
+                            // Close offcanvas after delay
+                            setTimeout(() => {
+                                const offcanvas = bootstrap.Offcanvas.getInstance(document.getElementById('loanDetailsOffcanvas'));
+                                if (offcanvas) {
+                                    offcanvas.hide();
+                                }
+                                if (typeof refreshLoanList === 'function') {
+                                    refreshLoanList();
+                                }
+                            }, 1500);
+                        } else {
+                            // Re-enable button if request failed
+                            requestBtn.disabled = false;
+                            requestBtn.textContent = originalText;
+                            toastr.error(result.message || 'Failed to submit loan return request');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        // Re-enable button on error
+                        requestBtn.disabled = false;
+                        requestBtn.textContent = originalText;
+                        toastr.error('An error occurred while submitting the request');
+                    });
+                });
+            }
+        }
+
+        // Validation function for remaining loan amount
+        function validateRemainingLoanAmount(input, maxAmount) {
+            const value = parseFloat(input.value) || 0;
+            const max = parseFloat(maxAmount);
+
+            if (value < 0) {
+                input.value = '0.00';
+                toastr.warning('Amount cannot be negative');
+            } else if (value > max) {
+                input.value = max.toFixed(2);
+                toastr.warning(`Amount cannot exceed ${formatCurrency(max)}`);
+            }
+
+            // Update the Due amount to match the edited remaining loan amount
+            const dueAmountElement = document.getElementById('dueAmount');
+            dueAmountElement.textContent = formatCurrency(value.toFixed(2));
+        }
+
+        // Add CSS for better styling
+        const flatpickrStyle = document.createElement('style');
+        flatpickrStyle.textContent = `
+            .flatpickr-input {
+                background-color: white !important;
+                cursor: pointer !important;
+            }
+            .flatpickr-input:focus {
+                border-color: #86b7fe !important;
+                box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+            }
+            .flatpickr-calendar {
+                z-index: 99999 !important;
+                position: fixed !important;
+            }
+            .is-invalid {
+                border-color: #dc3545 !important;
+            }
+            .error-message {
+                color: #dc3545;
+                font-size: 0.875em;
+                margin-top: 0.25rem;
+            }
+        `;
+        document.head.appendChild(flatpickrStyle);
+
+
+        // Function to load salary sheet data
+        function loadSalarySheetData(month, year) {
+            // Show loading state
+            $('#salary-sheet-table').html('<div class="text-center my-5"><div class="spinner-border text-success" role="status"></div><p class="mt-2">Loading salary data...</p></div>');
+
+            // Remove any existing summary
+            $('#salary-summary').remove();
+
+            // Make AJAX call to get the salary sheet data
+            $.ajax({
+                url: `/Salary/GetSalarySheet?month=${month}&year=${year}&employeeId=${employeeId}`,
+                method: 'GET',
+                success: function(response) {
+                    console.log("sheet response:", response);
+                    renderSalarySheet(response);
+                },
+                error: function(error) {
+                    console.error('Error fetching salary data:', error);
+                    $('#salary-sheet-table').html('<div class="alert alert-danger">Failed to load salary sheet data</div>');
+                }
+            });
+        }
+
+        // Function to render the salary sheet with the employee details directly
+        // Helper function to safely access nested properties
+        const getNestedValue = (obj, path) => {
+          return path.split('.').reduce((acc, key) => (acc && acc[key] !== undefined ? acc[key] : 0), obj);
+        };
+
+        // Function to get month name from month number
+        const getMonthName = (month) => {
+          const monthNames = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+          ];
+          return monthNames[parseInt(month) - 1] || 'Unknown';
+        };
+
+        function renderSalarySheet(response) {
+          const container = $('#salary-sheet-table');
+          container.empty(); // Clear previous content
+
+          const employeeData = response.data && response.data[0];
+          if (!employeeData) {
+            container.html('<p>No employee data available for the selected month and year.</p>');
+            return;
+          }
+
+          const salaryComponents = response.salaryComponents;
+          const attendanceStatuses = response.attendanceStatuses || [];
+          const leaveTypes = response.leaveTypes || [];
+
+          const get = (obj, path) =>
+            path.split('.').reduce((acc, part) => acc && acc[part], obj) || 0;
+
+          function rowSum(values) {
+            return values.reduce((acc, val) => acc + (parseFloat(val) || 0), 0);
+          }
+
+          // Compute values
+          let attendanceValues = attendanceStatuses.map(s => get(employeeData, `attendance.${s}`));
+          let leaveValues = leaveTypes.map(l => get(employeeData, `leaves.${l}`));
+          let overtimeHours = employeeData.totalOtHours || 0;
+          let attendanceRowTotal = rowSum([...attendanceValues, ...leaveValues, overtimeHours]);
+
+          let earningsValues = salaryComponents.earnings.map(e => get(employeeData, `earnings.${e}`));
+           const grossSalary = Math.max(...earningsValues.map(v => parseFloat(v) || 0));
+          let earningsTotal = rowSum(earningsValues);
+
+          let additionFields = salaryComponents.additions;
+          let additionValues = additionFields.map(a => get(employeeData, `additions.${a}`));
+          let otAmount = employeeData.totalOTAmount || 0; // Added OT Amount
+          let additionRowTotal = rowSum([employeeData.attendanceBonus || 0, ...additionValues, otAmount]);
+
+          let deductionFields = salaryComponents.deductions;
+          let deductionValues = deductionFields.map(d => get(employeeData, `deductions.${d}`));
+          let lateValue = employeeData.lateDeduction || 0; // Added Late
+          let deductionRowTotal = rowSum([employeeData.absentDeduction || 0, ...deductionValues, employeeData.loan || 0, lateValue]);
+
+          let allowanceFields = salaryComponents.allowances;
+          let allowanceValues = allowanceFields.map(a => get(employeeData, `allowances.${a}`));
+          let allowanceRowTotal = rowSum(allowanceValues);
+
+          // Update maxColCount to include OT Hour, OT Amount, and Late columns
+          const maxColCount = Math.max(
+            attendanceStatuses.length + leaveTypes.length + 1, // +1 for OT Hour
+            salaryComponents.earnings.length,
+            2 + additionFields.length, // 1 for Attendance Bonus + 1 for OT Amount
+            3 + deductionFields.length, // 1 for Absent + 1 for Loan + 1 for Late
+            allowanceFields.length
+          );
+
+          // Utility to pad empty columns
+          function padRow(cells, count) {
+            const diff = maxColCount - cells.length;
+            return [...cells, ...Array(diff).fill('<td></td>')];
+          }
+
+          let tableHtml = `
+            <h5>Payslip for the month of ${employeeData.monthName} - ${employeeData.year}</h5>
+            <div class="table-responsive">
+              <table class="table table-bordered table-sm">
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    ${attendanceStatuses.map(s => `<th>${s}</th>`).join('')}
+                    ${leaveTypes.map(l => `<th>${l}</th>`).join('')}
+                    <th>OT Hour</th>
+                    ${Array(maxColCount - (attendanceStatuses.length + leaveTypes.length + 1)).fill('<th></th>').join('')}
+                    <th>Working Days</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Attendance Row -->
+                  <tr>
+                    <th>Attendance</th>
+                    ${padRow(
+                      [...attendanceValues, ...leaveValues, overtimeHours].map(v => `<td>${v}</td>`),
+                      maxColCount
+                    ).join('')}
+                    <td>${employeeData.workingDays}</td>
+                  </tr>
+
+                  <!-- Salary Section -->
+                        <tr>
+                      <th rowspan="2">Salary</th>
+                      ${padRow(
+                        salaryComponents.earnings.map(e =>
+                          `<th style="text-align: center; vertical-align: middle;">${e}</th>`
+                        ),
+                        maxColCount
+                      ).join('')}
+                      <th>Gross Salary</th>
+                    </tr>
+                    <tr>
+                      ${padRow(earningsValues.map(v => `<td>${formatCurrency(v)}</td>`), maxColCount).join('')}
+                      <td>${formatCurrency(grossSalary)}</td>
+                    </tr>
+
+                  <!-- Additions Section -->
+                  <tr>
+                    <th rowspan="2">Additions</th>
+                    ${padRow(
+                      [
+                        `<th>Att.Bns</th>`,
+                        ...additionFields.map(f => `<th>${f}</th>`),
+                        `<th>OT Amount</th>` // Added OT Amount column
+                      ],
+                      maxColCount
+                    ).join('')}
+                    <th>Total Addition</th>
+                  </tr>
+                  <tr>
+                    ${padRow(
+                      [
+                        `<td>${formatCurrency(employeeData.attendanceBonus) || 0}</td>`,
+                        ...additionValues.map(v => `<td>${formatCurrency(v)}</td>`),
+                        `<td>${formatCurrency(otAmount)}</td>` // Added OT Amount value
+                      ],
+                      maxColCount
+                    ).join('')}
+                    <td>${formatCurrency(additionRowTotal)}</td>
+                  </tr>
+
+                  <!-- Deductions Section -->
+                  <tr>
+                    <th rowspan="2">Deductions</th>
+                    ${padRow(
+                      [
+                        `<th>Absent Deduct</th>`,
+                        ...deductionFields.map(d => `<th>${d}</th>`),
+                        `<th>Loan</th>`,
+                        `<th>Late Deduct</th>` // Added Late column
+                      ],
+                      maxColCount
+                    ).join('')}
+                    <th>Total Deduct</th>
+                  </tr>
+                  <tr>
+                    ${padRow(
+                      [
+                        `<td>${formatCurrency(employeeData.absentDeduction) || 0}</td>`,
+                        ...deductionValues.map(v => `<td>${formatCurrency(v)}</td>`),
+                        `<td>${formatCurrency(employeeData.loan) || 0}</td>`,
+                        `<td>${formatCurrency(lateValue)}</td>` // Added Late value
+                      ],
+                      maxColCount
+                    ).join('')}
+                    <td>${formatCurrency(deductionRowTotal)}</td>
+                  </tr>
+
+
+
+                  <!-- Net Salary Section -->
+                  <tr>
+                    <th>Net Salary</th>
+                    <th colspan="${maxColCount}" style="text-align: right;">Total Payable Salary</th>
+                    <th>${formatCurrency(employeeData.netPayable) || 0}</th>
+                  </tr>
+                  <tr>
+                    <th>Note</th>
+                    <th colspan="${maxColCount - 2}" style="text-align: right;">Token Money</th>
+                         <td style="text-align: right;">
+          ${employeeData.tokenMoney ? formatCurrency(employeeData.tokenMoney) : 0}
+        </td>
+
+                    <th style="text-align: right;">Total PF =</th>
+        <td style="text-align: right;">
+          ${employeeData.totalPf ? formatCurrency(employeeData.totalPf) : 0}
+        </td>
+
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          `;
+
+          container.html(tableHtml);
+        }
+
+        // Initialize year dropdown
+        const currentYear = new Date().getFullYear();
+        const yearSelect = $('#year-select');
+        var payyearSelect = $('#pay-year-select');
+
+        for (let i = 0; i < 5; i++) {
+            const year = currentYear - i;
+            yearSelect.append(`<option value="${year}">${year}</option>`);
+            payyearSelect.append(`<option value="${year}">${year}</option>`);
+        }
+
+
+        // Handle Load button click
+        $('#load-salary-sheet').click(function() {
+            const month = $('#month-select').val();
+            const year = $('#year-select').val();
+
+            if (!month || !year) {
+                alert('Please select both month and year');
+                return;
+            }
+
+            // Show export buttons
+            $('#export-buttons').show();
+
+            // Hide placeholder and show table container
+            $('#salary-sheet-placeholder').hide();
+            $('#salary-sheet-container').show();
+
+            // Load salary sheet data
+            loadSalarySheetData(month, year);
+        });
+
+
+        let pieChartInstance;
+        let barChartInstance;
+
+        function loadPayrollData() {
+            let year = $('#pay-year-select').val();
+            let type = $('.time-filter-payroll .btn.btn-primary').val();
+
+            // Set defaults if empty
+            if (!year) {
+                year = new Date().getFullYear();  // Default to current year
+                $('#pay-year-select').val(year);
+            }
+
+            if (!type) {
+                type = 'monthly'; // Default to 'monthly'
+            }
+
+            $.ajax({
+                url: `/LoanManagementUser/GetEmployeePayrollInfo?employeeId=${employeeId}&type=${type}&year=${year}`,
+                type: 'GET',
+                dataType: 'json',
+                success: function (data) {
+                    // Destroy old charts if exist
+                    if (pieChartInstance) pieChartInstance.destroy();
+                    if (barChartInstance) barChartInstance.destroy();
+
+                    // Doughnut Chart (Salary Breakdown)
+                    const pieCtx = document.getElementById('salaryPieChart').getContext('2d');
+                    pieChartInstance = new Chart(pieCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Earnings', 'Additions', 'Deductions'],
+                            datasets: [{
+                                data: [
+                                    data.summary.earnings,
+                                    data.summary.additions,
+                                    data.summary.deductions
+                                ],
+                                backgroundColor: ['#CED8FF', '#CBA3F9', '#30D6C3']
+                            }]
+                        },
+                        options: {
+                            plugins: {
+                                legend: {
+                                    display: true,
+                                    position: 'left'
+                                },
+                                datalabels: {
+                                    formatter: (value, context) => {
+                                        const dataArr = context.chart.data.datasets[0].data;
+                                        const total = dataArr.reduce((a, b) => a + b, 0);
+                                        return ((value / total) * 100).toFixed(1) + '%';
+                                    },
+                                    color: '#000',
+                                    font: { weight: 'bold' }
+                                }
+                            },
+                            cutout: '70%'
+                        },
+                        plugins: [ChartDataLabels]
+                    });
+
+                    // Bar Chart (Monthly Overview)
+                    const barCtx = document.getElementById('monthlySalaryBarChart').getContext('2d');
+                    barChartInstance = new Chart(barCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: data.months,
+                            datasets: [
+                                {
+                                    label: 'Earnings',
+                                    backgroundColor: '#008EFF',
+                                    data: data.earning,
+                                    maxBarThickness: 40
+                                },
+                                {
+                                    label: 'Addition',
+                                    backgroundColor: '#CBA3F9',
+                                    data: data.additions,
+                                    maxBarThickness: 40
+                                },
+                                {
+                                    label: 'Deductions',
+                                    backgroundColor: '#30D6C3',
+                                    data: data.deductions,
+                                    maxBarThickness: 40
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                    align: 'end'
+                                }
+                            },
+                            scales: {
+                                x: { stacked: true },
+                                y: { stacked: true }
+                            }
+                        }
+                    });
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching salary data:', status, error);
+                    toastr.error('Failed to load salary data. Please try again later.');
+                }
+            });
+        }
+
+
+        // Handle year change
+        $('#pay-year-select').on('change', function () {
+            loadPayrollData();
+        });
+
+        // Handle button clicks and active state
+        $('.time-filter-payroll .btn').on('click', function () {
+            $('.time-filter-payroll .btn').removeClass('btn-primary');
+            $(this).addClass('btn-primary');
+                    const type = $(this).val();
+
+        if (type === 'annually') {
+            const currentYear = new Date().getFullYear();
+            $('#pay-year-select').val(currentYear).prop('disabled', true);
+        } else {
+            $('#pay-year-select').prop('disabled', false);
+        }
+            loadPayrollData();
+        });
+
+
+        function fetchEmployeePayrollSummary() {
+            const filterType = $('.time-filter button.btn-primary').val(); // Get selected filter: monthly/quarterly/annually
+            const selectedMonthOrQuarter = $('#month-select-payroll').val();
+            const selectedYear = $('#year-select-payroll').val();
+
+            if (!employeeId || !selectedYear) {
+                toastr.warning('Please select required fields.');
+                return;
+            }
+
+            let fromDate, toDate;
+
+            if (filterType === 'monthly') {
+                if (!selectedMonthOrQuarter) {
+                    toastr.warning('Please select a month.');
+                    return;
+                }
+                const month = parseInt(selectedMonthOrQuarter);
+                fromDate = new Date(selectedYear, month - 1, 1);
+                toDate = new Date(selectedYear, month, 0); // Last day of the month
+            } else if (filterType === 'quarterly') {
+                if (!selectedMonthOrQuarter) {
+                    toastr.warning('Please select a quarter.');
+                    return;
+                }
+                let startMonth, endMonth;
+                if (selectedMonthOrQuarter === 'Q1') {
+                    startMonth = 0; endMonth = 2;
+                } else if (selectedMonthOrQuarter === 'Q2') {
+                    startMonth = 3; endMonth = 5;
+                } else if (selectedMonthOrQuarter === 'Q3') {
+                    startMonth = 6; endMonth = 8;
+                } else if (selectedMonthOrQuarter === 'Q4') {
+                    startMonth = 9; endMonth = 11;
+                }
+                fromDate = new Date(selectedYear, startMonth, 1);
+                toDate = new Date(selectedYear, endMonth + 1, 0); // Last day of endMonth
+            } else if (filterType === 'annually') {
+                fromDate = new Date(selectedYear, 0, 1); // Jan 1
+                toDate = new Date(selectedYear, 11, 31); // Dec 31
+            }
+
+        const formatDate = (date) => {
+            const nextDay = new Date(date);
+            nextDay.setDate(date.getDate() + 1);
+            return nextDay.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+        };
+
+            $.ajax({
+                url: '/LoanManagementUser/GetEmployeePayrollSummary', // Adjust to your actual controller URL
+                type: 'GET',
+                data: {
+                    employeeId: employeeId,
+                    from: formatDate(fromDate),
+                    to: formatDate(toDate)
+                },
+                success: function (data) {
+                        $("#earnings").text(data.earnings);
+                        $("#additions").text(data.additions);
+                        $("#deductions").text(data.deductions);
+                        $("#netPay").text(data.netPayable);
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching payroll summary:', error);
+                    toastr.error('Failed to fetch payroll summary.', 'Error');
+                }
+            });
+        }
+
+                    function initializeTable(isEditable, components = []) {
+                       // Ensure base component is always first
+                          if (components.length > 0) {
+                               components.sort((a, b) => isBaseComponent(b) - isBaseComponent(a));
+                           }
+                            let initialTotal = 0;
+                       // Calculate initial total from components
+                                       const existingData = $('#templateDropdown option:selected').data('existing-data');
+                           if (existingData && existingData.finalValue !== undefined) {
+                               initialTotal = parseFloat(existingData.finalValue);
+                           } else {
+                               // Calculate from components as fallback
+                               initialTotal = components.reduce((sum, comp) => {
+                                   const value = parseFloat(comp.value) || 0;
+                                   return comp.componentTypeString === "Deduction" ? sum - value : sum + value;
+                               }, 0);
+                           }
+
+                       salaryTable = new Tabulator("#salaryTable", {
+                           layout: "fitColumns",
+                           data: [{
+                               country: "Bangladesh",
+                               earnings: {
+                                   components: components,
+                                   total: initialTotal
+                               },
+                               additions: {
+                               components: [],
+                               total: 0
+                               },
+                               deductions: {
+                               components: [],
+                               total: 0
+                               },
+
+                               payable: initialTotal
+                           }],
+                           columns: [
+                               {
+                                   title: "Country",
+                                   field: "country",
+                                   maxWidth: 100,
+                                   responsive: 0
+                               },
+                               {
+                                   title: "Earnings",
+                                   field: "earnings",
+                                   minWidth: 120,
+                                        formatter: function (cell) {
+                   const data = cell.getValue();
+                   if (isEditable) {
+                       let html = '<div class="nested-cell">';
+
+                       if (data.components && data.components.length > 0) {
+                           data.components.forEach(comp => {
+                               const isBase = isBaseComponent(comp);
+                               // Base component is only editable if it's fixed
+                               const isDisabled = (!isBase && (comp.isFixed || comp.formula)) ||
+                                                (isBase && !comp.isFixed);
+                                   html += `
+                                       <div class="nested-cell-item">
+                                           <div class="nested-cell-row">
+                                               <span class="component-name ${isBase ? 'base-component' : ''}">
+                                                   ${comp.componentName}
+                                               </span>
+                                               ${!isBase && comp.formula ?
+                                                   `<span class="formula-info">(Formula: ${comp.formula})</span>` :
+                                                   ''
+                                               }
+                                               <input type="number"
+                                                   class="earning-value ${isBase ? 'base-value' : ''}"
+                                                   value="${(comp.value || 0).toFixed(2)}"
+                                                   data-component-id="${comp.componentId}"
+                                                   data-component-type="${comp.componentType}"
+                                                   ${isDisabled ? 'disabled' : ''}
+                                                   style="${isBase ? 'background-color: #fff !important;' : ''}"
+                                               />
+                                           </div>
+                                       </div>`;
+                                   });
+                       }
+                                   html += `
+                                   <div class="nested-cell-item total">
+                                       <strong>Total: ${(data.total || 0).toFixed(2)}</strong>
+                                   </div>
+                               </div>`;
+                                   return html;
+                                       } else {
+                                           let html = '<div class="nested-cell">';
+
+                                           if (data.components && data.components.length > 0) {
+                                               data.components.forEach(comp => {
+                                                   html += `
+                                                   <div class="nested-cell-item">
+                                                       <div class="nested-cell-row">
+                                                           <span class="component-name">${comp.componentName}:</span>
+                                                           <span class="component-value">${(comp.value || 0).toFixed(2)}</span>
+                                                           ${comp.formula ?
+                                                           `<span class="formula-info">(Formula: ${comp.formula})</span>` :
+                                                           ''}
+                                                       </div>
+                                                   </div>`;
+                                               });
+                                           }
+
+                                           html += `
+                                           <div class="nested-cell-item total">
+                                               <strong>Total: ${(data.total || 0).toFixed(2)}</strong>
+                                           </div>
+                                       </div>`;
+
+                                           return html;
+                                       }
+                                   }
+                               },
+                               {
+                                   title: "Additions",
+                                   field: "additions",
+                                   formatter: function(cell) {
+                                       const data = cell.getValue();
+                                       let html = '<div class="nested-cell">';
+
+                                       if (data.components && data.components.length > 0) {
+                                           data.components.forEach(comp => {
+                                               html += `
+                                               <div class="nested-cell-item">
+                                                   <div class="nested-cell-row">
+                                                       <span class="component-name">${comp.componentName}:</span>
+                                                       <span class="component-value">${parseFloat(comp.amount).toFixed(2)}</span>
+
+                                                   </div>
+                                               </div>`;
+                                           });
+                                       } else {
+                                           html += '<div class="nested-cell-item">No additions found</div>';
+                                       }
+
+                                       html += `
+                                           <div class="nested-cell-item total">
+                                               <strong>Total: ${parseFloat(data.total || 0).toFixed(2)}</strong>
+                                           </div>
+                                       </div>`;
+                                       return html;
+                                   }
+                               },
+                               {
+                                   title: "Deductions",
+                                   field: "deductions",
+                                   formatter: function(cell) {
+                                       const data = cell.getValue();
+                                       let html = '<div class="nested-cell">';
+
+                                       if (data.components && data.components.length > 0) {
+                                           data.components.forEach(comp => {
+                                               html += `
+                                               <div class="nested-cell-item">
+                                                   <div class="nested-cell-row">
+                                                       <span class="component-name">${comp.componentName}:</span>
+                                                       <span class="component-value">${parseFloat(comp.amount).toFixed(2)}</span>
+
+                                                   </div>
+                                               </div>`;
+                                           });
+                                       } else {
+                                           html += '<div class="nested-cell-item">No deductions found</div>';
+                                       }
+
+                                       html += `
+                                           <div class="nested-cell-item total">
+                                               <strong>Total: ${parseFloat(data.total || 0).toFixed(2)}</strong>
+                                           </div>
+                                       </div>`;
+                                       return html;
+                                   }
+                               },
+
+                               {
+                                   title: "Payable",
+                                   field: "payable",
+                                   formatter: "money",
+                                   formatterParams: {
+                                       decimal: ".",
+                                       thousand: ",",
+                                       precision: 2
+                                   },
+                                   responsive: 0
+                               }
+                           ]
+                       });
+                             $.ajax({
+                       url: '@Url.Action("GetEmployeeSalaryComponents", "Payroll")',
+                       type: 'GET',
+                       success: function (response) {
+                           if (response.success) {
+
+                               // Filter components for current employee
+                               const employeeComponents = response.data.filter(comp => comp.employeeId === employeeId);
+
+                               // Separate additions and deductions
+                               const additions = employeeComponents.filter(c => c.componentType === "Addition").map(a => ({
+                                   componentName: a.componentName,
+                                   amount: parseFloat(a.amount),
+                                   remarks: a.remarks || '',
+                                   inputDate: a.inputDate,
+                                   id: a.id
+                               }));
+
+                               const deductions = employeeComponents.filter(c => c.componentType === "Deduction").map(d => ({
+                                   componentName: d.componentName,
+                                   amount: parseFloat(d.amount),
+                                   remarks: d.remarks || '',
+                                   inputDate: d.inputDate,
+                                   id: d.id
+                               }));
+
+                               // Calculate totals
+                               const additionTotal = additions.reduce((sum, item) => sum + (item.amount || 0), 0);
+                               const deductionTotal = deductions.reduce((sum, item) => sum + (item.amount || 0), 0);
+
+                               // Update table data
+                               const row = salaryTable.getRows()[0];
+                               if (row) {
+                                   const currentData = row.getData();
+                                   const currentEarningsTotal = currentData.earnings.total || 0;
+
+                                   const updatedData = {
+                                       ...currentData,
+                                       additions: {
+                                           components: additions,
+                                           total: additionTotal
+                                       },
+                                       deductions: {
+                                           components: deductions,
+                                           total: deductionTotal
+                                       },
+                                       payable: currentEarningsTotal + additionTotal - deductionTotal
+                                   };
+
+                                   // Update the row with new data
+                                   row.update(updatedData);
+
+                                   // Force table redraw to ensure all formatting is applied
+                                   salaryTable.redraw(true);
+                               }
+                           } else {
+                               console.warn("No salary components found:", response.message);
+                           }
+                       },
+                       error: function (xhr) {
+                           console.error("Error fetching salary components:", xhr);
+                           Swal.fire({
+                               title: 'Error',
+                               text: 'Failed to load salary components. Please try again.',
+                               icon: 'error'
+                           });
+                       }
+                   });
+
+
+               $(document).on('change', '.earning-value', function () {
+                   const componentId = $(this).data('component-id');
+                   const value = parseFloat($(this).val()) || 0;
+                   const row = salaryTable.getRows()[0];
+                   const earnings = { ...row.getData().earnings };
+                   const templateId = $('#templateDropdown').val();
+                   const changedComponent = earnings.components.find(c => c.componentId === componentId);
+
+                   if (changedComponent) {
+                       changedComponent.value = value;
+
+                       if (isBaseComponent(changedComponent)) {
+                           // Prepare data for backend calculation
+                           const calculationData = {
+                               employeeId: employeeId,
+                               baseValue: value,
+                               fixedComponents: earnings.components
+                                   .filter(comp => comp.isFixed)  // Include base component if it's fixed
+                                   .map(comp => ({
+                                       column: comp.columns,
+                                       value: parseFloat(comp.value) || 0,
+                                       componentId: comp.componentId
+                                   })),
+                               components: earnings.components
+                                   .filter(comp => !comp.isFixed)  // Include base component if it's not fixed
+                                   .map(comp => ({
+                                       column: comp.columns,
+                                       formula: comp.formula,
+                                       columnFormula: comp.columnFormula,
+                                       componentId: comp.componentId
+                                   }))
+                           };
+
+                           // Send to backend for calculation
+                           $.ajax({
+                               url: '@Url.Action("CalculateEmployeeSalary", "Payroll")',
+                               type: 'POST',
+                               contentType: 'application/json',
+                               data: JSON.stringify(calculationData),
+                               success: function (response) {
+                                   console.log('Backend Response:', response);
+                                   updateTableWithCalculations(response, earnings.components);
+                               },
+                               error: function (error) {
+                                   console.error('Error calculating salary:', error);
+                                   Swal.fire({
+                                       title: 'Error',
+                                       text: 'Failed to calculate salary. Please try again.',
+                                       icon: 'error'
+                                   });
+                               }
+                           });
+                       } else {
+                           // For non-base components, just update the total
+                           const newTotal = earnings.components.reduce((sum, comp) => {
+                               const componentValue = parseFloat(comp.value) || 0;
+                               return comp.componentTypeString === "Deduction" ? sum - componentValue : sum + componentValue;
+                           }, 0);
+
+                           earnings.total = newTotal;
+                           row.update({
+                               earnings: earnings,
+                               payable: newTotal + row.getData().additions.total - row.getData().deductions.total
+                           });
+                       }
+                   }
+               });
+
+
+               $('#saveSalary').on('click', function () {
+                   const selectedTemplateId = $('#templateDropdown').val();
+                   const row = salaryTable.getRows()[0];
+                   if (!row) {
+                       console.error("No salary data to save");
+                       return;
+                   }
+                   if (!selectedTemplateId) {
+                       alert("Please select a template before saving.");
+                       return;
+                   }
+
+                   const rowData = row.getData();
+                   const earnings = rowData.earnings;
+                   const baseComponent = earnings.components.find(c => c.isBase === true);
+                           console.log("earnings",earnings);
+                   if (!baseComponent) {
+                       alert('Base component not found');
+                       return;
+                   }
+
+
+                   const loadingAlert = Swal.fire({
+                       title: 'Processing',
+                       text: 'Saving salary data...',
+                       allowOutsideClick: false,
+                       didOpen: () => Swal.showLoading()
+                   });
+
+               });
+              }
+
+
+
+               function isBaseComponent(component) {
+                   return component.isBase === true;
+               }
+
+                function printTable() {
+            // Get the table element
+            const table = document.getElementById("salary-sheet-table");
+
+            // Open a new window
+            const printWindow = window.open('', '', 'height=600,width=800');
+
+            // Create a style element for the new window
+            const style = printWindow.document.createElement('style');
+            style.textContent = `
+                table { width: 100%; border-collapse: collapse; }
+                th, td { border: 1px solid black; padding: 8px; text-align: left; }
+                th { background-color: #f2f2f2; }
+        @@media print {
+                    table { page-break-inside: auto; }
+                    tr { page-break-inside: avoid; page-break-after: auto; }
+                }
+            `;
+
+            // Append styles to the head
+            printWindow.document.head.appendChild(style);
+
+            // Clone the table to avoid modifying the original
+            const tableClone = table.cloneNode(true);
+
+            // Append the cloned table to the body
+            printWindow.document.body.appendChild(tableClone);
+
+            // Trigger print and close the window
+            printWindow.focus();
+            printWindow.print();
+            printWindow.close();
+        }
+
+    </script>
+}
